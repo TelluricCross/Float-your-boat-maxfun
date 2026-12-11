@@ -31,13 +31,23 @@ function measureSafe(cssW) {
 }
 function fitView() {
   const playing = document.body.classList.contains('playing');
-  const key = playing + ':' + innerWidth + 'x' + innerHeight;
+  // the part of the screen you can actually see (on phones the browser's bars can make other measurements too tall)
+  const vv = window.visualViewport, vw = Math.floor(vv ? vv.width : innerWidth), vh = Math.floor(vv ? vv.height : innerHeight);
+  const key = playing + ':' + vw + 'x' + vh;
   if (key === sizedFor) return;
   sizedFor = key;
-  const a = playing ? Math.min(ASPECT.max, Math.max(ASPECT.min, innerWidth / innerHeight)) : ASPECT.min;
+  const a = playing ? Math.min(ASPECT.max, Math.max(ASPECT.min, vw / vh)) : ASPECT.min;
+  // during a run the game area is sized in exact pixels to fit that visible area (no part of it hangs off the bottom)
+  const box = document.getElementById('v-play'), play = box?.querySelector('.play');
+  if (box && play) {
+    if (playing) {
+      const w = Math.min(vw, Math.floor(vh * a)), h = Math.min(vh, Math.floor(w / a));
+      box.style.height = vh + 'px'; play.style.width = w + 'px'; play.style.height = h + 'px';
+    } else { box.style.height = ''; play.style.width = ''; play.style.height = ''; }
+  }
   W = Math.round(H * a); VW = W / ZOOM; WORLD.W = W; // (the spawner reads WORLD.W to fill the river far enough ahead)
   document.documentElement.style.setProperty('--ar', (W / H).toFixed(4));
-  measureSafe(playing ? Math.min(innerWidth, innerHeight * W / H) : 0);
+  measureSafe(playing ? Math.min(vw, vh * W / H) : 0);
 }
 const view = { x: 0, y: 0 };
 let canvas, g;

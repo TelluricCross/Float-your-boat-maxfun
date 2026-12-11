@@ -23,9 +23,9 @@ registerScreen('parts', { show: renderParts });
 registerScreen('ach', { show: renderAchievements });
 registerScreen('play', {});
 
-// Launching a run on a phone goes fullscreen where the browser allows it (Android Chrome; iPhones only get
-// fullscreen when the game is opened from the home screen), and sideways if the phone lets us lock it.
-// Back at the dock, fullscreen ends again.
+// Phones go fullscreen (no browser address bar) where the browser allows it: Android Chrome, after your first tap
+// anywhere in the game, and again whenever you launch a run if you'd left fullscreen. iPhones only get fullscreen when
+// the game is opened from the home screen. The game stays fullscreen in the menus too; the phone's back gesture exits.
 let wentFull = false;
 const touchPhone = matchMedia('(pointer: coarse)').matches;
 const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
@@ -34,7 +34,8 @@ function goFull() {
   if (!touchPhone || standalone || document.fullscreenElement || !el.requestFullscreen) return;
   el.requestFullscreen({ navigationUI: 'hide' }).then(() => { wentFull = true; screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => {});
 }
-function leaveFull() { if (wentFull && document.fullscreenElement) document.exitFullscreen().catch(() => {}); wentFull = false; }
+function leaveFull() { /* (fullscreen now stays on in the menus too) */ }
+addEventListener('pointerup', function firstTap() { removeEventListener('pointerup', firstTap); goFull(); }, { passive: true });
 const launchRun = opts => { goFull(); return startRun(opts); };
 initBuild(launchRun);
 initShop();
