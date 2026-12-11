@@ -6,6 +6,7 @@ import { save, persist, addParts, owned, slots, boatTier, upgradeBoat } from '..
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
 import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
 import { paintIcons } from '../art.js';
+import { boxCard, openPetBox } from './pets.js';
 
 const packOpen = p => save.best >= p.unlock;
 const ACTIVE_LIST = Object.keys(ACTIVE_SHOP);
@@ -49,7 +50,8 @@ export function renderShop() {
       <p>${nextB ? `Raise your boat's block limit to ${nextB.max} and get a bigger build grid (${nextB.w} &times; ${nextB.h}).` : `Biggest boat: ${boatTier().max} blocks on a ${boatTier().w} &times; ${boatTier().h} grid.`}</p>
       ${nextB ? `<button class="buy" data-boat="1" ${save.coins < nextB.cost ? 'disabled' : ''}>${price(nextB.cost)}</button>` : '<button class="buy" disabled>Maxed out</button>'}
     </div>`;
-  $('packs').innerHTML = `<h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
+  $('packs').innerHTML = `<h2 class="shead">Pets</h2>${boxCard()}
+    <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
     <h2 class="shead">Active blocks</h2>${actives}
     <h2 class="shead">Tier packs</h2>${packs}`;
   paintIcons($('packs'));
@@ -123,7 +125,8 @@ export function initShop() {
   $('packs').addEventListener('click', e => {
     const b = e.target.closest('.buy');
     if (!b || b.disabled) return;
-    if (b.dataset.i) openPack(PACKS[+b.dataset.i]);
+    if (b.classList.contains('petbuy')) openPetBox(renderShop);
+    else if (b.dataset.i) openPack(PACKS[+b.dataset.i]);
     else if (b.dataset.a) buyActive(b.dataset.a);
     else if (b.dataset.slot) buySlot();
     else if (b.dataset.boat) buyBoat();

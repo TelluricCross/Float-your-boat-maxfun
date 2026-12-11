@@ -4,6 +4,7 @@
 // Kept in its own save slot (KEY) next to the main save, and checked field by field when it loads.
 import { save, persist, addParts, owned } from './save.js';
 import { PARTS, THEMES, ACTIVE_SHOP, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
+import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
 
 const KEY = 'fyb-max-fun-meta-v1';
 
@@ -15,6 +16,7 @@ export const meta = {
   plus: 0, plusSel: 0, plusWins: [0, 0, 0, 0, 0, 0],
   book: { seen: {}, bosses: {} },
   blueprints: [null, null, null, null, null],
+  pets: { owned: [], sel: '' },
 };
 
 /* ---------- dates and a seeded random (so everyone gets the same quests and Daily River on a day) ---------- */
@@ -56,6 +58,10 @@ function load() {
   meta.plus = int(s.plus, 0, PLUS_MAX); meta.plusSel = Math.min(meta.plus, int(s.plusSel, 0, PLUS_MAX));
   if (Array.isArray(s.plusWins)) meta.plusWins = Array.from({ length: PLUS_MAX + 1 }, (_, i) => int(s.plusWins[i], 0, 1e6));
   if (plain(s.book)) for (const part of ['seen', 'bosses']) if (plain(s.book[part])) for (const k of Object.keys(s.book[part])) if (word(k)) meta.book[part][k] = int(s.book[part][k], 0, 1e7);
+  if (plain(s.pets)) {
+    meta.pets.owned = Array.isArray(s.pets.owned) ? [...new Set(s.pets.owned.filter(id => word(id) && has(PET_BY_ID, id)))] : [];
+    meta.pets.sel = word(s.pets.sel) && meta.pets.owned.includes(s.pets.sel) ? s.pets.sel : '';
+  }
   if (Array.isArray(s.blueprints)) meta.blueprints = Array.from({ length: 5 }, (_, i) => {
     const b = s.blueprints[i];
     if (!plain(b) || !Array.isArray(b.design)) return null;
@@ -234,6 +240,18 @@ export function bookCount() {
   const bosses = Object.keys(BOSSES).filter(k => meta.book.bosses[k]).length;
   return { have: stages + creatures + bosses, total: Object.keys(THEMES).length + Object.keys(CREATURES).length + Object.keys(BOSSES).length };
 }
+
+/* ---------- pets ---------- */
+// The Mystery Pet Box: a random pet you don't have yet (null once you have all of them). Your first pet joins you right away.
+export function buyPetBox() {
+  if (save.coins < PET_BOX.cost) return null;
+  const p = rollPet(meta.pets.owned);
+  if (!p) return null;
+  save.coins -= PET_BOX.cost; meta.pets.owned.push(p.id);
+  if (!meta.pets.sel) meta.pets.sel = p.id;
+  persist(); saveMeta(); return p;
+}
+export function choosePet(id) { meta.pets.sel = id && meta.pets.owned.includes(id) ? id : ''; saveMeta(); }
 
 /* ---------- blueprints ---------- */
 export function saveBlueprint(i, design) { meta.blueprints[i] = { design: design.map(b => ({ c: b.c, r: b.r, t: b.t })), at: Date.now() }; saveMeta(); }

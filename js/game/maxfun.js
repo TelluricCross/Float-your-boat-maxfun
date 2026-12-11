@@ -16,6 +16,7 @@ import { sfx } from '../audio/sound.js';
 import { bumpStat, peakStat, say } from './narrator.js';
 import { Vessel } from './vessel.js';
 import { $, rand, fmt } from '../util.js';
+import { startPet, updatePet, drawPetInRun } from './pets.js';
 import { startBoss, updateBoss, drawBoss, drawBossUnder, drawBossBar, bossTargets, shootBoss, bossEscape, BOSS_KINDS } from './bosses.js';
 
 /* ---------- upgrades ---------- */
@@ -62,13 +63,33 @@ export function funStart(run, opts, theApi, theHooks) {
     ghost: loadGhost(!!opts.daily), dockDone: false,
   };
   onNotice(t => { if (run && !run.over) api.toast(t); });
+  startPet(run, meta.pets.sel); // your pet swims along
   if (run.fun.daily) questEvent('dailyRuns', 1);
 }
 
 /* ---------- the pause screen: dock and upgrade picks ---------- */
 const ui = () => $('perks');
 function pause(run) { run.paused = true; }
+// Pop-ups during a run never wait forever: the upgrade picker picks for you after PICK_TIME seconds,
+// and the halfway dock closes itself after DOCK_TIME seconds. (Real seconds: the run is paused meanwhile.)
+const PICK_TIME = 5, DOCK_TIME = 15;
+let popTimer = null;
+function countdown(secs, label, onDone) {
+  clearInterval(popTimer);
+  const el = ui(), end = performance.now() + secs * 1000;
+  const bar = document.createElement('div'); bar.className = 'pk-timer';
+  bar.innerHTML = `<i></i><span></span>`;
+  el.querySelector('.pk-box')?.prepend(bar);
+  const tick = () => {
+    const left = Math.max(0, end - performance.now());
+    const box = ui().querySelector('.pk-timer');
+    if (box) { box.querySelector('i').style.width = (left / (secs * 1000) * 100) + '%'; box.querySelector('span').textContent = `${label} ${Math.ceil(left / 1000)}`; }
+    if (left <= 0) { clearInterval(popTimer); popTimer = null; onDone(); }
+  };
+  tick(); popTimer = setInterval(tick, 100);
+}
 function resume(run) {
+  clearInterval(popTimer); popTimer = null;
   run.paused = false; ui().hidden = true; ui().innerHTML = '';
   if (run.fun.queue.length) run.fun.queue.shift()();
 }
@@ -88,6 +109,7 @@ function showPerks(run, title) {
   }).join('')}</div></div>`;
   el.hidden = false;
   el.querySelectorAll('.pk-card').forEach(b => b.onclick = () => pickPerk(run, b.dataset.k));
+  countdown(PICK_TIME, 'Picking one for you in', () => { if (!run.over && run.paused) pickPerk(run, picks[Math.floor(Math.random() * picks.length)]); });
   sfx.achievement();
 }
 function pickPerk(run, k) {
@@ -130,8 +152,10 @@ function showDock(run) {
       draw();
     });
     el.querySelector('.pk-go').onclick = () => resume(run);
+    if (popTimer && !el.querySelector('.pk-timer')) { const bar = document.createElement('div'); bar.className = 'pk-timer'; bar.innerHTML = '<i></i><span></span>'; el.querySelector('.pk-box').prepend(bar); }
   };
   draw(); el.hidden = false;
+  countdown(DOCK_TIME, 'Setting sail in', () => { if (run.paused) resume(run); });
 }
 // keys 1-3 pick an upgrade while the pause screen is up (and keep them from firing active blocks)
 addEventListener('keydown', e => {
@@ -297,6 +321,7 @@ export function funFrame(run, dt) {
     hooks.flash('BOSS FIGHT!', BOSS_KINDS[run.boss.kind].name, 'Destroy its minions!');
     say(`Oh good, the ${BOSS_KINDS[run.boss.kind].name.toLowerCase()} is here. I booked it myself. Smash its little helpers and it falls apart. Or don't, and I get a new boat to sink.`);
   }
+  updatePet(run, dt, api);
   if (run.boss) updateBoss(run, dt, api, {
     dmgMul: () => funDmgMul(run), ramMul: () => funRamMul(run),
     minion: m => { comboAdd(run, 3); rate(run, 6); },
@@ -466,6 +491,7 @@ export function funDrawOver(g, run) {
     else { g.fillStyle = '#b8231c'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(10, 4); g.quadraticCurveTo(22, -12, 36, -4); g.lineTo(30, 0); g.quadraticCurveTo(22, -4, 14, 8); g.closePath(); g.fill(); }
     g.restore(); g.restore();
   }
+  drawPetInRun(g, run);
   drawBoss(g, run);
 }
 
@@ -516,6 +542,7 @@ export function funEnd(run, win, dist) {
   if (F.boxesOpened) lines.push(['Sponsor boxes opened', String(F.boxesOpened)]);
   if (Object.keys(F.loot).length) lines.push(['Sponsor blocks', Object.entries(F.loot).map(([t, n]) => `+${n} ${PARTS[t].name.toLowerCase()}`).join(', ')]);
   if (F.bestMult > 1) lines.push(['Best combo', 'x' + F.bestMult]);
+  if (run.pet) lines.push([run.pet.def.name + ' bonked', run.pet.hits + ' thing' + (run.pet.hits === 1 ? '' : 's')]);
   if (F.picks) lines.push(['Upgrades', Object.entries(F.perks).map(([k, n]) => PERKS[k].icon + (n > 1 ? n : '')).join(' ')]);
   questEvent('dist', dist);
   if (win) questEvent('win', 1);

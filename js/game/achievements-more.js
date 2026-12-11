@@ -238,6 +238,10 @@ export const MORE_ACHIEVEMENTS = {
   streak7:   { title: 'Creature of Habit', desc: 'Play 7 days in a row.', reward: 'a calendar with every day circled', gold: 400, stat: 'streakPeak', need: 7 },
   style1:    { title: 'Fashionably Afloat', desc: 'Buy a cosmetic.', reward: 'a mirror for your boat', gold: 50, stat: 'cosmetics', need: 1 },
   style15:   { title: 'Drip Captain', desc: 'Own every cosmetic.', reward: 'the respect of every seagull', gold: 1000, stat: 'cosmetics', need: 15 },
+  pet1:      { title: 'Best Friend', desc: 'Get your first pet.', reward: 'a tiny life jacket', gold: 100, stat: 'pets', need: 1 },
+  pet10:     { title: 'Petting Zoo', desc: 'Collect 10 pets.', reward: 'a bucket of fish (and carrots, and seeds)', gold: 400, stat: 'pets', need: 10 },
+  pet25:     { title: 'Ark Captain', desc: 'Collect 25 pets.', reward: 'a very crowded boat', gold: 1000, stat: 'pets', need: 25 },
+  pet50:     { title: 'Gotta Float Them All', desc: 'Collect all 50 pets.', reward: 'the undying loyalty of fifty tiny friends', gold: 5000, stat: 'pets', need: 50 },
   plus1:     { title: 'Plus One', desc: 'Unlock River+1.', reward: 'a harder river (you asked for this)', gold: 300, stat: 'plusLevel', need: 1 },
   plus5:     { title: 'River+5 Unlocked', desc: 'Unlock the hardest river.', reward: 'a gold-plated life jacket', gold: 2000, stat: 'plusLevel', need: 5 },
 };

@@ -12,12 +12,14 @@ import { save, resetProgress, persist } from './save.js';
 import { unlock, setMusic, setSfx, musicOn, sfxOn, refreshButtons, setMusicVol, setSfxVol, sfx } from './audio/sound.js';
 import { setMusicStyle } from './audio/music.js';
 import { renderFun, initFun, showStreak, funDot } from './screens/fun.js';
+import { renderPets, initPets } from './screens/pets.js';
 import { checkStreak, meta } from './meta.js';
 import { peakStat } from './game/narrator.js';
 
 initShell();
 registerScreen('build', { show: () => { leaveFull(); renderBuild(); $('dockq').textContent = dockLine(); setMusicStyle('dock'); funDot(); } });
 registerScreen('fun', { show: renderFun });
+registerScreen('pets', { show: renderPets });
 registerScreen('shop', { show: renderShop });
 registerScreen('parts', { show: renderParts });
 registerScreen('ach', { show: renderAchievements });
@@ -42,6 +44,7 @@ const launchRun = opts => { goFull(); return startRun(opts); };
 initBuild(launchRun);
 initShop();
 initFun(launchRun);
+initPets();
 initInput(quitRun);
 $('kQuit').onclick = quitRun;
 $('kAI').onclick = () => setNarratorVisible(!!save.narratorOff, true); // flip on/off

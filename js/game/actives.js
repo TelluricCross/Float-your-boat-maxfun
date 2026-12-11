@@ -88,7 +88,7 @@ export function updateActives(run, dt, api, input) {
 }
 
 // Every hittable thing for cannonballs: { x, y, r, hit(dmg) }
-function targets(run, api) {
+export function targets(run, api) {
   const w = run.world, out = [];
   for (const r of w.rocks) if (!r.dead && !r.planet) out.push({ x: r.x, y: r.y, r: r.R, rock: r });
   for (const ps of w.pirates) for (const b of ps.blocks) { const p = ps.pos(b); out.push({ x: p.x, y: p.y, r: S * 0.6, ship: ps, block: b }); }
@@ -213,27 +213,37 @@ function updateShots(run, dt, api) {
     s.gone = true;
     api.burst(s.x, s.y, '#ff9a2e', 10, true); api.burst(s.x, s.y, '#4a4a4a', 6); api.ring(s.x, s.y);
     sfx.boom(s.x, s.y);
-    const coinV = Math.max(1, Math.round(stageValue(s.x, 'coinValue')));
-    if (o.boss || o.minion) shootBoss(run, o, api);
-    else if (o.rock) api.damageRock(o.rock, C.rock);
-    else if (o.log) { o.log.hp -= C.log; if (o.log.hp <= 0) { o.log.dead = true; api.burst(o.x, o.y, '#8a5a2b', 14, true); sfx.crumble('wood', o.x, o.y); } }
-    else if (o.ship) { for (const b of o.ship.blocks) { const p = o.ship.pos(b); if ((p.x - s.x) ** 2 + (p.y - s.y) ** 2 < (S * 1.6) ** 2) api.hit(b, C.dmg, p, false); } }
-    else if (o.mosa) { o.mosa.hp -= C.monster; o.mosa.flash = 0.2; }
-    else if (o.flyer) {
-      const m = o.flyer; m.shot = (m.shot || 0) + 1; m.flash = 0.2;
-      const need = o.k === 'deer' ? 1 : o.k === 'robot' ? 6 : 3;
-      if (m.shot >= need) {
-        if (o.k === 'deer') m.gone = true; else { m.state = 'leave'; m.beam = o.k === 'ufo' ? false : null; m.t = Math.max(m.t || 0, 999); }
-        api.burst(m.x, m.y, '#ffd65a', 18, true); api.coins(m.x, m.y, o.k === 'robot' ? 12 : 5, coinV);
-        api.toast(o.k === 'robot' ? 'Robot knocked out!' : o.k === 'deer' ? 'Sleigh down!' : o.k === 'foreman' ? 'The Foreman storms off on his break!' : 'Sent packing!');
-        bumpStat('shotDown');
-      }
-    } else if (o.bank) {
-      o.bank.dead = true; run.world[o.list] = run.world[o.list].filter(c => !c.dead);
-      api.burst(o.x, o.y, '#8a5a2b', 14, true); api.coins(o.x, o.y, 3, coinV); bumpStat('shotDown');
-    }
+    hitTarget(run, o, api, 1, s.x, s.y);
   }
   A.shots = A.shots.filter(s => !s.gone);
+}
+
+
+// One hit on a target (a cannonball, or a pet's bonk). power scales the damage (1 = a cannonball).
+// Monsters and flyers need a few hits; power below 1 counts as part of a hit.
+export function hitTarget(run, o, api, power, x, y) {
+  const C = ACTIVES.cannon, coinV = Math.max(1, Math.round(stageValue(x, 'coinValue')));
+  if (o.boss || o.minion) { if (o.minion || Math.random() < power) shootBoss(run, o, api); }
+  else if (o.rock) api.damageRock(o.rock, C.rock * power);
+  else if (o.log) { o.log.hp -= C.log * power; if (o.log.hp <= 0 && !o.log.dead) { o.log.dead = true; api.burst(o.x, o.y, '#8a5a2b', 14, true); sfx.crumble('wood', o.x, o.y); } }
+  else if (o.ship) { for (const b of o.ship.blocks) { const p = o.ship.pos(b); if ((p.x - x) ** 2 + (p.y - y) ** 2 < (S * 1.6) ** 2) api.hit(b, C.dmg * power, p, false); } }
+  else if (o.mosa) { o.mosa.hp -= C.monster * power; o.mosa.flash = 0.2; }
+  else if (o.flyer) {
+    const m = o.flyer; m.shot = (m.shot || 0) + power; m.flash = 0.2;
+    const need = o.k === 'deer' ? 1 : o.k === 'robot' ? 6 : 3;
+    if (m.shot >= need && m.state !== 'leave' && !m.gone) {
+      if (o.k === 'deer') m.gone = true; else { m.state = 'leave'; m.beam = o.k === 'ufo' ? false : null; m.t = Math.max(m.t || 0, 999); }
+      api.burst(m.x, m.y, '#ffd65a', 18, true); api.coins(m.x, m.y, o.k === 'robot' ? 12 : 5, coinV);
+      api.toast(o.k === 'robot' ? 'Robot knocked out!' : o.k === 'deer' ? 'Sleigh down!' : o.k === 'foreman' ? 'The Foreman storms off on his break!' : 'Sent packing!');
+      bumpStat('shotDown');
+    }
+  } else if (o.bank) {
+    if (o.bank.dead) return;
+    o.bank.hits = (o.bank.hits || 0) + power;
+    if (o.bank.hits < 1) return;
+    o.bank.dead = true; run.world[o.list] = run.world[o.list].filter(c => !c.dead);
+    api.burst(o.x, o.y, '#8a5a2b', 14, true); api.coins(o.x, o.y, 3, coinV); bumpStat('shotDown');
+  }
 }
 
 // Drawn on top of the boat: cannonballs, the bubble, the horn's rings

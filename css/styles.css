@@ -482,3 +482,33 @@ body.playing .acts{right:calc(14px + env(safe-area-inset-right,0px))}
 body.playing .padc.steer{left:calc(10px + env(safe-area-inset-left,0px))}
 body.playing .narr{left:calc(12px + env(safe-area-inset-left,0px))}
 @media (max-height:340px){.stick{height:132px;width:70px}.stick .knob{width:46px;height:46px}.stick .ar{font-size:15px}body.playing .padc.steer{bottom:58px}}
+body.playing #gc{width:100%;height:100%}
+/* countdown on run pop-ups (auto-pick / auto-close) */
+.pk-timer{position:relative;height:22px;border-radius:11px;background:rgba(255,255,255,.12);overflow:hidden;margin:-4px 0 10px}
+.pk-timer i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ff6fcf,#ffd23a);transition:width .1s linear}
+.pk-timer span{position:relative;display:block;line-height:22px;font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+
+/* ===== Pets ===== */
+.petstops,.petstop{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:stretch;margin-bottom:6px}
+@media(max-width:760px){.petstop{grid-template-columns:1fr}}
+.petnow{display:flex;gap:14px;align-items:center;background:rgba(10,31,46,.55);border:2px solid rgba(255,255,255,.12);border-radius:16px;padding:12px}
+.petnow canvas{width:180px;height:auto;border-radius:16px;flex:0 0 auto}
+.petnow h2{font-family:"Lilita One";color:var(--gold);font-size:26px}
+.petnow p{color:var(--sand);font-size:14px;margin:4px 0 8px}
+.petboxcard{align-content:center}
+.petboxart{width:84px;height:70px;margin:0 auto;border-radius:12px;background:linear-gradient(135deg,#ff6fcf,#9b6bff 55%,#3ac8ff);position:relative;box-shadow:0 6px 0 rgba(0,0,0,.25);display:grid;place-items:center;animation:petWiggle 2.4s ease-in-out infinite}
+.petboxart::before{content:"";position:absolute;left:36px;top:0;bottom:0;width:12px;background:#ffd23a}
+.petboxart::after{content:"";position:absolute;left:0;right:0;top:28px;height:12px;background:#ffd23a}
+.petboxart span{position:relative;z-index:1;font-family:"Lilita One";font-size:34px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+@keyframes petWiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-6deg)}90%{transform:rotate(6deg)}95%{transform:rotate(-3deg)}}
+.petodds{color:var(--mute);font-size:13px;margin:8px 0 10px}
+.petgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.petcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 10px;border-radius:14px;border:3px solid var(--rc);background:#1f5f8a;color:var(--ink);font-family:Nunito;cursor:pointer}
+.petcard canvas{width:100%;max-width:150px;height:auto}
+.petcard b{font-size:14px}.petcard small{font-size:11px;color:var(--rc);font-weight:800}
+.petcard.on{background:#2a7fb8;box-shadow:0 0 0 3px #fff inset}
+.petcard.locked{background:rgba(255,255,255,.05);cursor:default}.petcard.locked small{color:var(--mute)}
+.petreveal{border-radius:18px;overflow:hidden;background:radial-gradient(circle,#2a7fb8,#12324a);border:3px solid var(--rc);display:grid;place-items:center}
+.petreveal canvas{width:240px;max-width:100%;height:auto}
+.petrname{text-align:center;font-size:22px;margin:0}.petrname b{font-family:"Lilita One";color:#fff}
+.petrbtns{display:flex;gap:10px}.petrbtns .big{flex:1}
