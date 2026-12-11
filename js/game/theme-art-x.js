@@ -371,6 +371,7 @@ export function drawOverlayX(g, run, theme, W, H, at) {
   drawOverlayY(g, run, theme, W, H, at);
   if (THEMES[theme]?.treasure) drawTreasureOverlay(g, run, W, H);
   if (run.won) drawWinParty(g, run, W, H, () => sfx.firework());
+  else if (run.fireworksUntil > run.t || run.party?.length) drawWinParty(g, run, W, H, () => sfx.firework(), { fireworksOnly: true, spawn: run.fireworksUntil > run.t }); // CRAZY STAGE!
   const X = run.x || {};
   if (theme === 'desert' && X.sand > 0.01) {
     g.fillStyle = `rgba(214,170,100,${X.sand * 0.55})`; g.fillRect(0, 0, W, H);

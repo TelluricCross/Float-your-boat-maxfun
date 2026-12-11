@@ -128,15 +128,15 @@ export const BLOCK_COLORS = {
 */
 export const SLOTS = [
   { start: 0,     flow: 420, half: 640, bend: 0.5,  jet: 280, eddy: 0,   coinValue: 1, jets: 0.08, eddies: 0,     coins: 0.06 },
-  { start: 3200,  flow: 520, half: 600, bend: 0.75, jet: 420, eddy: 360, coinValue: 2, jets: 0.1,  eddies: 0.04,  coins: 0.058 },
-  { start: 7600,  flow: 560, half: 610, bend: 0.75, jet: 450, eddy: 400, coinValue: 2, jets: 0.1,  eddies: 0.045, coins: 0.057 },
-  { start: 12000, flow: 590, half: 620, bend: 0.7,  jet: 470, eddy: 420, coinValue: 3, jets: 0.1,  eddies: 0.045, coins: 0.056 },
-  { start: 16400, flow: 620, half: 610, bend: 0.75, jet: 480, eddy: 440, coinValue: 3, jets: 0.1,  eddies: 0.05,  coins: 0.055 },
-  { start: 20800, flow: 650, half: 620, bend: 0.7,  jet: 490, eddy: 450, coinValue: 4, jets: 0.1,  eddies: 0.05,  coins: 0.054 },
-  { start: 25200, flow: 680, half: 600, bend: 0.8,  jet: 500, eddy: 460, coinValue: 4, jets: 0.11, eddies: 0.05,  coins: 0.053 },
-  { start: 29600, flow: 700, half: 610, bend: 0.8,  jet: 510, eddy: 460, coinValue: 5, jets: 0.11, eddies: 0.045, coins: 0.052 },
-  { start: 34000, flow: 720, half: 600, bend: 0.8,  jet: 520, eddy: 470, coinValue: 6, jets: 0.11, eddies: 0.045, coins: 0.051 },
-  { start: 38400, flow: 740, half: 600, bend: 0.85, jet: 530, eddy: 480, coinValue: 7, jets: 0.12, eddies: 0.045, coins: 0.05 },
+  { start: 3200,  flow: 520, half: 600, bend: 0.75, jet: 420, eddy: 360, coinValue: 1, jets: 0.1,  eddies: 0.04,  coins: 0.058 },
+  { start: 7600,  flow: 560, half: 610, bend: 0.75, jet: 450, eddy: 400, coinValue: 1, jets: 0.1,  eddies: 0.045, coins: 0.057 },
+  { start: 12000, flow: 590, half: 620, bend: 0.7,  jet: 470, eddy: 420, coinValue: 2, jets: 0.1,  eddies: 0.045, coins: 0.056 },
+  { start: 16400, flow: 620, half: 610, bend: 0.75, jet: 480, eddy: 440, coinValue: 2, jets: 0.1,  eddies: 0.05,  coins: 0.055 },
+  { start: 20800, flow: 650, half: 620, bend: 0.7,  jet: 490, eddy: 450, coinValue: 2, jets: 0.1,  eddies: 0.05,  coins: 0.054 },
+  { start: 25200, flow: 680, half: 600, bend: 0.8,  jet: 500, eddy: 460, coinValue: 2, jets: 0.11, eddies: 0.05,  coins: 0.053 },
+  { start: 29600, flow: 700, half: 610, bend: 0.8,  jet: 510, eddy: 460, coinValue: 3, jets: 0.11, eddies: 0.045, coins: 0.052 },
+  { start: 34000, flow: 720, half: 600, bend: 0.8,  jet: 520, eddy: 470, coinValue: 3, jets: 0.11, eddies: 0.045, coins: 0.051 },
+  { start: 38400, flow: 740, half: 600, bend: 0.85, jet: 530, eddy: 480, coinValue: 3, jets: 0.12, eddies: 0.045, coins: 0.05 },
 ];
 export const GOAL = 42800; // metres to the treasure
 
@@ -428,7 +428,7 @@ export const STAGE_REWARDS = {
 // Coins come from the river (and sunk pirates drop coins into it), plus the treasure.
 // noWheel: bonus for launching without a ship's wheel: extra share of river coins, and reward blocks multiplier
 export const REWARDS = {
-  treasureStage: 2000, // gold paid out the moment you enter a treasure stage
-  finish: 5000,        // gold paid out automatically for reaching the end of all 10 stages
-  noWheelCoins: 0.5, noWheelBlocks: 2, freeOnUnlock: 3, treasureFirst: 500, treasureRepeat: 250,
+  treasureStage: 1000, // gold paid out the moment you enter a treasure stage
+  finish: 2500,        // gold paid out automatically for reaching the end of all 10 stages
+  noWheelCoins: 0.25, noWheelBlocks: 2, freeOnUnlock: 3, treasureFirst: 500, treasureRepeat: 250,
 };

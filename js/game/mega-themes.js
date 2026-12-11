@@ -77,19 +77,62 @@ export const MEGA_THEMES = {
   thunderdome:T('Lightning Ladder', 'storm', 'cloud', '#5a6a7a', C('#2a3440', '#4a5462', '#22364a', '#182a3c', '#ffe25a'), { hard: true, wrecks: 'metal blocks (lightning loves metal)', rocks: 0.08, bolts: true, eddies: 0.04, eddy: 420 }),
   gauntlet:   T('Spike Gauntlet', 'castlewall', 'skull', '#c8c8d0', C('#3a3a3e', '#7a7a82', '#3a5a6a', '#2a4858', '#c8c8d0'), { hard: true, wrecks: 'the sides of your boat', rocks: 0.12, spikedBanks: true, jets: 0.3, jet: 700 }),
   bumperbash: T('Bumper Bash', 'toybox', 'neonsign', '#ff5ad8', C('#1a1430', '#2a2048', '#3a2a7a', '#2a1e62', '#ff5ad8'), { hard: true, wrecks: 'everything, in a pinball machine', rocks: 0.1, eddies: 0.08, eddy: 520, jets: 0.1, jet: 600, posts: true }),
+
+  procedural: T('Crazy Stage', 'river', 'pine', '#ffffff', C('#7ab84a', '#c8b078', '#3a8ab0', '#2a7298', '#3a8a3a'), { procedural: true }), // stage 9: rebuilt every run by procedural.js
+  // ---- 30 more hard stages ----
+  scrapjaw:   T('Scrapyard Chompers', 'clockwork', 'junk', '#c8642a', C('#3a3028', '#5a4a3a', '#4a4a3a', '#3a3a2e', '#c8642a'), { hard: true, wrecks: 'metal blocks', rocks: 0.07, rustCount: 4 }),
+  tesla:      T('Tesla Towers', 'scifi', 'gear', '#5ac8ff', C('#202838', '#3a4458', '#26405a', '#1a3048', '#5ac8ff'), { hard: true, wrecks: 'metal blocks', rocks: 0.06, bolts: 1.3, pylonCount: 3 }),
+  rustrapids: T('Rusty Rapids', 'sewer', 'junk', '#aaff3a', C('#2e2a20', '#4e4632', '#4a5a34', '#3a4a28', '#c8642a'), { hard: true, wrecks: 'metal and outer blocks', rocks: 0.07, rustCount: 2, acid: 0.6 }),
+  magmines:   T('Magnet Mines', 'cave', 'crystal', '#ff3a3a', C('#2a2228', '#4a3a44', '#34404e', '#26323e', '#ff3a3a'), { hard: true, wrecks: 'metal blocks', rocks: 0.12, pylonCount: 5 }),
+  thundergorge:T('Thunder Gorge', 'storm', 'mesa', '#ffe25a', C('#3a3030', '#5a4a44', '#2a3a4a', '#1e2c3c', '#ffe25a'), { hard: true, wrecks: 'metal blocks', rocks: 0.08, bolts: 1.5, eddies: 0.06, eddy: 460 }),
+  ironisles:  T('Iron-Eater Isles', 'pirate', 'palm', '#c8642a', C('#c8b070', '#e0cc90', '#2a8aa8', '#1e7090', '#3a8a3a'), { hard: true, wrecks: 'metal blocks', rocks: 0.07, rustCount: 3, mosasaurs: 0.008, monsterSkin: 'shark' }),
+  woodchipper:T('Woodchipper Woods', 'jungle', 'pine', '#a8783a', C('#3a4a2a', '#5a6a3a', '#3a6a4a', '#2a5038', '#a8783a'), { hard: true, wrecks: 'wooden blocks', rocks: 0.07, floaters: 0.06, termiteCount: 5 }),
+  bonfire:    T('Bonfire Bay', 'volcano', 'ashtree', '#ff6a1a', C('#3a2418', '#5a3424', '#4a3a3a', '#3a2c2c', '#ff6a1a'), { hard: true, wrecks: 'wood and other blocks that burn', rocks: 0.06, strikes: 'lava', fireRain: 1.3 }),
+  emberfalls: T('Ember Falls', 'volcano', 'crater', '#ff8a1a', C('#2a1810', '#4a2818', '#5a3a2a', '#4a2c20', '#ff8a1a'), { hard: true, wrecks: 'blocks that burn', rocks: 0.07, lava: 0.03, fireRain: 0.8 }),
+  beaverdam:  T('Beaver Dam Breakers', 'castlewall', 'pine', '#8a5a2b', C('#4a5a2e', '#6a5a3a', '#3a6a6a', '#2a5454', '#8a5a2b'), { hard: true, wrecks: 'the front of your boat and wood', rocks: 0.05, wallRows: 3, termiteCount: 2 }),
+  jellyswamp: T('Jelly Swamp', 'mushroom', 'cypress', '#7aff8a', C('#2a3a28', '#3e5034', '#3a5a40', '#2c4a34', '#7aff8a'), { hard: true, wrecks: 'wood, rubber and crystal blocks', rocks: 0.06, gelCount: 3, sticky: 0.03 }),
+  slimesewer: T('Slime Sewers', 'sewer', 'slime', '#aaff3a', C('#262a20', '#3e4432', '#3a4a30', '#2c3a24', '#aaff3a'), { hard: true, wrecks: 'non-metal and outer blocks', rocks: 0.06, gelCount: 3, acid: 0.5 }),
+  shatter:    T('Shatter Canyon', 'cave', 'crystal', '#c8a0ff', C('#2a2238', '#443a58', '#34305a', '#262448', '#c8a0ff'), { hard: true, wrecks: 'crystal blocks (wards and bubbles)', rocks: 0.08, sonic: 1 }),
+  banshee:    T('Banshee Bayou', 'haunted', 'cypress', '#c8a0ff', C('#1e2228', '#343a40', '#2a3a3a', '#1e2e2e', '#c8a0ff'), { hard: true, wrecks: 'crystal blocks', rocks: 0.07, sonic: 1.3, dark: true }),
+  megastampede:T('Mega Stampede', 'river', 'grass', '#ffd23a', C('#6aa83e', '#8a7a40', '#5cb03e', '#4c9c32', '#4a8a2a'), { hard: true, wrecks: 'everything the herds run into', rocks: 0.06, bisonCount: 7, ground: 'grass' }),
+  toxictyphoon:T('Toxic Typhoon', 'storm', 'skull', '#aaff3a', C('#262e22', '#404a36', '#34503a', '#28402c', '#aaff3a'), { hard: true, wrecks: 'the blocks on the outside of your boat', rocks: 0.07, acid: 1.3, wind: true }),
+  meteor:     T('Meteor Mayhem', 'space', 'crater', '#ff8a3a', C('#0e0e22', '#22224a', '#1a1a44', '#121238', '#ff8a3a'), { hard: true, wrecks: 'everything the meteors land on', rocks: 0.07, strikes: 'lava', fireRain: 1.2 }),
+  anvilalley: T('Anvil Alley', 'modern', 'books', '#8a8a92', C('#3a3a40', '#5a5a62', '#3a5068', '#2a3e56', '#c8c8d0'), { hard: true, wrecks: 'the blocks on the outside of your boat', rocks: 0.1, strikes: 'anvil', throwers: 0.025, throwerKind: 'ninja' }),
+  krakengauntlet:T('Kraken Gauntlet', 'kraken', 'coral', '#ff5a8a', C('#1a2a3a', '#2a3e52', '#163a5a', '#0e2c4a', '#ff5a8a'), { hard: true, wrecks: 'everything in reach of the tentacles', rocks: 0.06, strikes: 'tentacle', mosasaurs: 0.01, monsterSkin: 'shark' }),
+  siege:      T('Castle Siege', 'castle', 'tent', '#c8342c', C('#5a6a3a', '#8a8070', '#3a6066', '#2a4c52', '#c8342c'), { hard: true, wrecks: 'the front of your boat', rocks: 0.05, wallRows: 5, throwers: 0.02, throwerKind: 'ninja' }),
+  glacierwall:T('Glacier Walls', 'arctic', 'iceberg', '#bfefff', C('#dfe9f0', '#b8cad8', '#4a8ab0', '#3a7298', '#bfefff'), { hard: true, wrecks: 'the front of your boat', rocks: 0.06, wallRows: 4, throwers: 0.02, throwerKind: 'penguin' }),
+  boulderbarrage:T('Boulder Barrage', 'prehistoric', 'fern', '#8a7a6a', C('#5a5a3a', '#7a6a4a', '#3a6a6a', '#2a5454', '#5a8a3a'), { hard: true, wrecks: 'the front and sides of your boat', rocks: 0.22, throwers: 0.03, throwerKind: 'monkey' }),
+  sharkfin:   T('Shark Fin Straits', 'reef', 'coral', '#c8c8d0', C('#e0cc90', '#f0dcaa', '#1a8ab0', '#107098', '#3a9a6a'), { hard: true, wrecks: 'the sides of your boat', rocks: 0.08, spikedBanks: true, mosasaurs: 0.012, monsterSkin: 'shark' }),
+  cactuscanyon:T('Cactus Canyon', 'desert', 'cactus', '#5a8a3a', C('#c8945a', '#e0b07a', '#4a90a0', '#3a7888', '#5a8a3a'), { hard: true, wrecks: 'the sides of your boat', rocks: 0.1, spikedBanks: true, jets: 0.25, jet: 650 }),
+  thorntunnel:T('Thorn Tunnel', 'haunted', 'skull', '#8a3a5a', C('#1a1418', '#2e2428', '#2a2a34', '#1e1e28', '#8a3a5a'), { hard: true, wrecks: 'the sides of your boat', rocks: 0.08, spikedBanks: true, dark: true }),
+  pinball:    T('Pinball Panic', 'neon', 'neonsign', '#5affff', C('#140e2a', '#241a44', '#2a1e6a', '#1e1658', '#5affff'), { hard: true, wrecks: 'everything, at high speed', rocks: 0.08, posts: true, jets: 0.15, jet: 700, eddies: 0.06, eddy: 520 }),
+  chaos:      T('Chaos Rapids', 'digital', 'junk', '#ff5ad8', C('#2a2030', '#443448', '#3a3a5a', '#2c2c4a', '#ff5ad8'), { hard: true, wrecks: 'a bit of everything', rocks: 0.07, acid: 0.5, bolts: 0.6, rustCount: 1, termiteCount: 1 }),
+  dragonfire: T("Dragon's Gauntlet", 'dragon', 'mesa', '#ff5a1a', C('#3a2a22', '#5a4030', '#4a3a3a', '#3a2c2c', '#ff5a1a'), { hard: true, wrecks: 'the front of your boat and anything that burns', rocks: 0.05, wallRows: 2, fireRain: 1.1, strikes: 'lava' }),
+  glitchgrid: T('Glitch Grid', 'digital', 'neonsign', '#5aff8a', C('#0e1a14', '#1e3424', '#14302a', '#0e241e', '#5aff8a'), { hard: true, wrecks: 'metal blocks', rocks: 0.08, glitch: true, bolts: 1.2 }),
+  doomfog:    T('Doom Fog', 'haunted', 'tomb', '#7aff8a', C('#16181c', '#2a2e34', '#22302e', '#182422', '#7aff8a'), { hard: true, wrecks: 'everything you can\'t see coming', rocks: 0.06, dark: true, gelCount: 2, rustCount: 1 }),
 };
-export const MEGA_RANDOM = Object.keys(MEGA_THEMES).filter(k => !MEGA_THEMES[k].hard);
+export const MEGA_RANDOM = Object.keys(MEGA_THEMES).filter(k => !MEGA_THEMES[k].hard && !MEGA_THEMES[k].procedural);
 export const HARD_THEMES = Object.keys(MEGA_THEMES).filter(k => MEGA_THEMES[k].hard);
-export const HARD_RULES = { maxPerRun: 2, firstSlot: 3 }; // at most 2 hard stages per run, and not before stage 4 (index 3)
-// themes = the full course (index 0 = River Run). Swaps out hard stages that are too early or too many for unused normal ones.
+export const HARD_RULES = { slots: [2, 6] }; // stages 3 and 7 of every run are always hard stages (index 0 = stage 1, River Run)
+// themes = the full course (index 0 = River Run). Puts a different random hard stage in each hard slot and
+// swaps any other hard stage for an unused normal one. A treasure stage that landed on a hard slot moves to another stage.
 export function limitHard(themes, pool, rng = Math.random) {
-  const used = new Set(themes), spare = pool.filter(k => !used.has(k) && !MEGA_THEMES[k]?.hard);
-  let n = 0;
-  return themes.map((k, i) => {
-    if (!MEGA_THEMES[k]?.hard) return k;
-    if (i >= HARD_RULES.firstSlot && n < HARD_RULES.maxPerRun) { n++; return k; }
-    return spare.length ? spare.splice(Math.floor(rng() * spare.length), 1)[0] : 'river';
-  });
+  const isHard = k => !!MEGA_THEMES[k]?.hard, used = new Set(themes);
+  const spare = pool.filter(k => !used.has(k) && !isHard(k));
+  const take = list => list.length ? list.splice(Math.floor(rng() * list.length), 1)[0] : 'river';
+  const out = themes.map((k, i) => (i === 0 || HARD_RULES.slots.includes(i) || !isHard(k)) ? k : take(spare));
+  const hardPool = HARD_THEMES.slice();
+  for (const i of HARD_RULES.slots) {
+    if (i >= out.length) continue;
+    const old = out[i];
+    if (!isHard(old) && !pool.includes(old)) { // a treasure stage: move it to another normal stage
+      const others = out.map((k, j) => j).filter(j => j > 0 && !HARD_RULES.slots.includes(j));
+      out[others[Math.floor(rng() * others.length)]] = old;
+    }
+    if (isHard(old) && hardPool.includes(old)) hardPool.splice(hardPool.indexOf(old), 1);
+    else out[i] = take(hardPool);
+  }
+  return out;
 }
 
 // Two lines from the System AI for each new stage
@@ -148,6 +191,37 @@ export const MEGA_LINES = {
   disco: ["Disco Rapids! Lasers, currents and a beat you can't escape.", "Get down. Seriously. Lasers."],
   beachbash: ["Beach Bash! Sun, sand and beach balls thrown at your head. Nobody here is relaxing.", "Surf's up. So are the beach balls. Duck."],
   rainforest: ["Rainforest Falls. Monkeys throw, waterfalls drop and the river doesn't care.", "It's very green, very wet and very loud. Hang on."],
+  scrapjaw: ["HARD STAGE: Scrapyard Chompers. Four rust monsters, one menu: your metal.", "Everything here used to be a boat. Think about that."],
+  tesla: ["HARD STAGE: Tesla Towers. Lightning and magnets. Metal boats, please hold still.", "Fun fact: you are now a lightning rod."],
+  rustrapids: ["HARD STAGE: Rusty Rapids. Acid in the air, rust monsters in the water. Pick a favorite.", "Your iron is about to have a very bad day."],
+  magmines: ["HARD STAGE: Magnet Mines. The walls want your metal. Badly.", "Steer away from the red horseshoes. Or don't. I'm not your mother."],
+  thundergorge: ["HARD STAGE: Thunder Gorge. More lightning than sky. It's hunting your metal.", "Every bolt here has your name on it. Your metal's name, anyway."],
+  ironisles: ["HARD STAGE: Iron-Eater Isles. Sharks below, rust monsters beside. Lovely beaches though.", "Beautiful islands. Terrible neighbours."],
+  woodchipper: ["HARD STAGE: Woodchipper Woods. The termites have been waiting all year for a wooden boat.", "Planks? Delicious. Keels? Gourmet."],
+  bonfire: ["HARD STAGE: Bonfire Bay. It's raining fire. Your wood is kindling.", "Bring marshmallows. Your boat is the campfire."],
+  emberfalls: ["HARD STAGE: Ember Falls. Lava on the water, fire from the sky.", "Hot tip: don't touch anything. Hotter tip: you have to."],
+  beaverdam: ["HARD STAGE: Beaver Dam Breakers. Walls to smash, termites to snack on your planks.", "The beavers built it. You break it. Teamwork!"],
+  jellyswamp: ["HARD STAGE: Jelly Swamp. Jelly cubes and sticky water. Metal floats through fine.", "Wobble wobble. That's the sound of your wood dissolving."],
+  slimesewer: ["HARD STAGE: Slime Sewers. Jelly in the tunnels, acid from the ceiling.", "It smells as bad as it looks. Worse, actually."],
+  shatter: ["HARD STAGE: Shatter Canyon. Sonic waves roll across the river. Crystal blocks hate this one.", "Wards and bubbles: I'm so sorry."],
+  banshee: ["HARD STAGE: Banshee Bayou. In the dark, something screams. Your crystal blocks crack.", "Hear that? That's your ward block's last thought."],
+  megastampede: ["HARD STAGE: Mega Stampede. Seven herds. One river of grass. Zero mercy.", "The plains have had enough of boats."],
+  toxictyphoon: ["HARD STAGE: Toxic Typhoon. Wind pushes you around while acid rains down.", "Hold on to your outside blocks. Tightly."],
+  meteor: ["HARD STAGE: Meteor Mayhem. Space rocks, on fire, falling on you specifically.", "Make a wish on a falling star. Then dodge it."],
+  anvilalley: ["HARD STAGE: Anvil Alley. Anvils from the sky and ninjas on the banks. Classic.", "Look up. No, the other up."],
+  krakengauntlet: ["HARD STAGE: Kraken Gauntlet. Tentacles slam the water and sharks circle below.", "The kraken would like a word. Several words. All of them 'smash'."],
+  siege: ["HARD STAGE: Castle Siege. Five walls between you and freedom. Battering ram time.", "Your boat is the siege engine now. Congratulations."],
+  glacierwall: ["HARD STAGE: Glacier Walls. Ice walls across the river, penguins throwing snowballs.", "Break the ice. Literally. Four times."],
+  boulderbarrage: ["HARD STAGE: Boulder Barrage. So many rocks. So many monkeys throwing more rocks.", "It's not a river anymore. It's a rock collection."],
+  sharkfin: ["HARD STAGE: Shark Fin Straits. Spiked banks on both sides and sharks in the middle.", "Stay in the middle. The sharks also stay in the middle."],
+  cactuscanyon: ["HARD STAGE: Cactus Canyon. Spiny banks and jets that shove you right into them.", "Don't hug the cactus. It doesn't hug back."],
+  thorntunnel: ["HARD STAGE: Thorn Tunnel. Spiked banks you can barely see.", "Steer by memory. Good luck with that."],
+  pinball: ["HARD STAGE: Pinball Panic. Bumpers, jets and whirlpools. You are the ball.", "Tilt! No, wait, that's just your boat breaking."],
+  chaos: ["HARD STAGE: Chaos Rapids. Acid, lightning, rust and termites. Something for every block.", "I couldn't decide what to throw at you. So I picked all of it."],
+  dragonfire: ["HARD STAGE: Dragon's Gauntlet. Walls to smash while fire rains down.", "The dragons are watching. They're rooting for the fire."],
+  glitchgrid: ["HARD STAGE: Glitch Grid. The river glitches and the lightning loves metal.", "Error 404: boat not found. Yet."],
+  doomfog: ["HARD STAGE: Doom Fog. You can't see what's in the dark. Jelly cubes and a rust monster can see you.", "Spooky. Also bad for your boat."],
+  procedural: ["CRAZY STAGE! I built this one out of spare parts from other stages. Even I don't know what's in it.", "Random everything. Good luck. You're going to need it."],
   gelgulch: ["HARD STAGE: Gelatinous Gulch. Giant jelly cubes fill the river. You can't go around. You go through. Wood melts. Metal doesn't.", "The cubes are hungry and wobbly. Steel yourself. Literally: metal blocks are safe in there."],
   rustbayou: ["HARD STAGE: Rust Bayou. Rust monsters love iron. Your iron. They'll eat it right off the boat.", "Metal boat? Oh dear. The rust monsters can smell it from here. Shoot them before they latch on."],
   wallbreak: ["HARD STAGE: The Great Walls. Wall after wall, bank to bank. The only way is through.", "Hope your bow is tough. You're about to use it as a battering ram. Repeatedly."],

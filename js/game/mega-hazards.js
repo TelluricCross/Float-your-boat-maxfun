@@ -30,7 +30,10 @@ export const MEGA = {
   bolt:    { every: 3.2, warn: 0.85, dmg: 26, chain: 0.4 },
   spike:   { reach: 44, dps: 22 },
   fire:    { every: 3.5 },
+  sonic:   { every: 3.4, speed: 520, band: 22, crystal: 30, other: 1.5 },
 };
+export const CRYSTAL = new Set(['ward', 'bubble']);
+const rate = v => (v === true ? 1 : +v || 0); // a stage can say acid: 1.4 for 40% more often
 export const METAL = new Set(['iron', 'titanium', 'hull', 'spike', 'cannon', 'booster', 'horn', 'spring', 'magnet']);
 export const WOODEN = new Set(['wood', 'plank', 'longship', 'keel', 'core', 'helm', 'repair', 'lumber', 'toyplank', 'ghostplank']);
 
@@ -86,11 +89,11 @@ export function updateMega(run, dt, api) {
   if (!live || !open) { M.bolt = null; return; }
   // acid rain
   if (st.acid) {
-    if ((M.acidT -= dt) <= 0) { const A = MEGA.acid; M.acidT = A.every * rand(0.7, 1.3); lob(run, 'acid', boat.x, boat.y, A.warn, A.dmg, A.rad, A.spread, { drop: true }); }
+    if ((M.acidT -= dt) <= 0) { const A = MEGA.acid; M.acidT = A.every / rate(st.acid) * rand(0.7, 1.3); lob(run, 'acid', boat.x, boat.y, A.warn, A.dmg, A.rad, A.spread, { drop: true }); }
   }
   // extra fire rain
   if (st.fireRain) {
-    if ((M.fireT -= dt) <= 0) { M.fireT = MEGA.fire.every * rand(0.7, 1.3); const L = HAZARDS.strikes.lava; lob(run, 'lava', boat.x, boat.y, L.warn, L.dmg, L.rad, 70, { drop: true }); sfx.fireball?.(boat.x, boat.y); }
+    if ((M.fireT -= dt) <= 0) { M.fireT = MEGA.fire.every / rate(st.fireRain) * rand(0.7, 1.3); const L = HAZARDS.strikes.lava; lob(run, 'lava', boat.x, boat.y, L.warn, L.dmg, L.rad, 70, { drop: true }); sfx.fireball?.(boat.x, boat.y); }
   }
   // lightning that hunts metal
   if (st.bolts) {
@@ -105,7 +108,7 @@ export function updateMega(run, dt, api) {
           if (metal) for (const o of boat.blocks) if (o !== b && METAL.has(o.t) && Math.abs(o.c - b.c) + Math.abs(o.r - b.r) === 1) api.hit(o, B.dmg * B.chain, boat.pos(o), false);
         }
         M.flashAt = { x: p.x, y: p.y, t: 0 }; sfx.zap?.(p.x, p.y); api.burst(p.x, p.y, '#fff6a0', 14, true); api.shake(0.3);
-        M.bolt = null; M.boltT = B.every * rand(0.75, 1.25);
+        M.bolt = null; M.boltT = B.every / rate(st.bolts) * rand(0.75, 1.25);
       }
     } else if ((M.boltT -= dt) <= 0) {
       const metal = boat.blocks.filter(b => METAL.has(b.t)), pool = metal.length ? metal : [...boat.exposed()];
@@ -114,6 +117,19 @@ export function updateMega(run, dt, api) {
     }
     if (M.flashAt) { M.flashAt.t += dt; if (M.flashAt.t > 0.35) M.flashAt = null; }
   } else M.bolt = null;
+  // sonic shockwaves: a ring rolls out from a bank across the river and shatters crystal blocks (ward, bubble)
+  if (st.sonic) {
+    const K = MEGA.sonic; M.rings = M.rings || []; M.sonicT = (M.sonicT ?? 2) - dt;
+    if (M.sonicT <= 0) { M.sonicT = K.every / rate(st.sonic) * rand(0.8, 1.2); const side = Math.random() < 0.5 ? -1 : 1, x = boat.x + rand(-150, 250); M.rings.push({ x, y: side < 0 ? topBank(x) : bottomBank(x), r: 0, hit: new Set() }); sfx.zap?.(x, boat.y); }
+    for (const R of M.rings) {
+      R.r += K.speed * dt;
+      for (const b of boat.blocks) {
+        if (R.hit.has(b)) continue; const p = boat.pos(b), d = Math.hypot(p.x - R.x, p.y - R.y);
+        if (Math.abs(d - R.r) < K.band) { R.hit.add(b); if (!shielded()) api.hit(b, CRYSTAL.has(b.t) ? K.crystal : K.other, p, false); if (CRYSTAL.has(b.t)) api.burst(p.x, p.y, '#c8f0ff', 10, true); }
+      }
+    }
+    M.rings = M.rings.filter(R => R.r < 1400);
+  }
   // spiked banks
   if (st.spikedBanks && !shielded()) {
     const K = MEGA.spike;
@@ -245,6 +261,10 @@ export function drawMega(g, run, x0, x1) {
     const p = run.boat.pos(M.bolt.b), f = M.bolt.t / MEGA.bolt.warn;
     g.strokeStyle = `rgba(255,240,120,${0.4 + 0.5 * Math.abs(Math.sin(t * 30))})`; g.lineWidth = 3;
     g.beginPath(); g.arc(p.x, p.y, 34 - f * 16, 0, 7); g.stroke();
+  }
+  if (M?.rings) for (const R of M.rings) { // sonic rings
+    const a = Math.max(0, 1 - R.r / 1400); g.lineWidth = 6; g.strokeStyle = `rgba(200,150,255,${0.7 * a})`; g.beginPath(); g.arc(R.x, R.y, R.r, 0, 7); g.stroke();
+    g.lineWidth = 2; g.strokeStyle = `rgba(255,255,255,${0.8 * a})`; g.beginPath(); g.arc(R.x, R.y, R.r - 8, 0, 7); g.stroke();
   }
   if (M?.flashAt) { // the bolt itself, from the sky
     const { x, y } = M.flashAt; g.strokeStyle = 'rgba(255,255,220,.95)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 40, y - 500);

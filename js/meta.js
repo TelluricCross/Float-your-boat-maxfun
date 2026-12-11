@@ -6,6 +6,7 @@ import { save, persist, addParts, owned } from './save.js';
 import { PARTS, THEMES, ACTIVE_SHOP, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
 import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
 import { limitHard } from './game/mega-themes.js';
+import { placeProcedural } from './game/procedural.js';
 
 const KEY = 'fyb-max-fun-meta-v1';
 
@@ -85,7 +86,7 @@ export const onNotice = fn => { notice = fn; };
 /* ---------- login streak ---------- */
 // Every day you play in a row: more gold. Day 7 is the big one (gold plus a random active block), then it starts over.
 // Missing a day starts the count again from day 1; nothing you already have is taken away.
-export const STREAK_GOLD = [200, 300, 400, 600, 800, 1000, 3000];
+export const STREAK_GOLD = [100, 150, 200, 300, 400, 500, 1500];
 export function checkStreak() {
   const t = today();
   if (meta.lastDay === t) return null;
@@ -117,8 +118,8 @@ export const QUESTS = [
   { id: 'actives', text: n => `Use active blocks ${n} times`, needs: [10, 20], key: 'activesUsed' },
   { id: 'treasure',text: () => 'Finish all 10 stages', needs: [1], key: 'win' },
 ];
-export const QUEST_GOLD = [500, 900, 1400]; // by how hard the quest is (its place in needs)
-export const QUEST_BONUS = 2000;             // for finishing all three
+export const QUEST_GOLD = [300, 500, 800]; // by how hard the quest is (its place in needs)
+export const QUEST_BONUS = 1000;             // for finishing all three
 export const questDef = id => QUESTS.find(q => q.id === id);
 export function questReward(q) { const d = questDef(q.id); return QUEST_GOLD[Math.max(0, d.needs.indexOf(q.need))] || QUEST_GOLD[0]; }
 
@@ -157,7 +158,7 @@ export function dailyThemes(t = today()) {
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const picks = pool.slice(0, 9);
   if (rng() < 0.25) picks[Math.floor(rng() * 9)] = TREASURE_THEMES[Math.floor(rng() * TREASURE_THEMES.length)]; // a better chance of treasure
-  return limitHard(['river', ...picks], RANDOM_THEMES, rng); // (at most 2 hard stages, none before stage 4)
+  return placeProcedural(limitHard(['river', ...picks], RANDOM_THEMES, rng), rng); // (stages 3 and 7 are always hard, stage 9 is the Crazy Stage)
 }
 export function dailyBest() { return meta.daily.day === today() ? meta.daily.best : 0; }
 export function dailyDone(dist) {

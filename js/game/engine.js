@@ -54,7 +54,7 @@ export function startRun(opts = {}) {
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
   };
-  funStart(run, opts, api, { flash: (a, b, c) => bigFlash(a, b, c), refreshActives: () => initActives(run), damageRock: (r, n) => damageRock(r, n) });
+  funStart(run, opts, api, { flash: (a, b, c, size) => bigFlash(a, b, c, size === 'half' ? 'half' : false), refreshActives: () => initActives(run), damageRock: (r, n) => damageRock(r, n) });
   const loose = save.design.length - set.size;
   if (loose) toast(`${loose} loose block${loose > 1 ? 's' : ''} fell off at launch`);
   toast(`Stage 1: ${course()[0].name}`);
@@ -71,6 +71,9 @@ export function startRun(opts = {}) {
   return true;
 }
 
+// for snapshots: what's happening right now (or null when no run is on)
+export function runInfo() { if (!run) return null; const st = course()[stageIndex(run.dist)]; return { stage: THEMES[st.theme]?.name || st.name || '', dist: Math.round(run.dist) }; }
+export function runToast(text) { if (run) toast(text); }
 export function quitRun() { if (run && !run.over) { if (run.won) endRun('You reached the treasure!', true); else endRun('You ended the run.'); } }
 
 function toast(text) { run.toasts.push({ text, life: 3 }); }
@@ -708,12 +711,12 @@ function runRewards(lastStage, mult = 1) {
 
 /* ---------- rare treasure stages: instant gold, with a big flash ---------- */
 // The big golden banner across the screen (treasure stages, and WINNER! at the end of the river)
-function bigFlash(a, b, c, winner = false) {
+function bigFlash(a, b, c, winner = false) { // winner === 'half': same as the boss banner at half size (Crazy Stage, hard stages)
   const el = $('tflash');
   if (el) {
-    el.innerHTML = `<div class="tf1">${a}</div><div class="tf2">${b}</div><div class="tf3">${c}</div>`;
-    el.hidden = false; el.classList.remove('go', 'winner'); void el.offsetWidth; el.classList.add('go'); el.classList.toggle('winner', winner);
-    clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; el.classList.remove('go', 'winner'); }, winner ? WIN_LAP * 1000 : 3600);
+    el.innerHTML = `<div class="tf1">${a}</div>${b ? `<div class="tf2">${b}</div>` : ''}${c ? `<div class="tf3">${c}</div>` : ''}`;
+    el.hidden = false; el.classList.remove('go', 'winner', 'half'); void el.offsetWidth; el.classList.add('go'); el.classList.toggle('winner', winner === true); el.classList.toggle('half', winner === 'half');
+    clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; el.classList.remove('go', 'winner', 'half'); }, winner === true ? WIN_LAP * 1000 : 3600);
   }
   sfx.achievement();
   for (let i = 0; i < 10; i++) setTimeout(() => sfx.coin(5), 150 + i * 90);

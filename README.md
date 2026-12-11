@@ -48,7 +48,7 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 
 **During a run** (`js/game/maxfun.js`, `js/game/bosses.js`)
 - **Pick 1 of 3 upgrades between stages.** The game pauses at every new stage and offers 3 random upgrades for this run only: Bigger Volley, Rapid Fire, Deck Cannon, Coin Magnet, Golden Touch, Thick Hull, Spiked Ram, Padded Hull, Tailwind, Self-Repair, Crowd Favorite, Combo Keeper, Second Wind, Auto Bubble, Coin Rain, Treasure Nose and Log Smasher. Many stack. Tap a card or press 1, 2 or 3.
-- **Combo meter.** Coins (+1), logs (+1), rocks (+2), minions (+3) and sunk ships (+5) build a combo: x2 coins at 15 and x3 at 40. Bonuses add together (a x3 combo with one Golden Touch makes coins worth x3.5). A real hit resets it (Combo Keeper saves it).
+- **Combo meter.** Coins (+1), logs (+1), rocks (+2), minions (+3) and sunk ships (+5) build a combo: x2 coins at 25 and x3 at 60. Bonuses add together (a x3 combo with one Golden Touch makes coins worth x3.25). A real hit resets it (Combo Keeper saves it).
 - **Sponsor boxes.** Flashy play fills the Viewers meter: coins, smashed obstacles, sunk ships, combo milestones, flawless stages and boss kills. When it's full, a sponsor box parachutes onto the river ahead. Sail into it for gold, repairs, a 6-second shield, bolted-on titanium, an explosion that clears the screen, free blocks for after the run, or recharged actives.
 - **Bosses at stages 5 and 10** (not in treasure stages): Kraken Queen, Dread Flagship or Robo Dam, with a health bar. Each one takes turns slamming the water around you (red rings) and sending minions at you (tentacles, powder kegs, drones). Every minion destroyed, by ramming or by cannon, knocks off a chunk of the boss's health. A win pays +400 gold (+900 at stage 10). If you just outlast the stage, you get +120.
 - **Halfway dock** (entering stage 6): spend this run's coins on a patch, a full repair, bolted-on iron or titanium, or a bribe that fills the sponsor meter.
@@ -57,7 +57,10 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 **Mega stages, hard stages and tougher boats** (`js/game/mega-themes.js`, `js/game/mega-art.js`, `js/game/mega-hazards.js`)
 - Your boat takes 25% more damage from everything (`BOAT_DAMAGE` in `js/game/maxfun.js`).
 - 55 more random stages (104 in all). Five are surprise land stages where the river is dry ground and a herd stampedes across it: Bison Plains (grass), Zebra Crossing (savanna), Musk Ox Tundra (snow), Camel Dunes (sand) and Sheep Meadow (flowers). Bison also charge through Farmyard Float and Rodeo River.
-- 10 hard stages, each built to wreck one kind of block: Gelatinous Gulch (huge jelly cubes you must sail through; they dissolve everything but metal), Rust Bayou (Rust Monsters eat metal), The Great Walls (stone walls across the river to smash through), Termite Tide (wood), Acid Rain Rapids (outer blocks), Magnet Marsh (pylons pull metal apart), Firestorm Canyon, Lightning Ladder (bolts hunt metal), Spike Gauntlet (spiked banks) and Bumper Bash (pinball posts). At most 2 per run, never before stage 4, with a HARD STAGE banner. Tuned to wreck roughly a tenth of a typical boat; tuning numbers are in `MEGA` in mega-hazards.js.
+- 10 hard stages, each built to wreck one kind of block: Gelatinous Gulch (huge jelly cubes you must sail through; they dissolve everything but metal), Rust Bayou (Rust Monsters eat metal), The Great Walls (stone walls across the river to smash through), Termite Tide (wood), Acid Rain Rapids (outer blocks), Magnet Marsh (pylons pull metal apart), Firestorm Canyon, Lightning Ladder (bolts hunt metal), Spike Gauntlet (spiked banks) and Bumper Bash (pinball posts). Stages 3 and 7 of every run are always hard stages (two different ones), with a HARD STAGE banner; no other stage is hard. Tuned to wreck roughly a tenth of a typical boat; tuning numbers are in `MEGA` in mega-hazards.js.
+- 40 hard stages in all (30 more added Dec 2026, built from the same hazards plus sonic shockwaves that shatter crystal blocks).
+- **Stage 9 is always the Crazy Stage** (`procedural` in the code, js/game/procedural.js): rebuilt every run from random parts of other stages (look, rocks, scenery and the hazards of three stages). It opens with a half-size CRAZY STAGE! banner and fireworks.
+- **Snapshots:** the 📷 button in a run saves a photo to the Photos tab (js/snapshots.js, js/screens/photos.js), where you can save it to your phone, share it or delete it.
 - Cannonballs and pets drive off bison, rust monsters, termites and pylons.
 - New block in the Shop: **Coin magnet** (6,000 gold) pulls in coins around it.
 
@@ -71,7 +74,7 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 
 **Outside a run** (`js/meta.js`, `js/screens/fun.js`; the new Max Fun tab)
 - **Login streak:** 200 to 1,000 gold for days 1 to 6. Day 7 gives 3,000 gold plus a free active block. Missing a day starts the count over, but nothing is taken away.
-- **Daily quests:** 3 per day, the same for everyone that day, worth 500 to 1,400 gold each, plus 2,000 for finishing all three. A dot on the tab means quests are left.
+- **Daily quests:** 3 per day, the same for everyone that day, worth 300 to 800 gold each, plus 1,000 for finishing all three. A dot on the tab means quests are left.
 - **Daily River:** the same course for everyone that day, with today's best distance saved and its own ghost.
 - **River+ 1 to 5:** finish the river to unlock the next level. Each level adds +20% hazards, one more attacker per stage and +15% damage, with +25% to +125% on the coins you pick up. Stars count your wins at each level. If you've already reached the treasure, River+1 starts unlocked.
 - **Boat style:** 5 wake trails, 5 flags and 5 paint jobs. They're cosmetic only.
@@ -80,8 +83,9 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 - **13 new achievements** for bosses, sponsors, combos, upgrades, streaks, style and River+.
 
 ## Treasure stages and winning (3.0-b4)
-- **Treasure stages**: about 1 run in 10 swaps one random stage for a treasure stage (never more than one per run): El Dorado (Inca gold pyramids), The Gold Treasury, Golden Otter Grotto, Golden Cat Palace, Diamond Caverns. No obstacles at all, and entering one pays **+2,000 gold** with a big flashing banner. Tuning: `TREASURE_CHANCE` and `REWARDS.treasureStage` in `js/config.js`.
-- **Finishing all 10 stages** pays **+5,000 gold** (`REWARDS.finish`).
+- **Treasure stages**: about 1 run in 10 swaps one random stage for a treasure stage (never more than one per run): El Dorado (Inca gold pyramids), The Gold Treasury, Golden Otter Grotto, Golden Cat Palace, Diamond Caverns. No obstacles at all, and entering one pays **+1,000 gold** with a big flashing banner. Tuning: `TREASURE_CHANCE` and `REWARDS.treasureStage` in `js/config.js`.
+- **Finishing all 10 stages** pays **+2,500 gold** (`REWARDS.finish`).
+- **Gold, second trim (Dec 2026):** coins are worth 1 to 3 by stage (was 1 to 7), combo x2 at 25 and x3 at 60, Golden Touch +25% (max 2), sponsor gold 20 per coin value, boss wins +250 / +500 (+80 for surviving), treasure stage +1,000, no-steering bonus +25%, daily streak 100 to 1,500, daily quests 300 to 800 (+1,000 for all three).
 - **WINNER!**: at the end of stage 10 a giant WINNER! banner appears and the boat keeps sailing for a 10-second victory lap (nothing can damage it) while confetti, trophies, diamonds and fireworks fly across the screen. Then the recap shows. "End run" during the lap skips straight to the recap with the win counted. The celebration is drawn by `drawWinParty` in `js/game/theme-art-z.js`.
 
 ## Install it on your phone

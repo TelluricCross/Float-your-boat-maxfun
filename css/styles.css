@@ -130,8 +130,10 @@ canvas.ico{width:30px;height:30px;flex:none;image-rendering:pixelated}
 .rwi{display:flex;flex-wrap:wrap;gap:6px 14px}
 .rwb{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;animation:pop .45s backwards}
 .rwb canvas.ico{width:28px;height:28px}
-.line{display:flex;justify-content:space-between;border-bottom:1px dashed #2c5c7a;padding:4px 0;font-weight:700}
-.line b{color:var(--gold);white-space:nowrap}
+.line{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px dashed #2c5c7a;padding:4px 0;font-weight:700}
+.line span{flex:0 1 auto;min-width:0}
+.line b{color:var(--gold);text-align:right;min-width:0;overflow-wrap:anywhere} /* long values (the Course list) wrap instead of running over the label */
+.line b:only-child,.line b{white-space:normal}
 
 /* ---------- phone / app layout ---------- */
 /* While playing, the river fills the screen */
@@ -512,3 +514,21 @@ body.playing #gc{width:100%;height:100%}
 .petreveal canvas{width:240px;max-width:100%;height:auto}
 .petrname{text-align:center;font-size:22px;margin:0}.petrname b{font-family:"Lilita One";color:#fff}
 .petrbtns{display:flex;gap:10px}.petrbtns .big{flex:1}
+
+/* Snapshots (📷 in a run) and the Photos tab */
+.snapflash{position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0;z-index:30}
+.snapflash.go{animation:snapF .45s ease-out}
+@keyframes snapF{0%{opacity:.85}100%{opacity:0}}
+.phead{margin:4px 0}.phead .small{font-weight:600;opacity:.7}
+.photogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
+.photocard{border:2px solid #24506c;background:var(--deep);border-radius:12px;padding:0;overflow:hidden;cursor:pointer;color:#ffe9b0;text-align:left;font-weight:700;font-size:12px}
+.photocard img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.photocard span{display:block;padding:6px 8px}.photocard i{font-weight:500;opacity:.75;font-style:normal}
+.photoempty{text-align:center;font-size:48px;padding:30px 10px;opacity:.85}.photoempty p{font-size:15px}
+.photoview img{display:block;max-width:100%;max-height:60vh;margin:0 auto;border-radius:10px}
+.photoview .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.tb.danger{background:#a8323c;border-color:#d8505a}
+.sndb.snapok{background:#2a9a5a!important;color:#fff}
+/* half-size banner (Crazy Stage, hard stages): like BOSS FIGHT! at half the size */
+.tflash.half .tf1{font-size:clamp(22px,4.5vw,48px)}.tflash.half .tf2{font-size:clamp(12px,1.9vw,18px);max-width:70%}.tflash.half .tf3{font-size:clamp(18px,3.5vw,40px)}
+.tflash.half.go::before{inset:22% 18%}

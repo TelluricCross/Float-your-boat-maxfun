@@ -167,14 +167,17 @@ function trophy(g, x, y, s, a) {
 }
 const CONFETTI = ['#ff4a6a', '#ffd23a', '#3ac8ff', '#7aff6a', '#c87aff', '#ff8a2a', '#ffffff'];
 const FIRE = [[255, 80, 90], [255, 210, 60], [80, 200, 255], [140, 255, 120], [200, 120, 255], [255, 255, 255]];
-export function drawWinParty(g, run, W, H, onPop) {
+// opts.fireworksOnly: just rockets (the CRAZY STAGE! banner), opts.spawn = false lets the last sparks finish
+export function drawWinParty(g, run, W, H, onPop, opts = {}) {
   const P = run.party || (run.party = []);
   const dt = Math.min(0.05, Math.max(0, run.t - (run.partyT ?? run.t))); run.partyT = run.t;
   const busy = POWER.particles();
   // spawn
-  if (Math.random() < dt * 60 * busy) P.push({ k: 'c', x: Math.random() * W, y: -10, vx: (Math.random() - 0.5) * 80, vy: 120 + Math.random() * 120, a: Math.random() * 6, va: (Math.random() - 0.5) * 12, c: CONFETTI[Math.floor(Math.random() * CONFETTI.length)], w: 6 + Math.random() * 6 });
-  if (Math.random() < dt * 1.6) { const left = Math.random() < 0.5; P.push({ k: Math.random() < 0.5 ? 't' : 'd', x: left ? -40 : W + 40, y: H * (0.3 + Math.random() * 0.5), vx: (left ? 1 : -1) * (220 + Math.random() * 160), vy: -260 - Math.random() * 160, a: 0, va: (Math.random() - 0.5) * 4, s: 0.9 + Math.random() * 0.8, hue: [195, 330, 140, 270][Math.floor(Math.random() * 4)] }); }
-  if (Math.random() < dt * 1.3) P.push({ k: 'r', x: W * (0.1 + Math.random() * 0.8), y: H + 10, vy: -(H * 1.1 + Math.random() * H * 0.4), fuse: 0.75 + Math.random() * 0.35, col: FIRE[Math.floor(Math.random() * FIRE.length)] });
+  const fw = !!opts.fireworksOnly, spawn = opts.spawn !== false;
+  if (spawn && fw && Math.random() < dt * 3.2) P.push({ k: 'r', x: W * (0.12 + Math.random() * 0.76), y: H + 10, vy: -(H * 1.1 + Math.random() * H * 0.4), fuse: 0.6 + Math.random() * 0.35, col: FIRE[Math.floor(Math.random() * FIRE.length)].join(',') });
+  if (spawn && !fw && Math.random() < dt * 60 * busy) P.push({ k: 'c', x: Math.random() * W, y: -10, vx: (Math.random() - 0.5) * 80, vy: 120 + Math.random() * 120, a: Math.random() * 6, va: (Math.random() - 0.5) * 12, c: CONFETTI[Math.floor(Math.random() * CONFETTI.length)], w: 6 + Math.random() * 6 });
+  if (spawn && !fw && Math.random() < dt * 1.6) { const left = Math.random() < 0.5; P.push({ k: Math.random() < 0.5 ? 't' : 'd', x: left ? -40 : W + 40, y: H * (0.3 + Math.random() * 0.5), vx: (left ? 1 : -1) * (220 + Math.random() * 160), vy: -260 - Math.random() * 160, a: 0, va: (Math.random() - 0.5) * 4, s: 0.9 + Math.random() * 0.8, hue: [195, 330, 140, 270][Math.floor(Math.random() * 4)] }); }
+  if (spawn && !fw && Math.random() < dt * 1.3) P.push({ k: 'r', x: W * (0.1 + Math.random() * 0.8), y: H + 10, vy: -(H * 1.1 + Math.random() * H * 0.4), fuse: 0.75 + Math.random() * 0.35, col: FIRE[Math.floor(Math.random() * FIRE.length)] });
   // move and draw
   for (const p of P) {
     p.t = (p.t || 0) + dt;

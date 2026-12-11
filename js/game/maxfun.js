@@ -1,7 +1,7 @@
 // Max Fun, during a run:
 //   upgrades   between stages the game pauses and offers 3 random upgrades; pick one (they last for this run)
 //   dock       halfway (entering stage 6) a dock lets you spend this run's coins on repairs or extra armor
-//   combo      coins and smashed obstacles build a combo; x2 at 15, x3 at 40 (coins are worth that much more);
+//   combo      coins and smashed obstacles build a combo; x2 at 25, x3 at 60 (coins are worth that much more);
 //              a real hit resets it
 //   sponsors   flashy play fills the viewer meter; when it's full a sponsor box drops onto the river ahead
 //   bosses     at stages 5 and 10 (see bosses.js)
@@ -26,7 +26,7 @@ export const PERKS = {
   rapid:    { icon: '⏱️', name: 'Rapid Fire', desc: 'Cannons reload 30% faster.', max: 3, ok: r => hasCannon(r) },
   deck:     { icon: '🎯', name: 'Deck Cannon', desc: 'A cannon fires from your ship core automatically.', max: 1, ok: r => !hasCannon(r) },
   magnet:   { icon: '🧲', name: 'Coin Magnet', desc: 'Coins nearby fly to your boat.', max: 3 },
-  golden:   { icon: '🪙', name: 'Golden Touch', desc: 'Coins are worth 50% more.', max: 3 },
+  golden:   { icon: '🪙', name: 'Golden Touch', desc: 'Coins are worth 25% more.', max: 2 },
   hull:     { icon: '🛡️', name: 'Thick Hull', desc: 'Repair every block to full, and +25% block health.', max: 3 },
   ram:      { icon: '🔨', name: 'Spiked Ram', desc: 'Your boat smashes obstacles 60% harder.', max: 3 },
   padding:  { icon: '🧸', name: 'Padded Hull', desc: 'Crashes do 25% less damage.', max: 3 },
@@ -54,7 +54,7 @@ export const funDeckCannon = run => !!P(run, 'deck');
 export const funSmash = run => !!P(run, 'smash');
 // Bonuses add up rather than multiply: a x3 combo with one Golden Touch is x3.5, not x4.5.
 // (River+ and Treasure Nose boost the coins you pick up, at the end of the run.)
-export const funCoinMul = run => (run.fun ? run.fun.mult + 0.5 * P(run, 'golden') : 1);
+export const funCoinMul = run => (run.fun ? run.fun.mult + 0.25 * P(run, 'golden') : 1);
 
 /* ---------- start ---------- */
 let api = null, hooks = null;
@@ -94,7 +94,7 @@ function countdown(secs, label, onDone) {
 }
 function resume(run) {
   clearInterval(popTimer); popTimer = null;
-  if (run.fun.hardFlash && !run.fun.queue.length) { const h = run.fun.hardFlash; run.fun.hardFlash = null; setTimeout(() => hooks.flash('HARD STAGE!', h.name, 'Wrecks ' + h.wrecks), 50); }
+  if (run.fun.hardFlash && !run.fun.queue.length) { const h = run.fun.hardFlash; run.fun.hardFlash = null; setTimeout(() => { hooks.flash(h.title, h.name, h.sub, 'half'); if (h.fireworks) run.fireworksUntil = run.t + 3.4; }, 50); }
   run.paused = false; ui().hidden = true; ui().innerHTML = '';
   if (run.fun.queue.length) run.fun.queue.shift()();
 }
@@ -196,14 +196,14 @@ export function boltOn(run, t, n) {
 
 function coinRain(run) {
   const b = run.boat, v = Math.max(1, Math.round(stageValue(b.x + 600, 'coinValue')));
-  for (let i = 0; i < 4 + 3 * P(run, 'rain'); i++) {
+  for (let i = 0; i < 3 + 2 * P(run, 'rain'); i++) {
     const x = b.x + 350 + i * 120, y = centerY(x) + Math.sin(i * 1.3) * halfWidth(x) * 0.4;
     api.coins(x, y, 4, v);
   }
 }
 
 /* ---------- combo ---------- */
-const TIERS = [[40, 3], [15, 2], [0, 1]]; // combo needed for each multiplier (tops out at x3)
+const TIERS = [[60, 3], [25, 2], [0, 1]]; // combo needed for each multiplier (tops out at x3)
 function comboAdd(run, n) {
   const F = run.fun;
   F.combo += n;
@@ -244,7 +244,7 @@ function openBox(run, box) {
   const F = run.fun, boat = run.boat, kind = BOX_REWARDS[Math.floor(Math.random() * BOX_REWARDS.length)];
   const v = Math.max(1, Math.round(stageValue(boat.x, 'coinValue')));
   let what;
-  if (kind === 'gold') { const n = 30 * v; run.picked += n; what = `+${n} coins`; }
+  if (kind === 'gold') { const n = 20 * v; run.picked += n; what = `+${n} coins`; }
   else if (kind === 'repair') { for (const b of boat.blocks) b.hp = Math.min(b.max, b.hp + b.max * 0.6); what = 'a full crew of repair gnomes (blocks healed)'; }
   else if (kind === 'shield') { if (run.act) run.act.bubble = 6; what = 'a 6-second bubble shield'; }
   else if (kind === 'armor') { const n = boltOn(run, 'titanium', 3); what = `${n} titanium blocks, bolted on`; }
@@ -288,7 +288,8 @@ export function funStageChange(run, si, prevSi) {
   if (P(run, 'rain')) coinRain(run);
   // bosses at stages 5 and 10 (index 4 and 9), never in a treasure stage
   const th = course()[si].theme;
-  if (THEMES[th]?.hard) { F.hardFlash = { name: THEMES[th].name, wrecks: THEMES[th].wrecks }; bumpStat('hardStages'); }
+  if (THEMES[th]?.hard) { F.hardFlash = { title: 'HARD STAGE!', name: THEMES[th].name + ': wrecks ' + THEMES[th].wrecks, sub: '' }; bumpStat('hardStages'); }
+  if (THEMES[th]?.procedural) F.hardFlash = { title: 'CRAZY STAGE!', name: 'Anything can happen', sub: '', fireworks: true };
   if ((si === 4 || si === 9) && !THEMES[th]?.treasure) {
     const kinds = Object.keys(BOSS_KINDS).filter(k => k !== F.lastBoss);
     F.lastBoss = kinds[Math.floor(Math.random() * kinds.length)];

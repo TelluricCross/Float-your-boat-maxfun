@@ -13,6 +13,9 @@ import { unlock, setMusic, setSfx, musicOn, sfxOn, refreshButtons, setMusicVol, 
 import { setMusicStyle } from './audio/music.js';
 import { renderFun, initFun, showStreak, funDot } from './screens/fun.js';
 import { renderPets, initPets } from './screens/pets.js';
+import { renderPhotos } from './screens/photos.js';
+import { takeSnapshot } from './snapshots.js';
+import { runInfo } from './game/engine.js';
 import { checkStreak, meta } from './meta.js';
 import { peakStat } from './game/narrator.js';
 
@@ -23,6 +26,7 @@ registerScreen('pets', { show: renderPets });
 registerScreen('shop', { show: renderShop });
 registerScreen('parts', { show: renderParts });
 registerScreen('ach', { show: renderAchievements });
+registerScreen('photos', { show: renderPhotos });
 registerScreen('play', {});
 
 // Phones go fullscreen (no browser address bar) where the browser allows it: Android Chrome, after your first tap
@@ -47,6 +51,17 @@ initFun(launchRun);
 initPets();
 initInput(quitRun);
 $('kQuit').onclick = quitRun;
+// 📷 snapshot during a run: a white camera flash, then it's saved in the Photos tab
+let snapping = false;
+$('kSnap').onclick = async e => {
+  e.preventDefault(); e.stopPropagation();
+  if (snapping) return; snapping = true;
+  const f = $('snapflash'); f.hidden = false; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); setTimeout(() => { f.hidden = true; }, 450);
+  const btn = $('kSnap');
+  try { await takeSnapshot($('gc'), runInfo()); btn.textContent = '✓'; btn.classList.add('snapok'); } // (no toast: it would show up in the next photo)
+  catch { btn.textContent = '✕'; }
+  setTimeout(() => { btn.innerHTML = '&#128247;'; btn.classList.remove('snapok'); snapping = false; }, 700);
+};
 $('kAI').onclick = () => setNarratorVisible(!!save.narratorOff, true); // flip on/off
 
 // Sound: browsers only allow audio after the first tap or key press

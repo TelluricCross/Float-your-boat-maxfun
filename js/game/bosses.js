@@ -21,8 +21,8 @@ const BOSS = {
   slamDmg: 30, slamR: 70, slamDelay: 1.4,
   minionHp: 70, minionHit: 20, minionLife: 10,
   shotChunk: 0.12,       // health chunks per cannonball that hits the boss itself
-  gold: [400, 900],      // bonus gold for beating it (times River+ gold)
-  escapeGold: 120,       // just for surviving it
+  gold: [250, 500],      // bonus gold for beating it (times River+ gold)
+  escapeGold: 80,        // just for surviving it
 };
 
 export function startBoss(run, si, kind, plusL = 0) {

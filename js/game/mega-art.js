@@ -57,6 +57,7 @@ const KIND = {
 // Adds a scenery drawer for every mega stage to theme-art.js's DECOR table
 export function installMegaDecor(DECOR) {
   for (const [id, th] of Object.entries(MEGA_THEMES)) {
+    if (th.procedural) { DECOR[id] = (...a) => { const f = DECOR[th.decorFrom]; return (f && th.decorFrom !== id ? f : KIND.pine)(...a); }; continue; } // Crazy Stage borrows another stage's scenery
     const draw = KIND[th.decor] || KIND.pine;
     DECOR[id] = (g, x, y, r, c, h, t) => draw(g, x, y, r, c, h, t, th.decor2);
   }
