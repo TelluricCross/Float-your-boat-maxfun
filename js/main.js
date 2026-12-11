@@ -35,7 +35,9 @@ function goFull() {
   el.requestFullscreen({ navigationUI: 'hide' }).then(() => { wentFull = true; screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => {});
 }
 function leaveFull() { /* (fullscreen now stays on in the menus too) */ }
-addEventListener('pointerup', function firstTap() { removeEventListener('pointerup', firstTap); goFull(); }, { passive: true });
+// Fullscreen on the first tap, and again on the next tap whenever the phone drops out of it (a back swipe always
+// ends fullscreen: browsers don't let pages block that, but the very next tap anywhere brings it straight back)
+addEventListener('pointerup', () => { if (!document.fullscreenElement) goFull(); }, { passive: true });
 const launchRun = opts => { goFull(); return startRun(opts); };
 initBuild(launchRun);
 initShop();
