@@ -2,8 +2,8 @@
 //   daily quests (3 a day, same for everyone on that day), the login streak, the Daily River (a set course per day),
 //   River+ difficulty levels, cosmetics (wake trails, flags, paint), the collection book and saved boat blueprints.
 // Kept in its own save slot (KEY) next to the main save, and checked field by field when it loads.
-import { save, persist, addParts, owned } from './save.js';
-import { PARTS, THEMES, ACTIVE_SHOP, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
+import { save, persist, addParts, owned, rollPack, packOpen } from './save.js';
+import { PARTS, THEMES, ACTIVE_SHOP, PACKS, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
 import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
 import { limitHard } from './game/mega-themes.js';
 import { placeProcedural } from './game/procedural.js';
@@ -84,7 +84,7 @@ let notice = () => {};
 export const onNotice = fn => { notice = fn; };
 
 /* ---------- login streak ---------- */
-// Every day you play in a row: more gold. Day 7 is the big one (gold plus a random active block), then it starts over.
+// Every day you play in a row: more gold. Day 7 is the big one (gold plus a free block pack, the best one you've opened), then it starts over.
 // Missing a day starts the count again from day 1; nothing you already have is taken away.
 export const STREAK_GOLD = [100, 150, 200, 300, 400, 500, 1500];
 export function checkStreak() {
@@ -95,9 +95,10 @@ export function checkStreak() {
   const d = (meta.streak - 1) % 7, gold = STREAK_GOLD[d];
   save.coins += gold;
   let block = null;
-  if (d === 6) { const list = Object.keys(ACTIVE_SHOP); block = list[Math.floor(Math.random() * list.length)]; addParts(block, 1); }
+  let pack = null, got = null;
+  if (d === 6) { pack = [...PACKS].reverse().find(p => packOpen(p)) || PACKS[0]; got = rollPack(pack); for (const t in got) addParts(t, got[t]); } // day 7: the best pack you've opened, free
   persist(); saveMeta();
-  return { streak: meta.streak, dayInWeek: d, gold, block };
+  return { streak: meta.streak, dayInWeek: d, gold, block, pack, got };
 }
 
 /* ---------- daily quests ---------- */
@@ -158,7 +159,7 @@ export function dailyThemes(t = today()) {
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const picks = pool.slice(0, 9);
   if (rng() < 0.25) picks[Math.floor(rng() * 9)] = TREASURE_THEMES[Math.floor(rng() * TREASURE_THEMES.length)]; // a better chance of treasure
-  return placeProcedural(limitHard(['river', ...picks], RANDOM_THEMES, rng), rng); // (stages 3 and 7 are always hard, stage 9 is the Crazy Stage)
+  return placeProcedural(limitHard(['river', ...picks], RANDOM_THEMES, rng), rng); // (stages 4 and 7 are always hard, stage 9 is the Crazy Stage)
 }
 export function dailyBest() { return meta.daily.day === today() ? meta.daily.best : 0; }
 export function dailyDone(dist) {

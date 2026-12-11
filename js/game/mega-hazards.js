@@ -34,8 +34,8 @@ export const MEGA = {
 };
 export const CRYSTAL = new Set(['ward', 'bubble']);
 const rate = v => (v === true ? 1 : +v || 0); // a stage can say acid: 1.4 for 40% more often
-export const METAL = new Set(['iron', 'titanium', 'hull', 'spike', 'cannon', 'booster', 'horn', 'spring', 'magnet']);
-export const WOODEN = new Set(['wood', 'plank', 'longship', 'keel', 'core', 'helm', 'repair', 'lumber', 'toyplank', 'ghostplank']);
+export const METAL = new Set(['iron', 'steel', 'tungsten', 'titanium', 'hull', 'spike', 'cannon', 'booster', 'horn', 'spring', 'magnet']);
+export const WOODEN = new Set(['wood', 'hardwood', 'ironwood', 'plank', 'longship', 'keel', 'core', 'helm', 'repair', 'lumber', 'toyplank', 'ghostplank']);
 
 /* ---------- spawning (called from stages-new.js spawnNew) ---------- */
 export function spawnMega(w, kind, x) {
@@ -104,7 +104,7 @@ export function updateMega(run, dt, api) {
       else if (M.bolt.t >= B.warn) {
         const b = M.bolt.b, p = boat.pos(b), metal = METAL.has(b.t);
         if (!shielded()) {
-          api.hit(b, B.dmg * (metal ? 1 : 0.6), p);
+          api.hit(b, B.dmg * (metal ? 1 : 0.6) * (PARTS[b.t].zap || 1), p);
           if (metal) for (const o of boat.blocks) if (o !== b && METAL.has(o.t) && Math.abs(o.c - b.c) + Math.abs(o.r - b.r) === 1) api.hit(o, B.dmg * B.chain, boat.pos(o), false);
         }
         M.flashAt = { x: p.x, y: p.y, t: 0 }; sfx.zap?.(p.x, p.y); api.burst(p.x, p.y, '#fff6a0', 14, true); api.shake(0.3);
@@ -181,7 +181,7 @@ function gel(m, run, dt, api, live) {
     if (Math.abs(p.x - m.x) > half) continue;
     inside = true;
     if (METAL.has(b.t) || (run.act && run.act.bubble > 0)) continue;
-    api.burn(b, G.dps * (exp.has(b) ? 1 : G.inner) * dt, p, '#7aff8a');
+    api.burn(b, G.dps * (exp.has(b) ? 1 : G.inner) * (PARTS[b.t].acid || 1) * dt, p, '#7aff8a');
   }
   if (inside) { const k = Math.max(0, 1 - G.drag * dt); boat.vx *= k; boat.vy *= k; if (Math.random() < dt * 6) api.burst(boat.x + rand(-40, 40), boat.y + rand(-40, 40), '#9affa8', 3); }
 }

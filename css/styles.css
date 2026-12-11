@@ -532,3 +532,8 @@ body.playing #gc{width:100%;height:100%}
 /* half-size banner (Crazy Stage, hard stages): like BOSS FIGHT! at half the size */
 .tflash.half .tf1{font-size:clamp(22px,4.5vw,48px)}.tflash.half .tf2{font-size:clamp(12px,1.9vw,18px);max-width:70%}.tflash.half .tf3{font-size:clamp(18px,3.5vw,40px)}
 .tflash.half.go::before{inset:22% 18%}
+/* block packs: each block with its odds, NEW for ones you don't own yet */
+.pk-odds{position:relative;display:inline-flex;flex-direction:column;align-items:center;margin:2px 3px}
+.pk-odds i{font-style:normal;font-size:11px;font-weight:800;color:#ffe9b0}
+.pk-odds em{position:absolute;top:-6px;right:-8px;background:#ff4a8a;color:#fff;font-style:normal;font-size:9px;font-weight:900;border-radius:6px;padding:0 3px}
+.b5{background:radial-gradient(circle at 30% 30%,#ffe25a,#b8860b 60%,#4a3200);border:5px solid #fff2a8;box-shadow:0 0 18px rgba(255,210,60,.6)}

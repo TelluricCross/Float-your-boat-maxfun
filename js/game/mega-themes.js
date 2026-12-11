@@ -113,7 +113,7 @@ export const MEGA_THEMES = {
 };
 export const MEGA_RANDOM = Object.keys(MEGA_THEMES).filter(k => !MEGA_THEMES[k].hard && !MEGA_THEMES[k].procedural);
 export const HARD_THEMES = Object.keys(MEGA_THEMES).filter(k => MEGA_THEMES[k].hard);
-export const HARD_RULES = { slots: [2, 6] }; // stages 3 and 7 of every run are always hard stages (index 0 = stage 1, River Run)
+export const HARD_RULES = { slots: [3, 6] }; // stages 4 and 7 of every run are always hard stages (index 0 = stage 1, River Run)
 // themes = the full course (index 0 = River Run). Puts a different random hard stage in each hard slot and
 // swaps any other hard stage for an unused normal one. A treasure stage that landed on a hard slot moves to another stage.
 export function limitHard(themes, pool, rng = Math.random) {

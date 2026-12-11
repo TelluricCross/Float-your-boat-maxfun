@@ -110,7 +110,7 @@ const r = (a, b) => a + Math.random() * (b - a);
 /* ---------- materials ---------- */
 // What each block sounds like when hit or broken
 const MATERIAL = {
-  wood: 'wood', plank: 'wood', longship: 'wood', keel: 'wood', core: 'wood', helm: 'wood', repair: 'wood', lumber: 'wood', magnet: 'metal',
+  wood: 'wood', hardwood: 'wood', ironwood: 'wood', steel: 'metal', tungsten: 'metal', plank: 'wood', longship: 'wood', keel: 'wood', core: 'wood', helm: 'wood', repair: 'wood', lumber: 'wood', magnet: 'metal',
   iron: 'metal', titanium: 'metal', hull: 'metal', spike: 'metal', cannon: 'metal', booster: 'metal', horn: 'metal', spring: 'metal',
   bumper: 'rubber', ward: 'crystal', bubble: 'crystal',
   // (old names, still used for sound previews)

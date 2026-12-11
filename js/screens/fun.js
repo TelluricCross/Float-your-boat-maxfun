@@ -96,7 +96,7 @@ export function showStreak(r) {
   if (!r) return;
   const days = STREAK_GOLD.map((g, i) => `<div class="day${i < r.dayInWeek ? ' past' : i === r.dayInWeek ? ' now' : ''}${i === 6 ? ' big' : ''}"><b>Day ${i + 1}</b><span>${fmt(g)}</span></div>`).join('');
   openModal(`<h2>&#128293; Day ${r.streak} streak!</h2>
-    <p>${r.streak > 1 ? 'You came back! ' : 'Welcome aboard! '}Here's <b>${fmt(r.gold)} gold</b>${r.block ? ` and a free <b>${PARTS[r.block].name}</b>` : ''}. Come back tomorrow for more.</p>
+    <p>${r.streak > 1 ? 'You came back! ' : 'Welcome aboard! '}Here's <b>${fmt(r.gold)} gold</b>${r.pack ? ` and a free <b>${r.pack.name}</b>: ${Object.entries(r.got).map(([t, n]) => `${n} ${PARTS[t].name.toLowerCase()}`).join(', ')}` : ''}. Come back tomorrow for more.</p>
     <div class="days">${days}</div>
     <p class="small">Today's 3 daily quests are waiting in the Max Fun tab.</p>
     <button class="big" id="mOk">Let's go!</button>`);

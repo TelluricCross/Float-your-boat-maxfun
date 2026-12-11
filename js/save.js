@@ -1,11 +1,11 @@
 // Player progress: coins, best distance, block inventory and the boat design.
 // Kept in this browser only.
-import { PARTS, STARTER, THEMES, BOAT_TIERS } from './config.js';
+import { PARTS, STARTER, THEMES, BOAT_TIERS, PACKS, PACK_COUNT, LEGENDARY, packUnlockAt } from './config.js';
 
 const KEY = 'fyb-max-fun-v1';              // Max Fun's own save...
 const MAIN_KEY = 'fyb-is-this-more-fun-v1';  // ...and the first time, it copies your progress from Float Your Boat 3.0, if there is any
 // Old blocks -> the new 8-block list
-const CONVERT = { stone: 'iron', metal: 'iron', steel: 'iron', plate: 'iron', obsidian: 'titanium', armor: 'titanium',
+const CONVERT = { stone: 'iron', metal: 'iron', plate: 'iron', obsidian: 'titanium', armor: 'titanium',
   wax: 'bumper', bone: 'spike', prow: 'spike', anchor: 'keel', shell: 'ward', shield: 'ward', roof: 'ward', alloy: 'ward', jammer: 'ward' };
 function convertOld(s) {
   const inv = {};
@@ -120,8 +120,24 @@ export const seenTheme = th => !!(save.seen && save.seen[th]);
 // Unlocked by reaching its stage or distance, or simply by owning one (a stage reward or pack can hand you
 // a block early, and anything you own should be usable)
 export const isActive = t => !!PARTS[t]?.active;
-export const unlocked = t => owned(t) > 0 || (!isActive(t) && save.best >= PARTS[t].unlock);
-export const unlockText = t => isActive(t) ? 'Buy in Shop' : `Reach ${Math.floor(PARTS[t].unlock).toLocaleString()} m`;
+// Blocks only come from packs: you can build with a block once you own one
+export const unlocked = t => owned(t) > 0;
+export const packFor = t => PACKS.find(p => p.weights[t] || (p.legendary && LEGENDARY.includes(t)));
+export const unlockText = t => { const p = packFor(t); return p ? `Find in the ${p.name}` : 'Not in any pack'; };
+export const packOpen = p => save.best >= packUnlockAt(p);
+// Open a pack: 2 or 3 blocks (sometimes 4), by the pack's weights. A Legendary Trove's first block is always legendary.
+export function rollPack(p) {
+  let r = Math.random(), n = 2;
+  for (const [k, w] of PACK_COUNT) { if (r < w) { n = k; break; } r -= w; }
+  const list = Object.entries(p.weights), total = list.reduce((a, [, w]) => a + w, 0), got = {};
+  for (let i = 0; i < n; i++) {
+    let t;
+    if (p.legendary && i === 0) t = LEGENDARY[Math.floor(Math.random() * LEGENDARY.length)];
+    else { let x = Math.random() * total; for (const [k, w] of list) { x -= w; if (x <= 0) { t = k; break; } } t = t || list[0][0]; }
+    got[t] = (got[t] || 0) + 1;
+  }
+  return got;
+}
 // Different active types on a boat design (the ship's wheel counts), and how many you may use
 export const activeTypes = design => [...new Set(design.map(b => PARTS[b.t]?.active).filter(Boolean))];
 export const slots = () => save.slots || 1;

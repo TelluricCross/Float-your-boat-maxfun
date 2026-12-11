@@ -239,7 +239,7 @@ function dropBox(run) {
   run.fun.boxes.push({ x, y, t: 0, sponsor: SPONSORS[Math.floor(Math.random() * SPONSORS.length)], hue: Math.floor(rand(0, 4)) });
   api.toast('📺 The viewers love it! A sponsor box is dropping!'); sfx.achievement();
 }
-const BOX_REWARDS = ['gold', 'gold', 'repair', 'shield', 'armor', 'nuke', 'parts', 'charge'];
+const BOX_REWARDS = ['gold', 'gold', 'repair', 'shield', 'armor', 'nuke', 'charge']; // (no free blocks: packs are the only source)
 function openBox(run, box) {
   const F = run.fun, boat = run.boat, kind = BOX_REWARDS[Math.floor(Math.random() * BOX_REWARDS.length)];
   const v = Math.max(1, Math.round(stageValue(boat.x, 'coinValue')));
@@ -556,7 +556,7 @@ export function funEnd(run, win, dist) {
   const F = run.fun;
   if (!F) return { gold: 0, lines: [] };
   const lines = [];
-  for (const [t, n] of Object.entries(F.loot)) addParts(t, n);
+  // (F.loot is no longer filled: blocks only come from packs)
   if (F.bossGold) lines.push(['Boss bonus', '+' + fmt(F.bossGold)]);
   if (F.boxesOpened) lines.push(['Sponsor boxes opened', String(F.boxesOpened)]);
   if (Object.keys(F.loot).length) lines.push(['Sponsor blocks', Object.entries(F.loot).map(([t, n]) => `+${n} ${PARTS[t].name.toLowerCase()}`).join(', ')]);

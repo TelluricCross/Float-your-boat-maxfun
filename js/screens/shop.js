@@ -1,47 +1,31 @@
-// Shop screen: tier packs (open as you sail further), active blocks, and active slots.
-// Every block in a pack has a small chance to be a random active block instead.
-import { PACKS, PARTS, ORDER, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP } from '../config.js';
+// Shop screen: block packs (the only way to get blocks; better ones open as you reach further stages),
+// the Mystery Pet Box, active slots and bigger boats.
+import { PACKS, PARTS, ORDER, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt } from '../config.js';
 import { $, fmt } from '../util.js';
-import { save, persist, addParts, owned, slots, boatTier, upgradeBoat } from '../save.js';
+import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen } from '../save.js';
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
 import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
 import { paintIcons } from '../art.js';
 import { boxCard, openPetBox } from './pets.js';
 
-const packOpen = p => save.best >= p.unlock;
 const ACTIVE_LIST = Object.keys(ACTIVE_SHOP);
 const price = c => `<span class="coin"></span>${fmt(c)}`;
 
 export function renderShop() {
+  const stageOf = p => `stage ${p.stage + 1} (${fmt(packUnlockAt(p))} m)`;
   const packs = PACKS.map((p, i) => {
-    const open = packOpen(p);
-    const icons = p.parts.map(t => `<canvas class="ico" data-t="${t}" title="${PARTS[t].name}"></canvas>`).join('');
+    const open = packOpen(p), list = Object.entries(p.weights), total = list.reduce((a, [, w]) => a + w, 0);
+    const icons = list.map(([t, w]) => `<span class="pk-odds"><canvas class="ico" data-t="${t}" title="${PARTS[t].name}"></canvas><i>${Math.max(1, Math.round(w / total * 100))}%</i>${owned(t) ? '' : '<em>NEW</em>'}</span>`).join('');
     return `<div class="pack${open ? '' : ' locked'}">
       <div class="box ${p.cls}"></div>
       <h3>${p.name}</h3>
-      <p>${p.n} blocks · ${Math.round(p.activeChance * 100 * 10) / 10}% active chance each</p>
-      <div class="contents">${icons}<span class="qm rare" title="Rare: a random active block">★</span></div>
+      <p>2 or 3 blocks (sometimes 4)${p.legendary ? ', and one is always an <b>active block</b>' : ''}</p>
+      <div class="contents">${p.legendary ? '<span class="qm rare" title="One guaranteed active block (or a coin magnet)">★</span>' : ''}${icons}</div>
       ${open
         ? `<button class="buy" data-i="${i}" ${save.coins < p.cost ? 'disabled' : ''}>${price(p.cost)}</button>`
-        : `<button class="buy" disabled>Reach ${fmt(p.unlock)} m</button>`}
+        : `<button class="buy" disabled>Reach ${stageOf(p)}</button>`}
     </div>`;
   }).join('');
-
-  const actives = ACTIVE_LIST.map(t => `<div class="pack act">
-      <canvas class="ico big" data-t="${t}"></canvas>
-      <h3>${PARTS[t].name}</h3>
-      <p>${PARTS[t].d}</p>
-      <p class="own">Owned: ${owned(t)}</p>
-      <button class="buy" data-a="${t}" ${save.coins < ACTIVE_SHOP[t] ? 'disabled' : ''}>${price(ACTIVE_SHOP[t])}</button>
-    </div>`).join('');
-
-  const specials = Object.keys(BLOCK_SHOP).map(t => `<div class="pack act">
-      <canvas class="ico big" data-t="${t}"></canvas>
-      <h3>${PARTS[t].name}</h3>
-      <p>${PARTS[t].d}</p>
-      <p class="own">Owned: ${owned(t)}</p>
-      <button class="buy" data-sp="${t}" ${save.coins < BLOCK_SHOP[t] ? 'disabled' : ''}>${price(BLOCK_SHOP[t])}</button>
-    </div>`).join('');
 
   const n = slots(), next = SLOT_PRICES[n - 1];
   const slotCard = `<div class="pack slot">
@@ -60,21 +44,8 @@ export function renderShop() {
     </div>`;
   $('packs').innerHTML = `<h2 class="shead">Pets</h2>${boxCard()}
     <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
-    <h2 class="shead">Special blocks</h2>${specials}
-    <h2 class="shead">Active blocks</h2>${actives}
-    <h2 class="shead">Tier packs</h2>${packs}`;
+    <h2 class="shead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs.</p>${packs}`;
   paintIcons($('packs'));
-}
-
-function rollPack(p) {
-  const got = {};
-  for (let n = 0; n < p.n; n++) {
-    const t = Math.random() < p.activeChance
-      ? ACTIVE_LIST[Math.floor(Math.random() * ACTIVE_LIST.length)]
-      : p.parts[Math.floor(Math.random() * p.parts.length)];
-    got[t] = (got[t] || 0) + 1;
-  }
-  return got;
 }
 
 function showGot(title, got, extra = '') {
@@ -93,25 +64,9 @@ function openPack(p) {
   const got = rollPack(p);
   for (const t in got) addParts(t, got[t]);
   bumpStat('packs', 1);
-  const rare = Object.keys(got).some(t => PARTS[t].active);
+  const rare = Object.keys(got).some(t => PARTS[t].active || t === 'magnet');
   persist(); updateTopBar(); renderShop();
   showGot(`${p.name} opened!`, got, rare ? '<p class="rarehit">★ Rare find: an active block! ★</p>' : '');
-}
-
-function buyActive(t) {
-  if (save.coins < ACTIVE_SHOP[t]) return;
-  save.coins -= ACTIVE_SHOP[t];
-  addParts(t, 1);
-  persist(); updateTopBar(); renderShop();
-  showGot(`Bought: ${PARTS[t].name}`, { [t]: 1 }, '<p class="small">Place it in Build. It adds a button during runs.</p>');
-}
-
-function buySpecial(t) {
-  if (save.coins < BLOCK_SHOP[t]) return;
-  save.coins -= BLOCK_SHOP[t];
-  addParts(t, 1);
-  persist(); updateTopBar(); renderShop();
-  showGot(`Bought: ${PARTS[t].name}`, { [t]: 1 }, '<p class="small">Place it in Build. It works by itself (no button, no active slot).</p>');
 }
 
 function buySlot() {
@@ -143,9 +98,7 @@ export function initShop() {
     const b = e.target.closest('.buy');
     if (!b || b.disabled) return;
     if (b.classList.contains('petbuy')) openPetBox(renderShop);
-    else if (b.dataset.sp) buySpecial(b.dataset.sp);
     else if (b.dataset.i) openPack(PACKS[+b.dataset.i]);
-    else if (b.dataset.a) buyActive(b.dataset.a);
     else if (b.dataset.slot) buySlot();
     else if (b.dataset.boat) buyBoat();
   });

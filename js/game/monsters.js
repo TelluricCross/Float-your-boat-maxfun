@@ -367,7 +367,7 @@ function updateLobs(run, dt, api) {
         const p = PARTS[b.t], at = boat.pos(b), d = Math.hypot(at.x - l.tx, at.y - l.ty), reach = l.rad + S * 0.4;
         if (d > reach) continue;
         const was = b.hp;
-        api.hit(b, l.dmg * (1 - 0.5 * d / reach) * splashOf(p), at, false);
+        api.hit(b, l.dmg * (1 - 0.5 * d / reach) * splashOf(p) * (l.kind === 'acid' ? p.acid || 1 : l.kind === 'bolt' ? p.zap || 1 : 1), at, false); // hardwood hates acid, tungsten draws lightning
         if (was > 0 && b.hp <= 0) broke++;
         hits++; if (splashOf(p) < 1) roof = true;
       }

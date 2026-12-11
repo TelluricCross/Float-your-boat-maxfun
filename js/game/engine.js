@@ -1,5 +1,5 @@
 // The run: physics steps, collisions, damage, progress and the end-of-run results.
-import { PARTS, PHYSICS, WORLD, GOAL, ORDER, REWARDS, HAZARDS, STAGE_REWARDS, S, CORE, BLOCK_COLORS, THEMES } from '../config.js';
+import { PARTS, PHYSICS, WORLD, GOAL, ORDER, REWARDS, HAZARDS, STAGE_REWARDS, S, CORE, BLOCK_COLORS, THEMES, PACKS, packUnlockAt } from '../config.js';
 import { save, persist, addParts, unlocked, skipReward } from '../save.js';
 import { attached } from '../boat.js';
 import { Vessel } from './vessel.js';
@@ -679,12 +679,11 @@ function frame(dt) {
     narrate('stage', { theme: th, index: si, prev, first, blocks: boat.blocks.length });
     setMusicStyle(th); sfx.stage();
     if (THEMES[th]?.treasure) treasureStage(th);
-    for (const t of ORDER) if (PARTS[t].theme === th && first) toast(`New part unlocked: ${PARTS[t].name}!`);
     funStageChange(run, si, si - 1);
   }
-  for (const t of ORDER) {
-    const u = PARTS[t].unlock;
-    if (!PARTS[t].theme && u > run.prevBest && run.dist >= u && !run.told[t]) { run.told[t] = 1; toast(`New part unlocked: ${PARTS[t].name}!`); }
+  for (const p of PACKS) { // reaching a pack's stage for the first time opens it in the Shop
+    const u = packUnlockAt(p);
+    if (u > run.prevBest && run.dist >= u && !run.told[p.name]) { run.told[p.name] = 1; toast(`New block pack in the Shop: ${p.name}!`); }
   }
   if (run.dist >= GOAL && !run.won) startVictory();
   if (run.won) { // victory lap: the boat sails on for WIN_LAP seconds while the celebration plays, then the run ends
@@ -770,11 +769,9 @@ function endRun(why, win = false) {
   const prevBest = save.best;
   save.best = Math.max(save.best, dist);
   // parts unlocked this run: by distance, or by reaching a stage theme for the first time
-  const unlocks = ORDER.filter(t => unlocked(t) && !run.unlockedAtStart.has(t));
-  unlocks.forEach(t => addParts(t, REWARDS.freeOnUnlock));
-  const blockMult = run.noWheel ? REWARDS.noWheelBlocks : 1;
-  const free = runRewards(win ? C.length - 1 : si, blockMult); // si = the stage this run ended in
-  free.forEach(r => Object.entries(r.got).forEach(([t, n]) => addParts(t, n)));
+  // runs don't give blocks any more (packs are the only source); they can open new packs in the Shop
+  const unlocks = [], free = [], blockMult = 1;
+  const newPacks = PACKS.filter(p => packUnlockAt(p) > prevBest && dist >= packUnlockAt(p));
   save.coins += total;
   persist(); updateTopBar();
 
@@ -804,6 +801,7 @@ function endRun(why, win = false) {
       ${free.length ? `<h3 class="lil" style="color:var(--sand)">Run rewards: ${STAGE_REWARDS.count * blockMult} free block${STAGE_REWARDS.count * blockMult === 1 ? '' : 's'} for each stage you reached${blockMult > 1 ? ' (doubled: no steering!)' : ''}</h3>
         ${free.map((r, k) => `<div class="rw"><span class="rwn">${C[r.stage].name}</span><div class="rwi">${Object.entries(r.got).map(([t, n]) =>
           `<span class="rwb" style="animation-delay:${k * 0.2}s"><canvas class="ico" data-t="${t}"></canvas>+${n} ${PARTS[t].name.toLowerCase()}</span>`).join('')}</div></div>`).join('')}` : ''}
+      ${newPacks.length ? `<div class="hardopen"><b>New block pack${newPacks.length > 1 ? 's' : ''} in the Shop:</b> ${newPacks.map(p => p.name).join(', ')}</div>` : ''}
       ${unlocks.length ? `<h3 class="lil" style="color:var(--sand)">New parts unlocked (${REWARDS.freeOnUnlock} free of each)</h3>
         <div class="got">${unlocks.map((t, i) => `<div class="gi new" style="animation-delay:${i * 0.15}s"><canvas class="ico" data-t="${t}"></canvas><b>+${REWARDS.freeOnUnlock}</b><span>${PARTS[t].name}</span></div>`).join('')}</div>` : ''}
       <button class="big" id="mOk">Back to the dock</button>`);

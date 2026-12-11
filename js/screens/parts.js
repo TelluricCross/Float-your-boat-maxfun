@@ -12,6 +12,8 @@ export function renderParts() {
     if (p.impact !== 1) tags.push(`Takes ${Math.round(p.impact * 100)}% impact damage`);
     const heat = p.heat ?? 1;
     tags.push(heat === 0 ? 'Fireproof' : `Fire damage ${Math.round(heat * 100)}%`);
+    if (p.acid) tags.push(`Acid damage ${Math.round(p.acid * 100)}%`);
+    if (p.zap) tags.push(`Lightning damage ${Math.round(p.zap * 100)}%`);
     if (p.choc === 0) tags.push('Chocolate-proof');
     if (p.slick) tags.push('Never sticks');
     if ((p.grav ?? 1) < 1) tags.push(`Gravity ${Math.round(p.grav * 100)}%`);

@@ -82,6 +82,29 @@ const ART = {
     base(g, '#a3adb7', '#59626b', '#d5dde4');
     g.fillStyle = '#6b747d'; [[5, 5], [19, 5], [5, 19], [19, 19]].forEach(([x, y]) => dot(g, x, y, 1.6));
   },
+  hardwood(g) { // darker, tighter grain
+    base(g, '#7a4a22', '#4a2a10', '#9a6232');
+    g.strokeStyle = 'rgba(40,20,6,.55)'; g.lineWidth = 1;
+    g.beginPath(); for (const y of [6.5, 11.5, 16.5]) { g.moveTo(1, y); g.lineTo(23, y); } g.stroke();
+    g.strokeStyle = 'rgba(40,20,6,.4)'; g.beginPath(); g.ellipse(14, 14, 3, 1.6, 0, 0, 7); g.stroke();
+  },
+  ironwood(g) { // near-black wood with iron bands
+    base(g, '#4a3a2e', '#241a12', '#6a5444');
+    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(1, 12.5); g.lineTo(23, 12.5); g.stroke();
+    g.fillStyle = '#8a929a'; g.fillRect(1, 5, 22, 2.4); g.fillRect(1, 17, 22, 2.4);
+    g.fillStyle = '#4a5058'; [[4, 6], [20, 6], [4, 18], [20, 18]].forEach(([x, y]) => dot(g, x, y, 1));
+  },
+  steel(g) { // brushed steel with a cross brace
+    base(g, '#7a8590', '#3e4650', '#b8c2cc');
+    g.strokeStyle = '#5a646e'; g.lineWidth = 2; g.beginPath(); g.moveTo(4, 4); g.lineTo(20, 20); g.moveTo(20, 4); g.lineTo(4, 20); g.stroke();
+    g.fillStyle = '#3e4650'; [[4, 4], [20, 4], [4, 20], [20, 20], [12, 12]].forEach(([x, y]) => dot(g, x, y, 1.6));
+  },
+  tungsten(g) { // dark heavy plate, thick bolts
+    base(g, '#4a5058', '#22262c', '#7a828c');
+    g.fillStyle = '#3a3f46'; g.fillRect(4, 4, 16, 16);
+    g.fillStyle = '#9aa2ac'; [[6, 6], [18, 6], [6, 18], [18, 18]].forEach(([x, y]) => dot(g, x, y, 2.2));
+    g.fillStyle = 'rgba(255,240,150,.5)'; g.beginPath(); g.moveTo(13, 7); g.lineTo(10, 12.5); g.lineTo(12.5, 12.5); g.lineTo(11, 17); g.lineTo(14.5, 11); g.lineTo(12, 11); g.closePath(); g.fill(); // lightning mark
+  },
   titanium(g) {
     base(g, '#8fb3cc', '#4c6e87', '#d6ecf7');
     g.fillStyle = 'rgba(255,255,255,.35)';

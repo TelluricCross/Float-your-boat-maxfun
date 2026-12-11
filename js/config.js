@@ -45,11 +45,19 @@ export const PARTS = {
               d: 'The heart of your ship. If it breaks, you lose. Surround it with armor.' },
   wood:     { name: 'Wood block',     hp: 7,  mass: -0.5,   ram: 1,   bounce: 0.25, impact: 1,    heat: 1.6, drag: { along: 1, side: 1 }, unlock: 0,
               d: 'Floats! Negative mass: each one makes your boat lighter, cancelling out heavy blocks. Cheap, breaks easily and burns fast.', tag: 'Floats' },
+  hardwood: { name: 'Hardwood block', hp: 22, mass: 0.2,  ram: 1.3, bounce: 0.22, impact: 0.9,  heat: 2.4, acid: 1.6, drag: { along: 1, side: 1 }, unlock: 0, tier: 2,
+              d: 'Three times as tough as wood and still fairly light. But it burns even faster than wood, and acid eats it quickly.', tag: 'Wood tier 2' },
+  ironwood: { name: 'Ironwood block', hp: 50, mass: -0.3, ram: 2,   bounce: 0.2,  impact: 0.6,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, tier: 3,
+              d: 'The best wood: as tough as iron, and it still floats. Termites and jelly cubes still love it.', tag: 'Wood tier 3' },
   helm:     { name: "Ship's wheel",   hp: 28,  mass: 1.2, ram: 1,   bounce: 0.25, impact: 1,    heat: 1.4, drag: { along: 1, side: 1 }, unlock: 0,
               abilities: [{ type: 'helm', speed: 280, force: 18200, brake: 0.45 }],
               d: "Steer! Hold up or down (or slide the steering stick) to move across the river. You always have exactly 5: put 1 to 5 on your boat. Each wheel adds steering power, so more wheels steer a heavier boat at full strength, and you keep steering if one breaks off. Doesn't use an active slot. Boats without any earn a no-steering bonus.", tag: 'Steering' },
   iron:     { name: 'Iron block',     hp: 49,  mass: 2.4, ram: 2.5, bounce: 0.15, impact: 0.5,  heat: 0.5, drag: { along: 1, side: 1 }, unlock: 1600,
               d: 'Your main armor. Solid and heavy: currents push it around less and it smashes obstacles.', tag: 'Armor' },
+  steel:    { name: 'Steel block',    hp: 70, mass: 3.4,  ram: 3,   bounce: 0.15, impact: 0.45, heat: 0.4, drag: { along: 1, side: 1 }, unlock: 0, tier: 2,
+              d: 'Tougher than iron, but heavier: too much of it slows your boat down.', tag: 'Metal tier 2' },
+  tungsten: { name: 'Tungsten block', hp: 95, mass: 4.6,  ram: 3.6, bounce: 0.12, impact: 0.35, heat: 0.2, zap: 1.6, drag: { along: 1, side: 1 }, unlock: 0, tier: 3,
+              d: 'Nearly as tough as titanium, but very heavy (slow, and hard to steer), and lightning hits it extra hard.', tag: 'Metal tier 3' },
   bumper:   { name: 'Rubber bumper',  hp: 63,  mass: -1, ram: 0.5, bounce: 0.02, impact: 0.25, heat: 1.2, choc: 0, slick: true, splash: 0.5, cushion: 0.4, drag: { along: 1, side: 1 }, unlock: 2600,
               d: 'Floats even better than wood (negative mass: makes your boat lighter). Soaks up hits instead of bouncing: crashes barely hurt it, and blocks right next to it take 40% less crash damage. Also soaks up explosions and slides through sticky candy and chocolate.', tag: 'Cushion' },
   spike:    { name: 'Spiked ram',     hp: 35,  mass: 1.8, ram: 7,   bounce: 0.1,  impact: 0.6,  heat: 0.5, thorns: 45, drag: { along: 1, side: 1 }, unlock: 3200,
@@ -103,7 +111,7 @@ export const CORE = 'core';
 
 export const BLOCK_COLORS = {
   core: '#d62f2f', helm: '#8a5a2b', wood: '#b9793f', iron: '#a3adb7', bumper: '#2b2b2f', spike: '#9aa3ab', keel: '#3d6b8c',
-  ward: '#6d4fb3', titanium: '#8fb3cc', plank: '#5b3a1e', longship: '#8a5a2b', hull: '#5d6770',
+  ward: '#6d4fb3', titanium: '#8fb3cc', hardwood: '#7a4a22', ironwood: '#4a3a2e', steel: '#7a8590', tungsten: '#4a5058', plank: '#5b3a1e', longship: '#8a5a2b', hull: '#5d6770',
   ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#c8a24a', repair: '#4f9a4f', lumber: '#a8743a', magnet: '#d8343c',
 };
 
@@ -262,21 +270,24 @@ export function buildCourse(themes) {
 // The fixed course used outside a run (e.g. before the first launch)
 export const STAGES = buildCourse(['river', 'pirate', 'candy', 'dragon', 'space', 'alien', 'prehistoric', 'viking', 'medieval', 'modern']);
 
-// One pack per stage theme. A pack unlocks the first time you reach a stage with that theme.
-// It only drops parts from its list that you have already unlocked.
-// Tier packs: each opens once you've sailed far enough. Every block in a pack has a small chance
-// (activeChance) to be a random active block instead: 1% at tier 1, then 5% more for each tier up.
+// Block packs: the ONLY way to get new blocks (runs don't give any). Each pack opens the first time you reach its
+// stage, and drops 2 or 3 blocks (sometimes 4), picked by weight from its list.
+// Legendary Trove: its first block is always an active block (or the coin magnet).
+export const PACK_COUNT = [[2, 0.58], [3, 0.36], [4, 0.06]]; // how many blocks, and how likely
 export const PACKS = [
-  { name: 'Tier 1: Driftwood crate', unlock: 0,     cost: 600,   n: 8, parts: ['wood', 'iron', 'bumper'],          activeChance: 0.01,  cls: 'b0' },
-  { name: 'Tier 2: Iron chest',      unlock: 3200,  cost: 2700,  n: 8, parts: ['iron', 'bumper', 'spike', 'keel'], activeChance: 0.06,  cls: 'b1' },
-  { name: 'Tier 3: Warded vault',    unlock: 8000,  cost: 6600,  n: 8, parts: ['iron', 'spike', 'keel', 'ward'],   activeChance: 0.11,  cls: 'h3' },
-  { name: 'Tier 4: Titanium hoard',  unlock: 13600, cost: 13500, n: 8, parts: ['spike', 'ward', 'titanium'],       activeChance: 0.16,  cls: 'b4' },
+  { name: 'Driftwood Crate', stage: 0, cost: 300,   cls: 'b0', weights: { wood: 50, iron: 30, bumper: 20 } },
+  { name: 'Iron Chest',      stage: 2, cost: 1500,  cls: 'b1', weights: { hardwood: 24, steel: 24, keel: 13, spike: 13, iron: 9, bumper: 9, plank: 4, toyplank: 4 } },
+  { name: 'Tungsten Vault',  stage: 4, cost: 4000,  cls: 'h3', weights: { tungsten: 24, steel: 20, ward: 18, hardwood: 10, spike: 9, keel: 7, longship: 4, ghostplank: 4, hull: 4 } },
+  { name: 'Titanium Hoard',  stage: 6, cost: 9000,  cls: 'b4', weights: { ironwood: 32, titanium: 32, tungsten: 14, ward: 14, magnet: 4, cannon: 2, booster: 2 } },
+  { name: 'Legendary Trove', stage: 9, cost: 25000, cls: 'b5', legendary: true, weights: { titanium: 40, ironwood: 40, ward: 20 } },
 ];
+export const LEGENDARY = ['cannon', 'booster', 'bubble', 'spring', 'horn', 'repair', 'lumber', 'magnet'];
+export const packUnlockAt = p => SLOTS[p.stage].start; // metres
 // Active blocks in the Shop, and the price of active slots 2 and 3 (everyone starts with 1)
 export const ACTIVE_SHOP = { cannon: 20000, booster: 16000, bubble: 24000, spring: 16000, horn: 12000, repair: 28000, lumber: 18000 };
 export const SLOT_PRICES = [24000, 60000];
 // Special (passive) blocks sold one at a time in the Shop
-export const BLOCK_SHOP = { magnet: 6000 };
+export const BLOCK_SHOP = {}; // (blocks only come from packs now)
 export const ACTIVES = {
   // the cannon fires by itself: a spread of `balls` from every cannon at the nearest obstacle ahead of where you're heading
   cannon:  { cd: 5,  dmg: 120, speed: 950, range: 1150, rock: 220, monster: 110, log: 200, balls: 3, spread: 0.13, auto: true },
@@ -418,8 +429,8 @@ export const COIN_TIERS = {
 
 // Free blocks at the end of EVERY run: `count` random picks for the stage the run ended in and for
 // every stage before it, from that stage number's list.
-export const STAGE_REWARDS = {
-  count: 3,
+export const STAGE_REWARDS = { // (no longer used: runs don't give blocks)
+  count: 0,
   // by stage number (1-5), whatever the theme. Active blocks never come from stage rewards.
   bySlot: [['wood', 'iron', 'bumper'], ['iron', 'bumper', 'spike'], ['iron', 'spike', 'keel'], ['iron', 'spike', 'keel', 'ward'], ['keel', 'ward', 'spike'],
     ['keel', 'ward', 'spike', 'titanium'], ['ward', 'spike', 'titanium'], ['ward', 'titanium'], ['ward', 'titanium'], ['titanium']],
