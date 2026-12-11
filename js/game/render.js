@@ -14,12 +14,21 @@ import { drawThrower, drawFootball, drawReindeer, drawVillain, drawMissile, draw
   drawLily, drawCritter, drawRobot, drawWave, drawWallTowers } from './theme-art-new.js';
 
 const { H, PX, ZOOM } = WORLD;
-// The view is always 540 tall; its width follows the shape of the screen during a run (16:9 up to 22:9), so on wide
+// The view is always 540 tall; its width follows the shape of the screen during a run (16:9 up to 3.2:1), so on wide
 // phones the river fills the screen edge to edge and you see more of it ahead and behind, instead of black bars.
 let W = WORLD.W, VW = W / ZOOM;
 const VH = H / ZOOM; // how much of the world the camera shows
-const ASPECT = { min: 16 / 9, max: 22 / 9 };
+const ASPECT = { min: 16 / 9, max: 3.2 }; // up to very wide (phones in landscape with the browser's bar showing)
 let sizedFor = '';
+// Phones with a notch or rounded corners: the game draws right to the screen edges, but the score panels keep clear
+// of the notch. SAFE = the notch-safe margins in game pixels (measured from the browser's safe-area insets).
+const SAFE = { l: 0, r: 0 };
+let probe = null;
+function measureSafe(cssW) {
+  if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)'; document.body.appendChild(probe); }
+  const cs = getComputedStyle(probe), k = cssW ? W / cssW : 1;
+  SAFE.l = (parseFloat(cs.paddingLeft) || 0) * k; SAFE.r = (parseFloat(cs.paddingRight) || 0) * k;
+}
 function fitView() {
   const playing = document.body.classList.contains('playing');
   const key = playing + ':' + innerWidth + 'x' + innerHeight;
@@ -28,6 +37,7 @@ function fitView() {
   const a = playing ? Math.min(ASPECT.max, Math.max(ASPECT.min, innerWidth / innerHeight)) : ASPECT.min;
   W = Math.round(H * a); VW = W / ZOOM; WORLD.W = W; // (the spawner reads WORLD.W to fill the river far enough ahead)
   document.documentElement.style.setProperty('--ar', (W / H).toFixed(4));
+  measureSafe(playing ? Math.min(innerWidth, innerHeight * W / H) : 0);
 }
 const view = { x: 0, y: 0 };
 let canvas, g;
@@ -157,7 +167,7 @@ export function render(run, dt) {
   g.restore();
   drawOverlayX(g, run, course()[stageIndex((boat.x - WORLD.START_X) / PX)]?.theme, W, H, screenFrac(boat.x, boat.y));
   hud(run, m);
-  funHud(g, run, W, H);
+  g.save(); g.translate(SAFE.l, 0); funHud(g, run, W - SAFE.l - SAFE.r, H); g.restore();
 }
 
 function riverPath(x0, x1, top, bot, pad) {
@@ -289,16 +299,18 @@ function drawGoal(run) {
 function panel(x, y, w, h) { g.fillStyle = 'rgba(10,31,46,.75)'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); }
 
 function hud(run, m) {
-  const boat = run.boat;
+  const boat = run.boat, L = SAFE.l, R = SAFE.r;
   g.textAlign = 'left';
+  g.save(); g.translate(L, 0); // left panel, clear of a notch
   panel(12, 12, 220, 62);
   g.fillStyle = '#ffc83d'; g.font = '30px "Lilita One", sans-serif'; g.fillText(fmt(run.dist) + ' m', 24, 44);
   g.fillStyle = '#f6e3b8'; g.font = '800 14px Nunito, sans-serif';
   g.fillText(course()[stageIndex(run.dist)].name, 24, 64);
   g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(186, 36, 8, 0, 7); g.fill();
   g.fillStyle = '#ffe27a'; g.font = '800 16px Nunito, sans-serif'; g.fillText('+' + run.picked, 198, 42);
+  g.restore();
 
-  const px = 248, pw = W - px - 214;
+  const px = 248 + L, pw = W - px - 214 - R;
   panel(px, 20, pw, 22);
   course().forEach(s => { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(px + 8 + (pw - 16) * s.start / GOAL, 24, 2, 14); });
   g.fillStyle = 'rgba(255,200,61,.45)'; g.fillRect(px + 8, 28, (pw - 16) * Math.min(1, run.prevBest / GOAL), 6);
@@ -306,6 +318,7 @@ function hud(run, m) {
   g.fillStyle = '#fff'; g.beginPath(); g.arc(px + 8 + (pw - 16) * Math.min(1, run.dist / GOAL), 31, 7, 0, 7); g.fill();
 
   const core = boat.core();
+  g.save(); g.translate(-R, 0); // right panel, clear of a notch
   panel(W - 200, 12, 188, 62);
   g.fillStyle = '#f6e3b8'; g.font = '800 13px Nunito, sans-serif';
   g.fillText('Core', W - 188, 33);
@@ -313,6 +326,7 @@ function hud(run, m) {
   g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(W - 140, 24, 116, 10);
   const f = core ? Math.max(0, core.hp) / core.max : 0;
   g.fillStyle = f < 0.35 ? '#ff6b4a' : '#5fd38a'; g.fillRect(W - 140, 24, 116 * f, 10);
+  g.restore();
 
   run.toasts.forEach((t, i) => {
     g.globalAlpha = Math.min(1, t.life * 2); g.font = '22px "Lilita One", sans-serif'; g.textAlign = 'center';

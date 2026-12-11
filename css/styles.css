@@ -470,3 +470,15 @@ body.playing .perks,body.playing .mc{touch-action:pan-y;overscroll-behavior:cont
 /* streak days on narrow phones: smaller text so "Day 7" and "3,000" fit in each box */
 @media (max-width:520px){.days{gap:3px}.day{padding:5px 1px;font-size:11px}.day b{font-size:10px}.day span{font-size:11px}}
 @media (max-width:380px){.day span{font-size:10px;letter-spacing:-.02em}}
+
+/* Notches and rounded corners: the page stays clear of them in the menus; during a run the river fills the whole
+   screen and the buttons keep clear of the notch and the home bar */
+body:not(.playing){padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+body.playing .quit,body.playing .kai{right:calc(10px + env(safe-area-inset-right,0px))}
+body.playing .kai{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+body.playing #v-play .quit{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+body.playing .sndplay{right:calc(108px + env(safe-area-inset-right,0px));bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+body.playing .acts{right:calc(14px + env(safe-area-inset-right,0px))}
+body.playing .padc.steer{left:calc(10px + env(safe-area-inset-left,0px))}
+body.playing .narr{left:calc(12px + env(safe-area-inset-left,0px))}
+@media (max-height:340px){.stick{height:132px;width:70px}.stick .knob{width:46px;height:46px}.stick .ar{font-size:15px}body.playing .padc.steer{bottom:58px}}
