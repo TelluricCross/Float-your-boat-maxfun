@@ -4,7 +4,7 @@ import { initBuild, renderBuild } from './screens/build.js';
 import { initShop, renderShop } from './screens/shop.js';
 import { renderParts } from './screens/parts.js';
 import { renderAchievements } from './screens/achievements.js';
-import { startRun, quitRun } from './game/engine.js';
+import { startRun, quitRun, halt } from './game/engine.js';
 import { initInput } from './game/input.js';
 import { $ } from './util.js';
 import { dockLine, setNarratorVisible } from './game/narrator.js';
@@ -52,6 +52,26 @@ $('resetAsk').onclick = () => { $('resetQ').hidden = false; };
 $('resetNo').onclick = () => { $('resetQ').hidden = true; };
 $('resetYes').onclick = () => resetProgress();
 refreshButtons();
+// Phones held upright: a run pauses behind a 'turn your phone sideways' screen; the menus show a small reminder bar
+const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
+function checkTurn() {
+  const playing = document.body.classList.contains('playing'), up = upright.matches;
+  halt.rotate = up && playing;
+  $('rotate').hidden = !halt.rotate;
+  $('rotbar').hidden = !(up && !playing);
+}
+upright.addEventListener?.('change', checkTurn);
+addEventListener('resize', checkTurn);
+new MutationObserver(checkTurn).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+checkTurn();
+try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) { /* only works when installed full screen */ }
+
+// Phones: while a run is on, a finger on the game never scrolls the page (that brings up the browser's bars)
+document.addEventListener('touchmove', e => {
+  if (!document.body.classList.contains('playing')) return;
+  if (e.target.closest('.perks, .mc, .sndpanel')) return; // pop-ups can still scroll
+  e.preventDefault();
+}, { passive: false });
 
 showScreen('build');
 // Max Fun: the daily login streak (gold every day you play in a row)

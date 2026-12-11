@@ -28,6 +28,8 @@ onStat((stat, n) => { if (stat === 'activesUsed') questEvent('activesUsed', n); 
 
 const BLOCK_R = S * 0.52; // collision radius of one block
 let run = null, last = 0;
+// Pauses the run while a phone is held upright (see main.js: the 'turn your phone sideways' screen)
+export const halt = { rotate: false };
 
 // River+ (Max Fun): more of every hazard, and one more attacker allowed per stage, for each level
 const HAZARD_KEYS = ['rocks', 'floaters', 'dragons', 'mosasaurs', 'catapults', 'throwers', 'elves', 'laserCats', 'pirates', 'vikings', 'battleships',
@@ -80,7 +82,7 @@ function loop(now) {
   if (now - last < 1000 / fps - 2) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (run.paused) { render(run, 0); requestAnimationFrame(loop); return; } // the upgrade / dock screen is up
+  if (run.paused || halt.rotate) { render(run, 0); requestAnimationFrame(loop); return; } // the upgrade / dock screen is up, or the phone is upright
   run.acc += dt;
   while (run.acc >= PHYSICS.STEP) { step(PHYSICS.STEP); run.acc -= PHYSICS.STEP; }
   frame(dt);

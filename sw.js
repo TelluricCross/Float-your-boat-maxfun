@@ -1,6 +1,6 @@
 // Service worker: stores the game on the phone so it opens instantly and plays offline.
 // Bump VERSION whenever you change any game file, so phones fetch the new version.
-const VERSION = 'float-your-boat-max-fun-6';
+const VERSION = 'float-your-boat-max-fun-7';
 const FILES = [
   './',
   'css/styles.css',

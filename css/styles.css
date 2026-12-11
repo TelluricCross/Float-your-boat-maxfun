@@ -446,3 +446,23 @@ body.boat1 .bwrap, body.boat2 .bwrap{grid-template-columns:minmax(0,190px) minma
 .perks{overflow:auto}
 @media (max-height:520px){.pk-box{padding:10px 12px}.pk-box h2{font-size:20px}.pk-sub{margin-bottom:6px}.pk-cards{grid-template-columns:repeat(3,1fr);gap:6px}
   .pk-card{min-height:0;padding:8px 6px 14px}.pk-card .pk-ic{font-size:26px}.pk-card b{font-size:15px}.pk-card span{font-size:12px}.pk-row{padding:6px 10px}.pk-list{gap:5px}}
+
+/* Phones: during a run the page can't scroll or bounce, so the browser's address bar and toolbar
+   don't slide in over the game. Only the game is touchable; pop-ups (recap, upgrade picker) still scroll inside themselves. */
+html:has(body.playing){overflow:hidden;overscroll-behavior:none;height:100%}
+body.playing{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%;height:100%}
+body.playing #v-play{height:100dvh;min-height:0;overflow:hidden}
+body.playing #v-play,body.playing .play,body.playing #gc{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.playing .perks,body.playing .mc{touch-action:pan-y;overscroll-behavior:contain}
+
+/* "Turn your phone sideways": covers the game (which pauses) when a phone is held upright during a run */
+.rotate{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;
+  background:radial-gradient(600px 400px at 50% 30%,#1d5677,#0a1f2e);color:var(--ink)}
+.rotate[hidden]{display:none}
+.rotate h2{font-family:"Lilita One";color:var(--gold);font-size:30px;text-shadow:0 3px 0 #a5641c}
+.rotate p{color:var(--sand);max-width:320px}
+.rot-phone{width:70px;height:120px;border:5px solid var(--sand);border-radius:14px;position:relative;animation:rotPhone 2.2s ease-in-out infinite}
+.rot-phone span{position:absolute;left:50%;bottom:6px;width:16px;height:4px;margin-left:-8px;border-radius:2px;background:var(--sand)}
+@keyframes rotPhone{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+.rotbar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 14px;text-align:center;font-weight:800;font-size:14px;background:rgba(10,31,46,.94);color:var(--gold);border-top:2px solid var(--plank)}
+.rotbar[hidden]{display:none}
