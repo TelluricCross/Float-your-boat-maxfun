@@ -13,8 +13,22 @@ import { drawDecor, drawRock, drawFloater, drawZone, drawHole, drawDragon, drawF
 import { drawThrower, drawFootball, drawReindeer, drawVillain, drawMissile, drawLaserCat, drawLaser, drawKitty, drawFall, drawTunnel,
   drawLily, drawCritter, drawRobot, drawWave, drawWallTowers } from './theme-art-new.js';
 
-const { W, H, PX, ZOOM } = WORLD;
-const VW = W / ZOOM, VH = H / ZOOM; // how much of the world the camera shows
+const { H, PX, ZOOM } = WORLD;
+// The view is always 540 tall; its width follows the shape of the screen during a run (16:9 up to 22:9), so on wide
+// phones the river fills the screen edge to edge and you see more of it ahead and behind, instead of black bars.
+let W = WORLD.W, VW = W / ZOOM;
+const VH = H / ZOOM; // how much of the world the camera shows
+const ASPECT = { min: 16 / 9, max: 22 / 9 };
+let sizedFor = '';
+function fitView() {
+  const playing = document.body.classList.contains('playing');
+  const key = playing + ':' + innerWidth + 'x' + innerHeight;
+  if (key === sizedFor) return;
+  sizedFor = key;
+  const a = playing ? Math.min(ASPECT.max, Math.max(ASPECT.min, innerWidth / innerHeight)) : ASPECT.min;
+  W = Math.round(H * a); VW = W / ZOOM; WORLD.W = W; // (the spawner reads WORLD.W to fill the river far enough ahead)
+  document.documentElement.style.setProperty('--ar', (W / H).toFixed(4));
+}
 const view = { x: 0, y: 0 };
 let canvas, g;
 
@@ -22,6 +36,7 @@ let canvas, g;
 export const screenFrac = (x, y) => ({ x: (x - view.x) * ZOOM / W, y: (y - view.y) * ZOOM / H });
 
 export function resetView(run) {
+  fitView();
   view.x = run.boat.x - VW * 0.33; view.y = run.boat.y - VH / 2;
   run.streaks = [];
 }
@@ -36,7 +51,8 @@ const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.
 export function render(run, dt) {
   if (!canvas) { canvas = $('gc'); g = canvas.getContext('2d'); }
   const dpr = POWER.dpr(); // capped (lower in battery saver)
-  if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+  fitView();
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
   const boat = run.boat;
 
   // follow the boat; after a run ends, follow its biggest drifting piece

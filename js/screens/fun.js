@@ -17,7 +17,7 @@ export function renderFun() {
   const d = meta.streak ? (meta.streak - 1) % 7 : -1;
   const streak = `<div class="fcard streak"><h2>&#128293; ${meta.streak || 0}-day streak</h2>
     <p class="small">Play every day for more gold. Day 7: ${fmt(STREAK_GOLD[6])} gold plus a free active block. Best streak: ${meta.streakPeak || 0} days.</p>
-    <div class="days">${STREAK_GOLD.map((g, i) => `<div class="day${i < d ? ' got' : i === d ? ' now' : ''}${i === 6 ? ' big' : ''}"><b>Day ${i + 1}</b><span>${i === 6 ? '&#127873; ' : ''}${fmt(g)}</span></div>`).join('')}</div></div>`;
+    <div class="days">${STREAK_GOLD.map((g, i) => `<div class="day${i < d ? ' past' : i === d ? ' now' : ''}${i === 6 ? ' big' : ''}"><b>Day ${i + 1}</b><span>${i === 6 ? '&#127873; ' : ''}${fmt(g)}</span></div>`).join('')}</div></div>`;
   // quests
   const Q = meta.quests;
   const quests = `<div class="fcard quests"><h2>&#128220; Daily quests</h2>
@@ -94,7 +94,7 @@ function showEarned(earned) {
 // The welcome-back pop-up for the login streak
 export function showStreak(r) {
   if (!r) return;
-  const days = STREAK_GOLD.map((g, i) => `<div class="day${i < r.dayInWeek ? ' got' : i === r.dayInWeek ? ' now' : ''}${i === 6 ? ' big' : ''}"><b>Day ${i + 1}</b><span>${fmt(g)}</span></div>`).join('');
+  const days = STREAK_GOLD.map((g, i) => `<div class="day${i < r.dayInWeek ? ' past' : i === r.dayInWeek ? ' now' : ''}${i === 6 ? ' big' : ''}"><b>Day ${i + 1}</b><span>${fmt(g)}</span></div>`).join('');
   openModal(`<h2>&#128293; Day ${r.streak} streak!</h2>
     <p>${r.streak > 1 ? 'You came back! ' : 'Welcome aboard! '}Here's <b>${fmt(r.gold)} gold</b>${r.block ? ` and a free <b>${PARTS[r.block].name}</b>` : ''}. Come back tomorrow for more.</p>
     <div class="days">${days}</div>

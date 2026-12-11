@@ -16,16 +16,29 @@ import { checkStreak, meta } from './meta.js';
 import { peakStat } from './game/narrator.js';
 
 initShell();
-registerScreen('build', { show: () => { renderBuild(); $('dockq').textContent = dockLine(); setMusicStyle('dock'); funDot(); } });
+registerScreen('build', { show: () => { leaveFull(); renderBuild(); $('dockq').textContent = dockLine(); setMusicStyle('dock'); funDot(); } });
 registerScreen('fun', { show: renderFun });
 registerScreen('shop', { show: renderShop });
 registerScreen('parts', { show: renderParts });
 registerScreen('ach', { show: renderAchievements });
 registerScreen('play', {});
 
-initBuild(startRun);
+// Launching a run on a phone goes fullscreen where the browser allows it (Android Chrome; iPhones only get
+// fullscreen when the game is opened from the home screen), and sideways if the phone lets us lock it.
+// Back at the dock, fullscreen ends again.
+let wentFull = false;
+const touchPhone = matchMedia('(pointer: coarse)').matches;
+const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+function goFull() {
+  const el = document.documentElement;
+  if (!touchPhone || standalone || document.fullscreenElement || !el.requestFullscreen) return;
+  el.requestFullscreen({ navigationUI: 'hide' }).then(() => { wentFull = true; screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => {});
+}
+function leaveFull() { if (wentFull && document.fullscreenElement) document.exitFullscreen().catch(() => {}); wentFull = false; }
+const launchRun = opts => { goFull(); return startRun(opts); };
+initBuild(launchRun);
 initShop();
-initFun(startRun);
+initFun(launchRun);
 initInput(quitRun);
 $('kQuit').onclick = quitRun;
 $('kAI').onclick = () => setNarratorVisible(!!save.narratorOff, true); // flip on/off
