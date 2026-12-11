@@ -16,6 +16,7 @@ import { sfx } from '../audio/sound.js';
 import { drawBlock } from '../art.js';
 import { bumpStat } from './narrator.js';
 import { funBalls, funCannonCd, funDeckCannon, bossTargets, shootBoss } from './maxfun.js';
+import { megaTargets } from './mega-hazards.js';
 let cur = null; // the run (Max Fun upgrades change the cannon)
 
 const KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, Space: 0 };
@@ -90,7 +91,8 @@ export function updateActives(run, dt, api, input) {
 // Every hittable thing for cannonballs: { x, y, r, hit(dmg) }
 export function targets(run, api) {
   const w = run.world, out = [];
-  for (const r of w.rocks) if (!r.dead && !r.planet) out.push({ x: r.x, y: r.y, r: r.R, rock: r });
+  for (const r of w.rocks) if (!r.dead && !r.planet && !r.solid) out.push({ x: r.x, y: r.y, r: r.R, rock: r });
+  out.push(...megaTargets(w));
   for (const ps of w.pirates) for (const b of ps.blocks) { const p = ps.pos(b); out.push({ x: p.x, y: p.y, r: S * 0.6, ship: ps, block: b }); }
   for (const m of w.mosasaurs) if (m.state !== 'wait' && m.state !== 'dive') out.push({ x: m.x, y: m.y, r: 22 * (HAZARDS.mosasaur.size || 1), mosa: m });
   // (dragons fly high overhead: cannonballs pass under them)
@@ -230,7 +232,7 @@ export function hitTarget(run, o, api, power, x, y) {
   else if (o.mosa) { o.mosa.hp -= C.monster * power; o.mosa.flash = 0.2; }
   else if (o.flyer) {
     const m = o.flyer; m.shot = (m.shot || 0) + power; m.flash = 0.2;
-    const need = o.k === 'deer' ? 1 : o.k === 'robot' ? 6 : 3;
+    const need = o.k === 'deer' ? 1 : o.k === 'robot' ? 6 : (m.need || 3);
     if (m.shot >= need && m.state !== 'leave' && !m.gone) {
       if (o.k === 'deer') m.gone = true; else { m.state = 'leave'; m.beam = o.k === 'ufo' ? false : null; m.t = Math.max(m.t || 0, 999); }
       api.burst(m.x, m.y, '#ffd65a', 18, true); api.coins(m.x, m.y, o.k === 'robot' ? 12 : 5, coinV);

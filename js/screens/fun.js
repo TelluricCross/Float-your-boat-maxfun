@@ -38,7 +38,7 @@ export function renderFun() {
     const open = L <= meta.plus, m = plusMods(L), stars = meta.plusWins[L] || 0;
     return `<button class="plv${meta.plusSel === L ? ' on' : ''}" data-plus="${L}" ${open ? '' : 'disabled'}>
       <b>${L ? 'River+' + L : 'Normal'}</b><span class="stars">${stars ? '&#9733;'.repeat(Math.min(5, stars)) + (stars > 5 ? ' ' + stars : '') : open ? 'no wins yet' : '&#128274; locked'}</span>
-      <small>${L ? `+${Math.round((m.haz - 1) * 100)}% hazards &middot; hits +${Math.round((m.dmg - 1) * 100)}% &middot; gold x${m.gold}` : 'The river as usual'}</small></button>`;
+      <small>${L ? `+${Math.round((m.haz - 1) * 100)}% hazards &middot; hits +${Math.round((m.dmg - 1) * 100)}% &middot; coins picked up +${Math.round((m.gold - 1) * 100)}%` : 'The river as usual'}</small></button>`;
   }).join('');
   const plus = `<div class="fcard plus"><h2>&#9760; River+ difficulty</h2>
     <p class="small">Finish the river to unlock the next level. Harder hazards, more attackers, bigger rewards. Stars count your wins at each level.</p>

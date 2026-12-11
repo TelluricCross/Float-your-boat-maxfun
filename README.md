@@ -48,16 +48,23 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 
 **During a run** (`js/game/maxfun.js`, `js/game/bosses.js`)
 - **Pick 1 of 3 upgrades between stages.** The game pauses at every new stage and offers 3 random upgrades for this run only: Bigger Volley, Rapid Fire, Deck Cannon, Coin Magnet, Golden Touch, Thick Hull, Spiked Ram, Padded Hull, Tailwind, Self-Repair, Crowd Favorite, Combo Keeper, Second Wind, Auto Bubble, Coin Rain, Treasure Nose and Log Smasher. Many stack. Tap a card or press 1, 2 or 3.
-- **Combo meter.** Coins (+1), logs (+1), rocks (+2), minions (+3) and sunk ships (+5) build a combo: x2 coins at 10, x3 at 25, x5 at 50. A real hit resets it (Combo Keeper saves it).
+- **Combo meter.** Coins (+1), logs (+1), rocks (+2), minions (+3) and sunk ships (+5) build a combo: x2 coins at 15 and x3 at 40. Bonuses add together (a x3 combo with one Golden Touch makes coins worth x3.5). A real hit resets it (Combo Keeper saves it).
 - **Sponsor boxes.** Flashy play fills the Viewers meter: coins, smashed obstacles, sunk ships, combo milestones, flawless stages and boss kills. When it's full, a sponsor box parachutes onto the river ahead. Sail into it for gold, repairs, a 6-second shield, bolted-on titanium, an explosion that clears the screen, free blocks for after the run, or recharged actives.
 - **Bosses at stages 5 and 10** (not in treasure stages): Kraken Queen, Dread Flagship or Robo Dam, with a health bar. Each one takes turns slamming the water around you (red rings) and sending minions at you (tentacles, powder kegs, drones). Every minion destroyed, by ramming or by cannon, knocks off a chunk of the boss's health. A win pays +400 gold (+900 at stage 10). If you just outlast the stage, you get +120.
 - **Halfway dock** (entering stage 6): spend this run's coins on a patch, a full repair, bolted-on iron or titanium, or a bribe that fills the sponsor meter.
 - **Ghost boat:** a see-through replay of your best run (or today's best on the Daily River), with "Ghost: X m ahead/behind" in the corner.
 
+**Mega stages, hard stages and tougher boats** (`js/game/mega-themes.js`, `js/game/mega-art.js`, `js/game/mega-hazards.js`)
+- Your boat takes 25% more damage from everything (`BOAT_DAMAGE` in `js/game/maxfun.js`).
+- 55 more random stages (104 in all). Five are surprise land stages where the river is dry ground and a herd stampedes across it: Bison Plains (grass), Zebra Crossing (savanna), Musk Ox Tundra (snow), Camel Dunes (sand) and Sheep Meadow (flowers). Bison also charge through Farmyard Float and Rodeo River.
+- 10 hard stages, each built to wreck one kind of block: Gelatinous Gulch (huge jelly cubes you must sail through; they dissolve everything but metal), Rust Bayou (Rust Monsters eat metal), The Great Walls (stone walls across the river to smash through), Termite Tide (wood), Acid Rain Rapids (outer blocks), Magnet Marsh (pylons pull metal apart), Firestorm Canyon, Lightning Ladder (bolts hunt metal), Spike Gauntlet (spiked banks) and Bumper Bash (pinball posts). At most 2 per run, never before stage 4, with a HARD STAGE banner. Tuned to wreck roughly a tenth of a typical boat; tuning numbers are in `MEGA` in mega-hazards.js.
+- Cannonballs and pets drive off bison, rust monsters, termites and pylons.
+- New block in the Shop: **Coin magnet** (6,000 gold) pulls in coins around it.
+
 **Pets** (`js/game/pets.js`, `js/screens/pets.js`; the Pets tab, and the Mystery Pet Box in the Shop)
-- 50 pets in 4 rarities: Common, Rare, Epic and Legendary. Rarer pets bonk harder and more often.
+- 101 pets in 4 rarities (including the Goth Sloth): Common, Rare, Epic and Legendary. Rarer pets bonk harder and more often.
 - Your chosen pet stays just ahead of your boat. Swimmers swim (the otters float on their backs); the rest ride inner tubes or dinghies.
-- Every few seconds it zips off and bonks the nearest obstacle or attacker ahead: rocks, logs, ships, monsters, bank shooters and boss minions. It never touches friendly creatures, can't be hurt, and has no collision.
+- Every few seconds it zips off and bonks the nearest obstacle or attacker ahead: rocks, logs, ships, monsters, bank shooters and boss minions. Obstacles (rocks, walls, logs, barrels) break in one bonk. It never touches friendly creatures, can't be hurt, and has no collision.
 - The Mystery Pet Box costs 10,000 gold and gives a random pet you don't have yet; you never get the same pet twice. Choose your companion in the Pets tab, or sail without one.
 
 **Pop-up timers during a run:** the upgrade picker picks one at random after 5 seconds, and the halfway dock closes itself after 15 seconds.
@@ -66,7 +73,7 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 - **Login streak:** 200 to 1,000 gold for days 1 to 6. Day 7 gives 3,000 gold plus a free active block. Missing a day starts the count over, but nothing is taken away.
 - **Daily quests:** 3 per day, the same for everyone that day, worth 500 to 1,400 gold each, plus 2,000 for finishing all three. A dot on the tab means quests are left.
 - **Daily River:** the same course for everyone that day, with today's best distance saved and its own ghost.
-- **River+ 1 to 5:** finish the river to unlock the next level. Each level adds +20% hazards, one more attacker per stage and +15% damage, with gold x1.25 to x2.25 and a bigger finish bonus. Stars count your wins at each level. If you've already reached the treasure, River+1 starts unlocked.
+- **River+ 1 to 5:** finish the river to unlock the next level. Each level adds +20% hazards, one more attacker per stage and +15% damage, with +25% to +125% on the coins you pick up. Stars count your wins at each level. If you've already reached the treasure, River+1 starts unlocked.
 - **Boat style:** 5 wake trails, 5 flags and 5 paint jobs. They're cosmetic only.
 - **Collection book:** every stage, creature and boss you've met, with ??? for the rest. Each new creature pays +50 gold.
 - **Blueprints** (Build screen): 5 slots to save and load boat designs. Loading uses only the parts you own and tells you what's missing.

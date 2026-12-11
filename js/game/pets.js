@@ -1,7 +1,7 @@
 // Max Fun pets: a companion that swims (or floats, or paddles along in an inner tube or dinghy) just ahead of your boat.
 // Every few seconds it zips off and bonks the nearest obstacle or attacker ahead: rocks, logs, ships, monsters, bank
-// shooters, boss minions. It never hurts friendly creatures, can't be hurt, and nothing collides with it.
-// 50 pets, 4 rarities. Each comes from the Mystery Pet Box in the Shop (never the same pet twice); pick yours in the Pets tab.
+// shooters, boss minions. Obstacles (rocks, walls, logs, barrels) break in one bonk. It never hurts friendly creatures, can't be hurt, and nothing collides with it.
+// 100 pets, 4 rarities. Each comes from the Mystery Pet Box in the Shop (never the same pet twice); pick yours in the Pets tab.
 import { targets, hitTarget } from './actives.js';
 import { sfx } from '../audio/sound.js';
 import { rand } from '../util.js';
@@ -37,7 +37,7 @@ export const PETS = [
   P('koala', 'Koala', 0, 'tube', '#9aa2ac', '#e6eaee', '#3a3e46', 'round', 'bear', 'none', ['fluffyears', 'bignose']),
   P('beaver', 'Beaver', 0, 'swim', '#9a6234', '#d6a87a', '#5a3418', 'tiny', 'bear', 'none', ['teeth']),
   P('hedgehog', 'Hedgehog', 0, 'tube', '#e8c89a', '#fff0d8', '#6a4a2a', 'tiny', 'pig', 'none', ['spikes']),
-  P('lamb', 'Lamb', 0, 'dinghy', '#f8f4ee', '#ffe6ea', '#3a3a3a', 'floppy', 'none', 'none', ['wool']),
+  P('lamb', 'Lamb', 0, 'dinghy', '#f8f4ee', '#ffe6ea', '#3a3a3a', 'floppy', 'none', 'none', ['wool', 'darkface']),
   P('calf', 'Calf', 0, 'tube', '#ffffff', '#ffd6e0', '#2a2a2a', 'floppy', 'pig', 'spots', ['littlehorns']),
   P('goldfish', 'Goldfish', 0, 'swim', '#ff8a2a', '#ffd08a', '#ff5a1a', 'none', 'fish', 'none', ['finears', 'fin']),
   P('crab', 'Crab', 0, 'swim', '#ff5a3a', '#ffb08a', '#c82a1a', 'none', 'none', 'none', ['claws', 'stalkeyes']),
@@ -67,12 +67,64 @@ export const PETS = [
   P('galaxycat', 'Galaxy Cat', 2, 'tube', '#4a2a8a', '#8a6ad6', '#ffffff', 'pointy', 'cat', 'stars', ['glow']),
   P('robopup', 'Robo Pup', 2, 'dinghy', '#aab4c0', '#dfe6ee', '#4a5462', 'pointy', 'dog', 'none', ['antenna', 'roboeyes']),
   P('ghost', 'Ghostie', 2, 'swim', '#f4f6ff', '#ffffff', '#8a90b8', 'none', 'none', 'none', ['ghost']),
+  P('gothsloth', 'Goth Sloth', 2, 'tube', '#6e6470', '#d6d0d8', '#1a1018', 'none', 'none', 'none', ['goth']),
   P('candybear', 'Candy Bear', 2, 'tube', '#ff8ac8', '#ffd6ec', '#c84a8a', 'round', 'bear', 'sprinkles'),
   // ---- legendary ----
   P('goldotter', 'Golden Otter', 3, 'back', '#ffc63a', '#fff0a8', '#c88a1a', 'tiny', 'bear', 'none', ['shell', 'crown', 'sparkle']),
   P('kraken', 'Kraken Prince', 3, 'swim', '#7a3ab8', '#c89aff', '#3a1a6a', 'none', 'none', 'spots', ['tentacles', 'crown', 'sparkle']),
   P('starwhale', 'Star Whale', 3, 'swim', '#2a4a8a', '#8ab0e6', '#ffe25a', 'none', 'fish', 'stars', ['spout', 'sparkle']),
   P('diamonddragon', 'Diamond Dragon', 3, 'swim', '#bfefff', '#ffffff', '#5ac8ff', 'pointy', 'dog', 'none', ['horns', 'wings', 'gem', 'sparkle']),
+  // ---- 50 more ----
+  P('capybara', 'Capybara', 0, 'swim', '#a8784a', '#c89a6a', '#5a3a1e', 'tiny', 'bear', 'none', ['bignose']),
+  P('hippo', 'Hippo', 0, 'swim', '#9a8ab8', '#d8c8e6', '#6a5a8a', 'tiny', 'pig'),
+  P('elephant', 'Elephant', 0, 'dinghy', '#a8b0bc', '#d6dce4', '#ff9ab8', 'none', 'none', 'none', ['bigears', 'trunk']),
+  P('giraffe', 'Giraffe', 0, 'tube', '#ffc85a', '#fff0c8', '#b8701e', 'pointy', 'dog', 'spots', ['littlehorns']),
+  P('zebra', 'Zebra', 0, 'tube', '#ffffff', '#e6e6e6', '#222222', 'pointy', 'dog', 'stripes'),
+  P('fawn', 'Fawn', 0, 'dinghy', '#c8844a', '#fff0dc', '#ffffff', 'pointy', 'dog', 'spots'),
+  P('moose', 'Moose', 0, 'swim', '#6a4428', '#a8784a', '#3a2412', 'tiny', 'bear', 'none', ['antlers']),
+  P('squirrel', 'Squirrel', 0, 'dinghy', '#d8782a', '#ffe6c8', '#8a4414', 'pointy', 'cat', 'blaze', ['cheeks']),
+  P('chipmunk', 'Chipmunk', 0, 'tube', '#b8844a', '#fff0d8', '#4a2a12', 'round', 'cat', 'stripes', ['cheeks']),
+  P('goat', 'Goat', 0, 'dinghy', '#f2eee6', '#ffe6ea', '#8a7a6a', 'floppy', 'dog', 'none', ['littlehorns']),
+  P('donkey', 'Donkey', 0, 'tube', '#9aa0a8', '#e6e6ea', '#4a4e56', 'long', 'dog'),
+  P('llama', 'Llama', 0, 'dinghy', '#f2e2c8', '#ffffff', '#c8a87a', 'long', 'none', 'none', ['wool']),
+  P('parrot', 'Parrot', 0, 'dinghy', '#3ac85a', '#ffe25a', '#ff5a2a', 'none', 'beak', 'none', ['tuft']),
+  P('flamingo', 'Flamingo', 0, 'swim', '#ff8ab8', '#ffd0e4', '#2a2a2a', 'none', 'beak'),
+  P('swan', 'Swan', 0, 'swim', '#ffffff', '#f2f2f2', '#ff8a2a', 'none', 'beak', 'none', ['tuft']),
+  P('pelican', 'Pelican', 0, 'swim', '#f2f2f6', '#ffffff', '#ffb82a', 'none', 'bill'),
+  P('toucan', 'Toucan', 0, 'dinghy', '#2a2a32', '#ffffff', '#ff8a2a', 'none', 'beak', 'blaze', ['puffbeak']),
+  P('snail', 'Snail', 0, 'swim', '#c8d68a', '#e6f2b8', '#8a6a3a', 'none', 'none', 'none', ['shellback', 'stalkeyes']),
+  P('bee', 'Bumblebee', 0, 'tube', '#ffd23a', '#fff0a8', '#2a2a2a', 'none', 'none', 'stripes', ['antenna', 'wings', 'clearwings']),
+  P('ladybug', 'Ladybug', 0, 'tube', '#e8323c', '#ffb0b0', '#1a1a1a', 'none', 'none', 'spots', ['antenna']),
+  P('walrus', 'Walrus', 0, 'swim', '#a8744a', '#d8a87a', '#5a3a1e', 'none', 'bear', 'none', ['tusks2', 'whiskers']),
+  P('manatee', 'Manatee', 0, 'swim', '#9aa8b0', '#c8d2d8', '#5a6870', 'none', 'bear', 'none', ['whiskers']),
+  P('wolf', 'Wolf', 1, 'dinghy', '#7a8290', '#e6e8ee', '#3a3e48', 'pointy', 'dog', 'blaze'),
+  P('husky', 'Husky', 1, 'tube', '#6a7484', '#ffffff', '#2a2e38', 'pointy', 'dog', 'blaze', ['blueeyes']),
+  P('corgi', 'Corgi', 1, 'dinghy', '#f2a04a', '#ffffff', '#c86a1e', 'pointy', 'dog', 'blaze'),
+  P('shiba', 'Shiba', 1, 'tube', '#e8a050', '#fff2e0', '#b06a20', 'pointy', 'dog', 'blaze'),
+  P('arcticfox', 'Arctic Fox', 1, 'tube', '#f6f8fc', '#ffffff', '#9ab0c8', 'pointy', 'dog'),
+  P('lemur', 'Lemur', 1, 'tube', '#a8acb4', '#ffffff', '#2a2a2e', 'pointy', 'cat', 'mask', ['owleyes']),
+  P('meerkat', 'Meerkat', 1, 'dinghy', '#d8b07a', '#f2e0c0', '#5a3a1e', 'tiny', 'dog', 'mask'),
+  P('platypus', 'Platypus', 1, 'swim', '#8a5a34', '#c89a6a', '#3a3a3a', 'none', 'bill'),
+  P('puffer', 'Pufferfish', 1, 'swim', '#ffd25a', '#fff2c0', '#c8a020', 'none', 'fish', 'spots', ['spikes', 'finears']),
+  P('seahorse', 'Seahorse', 1, 'swim', '#ff9a4a', '#ffd8b0', '#c85a1a', 'none', 'fish', 'none', ['fin', 'tuft']),
+  P('clownfish', 'Clownfish', 1, 'swim', '#ff7a1a', '#ffb070', '#ffffff', 'none', 'fish', 'stripes', ['finears']),
+  P('stingray', 'Stingray', 1, 'swim', '#5a8ab0', '#d0e6f2', '#2a4a6a', 'none', 'none', 'spots', ['wings']),
+  P('seaotter', 'Sea Otter', 1, 'back', '#6a5a4a', '#c8b8a0', '#3a2e22', 'tiny', 'bear', 'none', ['shell']),
+  P('pangolin', 'Pangolin', 1, 'tube', '#a8885a', '#e6d0a8', '#6a4a28', 'tiny', 'pig', 'none', ['spikes']),
+  P('koi', 'Koi', 1, 'swim', '#ffffff', '#fff0e6', '#ff5a1a', 'none', 'fish', 'patches', ['finears']),
+  P('frogprince', 'Frog Prince', 2, 'swim', '#4ac85a', '#c8f2a0', '#1a7a2a', 'none', 'none', 'none', ['frogeyes', 'crown']),
+  P('vampbat', 'Vampire Bat', 2, 'dinghy', '#5a3a7a', '#8a6aaa', '#2a1a3a', 'pointy', 'none', 'none', ['wings', 'fangs']),
+  P('angelcat', 'Angel Cat', 2, 'tube', '#ffffff', '#fff6fa', '#ffd6e8', 'pointy', 'cat', 'none', ['halo', 'wings']),
+  P('devilpup', 'Devil Pup', 2, 'dinghy', '#e83a3a', '#ffb0a0', '#8a1a1a', 'floppy', 'dog', 'none', ['devilhorns']),
+  P('cloudpuff', 'Cloud Puff', 2, 'swim', '#f2f8ff', '#ffffff', '#b8d0f0', 'none', 'none', 'none', ['wool', 'rainbowmane']),
+  P('lavaslime', 'Lava Slime', 2, 'swim', '#ff6a1a', '#ffd04a', '#c82a0a', 'none', 'none', 'none', ['flames', 'glow']),
+  P('crystalturtle', 'Crystal Turtle', 2, 'swim', '#8ae0ff', '#e6faff', '#3ab0e8', 'none', 'none', 'none', ['turtleshell', 'gem']),
+  P('pixelcat', 'Pixel Cat', 2, 'tube', '#5ad8a0', '#c8ffe6', '#1a6a4a', 'pointy', 'cat', 'pixel', ['roboeyes']),
+  P('tanuki', 'Tanuki', 2, 'dinghy', '#8a6a4a', '#e6d0b0', '#2a1e14', 'round', 'bear', 'mask', ['leaf']),
+  P('rainbowdragon', 'Rainbow Dragon', 3, 'swim', '#ff8ad6', '#fff0fa', '#8a5aff', 'pointy', 'dog', 'none', ['horns', 'wings', 'rainbowmane', 'sparkle']),
+  P('sunlion', 'Sun Lion', 3, 'dinghy', '#ffc83a', '#fff2c0', '#ff7a1a', 'round', 'cat', 'none', ['mane', 'flames', 'crown', 'sparkle']),
+  P('moonbunny', 'Moon Bunny', 3, 'tube', '#eef0ff', '#ffffff', '#9a8aff', 'long', 'cat', 'stars', ['moon', 'sparkle']),
+  P('goldenduck', 'Golden Duck', 3, 'swim', '#ffcc2a', '#fff2a0', '#ff8a1a', 'none', 'bill', 'none', ['crown', 'sparkle']),
 ];
 export const PET_BY_ID = Object.fromEntries(PETS.map(p => [p.id, p]));
 
@@ -95,6 +147,7 @@ export function drawPet(g, p, x, y, k, t, opts = {}) {
     drawBody(g, p, t);
     drawHead(g, p, t);
     if (p.ride === 'tube') tubeFront(g, p, t);
+    if (has(p, 'goth')) slothClaws(g, p, t);
     if (p.ride === 'dinghy') dinghyFront(g, p);
   }
   if (has(p, 'sparkle')) for (let i = 0; i < 4; i++) { const a = t * 1.5 + i * 1.57, r = 20 + Math.sin(t * 3 + i) * 2; g.fillStyle = `rgba(255,240,150,${0.5 + 0.5 * Math.sin(t * 4 + i)})`; star4(g, Math.cos(a) * r, Math.sin(a) * r * 0.7 - 6, 2.2); }
@@ -103,7 +156,7 @@ export function drawPet(g, p, x, y, k, t, opts = {}) {
 function star4(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r * 2); g.lineTo(x + r * 0.5, y - r * 0.5); g.lineTo(x + r * 2, y); g.lineTo(x + r * 0.5, y + r * 0.5); g.lineTo(x, y + r * 2); g.lineTo(x - r * 0.5, y + r * 0.5); g.lineTo(x - r * 2, y); g.lineTo(x - r * 0.5, y - r * 0.5); g.closePath(); g.fill(); }
 
 const TUBE_COLS = [['#ff6fae', '#fff'], ['#5fe0a0', '#fff'], ['#7fd3ff', '#fff'], ['#ffd23f', '#ff4f8b'], ['#ff8a2a', '#fff']];
-function tubeCol(p) { return TUBE_COLS[(p.id.charCodeAt(0) + p.id.length) % TUBE_COLS.length]; }
+function tubeCol(p) { if (has(p, 'goth')) return ['#241a28', '#9a5ad8']; return TUBE_COLS[(p.id.charCodeAt(0) + p.id.length) % TUBE_COLS.length]; }
 function tubeBack(g, p) { const [a] = tubeCol(p); g.strokeStyle = a; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 7, 15, 6, 0, Math.PI, Math.PI * 2); g.stroke(); }
 function tubeFront(g, p) {
   const [a, b] = tubeCol(p);
@@ -129,8 +182,9 @@ function drawBody(g, p, t) {
     for (let i = 0; i < 6; i++) { const a = -0.9 + i * 0.36, w = Math.sin(t * 3 + i) * 2; g.beginPath(); g.moveTo(Math.sin(a) * 8, 2); g.quadraticCurveTo(Math.sin(a) * 14 + w, 8, Math.sin(a) * 18 + w, 12); g.stroke(); }
   }
   if (has(p, 'jelly')) { g.strokeStyle = p.accent; g.lineWidth = 1.4; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * 3, 0); g.quadraticCurveTo(i * 3 + Math.sin(t * 4 + i) * 2, 7, i * 3.4, 13); g.stroke(); } return; }
+  if (has(p, 'shellback')) { g.fillStyle = p.accent; circle(g, 6, -10, 11); g.strokeStyle = '#ffe6b0'; g.lineWidth = 1.6; g.beginPath(); for (let a = 0; a < 12; a += 0.3) g.lineTo(6 + Math.cos(a) * a * 0.8, -10 + Math.sin(a) * a * 0.8); g.stroke(); }
   if (has(p, 'turtleshell')) { g.fillStyle = p.accent; ell(g, 0, 2, 15, 9); g.fillStyle = '#5aa84a'; for (const [x, y] of [[-6, 1], [0, -1], [6, 1], [-3, 5], [3, 5]]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } }
-  if (has(p, 'wings')) { const f = Math.sin(t * 8) * 0.25; g.fillStyle = p.accent; for (const s of [-1, 1]) { g.save(); g.scale(s, 1); g.rotate(f); g.beginPath(); g.moveTo(7, -2); g.quadraticCurveTo(20, -14, 22, -2); g.quadraticCurveTo(16, -4, 15, 2); g.quadraticCurveTo(12, 0, 7, 3); g.fill(); g.restore(); } }
+  if (has(p, 'wings')) { const f = Math.sin(t * 8) * 0.25; g.fillStyle = has(p, 'clearwings') ? 'rgba(230,245,255,.8)' : p.accent; for (const s of [-1, 1]) { g.save(); g.scale(s, 1); g.rotate(f); g.beginPath(); g.moveTo(7, -2); g.quadraticCurveTo(20, -14, 22, -2); g.quadraticCurveTo(16, -4, 15, 2); g.quadraticCurveTo(12, 0, 7, 3); g.fill(); g.restore(); } }
   if (has(p, 'claws')) { g.fillStyle = p.body; for (const s of [-1, 1]) { circle(g, s * 15, -2, 4.5); g.fillStyle = p.belly; g.beginPath(); g.moveTo(s * 15, -2); g.lineTo(s * 20, -6); g.lineTo(s * 19, 0); g.fill(); g.fillStyle = p.body; } }
   if (p.ride === 'swim' && has(p, 'fin') && !has(p, 'finears')) {} // the fin goes on the head
   // shoulders / chest just above the waterline
@@ -139,6 +193,37 @@ function drawBody(g, p, t) {
   if (p.ride !== 'swim') { g.fillStyle = p.body; circle(g, -9, 3, 2.8); circle(g, 9, 3, 2.8); } // paws on the tube / boat rim
 }
 
+// The Goth Sloth: pale face, smudged black eyeliner that drips, glowing purple eyes that blink very slowly,
+// black lipstick with one little fang and a studded collar
+// sloth arms draped over the front of the tube, each with three long curved claws that tap slowly
+function slothClaws(g, p, t) {
+  for (const s of [-1, 1]) {
+    g.strokeStyle = p.body; g.lineWidth = 4.4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(s * 8, 3); g.quadraticCurveTo(s * 13, 4, s * 13, 10); g.stroke();      // long arm over the rim
+    g.fillStyle = p.body; circle(g, s * 13, 10.5, 2.8);                                             // paw
+    g.strokeStyle = '#e8e2d2'; g.lineWidth = 1.3;
+    for (let i = -1; i <= 1; i++) {
+      const tap = Math.max(0, Math.sin(t * 1.4 + s + i * 0.7)) * 1.2, x = s * 13 + i * 1.8;
+      g.beginPath(); g.moveTo(x, 12); g.quadraticCurveTo(x + s * 0.8, 16 + tap, x - s * 2.2, 18.5 + tap); g.stroke();
+    }
+  }
+}
+function gothFace(g, p, hy, t) {
+  g.fillStyle = p.belly; g.beginPath(); g.ellipse(0, hy + 1, 8, 7, 0, 0, 7); g.fill();                  // pale face
+  g.fillStyle = '#3e3640'; ell(g, 0, hy - 8, 6, 3);                                                      // messy dark fringe
+  g.fillStyle = '#120a14'; for (const s of [-1, 1]) {                                                    // thin sloth stripes running back from each eye (no rings)
+    g.beginPath(); g.moveTo(s * 2.6, hy - 1.2); g.quadraticCurveTo(s * 6.5, hy - 1.6, s * 9.4, hy + 1.6); g.quadraticCurveTo(s * 6.5, hy + 1.4, s * 2.6, hy + 1.2); g.closePath(); g.fill();
+    const drip = 1.5 + (Math.sin(t * 0.7 + s) * 0.5 + 0.5) * 2; g.fillRect(s * 4 - 0.45, hy + 1, 0.9, drip); circle(g, s * 4, hy + 1 + drip, 0.7); // a dripping eyeliner tear
+  }
+  const open = Math.sin(t * 0.6) > -0.96 ? 1 : 0.15;                                                       // a very slow blink
+  g.fillStyle = `rgba(190,110,255,${0.8 + 0.2 * Math.sin(t * 2)})`; for (const s of [-1, 1]) ell(g, s * 4, hy, 1.6, 1.6 * open);
+  g.fillStyle = '#ffffff'; for (const s of [-1, 1]) if (open > 0.5) circle(g, s * 4 + 0.5, hy - 0.6, 0.45);
+  g.fillStyle = '#2a1a2e'; ell(g, 0, hy + 3.6, 1.6, 1.1);                                                  // nose
+  g.strokeStyle = '#120a14'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-3, hy + 6); g.quadraticCurveTo(0, hy + 7.2, 3, hy + 6); g.stroke(); // black lips, a tiny smirk
+  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(1.4, hy + 6.4); g.lineTo(2.2, hy + 8.4); g.lineTo(2.8, hy + 6.2); g.fill(); // one fang
+  g.strokeStyle = '#120a14'; g.lineWidth = 2.2; g.beginPath(); g.arc(0, hy + 3, 10, 0.55, Math.PI - 0.55); g.stroke(); // studded collar round the neck
+  g.fillStyle = '#d8dce6'; for (let i = -2; i <= 2; i++) { const an = Math.PI / 2 + i * 0.28; circle(g, Math.cos(an) * 10, hy + 3 + Math.sin(an) * 10, 0.75); }
+}
 function drawHead(g, p, t) {
   const hy = -7, R = 10;
   // behind the head
@@ -164,7 +249,7 @@ function drawHead(g, p, t) {
   if (has(p, 'fluffyears')) { for (const s of [-1, 1]) { g.fillStyle = p.body; circle(g, s * 10, hy - 5, 6); g.fillStyle = p.belly; circle(g, s * 10, hy - 5, 3.6); } }
   if (has(p, 'finears')) { g.fillStyle = p.accent; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 8, hy); g.lineTo(s * 16, hy - 5); g.lineTo(s * 15, hy + 4); g.fill(); } }
   // head
-  g.fillStyle = has(p, 'wool') ? '#2a2a2a' : p.body; circle(g, 0, hy, R);
+  g.fillStyle = has(p, 'darkface') ? '#2a2a2a' : p.body; circle(g, 0, hy, R);
   if (has(p, 'ghost')) { g.fillStyle = p.body; g.beginPath(); g.arc(0, hy, R, Math.PI, 0); g.lineTo(R, hy + 10); for (let i = 0; i < 4; i++) g.quadraticCurveTo(R - 2.5 - i * 5, hy + 14 + Math.sin(t * 5 + i) * 1.5, R - 5 - i * 5, hy + 10); g.closePath(); g.fill(); }
   // pattern
   if (p.pattern === 'blaze') { g.fillStyle = p.belly; g.beginPath(); g.ellipse(0, hy + 3, 6.5, 6.5, 0, 0, 7); g.fill(); }
@@ -176,6 +261,9 @@ function drawHead(g, p, t) {
   if (p.pattern === 'sprinkles') { const cs = ['#ffffff', '#ffe25a', '#5ad8ff', '#7aff8a']; for (let i = 0; i < 8; i++) { g.fillStyle = cs[i % 4]; g.save(); g.translate(-6 + (i * 5) % 12, hy - 7 + (i * 3) % 6); g.rotate(i); g.fillRect(-1.2, -0.4, 2.4, 0.8); g.restore(); } }
   if (has(p, 'whitecheeks')) { g.fillStyle = '#fff2e6'; ell(g, -6, hy + 3, 3.2, 2.4); ell(g, 6, hy + 3, 3.2, 2.4); g.fillStyle = '#ffffff'; ell(g, -6.5, hy - 7, 2, 1.2); ell(g, 6.5, hy - 7, 2, 1.2); }
   if (has(p, 'frost')) { g.fillStyle = 'rgba(255,255,255,.7)'; for (const [x, y] of [[-6, -6], [6, -4], [0, -8]]) star4(g, x, hy + y, 0.6); }
+  if (p.pattern === 'pixel') { const cs = [p.accent, p.belly]; for (let i = 0; i < 9; i++) { g.fillStyle = cs[i % 2]; g.fillRect(-7 + (i * 7) % 13, hy - 9 + Math.floor(i / 3) * 3, 2.4, 2.4); } }
+  if (has(p, 'moon')) { g.fillStyle = '#ffe25a'; g.beginPath(); g.arc(0, hy - 6, 3.2, 0, 7); g.fill(); g.fillStyle = p.body; g.beginPath(); g.arc(1.4, hy - 7, 2.8, 0, 7); g.fill(); }
+  if (has(p, 'goth')) return gothFace(g, p, hy, t);
   // eyes and face
   eyes(g, p, hy, t);
   face(g, p, hy, t);
@@ -183,6 +271,10 @@ function drawHead(g, p, t) {
   if (has(p, 'horn')) { g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(-2, hy - 9); g.lineTo(0, hy - 20); g.lineTo(2, hy - 9); g.fill(); g.strokeStyle = '#e8a01a'; g.lineWidth = 0.8; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-1.6 + i * 0.4, hy - 11 - i * 3); g.lineTo(1.6 - i * 0.4, hy - 12.5 - i * 3); g.stroke(); } }
   if (has(p, 'horns')) { g.fillStyle = has(p, 'gem') ? '#ffffff' : '#fff2c8'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 4, hy - 8); g.quadraticCurveTo(s * 6, hy - 16, s * 9, hy - 17); g.quadraticCurveTo(s * 8, hy - 12, s * 7.5, hy - 7); g.fill(); } }
   if (has(p, 'littlehorns')) { g.fillStyle = '#f2e6c8'; for (const s of [-1, 1]) ell(g, s * 5, hy - 10, 1.6, 2.6); }
+  if (has(p, 'antlers')) { g.strokeStyle = '#c8a070'; g.lineWidth = 1.8; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 5, hy - 8); g.lineTo(s * 12, hy - 16); g.moveTo(s * 8.4, hy - 12); g.lineTo(s * 7, hy - 19); g.moveTo(s * 10.4, hy - 14.4); g.lineTo(s * 15, hy - 18); g.stroke(); } }
+  if (has(p, 'halo')) { g.strokeStyle = '#ffe25a'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, hy - 15 + Math.sin(t * 3) * 0.8, 7, 2.2, 0, 0, 7); g.stroke(); }
+  if (has(p, 'devilhorns')) { g.fillStyle = '#ffd04a'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 3, hy - 8); g.quadraticCurveTo(s * 7, hy - 12, s * 7, hy - 16); g.quadraticCurveTo(s * 5, hy - 11, s * 7, hy - 7); g.fill(); } }
+  if (has(p, 'leaf')) { g.fillStyle = '#5ac85a'; g.save(); g.translate(0, hy - 11); g.rotate(-0.4); g.beginPath(); g.ellipse(0, -3, 3, 5, 0, 0, 7); g.fill(); g.strokeStyle = '#2a7a2a'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -7); g.stroke(); g.restore(); }
   if (has(p, 'tusk')) { g.fillStyle = '#fff6e0'; g.beginPath(); g.moveTo(-1.4, hy - 8); g.lineTo(1, hy - 24); g.lineTo(1.6, hy - 8); g.fill(); }
   if (has(p, 'fin')) { g.fillStyle = p.accent; g.beginPath(); g.moveTo(-4, hy - 8); g.quadraticCurveTo(2, hy - 20, 6, hy - 18); g.quadraticCurveTo(3, hy - 12, 5, hy - 8); g.fill(); }
   if (has(p, 'tuft')) { g.strokeStyle = p.body; g.lineWidth = 1.6; for (const a of [-0.4, 0, 0.4]) { g.beginPath(); g.moveTo(0, hy - 9); g.quadraticCurveTo(Math.sin(a) * 4, hy - 13, Math.sin(a) * 6, hy - 14); g.stroke(); } }
@@ -202,6 +294,7 @@ function eyes(g, p, hy, t) {
   if (has(p, 'frogeyes')) { for (const s of [-1, 1]) { g.fillStyle = p.body; circle(g, s * 5.5, hy - 8, 4); g.fillStyle = '#fff'; circle(g, s * 5.5, hy - 8.5, 2.8); g.fillStyle = '#1a1a1a'; circle(g, s * 5.5, hy - 8.2, blink ? 0.4 : 1.6); } return; }
   if (has(p, 'owleyes')) { for (const s of [-1, 1]) { g.fillStyle = p.belly; circle(g, s * 4.5, hy - 1, 4.4); g.fillStyle = '#ffc61a'; circle(g, s * 4.5, hy - 1, 3); g.fillStyle = '#1a1a1a'; circle(g, s * 4.5, hy - 1, blink ? 0.4 : 1.8); } return; }
   const dark = p.pattern === 'mask' || p.pattern === 'patches';
+  if (has(p, 'blueeyes')) { for (const s of [-1, 1]) { g.fillStyle = '#5ab8ff'; circle(g, s * 4, hy - 0.5, 2.2); g.fillStyle = '#1a1a1a'; circle(g, s * 4, hy - 0.5, 1.1); g.fillStyle = '#fff'; circle(g, s * 4 + 0.6, hy - 1.2, 0.6); } return; }
   for (const s of [-1, 1]) {
     if (blink) { g.strokeStyle = dark ? '#fff' : '#1a1a1a'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(s * 4 - 1.6, hy - 0.5); g.lineTo(s * 4 + 1.6, hy - 0.5); g.stroke(); continue; }
     g.fillStyle = '#1a1a1a'; circle(g, s * 4, hy - 0.5, 1.9);
@@ -226,6 +319,9 @@ function face(g, p, hy, t) {
     case 'fish': g.fillStyle = '#ff6a8a'; ell(g, 0, hy + 3.6, 1.8, 1.4); break;
     default: smile(g, hy + 3);
   }
+  if (has(p, 'trunk')) { g.beginPath(); g.moveTo(0, hy + 1); g.quadraticCurveTo(-1, hy + 10, 4 + Math.sin(t * 2) * 1.2, hy + 13); g.strokeStyle = '#7a828e'; g.lineWidth = 5; g.stroke(); g.strokeStyle = p.body; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 0.6; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-1.6, hy + 3 + i * 2); g.lineTo(1.6, hy + 3 + i * 2); g.stroke(); } smile(g, hy + 4.4); }
+  if (has(p, 'tusks2')) { g.fillStyle = '#fff6e0'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 2.4, hy + 4); g.lineTo(s * 2.8, hy + 11); g.lineTo(s * 1.2, hy + 4); g.fill(); } }
+  if (has(p, 'fangs')) { g.strokeStyle = '#2a1a10'; g.lineWidth = 0.9; g.beginPath(); g.arc(0, hy + 2.6, 2.4, 0.3, Math.PI - 0.3); g.stroke(); g.fillStyle = '#fff'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 1.8, hy + 4.4); g.lineTo(s * 1.2, hy + 6.4); g.lineTo(s * 0.6, hy + 4.6); g.fill(); } }
   if (has(p, 'teeth')) { g.fillStyle = '#ffffff'; g.fillRect(-1.4, hy + 4.4, 1.3, 2); g.fillRect(0.1, hy + 4.4, 1.3, 2); }
   if (has(p, 'sharkgrin')) { g.strokeStyle = '#2a1a10'; g.lineWidth = 0.9; g.beginPath(); g.arc(0, hy + 2, 4, 0.3, Math.PI - 0.3); g.stroke(); g.fillStyle = '#fff'; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 1.4 - 0.6, hy + 4.6); g.lineTo(i * 1.4 + 0.6, hy + 4.6); g.lineTo(i * 1.4, hy + 5.6); g.fill(); } }
   if (has(p, 'whiskers')) { g.strokeStyle = 'rgba(40,20,10,.5)'; g.lineWidth = 0.5; for (const s of [-1, 1]) for (const d of [-1, 0, 1]) { g.beginPath(); g.moveTo(s * 3.4, hy + 3); g.lineTo(s * 10, hy + 3 + d * 1.4); g.stroke(); } }
@@ -278,7 +374,11 @@ export function updatePet(run, dt, api) {
     const gone = (o.rock && o.rock.dead) || (o.log && o.log.dead) || (o.bank && o.bank.dead) || (o.flyer && (o.flyer.state === 'leave' || o.flyer.gone)) || (o.minion && o.minion.dead) || (o.boss && o.boss.dead) || (o.ship && !o.ship.blocks.length);
     if (gone || d.t > 1.2 || !live) { P.dash = null; P.cd = 0.4; }
     else if (dist < (o.r || 20) + 14) {
-      hitTarget(run, o, api, R.power, P.x, P.y);
+      // obstacles (rocks, walls, waterfall rocks, logs, barrels) break in one bonk; ships, monsters and bosses take R.power
+      if (o.rock && !o.rock.giant) api.damageRock(o.rock, o.rock.hp + 1);
+      else if (o.rock) hitTarget(run, o, api, R.power, P.x, P.y); // (the giant walls of The Great Walls take a normal bonk)
+      else if (o.log) hitTarget(run, o, api, (o.log.hp + 1) / 200, P.x, P.y);
+      else hitTarget(run, o, api, R.power, P.x, P.y);
       api.burst(P.x, P.y, '#ffffff', 8); api.burst(P.x, P.y, R.col, 8, true); api.ring(P.x, P.y);
       sfx.squeak?.(P.x, P.y); sfx.boom?.(P.x, P.y);
       P.hits++; P.dash = null; P.cd = R.cd; P.bounce = 0.35;

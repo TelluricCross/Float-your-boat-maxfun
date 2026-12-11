@@ -1,3 +1,4 @@
+import { limitHard } from '../game/mega-themes.js';
 // The river: its shape (banks), stages, and the current (flow) at any point.
 import { STAGES, WORLD, PHYSICS, RANDOM_THEMES, buildCourse, SLOTS, TREASURE_THEMES, TREASURE_CHANCE } from '../config.js';
 import { clamp } from '../util.js';
@@ -12,7 +13,7 @@ export function pickCourse() {
   const picks = pool.slice(0, SLOTS.length - 1);
   // rare: about 1 run in TREASURE_CHANCE gets a treasure stage in place of one random stage (never more than one)
   if (Math.random() < TREASURE_CHANCE) picks[Math.floor(Math.random() * picks.length)] = TREASURE_THEMES[Math.floor(Math.random() * TREASURE_THEMES.length)];
-  return buildCourse(['river', ...picks]);
+  return buildCourse(limitHard(['river', ...picks], RANDOM_THEMES));
 }
 
 // A tunnel covers every stage change: from `before` metres before the new stage to `after` metres into it.

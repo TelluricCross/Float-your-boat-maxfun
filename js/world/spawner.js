@@ -9,7 +9,8 @@ import { spawnNew } from '../game/stages-new.js';
 // Stages with an exact count of something (ufoCount, villainCount...) get that many, spread evenly
 // along the stage with a little jitter (kept clear of the tunnels at each end)
 const COUNTED = { ufo: 'ufoCount', villain: 'villainCount', kitty: 'kittyCount', waterfall: 'waterfallCount', reindeer: 'reindeerCount',
-  robot: 'robotCount', wall: 'wallCount', otter: 'otterCount', panda: 'pandaCount', duck: 'duckCount', goldcat: 'goldcatCount', foreman: 'foremanCount', crew: 'crewCount' };
+  robot: 'robotCount', wall: 'wallCount', otter: 'otterCount', panda: 'pandaCount', duck: 'duckCount', goldcat: 'goldcatCount', foreman: 'foremanCount', crew: 'crewCount',
+  bison: 'bisonCount', gel: 'gelCount', rust: 'rustCount', termite: 'termiteCount', pylon: 'pylonCount', wallrow: 'wallRows' };
 function plans() {
   const C = course(), out = {};
   for (const [k, key] of Object.entries(COUNTED)) {
@@ -35,7 +36,7 @@ export function createWorld() {
     rocks: [], logs: [], pirates: [], coins: [], features: [], zones: [], wells: [], dragons: [], fireballs: [],
     ufos: [], mosasaurs: [], catapults: [], lobs: [], boarders: [],
     throwers: [], balls: [], reindeer: [], villains: [], missiles: [], lasercats: [], kitties: [], falls: [],
-    robots: [], waves: [], walls: [], critters: [], lilies: [], foremen: [],
+    robots: [], waves: [], walls: [], critters: [], lilies: [], foremen: [], mega: [],
     active: [], activeZones: [], activeWells: [], nextX: WORLD.START_X + 420,
     mobsIn: {}, // random mobs spawned so far, per stage index
   };
@@ -176,7 +177,8 @@ function slice(w, x) {
   mob(st.laserCats, () => spawnNew(w, st.laserKind || 'lasercat', at()));
   const tries = Math.max(1, Math.round(hw * 2 / 300));
   for (let i = 0; i < tries; i++) {
-    if (chance(st.rocks)) rock(w, at(), th);
+    if (chance(st.rocks)) rock(w, at(), st.rockStyle || th);
+    if (st.posts && chance(0.05)) spawnNew(w, 'post', at());
     if (chance(st.floaters)) { const fx = at(); w.logs.push(floater(th === 'pirate' || st.barrels ? 'barrel' : 'log', fx, randY(fx, 0.85), rand(-1.2, 1.2))); }
     mob(st.pirates, () => enemyShip(w, at(), 'pirate'));
     mob(st.vikings, () => enemyShip(w, at(), 'viking'));
@@ -219,6 +221,7 @@ export function updateWorld(w, back, front) {
   w.lilies = w.lilies.filter(l => l.x > back - 200);
   w.critters = w.critters.filter(c => c.x > back - 400);
   w.foremen = w.foremen.filter(f => f.x > back - 600 && !f.gone);
+  w.mega = w.mega.filter(m => !m.gone && m.x > back - 900);
   w.mosasaurs = w.mosasaurs.filter(m => m.state === 'wait' ? m.x > back : !m.gone);
   w.zones = w.zones.filter(z => z.x + z.rx > back);
   w.wells = w.wells.filter(h => h.x + h.range > back && !h.dead);

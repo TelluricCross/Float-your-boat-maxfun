@@ -5,6 +5,7 @@
 import { save, persist, addParts, owned } from './save.js';
 import { PARTS, THEMES, ACTIVE_SHOP, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
 import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
+import { limitHard } from './game/mega-themes.js';
 
 const KEY = 'fyb-max-fun-meta-v1';
 
@@ -107,7 +108,7 @@ export const QUESTS = [
   { id: 'ships',   text: n => `Sink ${n} enemy ship${n > 1 ? 's' : ''}`, needs: [2, 4], key: 'ships' },
   { id: 'stages',  text: n => `Clear ${n} stages`, needs: [5, 10, 15], key: 'stages' },
   { id: 'dist',    text: n => `Reach ${n.toLocaleString()} m in one run`, needs: [8000, 15000, 25000], key: 'dist', best: true },
-  { id: 'combo',   text: n => `Reach a x${n} combo`, needs: [2, 3, 5], key: 'comboMult', best: true },
+  { id: 'combo',   text: n => `Reach a x${n} combo`, needs: [2, 3], key: 'comboMult', best: true },
   { id: 'sponsor', text: n => `Open ${n} sponsor box${n > 1 ? 'es' : ''}`, needs: [1, 3], key: 'sponsor' },
   { id: 'boss',    text: () => 'Defeat a boss', needs: [1], key: 'boss' },
   { id: 'perks',   text: n => `Pick ${n} upgrades`, needs: [6, 12], key: 'perks' },
@@ -156,7 +157,7 @@ export function dailyThemes(t = today()) {
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const picks = pool.slice(0, 9);
   if (rng() < 0.25) picks[Math.floor(rng() * 9)] = TREASURE_THEMES[Math.floor(rng() * TREASURE_THEMES.length)]; // a better chance of treasure
-  return ['river', ...picks];
+  return limitHard(['river', ...picks], RANDOM_THEMES, rng); // (at most 2 hard stages, none before stage 4)
 }
 export function dailyBest() { return meta.daily.day === today() ? meta.daily.best : 0; }
 export function dailyDone(dist) {
@@ -225,6 +226,7 @@ export const CREATURES = {
   dragon: 'Dragon', mosasaur: 'Sea monster', ufo: 'UFO', robot: 'Giant robot', villain: 'Supervillain', reindeer: 'Flying reindeer',
   pirate: 'Pirate ship', viking: 'Viking longship', battleship: 'Battleship', ghost: 'Ghost ship', toy: 'Toy ship',
   catapult: 'Catapult', thrower: 'Bank thrower', lasercat: 'Laser cat', foreman: 'Gingerbread Foreman', crew: 'Gingerbread crew',
+  bison: 'Bison', zebra: 'Zebra herd', muskox: 'Musk ox', camel: 'Camel', sheep: 'Stampeding sheep', gelcube: 'Gelatinous Cube', rust: 'Rust Monster', termite: 'Termite swarm', pylon: 'Magnet pylon',
 };
 export const BOSSES = { kraken: 'Kraken Queen', flagship: 'Dread Flagship', robodam: 'Robo Dam' };
 export const BOOK_GOLD = 50; // for every new page in the book

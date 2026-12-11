@@ -241,7 +241,8 @@ export const MORE_ACHIEVEMENTS = {
   pet1:      { title: 'Best Friend', desc: 'Get your first pet.', reward: 'a tiny life jacket', gold: 100, stat: 'pets', need: 1 },
   pet10:     { title: 'Petting Zoo', desc: 'Collect 10 pets.', reward: 'a bucket of fish (and carrots, and seeds)', gold: 400, stat: 'pets', need: 10 },
   pet25:     { title: 'Ark Captain', desc: 'Collect 25 pets.', reward: 'a very crowded boat', gold: 1000, stat: 'pets', need: 25 },
-  pet50:     { title: 'Gotta Float Them All', desc: 'Collect all 50 pets.', reward: 'the undying loyalty of fifty tiny friends', gold: 5000, stat: 'pets', need: 50 },
+  pet50:     { title: 'Half the Ark', desc: 'Collect 50 pets.', reward: 'a second deck for the boat (imaginary)', gold: 2500, stat: 'pets', need: 50 },
+  pet100:    { title: 'Gotta Float Them All', desc: 'Collect all 100 pets.', reward: 'the undying loyalty of a hundred tiny friends', gold: 10000, stat: 'pets', need: 100 },
   plus1:     { title: 'Plus One', desc: 'Unlock River+1.', reward: 'a harder river (you asked for this)', gold: 300, stat: 'plusLevel', need: 1 },
   plus5:     { title: 'River+5 Unlocked', desc: 'Unlock the hardest river.', reward: 'a gold-plated life jacket', gold: 2000, stat: 'plusLevel', need: 5 },
 };

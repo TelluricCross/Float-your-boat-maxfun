@@ -363,7 +363,7 @@ function updateLobs(run, dt, api) {
     if (!run.over && boat.blocks.length && !boat.lift) {
       const exp = boat.exposed();
       for (const b of boat.blocks) {
-        if (['boulder', 'present', 'lava', 'bolt', 'tentacle', 'anvil', 'honey', 'gumdrop'].includes(l.kind) && !exp.has(b)) continue; // boulders and presents only hit outer blocks
+        if (['boulder', 'present', 'lava', 'bolt', 'tentacle', 'anvil', 'honey', 'gumdrop', 'acid'].includes(l.kind) && !exp.has(b)) continue; // boulders and presents only hit outer blocks
         const p = PARTS[b.t], at = boat.pos(b), d = Math.hypot(at.x - l.tx, at.y - l.ty), reach = l.rad + S * 0.4;
         if (d > reach) continue;
         const was = b.hp;
@@ -374,6 +374,7 @@ function updateLobs(run, dt, api) {
     }
     if (l.kind === 'tentacle') { api.burst(l.tx, l.ty, '#ffffff', 16, true); api.burst(l.tx, l.ty, '#9a3a7a', 8, true); sfx.splash(l.tx, l.ty); api.shake && api.shake(0.25); }
     else if (l.kind === 'anvil') { api.burst(l.tx, l.ty, '#cfd4dc', 14, true); sfx.clang(l.tx, l.ty); }
+    else if (l.kind === 'acid') { api.burst(l.tx, l.ty, '#aaff3a', 18, true); api.burst(l.tx, l.ty, '#eaffc0', 6); sfx.splat?.(l.tx, l.ty); }
     else if (l.kind === 'gumdrop') { api.burst(l.tx, l.ty, l.color || '#ff4f8b', 16, true); api.burst(l.tx, l.ty, '#ffffff', 6); sfx.splat(l.tx, l.ty); }
     else if (l.kind === 'honey') { api.burst(l.tx, l.ty, '#ffb21a', 14, true); sfx.splat(l.tx, l.ty); }
     else if (l.kind === 'lava') { api.burst(l.tx, l.ty, '#ff7a1a', 18, true); api.burst(l.tx, l.ty, '#3a2420', 8, true); sfx.explosion(l.tx, l.ty); }

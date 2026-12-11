@@ -227,13 +227,14 @@ const shielded = block => block.mine && ((run.act && run.act.bubble > 0) || run.
 
 function touch(block, hardness, part) {
   if (block.hp <= 0 || shielded(block)) return;
-  block.hp -= PHYSICS.CONTACT_DAMAGE * hardness * part.impact * PHYSICS.STEP;
+  block.hp -= PHYSICS.CONTACT_DAMAGE * hardness * part.impact * PHYSICS.STEP * (block.mine ? funDmgMul(run) : 1);
   block.flash = Math.max(block.flash, 0.06);
 }
 
 // Damage over time (chocolate, lava, black holes): small flash and the odd particle
 function burn(block, dmg, at, color) {
   if (dmg <= 0 || block.hp <= 0 || shielded(block)) return;
+  if (block.mine) dmg *= funDmgMul(run);
   block.hp -= dmg; block.flash = Math.max(block.flash, 0.05);
   if (Math.random() < 0.08) run.fx.push({ k: 'bit', x: at.x, y: at.y, vx: rand(-40, 40), vy: rand(-60, 0), c: color, s: rand(2, 4), life: 0.5 });
 }
@@ -349,6 +350,7 @@ const obstacleDamage = (speed, part) =>
   (speed > 12 ? speed * PHYSICS.OBSTACLE_HIT : 0) * part.ram + PHYSICS.GRIND * part.ram * PHYSICS.STEP;
 
 function damageRock(r, n) {
+  if (r.solid) { r.ping = 0.35; return; } // pinball posts can't be broken
   r.hp -= n;
   if (r.hp <= 0 && !r.dead) {
     r.dead = true; run.shake = 0.3; funEvent(run, 'rock'); narrate('rock', { planet: !!r.planet, wall: !!r.wall }); sfx.rockBreak(r.x, r.y, r.planet || r.wall);
@@ -722,7 +724,7 @@ const WIN_LAP = 10;
 function startVictory() {
   run.won = true; run.wonAt = run.t; run.party = [];
   run.dist = GOAL;
-  bigFlash('WINNER!', 'You conquered all 10 stages', '+' + fmt(Math.round(REWARDS.finish * (run.fun ? run.fun.mods.finish : 1))) + ' GOLD', true);
+  bigFlash('WINNER!', 'You conquered all 10 stages', '+' + fmt(REWARDS.finish) + ' GOLD', true);
   setControlsActive(false); hideActives();
   for (let i = 0; i < 4; i++) setTimeout(() => { if (run && run.won) sfx.achievement(); }, 1200 + i * 2000);
 }
@@ -753,10 +755,11 @@ function endRun(why, win = false) {
   if (win) save.treasures = (save.treasures || 0) + 1;
   const wheelBonus = run.noWheel ? Math.round(run.picked * REWARDS.noWheelCoins) : 0;
   const F = run.fun, mods = F ? F.mods : plusMods(0);
-  const finish = win ? Math.round(REWARDS.finish * mods.finish) : 0; // reaching the end of all 10 stages pays out automatically (more on River+)
+  const finish = win ? REWARDS.finish : 0; // reaching the end of all 10 stages pays out automatically
   const fe = funEnd(run, win, dist);
-  const base = run.picked + wheelBonus + treasure + finish + fe.gold;
-  const total = Math.round(base * mods.gold * fe.lootMul); // River+ and Treasure Nose multiply the whole run
+  // River+ and Treasure Nose boost only the coins you picked up (they add together); the finish, treasure and boss bonuses are flat
+  const pickedBoost = (mods.gold - 1) + (fe.lootMul - 1), boosted = Math.round(run.picked * (1 + pickedBoost));
+  const total = boosted + wheelBonus + treasure + finish + fe.gold;
   const ghostNew = funSaveGhost(run, dist, run.design);
   const daily = F?.daily ? { better: dailyDone(dist), best: dailyBest() } : null;
   const plusOpened = win && F ? plusWin(mods.L) : false;
@@ -790,8 +793,7 @@ function endRun(why, win = false) {
       ${treasure ? line(firstTreasure ? 'Treasure (first time!)' : 'Treasure', '+' + treasure) : ''}
       ${finish ? line('Finished all 10 stages', '+' + fmt(finish)) : ''}
       ${fe.lines.map(([a, b]) => line(a, b)).join('')}
-      ${mods.L ? line('River+' + mods.L + ' bonus', 'x' + mods.gold.toFixed(2)) : ''}
-      ${fe.lootMul > 1 ? line('Treasure Nose', 'x' + fe.lootMul.toFixed(2)) : ''}
+      ${pickedBoost > 0 ? line([mods.L ? 'River+' + mods.L : '', fe.lootMul > 1 ? 'Treasure Nose' : ''].filter(Boolean).join(' + ') + ' (+' + Math.round(pickedBoost * 100) + '% on coins picked up)', '+' + fmt(boosted - run.picked)) : ''}
       ${total !== run.picked ? line('Total', '+' + fmt(total) + ' coins') : ''}
       ${daily ? `<div class="hardopen"><b>Daily River:</b> ${fmt(dist)} m${daily.better ? ' (your best today!)' : ''} &middot; today's best ${fmt(daily.best)} m</div>` : ''}
       ${ghostNew ? `<div class="hardopen"><b>New ghost!</b> Next time you'll race this run${F?.daily ? ' on today\'s Daily River' : ''}.</div>` : ''}

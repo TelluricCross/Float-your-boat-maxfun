@@ -1,3 +1,4 @@
+import { MEGA_LINES } from './mega-themes.js';
 import { MORE } from './lines-more.js';
 import { STAGE_LINES } from './lines-stages.js';
 import { NEW_LINES } from './lines-new.js';
@@ -190,6 +191,6 @@ export const ACHIEVEMENTS = {
 for (const k in MORE.stage) LINES.stage[k].push(...MORE.stage[k]);
 MORE.lost.forEach((list, i) => LINES.lost[i].push(...list));
 // Commentary for the later stage themes, and the extra achievements
-Object.assign(LINES.stage, STAGE_LINES.stage, NEW_LINES.stage, X_LINES.stage, Y_LINES.stage);
+Object.assign(LINES.stage, STAGE_LINES.stage, NEW_LINES.stage, X_LINES.stage, Y_LINES.stage, MEGA_LINES);
 LINES.dock.push(...STAGE_LINES.dock, ...NEW_LINES.dock, ...X_LINES.dock, ...Y_LINES.dock);
 Object.assign(ACHIEVEMENTS, MORE_ACHIEVEMENTS);

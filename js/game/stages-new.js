@@ -12,12 +12,14 @@ import { rand } from '../util.js';
 import { sfx } from '../audio/sound.js';
 import { lob } from './monsters.js';
 import { spawnForeman, updateForemen } from './candy.js';
+import { spawnMega, updateMega, MEGA_KINDS } from './mega-hazards.js';
 
 const H = HAZARDS;
 const PRESENT_COLORS = ['#c8342c', '#1f8a4c', '#2f6fd4', '#d4a52a', '#9b3fd4'];
 
 /* ---------- spawning ---------- */
 export function spawnNew(w, kind, x) {
+  if (MEGA_KINDS.includes(kind)) return spawnMega(w, kind, x);
   switch (kind) {
     case 'thrower': case 'elf': case 'lasercat': case 'penguin': case 'monkey': case 'turret': case 'ninja': case 'cowboy': {
       const side = Math.random() < 0.5 ? -1 : 1, list = kind === 'lasercat' || kind === 'turret' ? w.lasercats : w.throwers;
@@ -90,6 +92,7 @@ export function updateNewStages(run, dt, api) {
   updateFalls(run, dt, api);
   updateRobots(run, dt, api);
   updateForemen(run, dt, api);
+  updateMega(run, dt, api);
   updateWaves(run, dt, api);
   updateCritters(run, dt);
   updateWalls(run, api);

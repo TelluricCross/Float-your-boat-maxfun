@@ -190,6 +190,8 @@ export const DECOR_X = {
 };
 // bank edge lines for the new stages: [colour, width, dash]
 export const EDGE_X = {
+  bison: ['rgba(70,110,30,.7)', 4, [2, 8]], meadow: ['rgba(70,120,30,.7)', 4, [2, 8]], zebracross: ['rgba(140,100,40,.7)', 4, [2, 8]],
+  tundra: ['rgba(140,170,200,.8)', 4, [2, 8]], dunes: ['rgba(170,120,50,.7)', 4, [2, 8]],
   haunted: ['rgba(160,255,200,.35)', 3, [4, 12]], volcano: ['rgba(255,110,30,.8)', 4, []], arctic: ['#ffffff', 6, []],
   jungle: ['#3f8a2a', 6, [14, 8]], desert: ['#c89a50', 5, [26, 10]], sewer: ['#8aff3a', 3, [20, 8]],
   neon: ['rgba(255,61,240,.9)', 3, []], reef: ['rgba(255,255,255,.8)', 5, [10, 10]], ducks: ['#ffd23a', 5, [8, 8]],

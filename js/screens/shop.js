@@ -1,6 +1,6 @@
 // Shop screen: tier packs (open as you sail further), active blocks, and active slots.
 // Every block in a pack has a small chance to be a random active block instead.
-import { PACKS, PARTS, ORDER, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS } from '../config.js';
+import { PACKS, PARTS, ORDER, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, persist, addParts, owned, slots, boatTier, upgradeBoat } from '../save.js';
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
@@ -35,6 +35,14 @@ export function renderShop() {
       <button class="buy" data-a="${t}" ${save.coins < ACTIVE_SHOP[t] ? 'disabled' : ''}>${price(ACTIVE_SHOP[t])}</button>
     </div>`).join('');
 
+  const specials = Object.keys(BLOCK_SHOP).map(t => `<div class="pack act">
+      <canvas class="ico big" data-t="${t}"></canvas>
+      <h3>${PARTS[t].name}</h3>
+      <p>${PARTS[t].d}</p>
+      <p class="own">Owned: ${owned(t)}</p>
+      <button class="buy" data-sp="${t}" ${save.coins < BLOCK_SHOP[t] ? 'disabled' : ''}>${price(BLOCK_SHOP[t])}</button>
+    </div>`).join('');
+
   const n = slots(), next = SLOT_PRICES[n - 1];
   const slotCard = `<div class="pack slot">
       <div class="slots">${[1, 2, 3].map(k => `<span class="sl${k <= n ? ' on' : ''}">${k}</span>`).join('')}</div>
@@ -52,6 +60,7 @@ export function renderShop() {
     </div>`;
   $('packs').innerHTML = `<h2 class="shead">Pets</h2>${boxCard()}
     <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
+    <h2 class="shead">Special blocks</h2>${specials}
     <h2 class="shead">Active blocks</h2>${actives}
     <h2 class="shead">Tier packs</h2>${packs}`;
   paintIcons($('packs'));
@@ -97,6 +106,14 @@ function buyActive(t) {
   showGot(`Bought: ${PARTS[t].name}`, { [t]: 1 }, '<p class="small">Place it in Build. It adds a button during runs.</p>');
 }
 
+function buySpecial(t) {
+  if (save.coins < BLOCK_SHOP[t]) return;
+  save.coins -= BLOCK_SHOP[t];
+  addParts(t, 1);
+  persist(); updateTopBar(); renderShop();
+  showGot(`Bought: ${PARTS[t].name}`, { [t]: 1 }, '<p class="small">Place it in Build. It works by itself (no button, no active slot).</p>');
+}
+
 function buySlot() {
   const n = slots(), cost = SLOT_PRICES[n - 1];
   if (!cost || save.coins < cost) return;
@@ -126,6 +143,7 @@ export function initShop() {
     const b = e.target.closest('.buy');
     if (!b || b.disabled) return;
     if (b.classList.contains('petbuy')) openPetBox(renderShop);
+    else if (b.dataset.sp) buySpecial(b.dataset.sp);
     else if (b.dataset.i) openPack(PACKS[+b.dataset.i]);
     else if (b.dataset.a) buyActive(b.dataset.a);
     else if (b.dataset.slot) buySlot();

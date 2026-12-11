@@ -2,6 +2,8 @@
 import { topBank, bottomBank, stageAt } from '../world/river.js';
 import { HAZARDS } from '../config.js';
 import { candyDecor, drawGumdrop } from './candy.js';
+import { installMegaDecor } from './mega-art.js';
+import { MEGA_ROCKS } from './mega-hazards.js';
 
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
@@ -236,6 +238,7 @@ Object.assign(DECOR, {
 });
 
 Object.assign(DECOR, DECOR_X);
+installMegaDecor(DECOR); Object.assign(ROCK_X, MEGA_ROCKS);
 DECOR.candy = candyDecor; // Candy Factory: lollipop trees, gumdrop bushes, candy-cane smokestacks, the Gingerbread Crew
 export function drawDecor(g, x0, x1, tree, t) {
   for (let i = Math.floor(x0 / 70); i <= x1 / 70; i++) {
@@ -728,6 +731,11 @@ export function drawLob(g, l, t) {
   const h = l.drop ? (1 - f) * 220 : Math.sin(f * Math.PI) * (l.kind === 'shell' ? 140 : l.kind === 'present' ? 180 : 240);
   g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y, 12, 6, 0, 0, 7); g.fill();
   if (l.kind === 'gumdrop') return drawGumdrop(g, x, y, h, l, t);
+  if (l.kind === 'acid') { // a falling drop of green acid
+    g.fillStyle = 'rgba(120,255,60,.25)'; g.beginPath(); g.ellipse(x, y, l.rad * (0.4 + Math.min(1, l.t / l.dur) * 0.6), l.rad * 0.5, 0, 0, 7); g.fill();
+    g.fillStyle = '#aaff3a'; g.beginPath(); g.moveTo(x, y - h - 14); g.quadraticCurveTo(x + 8, y - h, x, y - h + 6); g.quadraticCurveTo(x - 8, y - h, x, y - h - 14); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(x - 2, y - h - 2, 1.6, 0, 7); g.fill(); return;
+  }
   if (l.kind === 'present') { // wrapped present with a ribbon and bow
     g.save(); g.translate(x, y - h); g.rotate(l.spin + t * 3);
     g.fillStyle = l.color || '#c8342c'; g.fillRect(-11, -11, 22, 22);

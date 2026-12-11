@@ -2,6 +2,7 @@
 // style, then repeated with small changes over a shanty chord loop, so it wanders but stays catchy.
 // Each stage has its own style: scale, tempo, instruments and drum pattern.
 import { A, osc, noise, onAudioReady, musicOn } from './sound.js';
+import { MEGA_THEMES } from '../game/mega-themes.js';
 
 const SCALES = {
   dorian: [0, 2, 3, 5, 7, 9, 10], minor: [0, 2, 3, 5, 7, 8, 10], major: [0, 2, 4, 5, 7, 9, 11],
@@ -175,7 +176,7 @@ function tick() {
 
 // Pick the style for a stage theme ('dock' on the build screen)
 for (const t of ['treasury', 'goldotters', 'goldcats', 'diamonds']) STYLES[t] = STYLES.incagold;
-export function setMusicStyle(theme) { M.want = STYLES[theme] ? theme : 'river'; }
+export function setMusicStyle(theme) { const alt = MEGA_THEMES[theme]?.rockStyle; M.want = STYLES[theme] ? theme : STYLES[alt] ? alt : alt === 'castlewall' ? 'castle' : 'river'; }
 
 onAudioReady(() => { if (!M.timer) M.timer = setInterval(tick, 40); });
 

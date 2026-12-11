@@ -1,10 +1,11 @@
 // Draws the river, obstacles, currents, boat and HUD. Reads game state, never changes physics.
 import { drawActives } from './actives.js';
 import { drawForeman, drawChocSwirls } from './candy.js';
+import { drawMega, drawSpikedBanks, drawGround } from './mega-hazards.js';
 import { funDrawUnder, funDrawOver, funHud, funPaint } from './maxfun.js';
 import { POWER } from '../power.js';
 import { EDGE_X, drawOverlayX } from './theme-art-x.js';
-import { PARTS, WORLD, GOAL, S, COIN_TIERS } from '../config.js';
+import { PARTS, WORLD, GOAL, S, COIN_TIERS, THEMES } from '../config.js';
 import { drawBlock } from '../art.js';
 import { $, fmt, rand, clamp, mixColor } from '../util.js';
 import { currentAt, centerY, halfWidth, topBank, bottomBank, stageIndex, course, tunnelsIn } from '../world/river.js';
@@ -91,6 +92,8 @@ export function render(run, dt) {
   drawBanks(x0, x1, m);
   { // swirls on the Candy Factory's chocolate river
     const C = course(), ci = C.findIndex(st => st.theme === 'candy');
+    C.forEach((st, i) => { const gk = THEMES[st.theme]?.ground; if (!gk) return; g.save(); riverPath(x0, x1, topBank, bottomBank, 0); g.clip(); drawGround(g, gk, x0, x1, view.y - 60, view.y + VH + 60, run.t, st.start * PX + WORLD.START_X, (C[i + 1]?.start ?? GOAL) * PX + WORLD.START_X); g.restore(); });
+    C.forEach((st, i) => { if (st.spikedBanks) drawSpikedBanks(g, x0, x1, st.start * PX + WORLD.START_X, (C[i + 1]?.start ?? GOAL) * PX + WORLD.START_X); });
     if (ci >= 0) { g.save(); riverPath(x0, x1, topBank, bottomBank, 0); g.clip(); drawChocSwirls(g, x0, x1, view.y - 60, view.y + VH + 60, run.t, C[ci].start * PX + WORLD.START_X, (C[ci + 1]?.start ?? GOAL) * PX + WORLD.START_X); g.restore(); }
   }
   drawDecor(g, x0, x1, color(m, 'tree'), run.t);
@@ -150,6 +153,7 @@ export function render(run, dt) {
   for (const c of run.world.lasercats) if (c.state !== 'idle') drawLaser(g, c, run.t, c.kind === 'turret' ? '61,240,255' : undefined);
   for (const r of run.world.robots) if (r.state !== 'wait' && r.x > x0 - 400 && r.x < x1 + 400) drawRobot(g, r, run.t);
   for (const f of run.world.foremen) if (f.x > x0 - 300 && f.x < x1 + 300) drawForeman(g, f, run.t);
+  drawMega(g, run, x0, x1);
   for (const r of run.world.robots) if (r.beam) drawLaser(g, r.beam, run.t, '61,240,255');
   for (const v of run.world.boarders) drawViking(g, v, run.t);
   for (const f of run.world.fireballs) drawFireball(g, f);
@@ -239,6 +243,7 @@ function drawStreaks(run, dt, x0, x1) {
     const sp = Math.hypot(c.x, c.y), a = Math.min(1, p.life / p.max * 2, (p.max - p.life) * 3);
     const alpha = (0.1 + Math.min(sp, 160) / 160 * 0.4) * a;
     if (alpha <= 0.02) continue; // fading out: skip
+    if (THEMES[course()[stageIndex((p.x - WORLD.START_X) / PX)]?.theme]?.ground) continue; // no water streaks on dry land
     groups[Math.min(3, Math.floor(alpha / 0.125))].push(p.x, p.y, p.x - c.x * 0.22, p.y - c.y * 0.22);
   }
   g.lineCap = 'round'; g.lineWidth = 1.6;

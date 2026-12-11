@@ -92,6 +92,13 @@ const ART = {
     g.fillStyle = '#2f2f35'; g.beginPath(); g.roundRect(2, 2, 20, 20, 6); g.fill();
     g.strokeStyle = '#f2c230'; g.lineWidth = 2; g.beginPath(); g.roundRect(5, 5, 14, 14, 4); g.stroke();
   },
+  magnet(g) { // a red horseshoe magnet with silver tips, coins tugging towards it
+    base(g, '#9a1e24', '#5a0e12', '#d8343c');
+    g.lineCap = 'butt'; g.strokeStyle = '#e8323c'; g.lineWidth = 5;
+    g.beginPath(); g.arc(12, 11, 6, Math.PI, 0, true); g.stroke();
+    g.fillStyle = '#e6eaee'; g.fillRect(3.5, 11, 5, 5); g.fillRect(15.5, 11, 5, 5);
+    g.fillStyle = '#ffd23a'; for (const [x, y] of [[5, 20.5], [12, 21.5], [19, 20.5]]) { g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill(); }
+  },
   keel(g) {
     base(g, '#9a6a3a', '#5e3c1b', '#c08d58');
     g.fillStyle = '#2f5d7c'; g.fillRect(1, 10, 22, 4);

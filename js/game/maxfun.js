@@ -1,7 +1,7 @@
 // Max Fun, during a run:
 //   upgrades   between stages the game pauses and offers 3 random upgrades; pick one (they last for this run)
 //   dock       halfway (entering stage 6) a dock lets you spend this run's coins on repairs or extra armor
-//   combo      coins and smashed obstacles build a combo; x2 at 10, x3 at 25, x5 at 50 (coins are worth that much more);
+//   combo      coins and smashed obstacles build a combo; x2 at 15, x3 at 40 (coins are worth that much more);
 //              a real hit resets it
 //   sponsors   flashy play fills the viewer meter; when it's full a sponsor box drops onto the river ahead
 //   bosses     at stages 5 and 10 (see bosses.js)
@@ -37,20 +37,24 @@ export const PERKS = {
   wind:     { icon: '❤️', name: 'Second Wind', desc: 'Once, your core survives a fatal hit.', max: 1 },
   bubble:   { icon: '🫧', name: 'Auto Bubble', desc: 'A free bubble shield pops up every 15 seconds.', max: 2 },
   rain:     { icon: '🌧️', name: 'Coin Rain', desc: 'A shower of coins at the start of every stage (and one right now).', max: 2 },
-  loot:     { icon: '🗝️', name: 'Treasure Nose', desc: '+25% gold at the end of this run.', max: 3 },
+  loot:     { icon: '🗝️', name: 'Treasure Nose', desc: 'Coins you pick up this run are worth 25% more at the end.', max: 3 },
   smash:    { icon: '🪵', name: 'Log Smasher', desc: 'Logs and barrels break the moment you touch them.', max: 1 },
 };
 const hasCannon = r => r.boat.blocks.some(b => b.t === 'cannon') || !!r.fun.perks.deck;
 const P = (run, k) => run.fun?.perks[k] || 0;
 
 // numbers other modules ask for
-export const funDmgMul = run => (run.fun ? Math.max(0.4, 0.75 ** P(run, 'padding')) * run.fun.mods.dmg : 1);
+// Every hit on your boat: x1.25 in Max Fun (BOAT_DAMAGE), then Padded Hull and River+
+export const BOAT_DAMAGE = 1.25;
+export const funDmgMul = run => BOAT_DAMAGE * (run.fun ? Math.max(0.4, 0.75 ** P(run, 'padding')) * run.fun.mods.dmg : 1);
 export const funRamMul = run => 1 + 0.6 * P(run, 'ram');
 export const funBalls = run => ACTIVES.cannon.balls + 2 * P(run, 'volley');
 export const funCannonCd = run => Math.max(1.5, ACTIVES.cannon.cd * 0.7 ** P(run, 'rapid'));
 export const funDeckCannon = run => !!P(run, 'deck');
 export const funSmash = run => !!P(run, 'smash');
-export const funCoinMul = run => (run.fun ? run.fun.mult * (1 + 0.5 * P(run, 'golden')) : 1); // (River+ multiplies the whole run's gold at the end)
+// Bonuses add up rather than multiply: a x3 combo with one Golden Touch is x3.5, not x4.5.
+// (River+ and Treasure Nose boost the coins you pick up, at the end of the run.)
+export const funCoinMul = run => (run.fun ? run.fun.mult + 0.5 * P(run, 'golden') : 1);
 
 /* ---------- start ---------- */
 let api = null, hooks = null;
@@ -90,6 +94,7 @@ function countdown(secs, label, onDone) {
 }
 function resume(run) {
   clearInterval(popTimer); popTimer = null;
+  if (run.fun.hardFlash && !run.fun.queue.length) { const h = run.fun.hardFlash; run.fun.hardFlash = null; setTimeout(() => hooks.flash('HARD STAGE!', h.name, 'Wrecks ' + h.wrecks), 50); }
   run.paused = false; ui().hidden = true; ui().innerHTML = '';
   if (run.fun.queue.length) run.fun.queue.shift()();
 }
@@ -198,7 +203,7 @@ function coinRain(run) {
 }
 
 /* ---------- combo ---------- */
-const TIERS = [[50, 5], [25, 3], [10, 2], [0, 1]];
+const TIERS = [[40, 3], [15, 2], [0, 1]]; // combo needed for each multiplier (tops out at x3)
 function comboAdd(run, n) {
   const F = run.fun;
   F.combo += n;
@@ -257,7 +262,7 @@ function openBox(run, box) {
   for (let i = 0; i < 3; i++) api.burst(box.x, box.y, ['#ff4a6a', '#ffd23a', '#3ac8ff'][i], 12, true);
   api.ring(box.x, box.y); sfx.coin(5); sfx.achievement();
   api.toast(`🎁 ${box.sponsor}: ${what}!`);
-  say(`This moment is brought to you by ${box.sponsor}. They sent ${what}. Please enjoy responsibly, or don't. I'm not your mother.`);
+  // (no commentator line for sponsor boxes: the toast says what you got)
 }
 
 /* ---------- events from the engine ---------- */
@@ -283,6 +288,7 @@ export function funStageChange(run, si, prevSi) {
   if (P(run, 'rain')) coinRain(run);
   // bosses at stages 5 and 10 (index 4 and 9), never in a treasure stage
   const th = course()[si].theme;
+  if (THEMES[th]?.hard) { F.hardFlash = { name: THEMES[th].name, wrecks: THEMES[th].wrecks }; bumpStat('hardStages'); }
   if ((si === 4 || si === 9) && !THEMES[th]?.treasure) {
     const kinds = Object.keys(BOSS_KINDS).filter(k => k !== F.lastBoss);
     F.lastBoss = kinds[Math.floor(Math.random() * kinds.length)];
@@ -326,7 +332,7 @@ export function funFrame(run, dt) {
     dmgMul: () => funDmgMul(run), ramMul: () => funRamMul(run),
     minion: m => { comboAdd(run, 3); rate(run, 6); },
     defeated: (B, gold) => {
-      const g = Math.round(gold * F.mods.gold);
+      const g = gold; // a flat bonus (River+ only boosts coins you pick up)
       F.bossGold += g; F.bossKills++; bookBoss(B.kind); questEvent('boss', 1); bumpStat('bossKills'); rate(run, 40);
       api.coins(B.x - 200, B.y, 10, Math.max(2, Math.round(stageValue(B.x, 'coinValue'))));
       hooks.flash('BOSS DEFEATED!', BOSS_KINDS[B.kind].name, '+' + fmt(g) + ' GOLD');
@@ -336,7 +342,18 @@ export function funFrame(run, dt) {
   // victory lap: no more bosses
   if (run.won && run.boss && !run.boss.dead) bossEscape(run, api);
 
-  // coin magnet
+  // coin magnet blocks: each pulls in the coins within its reach
+  const mags = boat.blocks.filter(b => b.t === 'magnet');
+  if (mags.length) {
+    const reach = PARTS.magnet.magnet, pts = mags.map(b => boat.pos(b));
+    for (const c of w.coins) {
+      if (c.taken) continue;
+      let best = null, bd = reach;
+      for (const p of pts) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < bd) { bd = d; best = p; } }
+      if (best && bd > 1) { const sp = (700 + 500 * (1 - bd / reach)) * dt; c.x += (best.x - c.x) / bd * Math.min(sp, bd); c.y += (best.y - c.y) / bd * Math.min(sp, bd); c.pulled = true; }
+    }
+  }
+  // coin magnet (upgrade)
   const mag = P(run, 'magnet');
   if (mag) {
     const R = 160 + 120 * mag;
@@ -387,6 +404,7 @@ function lookAround(run) {
   const lists = { kitty: w.kitties, dragon: w.dragons, mosasaur: w.mosasaurs, ufo: w.ufos, robot: w.robots, villain: w.villains, reindeer: w.reindeer, foreman: w.foremen, catapult: w.catapults, lasercat: w.lasercats, thrower: w.throwers };
   for (const [id, list] of Object.entries(lists)) if (list.some(o => o.state !== 'wait' && near(o))) bookSee(id);
   for (const ps of w.pirates) if (near(ps)) bookSee(ps.kind || 'pirate');
+  for (const m of w.mega) if (m.state !== 'wait' && near(m) && ['bison', 'gel', 'rust', 'termite', 'pylon'].includes(m.kind)) bookSee(m.kind === 'gel' ? 'gelcube' : m.kind === 'bison' ? (m.skin || 'bison') : m.kind);
 }
 
 /* ---------- ghost: your best run, replayed ---------- */

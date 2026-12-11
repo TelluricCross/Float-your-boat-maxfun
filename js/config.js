@@ -58,6 +58,8 @@ export const PARTS = {
               d: 'Grips the water: your boat slides, spins and gets shoved around much less. Barely feels planets and black holes.', tag: 'Stability' },
   ward:     { name: 'Warded plate',   hp: 84,  mass: 2,   ram: 2,   bounce: 0.15, impact: 0.4,  heat: 0.7, drop: 0.35, bite: 0.3, ship: 0.4, splash: 0.25, jam: 1, drag: { along: 1, side: 1 }, unlock: 8000,
               d: 'Protection from above and afar: boulders, shells, missiles, UFO beams and drops, bites, boarders and ship rams all do far less.', tag: 'Protection' },
+  magnet:   { name: 'Coin magnet',    hp: 50,  mass: 1.8, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.6, drag: { along: 1, side: 1 }, unlock: 0, magnet: 280,
+              d: 'Pulls in every coin within reach (about four boat-lengths around it) all by itself. More magnets spread around your boat pull from further.', tag: 'Coins' },
   titanium: { name: 'Titanium block', hp: 119, mass: 1.6, ram: 3,   bounce: 0.2,  impact: 0.25, heat: 0,   drag: { along: 1, side: 1 }, unlock: 13600,
               d: 'The best armor: very tough, light, and fireproof (lava, dragon fire and lasers can\'t burn it).', tag: 'Top armor' },
 
@@ -102,7 +104,7 @@ export const CORE = 'core';
 export const BLOCK_COLORS = {
   core: '#d62f2f', helm: '#8a5a2b', wood: '#b9793f', iron: '#a3adb7', bumper: '#2b2b2f', spike: '#9aa3ab', keel: '#3d6b8c',
   ward: '#6d4fb3', titanium: '#8fb3cc', plank: '#5b3a1e', longship: '#8a5a2b', hull: '#5d6770',
-  ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#c8a24a', repair: '#4f9a4f', lumber: '#a8743a',
+  ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#c8a24a', repair: '#4f9a4f', lumber: '#a8743a', magnet: '#d8343c',
 };
 
 /*
@@ -240,12 +242,15 @@ export const THEMES = {
   digital:  { name: 'Digital Domain', rocks: 0.08, wallCount: 3, wallSkin: 'firewall', glitch: true,
               land: '#0a0f14', bank: '#14303a', water: '#0f2a3a', deep: '#0a1f2c', tree: '#3dff9a' },
 };
+// Max Fun: 50 more random stages and 10 hard ones (mega-themes.js)
+import { MEGA_THEMES, MEGA_RANDOM, HARD_THEMES } from './game/mega-themes.js';
+Object.assign(THEMES, MEGA_THEMES);
 export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds'];
 export const TREASURE_CHANCE = 0.1; // chance a run gets one treasure stage (at most one)
 export const RANDOM_THEMES = ['pirate', 'candy', 'dragon', 'space', 'alien', 'prehistoric', 'viking', 'medieval', 'modern',
   'football', 'christmas', 'villain', 'cats', 'waterfall', 'scifi', 'castle', 'otters', 'flowers', 'pandas',
   'haunted', 'volcano', 'arctic', 'jungle', 'desert', 'sewer', 'neon', 'reef', 'ducks', 'storm',
-  'kraken', 'ninja', 'toybox', 'mushroom', 'cave', 'honey', 'clockwork', 'goldrush', 'nile', 'digital'];
+  'kraken', 'ninja', 'toybox', 'mushroom', 'cave', 'honey', 'clockwork', 'goldrush', 'nile', 'digital', ...MEGA_RANDOM, ...HARD_THEMES];
 
 // A course from a list of 5 themes: each slot's river numbers plus the theme's look and hazards
 export function buildCourse(themes) {
@@ -270,6 +275,8 @@ export const PACKS = [
 // Active blocks in the Shop, and the price of active slots 2 and 3 (everyone starts with 1)
 export const ACTIVE_SHOP = { cannon: 20000, booster: 16000, bubble: 24000, spring: 16000, horn: 12000, repair: 28000, lumber: 18000 };
 export const SLOT_PRICES = [24000, 60000];
+// Special (passive) blocks sold one at a time in the Shop
+export const BLOCK_SHOP = { magnet: 6000 };
 export const ACTIVES = {
   // the cannon fires by itself: a spread of `balls` from every cannon at the nearest obstacle ahead of where you're heading
   cannon:  { cd: 5,  dmg: 120, speed: 950, range: 1150, rock: 220, monster: 110, log: 200, balls: 3, spread: 0.13, auto: true },
