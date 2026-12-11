@@ -74,6 +74,8 @@ try {
     // You only ever need one ship's wheel. Older saves get one if they had none; extra wheels become stone blocks.
     ensureWheels();
     save.stats = save.stats || {};
+    // first-time stage bonus: saves from before it existed count every stage they've already been to as beaten
+    if (!save.beaten) save.beaten = Object.fromEntries(Object.keys(save.seen || { river: true }).map(k => [k, true]));
     // v3.0: stages are random and parts/packs unlock by stage theme. Older saves: count stages already reached.
     if (!s.seen) {
       save.seen = { river: true };

@@ -304,7 +304,7 @@ export const ACTIVES = {
   lumber:  { cd: 10, n: 20, speed: 820, spread: 0.5, fly: 0.85 },
 };
 
-export const STARTER = { coins: 0, best: 0, treasures: 0, seen: { river: true }, stats: {}, slots: 1, inv: { wood: 20, helm: 5 } }; // new games start with the one ship's wheel you'll ever need (not on the starter boat: add it if you want to steer)
+export const STARTER = { coins: 0, best: 0, treasures: 0, seen: { river: true }, beaten: {}, stats: {}, slots: 1, inv: { wood: 20, helm: 5 } }; // new games start with the one ship's wheel you'll ever need (not on the starter boat: add it if you want to steer)
 
 export const WORLD = {
   W: 960, H: 540,   // view size in world pixels
@@ -443,7 +443,8 @@ export const STAGE_REWARDS = { // (no longer used: runs don't give blocks)
 // Coins come from the river (and sunk pirates drop coins into it), plus the treasure.
 // noWheel: bonus for launching without a ship's wheel: extra share of river coins, and reward blocks multiplier
 export const REWARDS = {
-  treasureStage: 1000, // gold paid out the moment you enter a treasure stage
+  treasureStage: 1000,
+  firstBeat: 200,       // the first time you ever beat a stage (each stage type pays once); never boosted by anything // gold paid out the moment you enter a treasure stage
   finish: 2500,        // gold paid out automatically for reaching the end of all 10 stages
   noWheelCoins: 0.25, noWheelBlocks: 2, freeOnUnlock: 3, treasureFirst: 500, treasureRepeat: 250,
 };

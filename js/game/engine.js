@@ -49,7 +49,7 @@ export function startRun(opts = {}) {
   run = {
     boat, world: createWorld(), t: 0, acc: 0, dist: 0, progX: 0, progT: 0, stage: 0,
     toasts: [], fx: [], pieces: [], streaks: [], over: false, picked: 0, told: {}, shake: 0,
-    prevBest: save.best, unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [],
+    prevBest: save.best, unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [], firstBeat: [],
     noWheel: !boat.blocks.some(b => b.t === 'helm'), // no-steering bonus, decided at launch
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
@@ -673,7 +673,7 @@ function frame(dt) {
   const si = stageIndex(run.dist), C = course();
   if (si > run.stage) {
     const prev = C[run.stage].theme;
-    toast(`${C[run.stage].name} cleared!`); narrate('cleared'); run.stage = si; toast(`Stage ${si + 1}: ${C[si].name}`);
+    toast(`${C[run.stage].name} cleared!`); narrate('cleared'); firstBeat(prev); run.stage = si; toast(`Stage ${si + 1}: ${C[si].name}`);
     const th = C[si].theme, first = !save.seen[th];
     if (first) { save.seen[th] = true; run.newThemes.push(th); persist(); }
     narrate('stage', { theme: th, index: si, prev, first, blocks: boat.blocks.length });
@@ -720,10 +720,18 @@ function bigFlash(a, b, c, winner = false) { // winner === 'half': same as the b
   sfx.achievement();
   for (let i = 0; i < 10; i++) setTimeout(() => sfx.coin(5), 150 + i * 90);
 }
+// The first time you ever beat a stage type: a flat REWARDS.firstBeat gold, paid on the spot and never boosted
+function firstBeat(th) {
+  save.beaten = save.beaten || {};
+  if (!th || save.beaten[th]) return;
+  save.beaten[th] = true; save.coins += REWARDS.firstBeat; run.firstBeat.push(th);
+  persist(); updateTopBar(); toast(`First time beating ${THEMES[th]?.name || 'this stage'}! +${REWARDS.firstBeat} gold`);
+}
 // Reaching the end of stage 10: WINNER! fills the screen and the boat takes a victory lap while trophies,
 // diamonds and confetti fly past. The gold (REWARDS.finish) is paid when the run wraps up.
 const WIN_LAP = 10;
 function startVictory() {
+  firstBeat(course()[course().length - 1].theme);
   run.won = true; run.wonAt = run.t; run.party = [];
   run.dist = GOAL;
   bigFlash('WINNER!', 'You conquered all 10 stages', '+' + fmt(REWARDS.finish) + ' GOLD', true);
@@ -795,6 +803,7 @@ function endRun(why, win = false) {
       ${fe.lines.map(([a, b]) => line(a, b)).join('')}
       ${pickedBoost > 0 ? line([mods.L ? 'River+' + mods.L : '', fe.lootMul > 1 ? 'Treasure Nose' : ''].filter(Boolean).join(' + ') + ' (+' + Math.round(pickedBoost * 100) + '% on coins picked up)', '+' + fmt(boosted - run.picked)) : ''}
       ${total !== run.picked ? line('Total', '+' + fmt(total) + ' coins') : ''}
+      ${run.firstBeat.length ? line(`First time beating ${run.firstBeat.map(t => THEMES[t]?.name || t).join(', ')} (never boosted)`, '+' + fmt(run.firstBeat.length * REWARDS.firstBeat) + ' gold') : ''}
       ${daily ? `<div class="hardopen"><b>Daily River:</b> ${fmt(dist)} m${daily.better ? ' (your best today!)' : ''} &middot; today's best ${fmt(daily.best)} m</div>` : ''}
       ${ghostNew ? `<div class="hardopen"><b>New ghost!</b> Next time you'll race this run${F?.daily ? ' on today\'s Daily River' : ''}.</div>` : ''}
       ${plusOpened ? `<div class="hardopen"><b>River+${mods.L + 1} unlocked!</b> Harder hazards, bigger rewards. Pick it in the Max Fun tab.</div>` : ''}
