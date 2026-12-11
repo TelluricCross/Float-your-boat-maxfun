@@ -1,0 +1,226 @@
+# Float Your Boat: Max Fun
+
+An experimental version of Float Your Boat 3.0 with lots of extra things to do. See "Max Fun" below for everything new.
+
+- 8 blocks: core, wood, iron, bumper, spiked ram, keel, warded plate, titanium (old blocks convert automatically).
+- Candy Factory stage (theme `candy`, js/game/candy.js): a chocolate river with swirls, lollipop trees, gumdrop bushes and candy-cane smokestacks puffing pink steam. The Gingerbread Crew (original little gingerbread workers in a mix of hats: hard hats, chef hats, propeller beanies, party hats, candy-striped top hats and caps) float by on candy inner tubes and work on the banks. The Gingerbread Foreman wades along the bank lobbing giant gumdrops (red warning ring first); 3 cannon hits send him on his break, and a foghorn makes him flinch.
+- Active blocks with buttons: cannon, booster, bubble shield, spring, foghorn, repair bench, lumber launcher (js/game/actives.js).
+  The lumber launcher (18,000 in the Shop) hurls 20 wood blocks downstream in a wide spread; they fly for a moment, smash rocks, logs and walls, then float off.
+  Bought in the Shop (12,000-28,000 x8 = see ACTIVE_SHOP), or found in tier packs (1% / 6% / 11% / 16% per block by tier).
+- Active slots: start with 1, buy slot 2 (24,000) and slot 3 (60,000). The ship's wheel doesn't use a slot.
+- Bigger boats (Shop > Upgrades): 150 blocks and a 17x11 grid for 20,000, then 200 blocks and a 20x13 grid for 50,000 (BOAT_TIERS in config.js).
+- Ship's wheels: you always have exactly 5 (reset whenever Build opens); place 1-5. More wheels = more steering power.
+- The cannon is automatic: every 5 s it fires a 3-ball spread from every cannon at the nearest obstacle ahead of where you're moving (never at friendly creatures).
+- Tier packs (4 tiers, opening at 0 / 3,200 / 8,000 / 13,600 m; 600 / 2,700 / 6,600 / 13,500 coins) replace the stage packs.
+- 10 stages per run: River Run, then 9 random stages (treasure at 42,800 m).
+- 29 random stages. Added in 3.0 part 1: Haunted Bayou (ghost ships), Magma Run (lava flows + lava bombs from the sky),
+  Frostbite Floes (icebergs, snowball-throwing penguins), Jungle Rapids (log jams, coconut-throwing monkeys),
+  Sandstorm Gulch (gusts push you sideways and hide the view), Sewer Sludge (toxic sludge pools, barrels),
+  Neon Canal (floating laser turrets), Megalodon Reef (giant shark), Rubber Duck Pond (chill: giant rubber ducks),
+  Storm Surge (lightning strikes with warning rings). Code: js/game/stages-x.js, js/game/theme-art-x.js, js/game/lines-x.js.
+- 39 random stages. Added in 3.0 part 2 (no chill ones): Kraken Deep (tentacle slams), Ninja River (shuriken), Toy Box Bay
+  (wind-up toy pirate ships), Mushroom Marsh (spore clouds), Crystal Caverns (pitch dark except around your boat),
+  Honey Hollow (honey pools, bees dropping honey bombs), Clockwork Canal (spinning gears, conveyor currents, falling anvils),
+  Gold Rush Gulch (extra coins, dynamite-throwing cowboys), Nile Run (crocodiles), Digital Domain (firewalls to break through,
+  glitchy screen). Code: js/game/theme-art-y.js, js/game/lines-y.js.
+- Stage rewards by stage number; never actives.
+- Battery: up to 60 fps (8 fps behind the end-of-run recap), batched water streaks, cached coin glows, no music work
+  while music is off, audio asleep when everything is muted. Settings > Battery saver: 30 fps, lower resolution,
+  fewer particles and streaks, no glow (js/power.js).
+- Security: the save is rebuilt field by field on load (js/save.js sanitize): bad, corrupted or hand-edited data is
+  dropped or reset, and it can't add properties or crash the game. _headers gives Netlify a strict
+  Content-Security-Policy (only the game's own scripts; Google Fonts; no framing; no sending data anywhere) plus
+  other standard protections. The offline cache only stores the game's own files and its fonts.
+Tuning: ACTIVES, ACTIVE_SHOP, SLOT_PRICES, PACKS in js/config.js.
+
+# Float Your Boat: Max Fun
+
+A top-down boat-building game. You build a boat around a ship core, launch it, and it drifts down a
+river on its own. Currents push and spin it, and rocks, logs and banks break its blocks. If the core
+breaks, the run is over. Going farther earns coins for block packs and unlocks new parts.
+
+Plain HTML, CSS and JavaScript modules. No build step. Serve the folder with any static server
+(for example `python3 -m http.server`) and open `index.html`. Modules won't load from `file://`.
+
+## Max Fun (experimental version)
+This is an experimental copy of Float Your Boat 3.0 with extra systems to make runs more varied and give you reasons to come back.
+It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 3.0 progress over; 3.0 itself is untouched.
+
+**During a run** (`js/game/maxfun.js`, `js/game/bosses.js`)
+- **Pick 1 of 3 upgrades between stages.** The game pauses at every new stage and offers 3 random upgrades for this run only: Bigger Volley, Rapid Fire, Deck Cannon, Coin Magnet, Golden Touch, Thick Hull, Spiked Ram, Padded Hull, Tailwind, Self-Repair, Crowd Favorite, Combo Keeper, Second Wind, Auto Bubble, Coin Rain, Treasure Nose and Log Smasher. Many stack. Tap a card or press 1, 2 or 3.
+- **Combo meter.** Coins (+1), logs (+1), rocks (+2), minions (+3) and sunk ships (+5) build a combo: x2 coins at 10, x3 at 25, x5 at 50. A real hit resets it (Combo Keeper saves it).
+- **Sponsor boxes.** Flashy play fills the Viewers meter: coins, smashed obstacles, sunk ships, combo milestones, flawless stages and boss kills. When it's full, a sponsor box parachutes onto the river ahead. Sail into it for gold, repairs, a 6-second shield, bolted-on titanium, an explosion that clears the screen, free blocks for after the run, or recharged actives.
+- **Bosses at stages 5 and 10** (not in treasure stages): Kraken Queen, Dread Flagship or Robo Dam, with a health bar. Each one takes turns slamming the water around you (red rings) and sending minions at you (tentacles, powder kegs, drones). Every minion destroyed, by ramming or by cannon, knocks off a chunk of the boss's health. A win pays +400 gold (+900 at stage 10). If you just outlast the stage, you get +120.
+- **Halfway dock** (entering stage 6): spend this run's coins on a patch, a full repair, bolted-on iron or titanium, or a bribe that fills the sponsor meter.
+- **Ghost boat:** a see-through replay of your best run (or today's best on the Daily River), with "Ghost: X m ahead/behind" in the corner.
+
+**Outside a run** (`js/meta.js`, `js/screens/fun.js`; the new Max Fun tab)
+- **Login streak:** 200 to 1,000 gold for days 1 to 6. Day 7 gives 3,000 gold plus a free active block. Missing a day starts the count over, but nothing is taken away.
+- **Daily quests:** 3 per day, the same for everyone that day, worth 500 to 1,400 gold each, plus 2,000 for finishing all three. A dot on the tab means quests are left.
+- **Daily River:** the same course for everyone that day, with today's best distance saved and its own ghost.
+- **River+ 1 to 5:** finish the river to unlock the next level. Each level adds +20% hazards, one more attacker per stage and +15% damage, with gold x1.25 to x2.25 and a bigger finish bonus. Stars count your wins at each level. If you've already reached the treasure, River+1 starts unlocked.
+- **Boat style:** 5 wake trails, 5 flags and 5 paint jobs. They're cosmetic only.
+- **Collection book:** every stage, creature and boss you've met, with ??? for the rest. Each new creature pays +50 gold.
+- **Blueprints** (Build screen): 5 slots to save and load boat designs. Loading uses only the parts you own and tells you what's missing.
+- **13 new achievements** for bosses, sponsors, combos, upgrades, streaks, style and River+.
+
+## Treasure stages and winning (3.0-b4)
+- **Treasure stages**: about 1 run in 10 swaps one random stage for a treasure stage (never more than one per run): El Dorado (Inca gold pyramids), The Gold Treasury, Golden Otter Grotto, Golden Cat Palace, Diamond Caverns. No obstacles at all, and entering one pays **+2,000 gold** with a big flashing banner. Tuning: `TREASURE_CHANCE` and `REWARDS.treasureStage` in `js/config.js`.
+- **Finishing all 10 stages** pays **+5,000 gold** (`REWARDS.finish`).
+- **WINNER!**: at the end of stage 10 a giant WINNER! banner appears and the boat keeps sailing for a 10-second victory lap (nothing can damage it) while confetti, trophies, diamonds and fireworks fly across the screen. Then the recap shows. "End run" during the lap skips straight to the recap with the win counted. The celebration is drawn by `drawWinParty` in `js/game/theme-art-z.js`.
+
+## Install it on your phone
+
+The game is an installable web app: once it's on a website, phones can add it to the home
+screen, open it full screen, and play offline.
+
+1. Put the folder online. The easiest free way: unzip it, open https://app.netlify.com/drop on a
+   computer, and drag the `treasure-river` folder onto the page. You get a link ending in
+   `netlify.app`. Make a free Netlify account and claim the site if you want to keep it.
+   (GitHub Pages or any other static web host works too.)
+2. Open that link on your phone.
+   - iPhone: in Safari, tap Share, then **Add to Home Screen**.
+   - Android: in Chrome, tap the ⋮ menu, then **Install app** (or **Add to Home screen**).
+3. Open it from the home screen icon. Turn the phone sideways for the best view.
+
+Progress saves on the phone itself, so each device has its own save.
+When you change any game file, change `VERSION` in `sw.js` so installed copies pick up the update.
+
+## Folder layout
+
+```
+index.html               page markup (screens, tabs, dialog)
+manifest.webmanifest     app name, icons and full-screen settings for installing on a phone
+sw.js                    service worker: keeps the game on the phone so it works offline
+icons/                   home-screen icons
+css/styles.css           all styles
+js/
+  main.js                entry point: wires screens, shell and game together
+  config.js              ALL game data: parts, stages, packs, physics and reward numbers
+  util.js                small helpers
+  save.js                player progress (coins, best distance, inventory, boat design)
+  boat.js                boat helpers shared by build screen and game (stats, attached blocks)
+  art.js                 block drawings
+  ui/shell.js            top bar, tab router, pop-up dialog
+  screens/build.js       build grid
+  screens/shop.js        block packs
+  screens/parts.js       parts list
+  physics/body.js        2D rigid body (position, angle, velocity, forces, impulses)
+  physics/contact.js     collision response (bounce, friction, spin from glancing hits)
+  world/river.js         river shape, stages, current field (main flow, jets, eddies)
+  world/spawner.js       places rocks, logs, jets and eddies ahead of the boat
+  game/vessel.js         the boat as a rigid body made of blocks; rebalances when blocks break off
+  game/hazards.js        stage hazards: sticky candy, chocolate, lava, gravity, enemy ship AI, dragons and fireballs
+  game/monsters.js       UFO abductions, mosasaurs, catapults, battleship guns, viking boarders, boulders, shells, presents
+  game/stages-new.js     football throwers, reindeer and elves, the supervillain and missiles, laser cats, jetpack kitties, waterfalls
+  game/theme-art-new.js  drawings for those, and the tunnels
+  game/narrator.js       the System AI: commentary, stats and achievements
+  game/lines.js          commentary lines and the original achievements
+  game/lines-more.js     extra commentary
+  game/lines-stages.js   commentary for the alien/prehistoric/viking/castle/harbor stages
+  game/lines-new.js      commentary for the football/Christmas/villain/cat/waterfall stages
+  game/achievements-more.js  about 100 more achievements, counted from stats
+  screens/achievements.js    achievements tab
+  game/theme-art.js      drawings for each stage theme (decor, rocks, pirates, zones, dragons, black holes)
+  game/abilities.js      special block behaviours (steering hooks live here)
+  game/input.js          keyboard and touch controls
+  audio/sound.js         Web Audio setup, music/sound on-off settings, and every sound effect (all synthesized)
+  audio/music.js         the procedural sea shanty, with a different style for each stage
+  game/engine.js         the run: physics loop, collisions, damage, progress, results
+  game/render.js         drawing the river, boat and HUD
+```
+
+## Steering
+
+The ship's wheel (available from the start: new games get 2, and every run's River Run reward is one; it's never on your boat unless you place it) lets you hold up/down (arrow keys, W/S, or the on-screen buttons) to slide across
+the river at up to 280 px/s, four times as fast as a pirate ship. It reacts fast and stops the slide when you let go. Each wheel pushes about 25 wood blocks' worth of weight at full
+strength (big heavy boats steer slower). You only ever get one: new games start with it, and extras become stone. It pushes on the boat's centre, so it doesn't spin you.
+
+No-steering bonus: launch without a ship's wheel and the run pays +50% river coins and double reward blocks
+(`REWARDS.noWheelCoins` / `noWheelBlocks` in `config.js`). It's decided at launch.
+
+## Stages
+
+| Stage | Theme | Dangers | Helpful part |
+|---|---|---|---|
+| River Run | normal river | rocks, logs | stone, rubber bumper |
+| Pirate Cove | tropical | 16-plank boat-shaped pirate ships that wait ahead of you and drift into your path (they can't catch you from behind), barrels | spiked ram |
+| Candy Land | candy | sticky candy (slows you), chocolate (hurts exposed blocks) | wax hull |
+| Dragon Peaks | volcanic | dragons with fireballs, lava (hurts wood most) | obsidian, metal |
+| Star Stream | space | planets and black holes that pull you in | gravity anchor |
+
+## Stages (v3.0: random course)
+
+Every run: stage 1 is River Run, then 4 stages picked at random from 19 (no repeats). A dark tunnel with
+lanterns covers each stage change. Reaching a stage for the first time unlocks its pack in the shop and its
+stage parts. Run rewards: 3 free blocks (from that stage's list) for every stage you reached.
+
+| Stage | Dangers | Helpful parts |
+|---|---|---|
+| Pirate Cove | pirate ships that line up in your path | spiked ram |
+| Candy Land | sticky taffy, chocolate that melts outer blocks | wax hull, keel |
+| Dragon Peaks | dragons and fireballs, lava | obsidian, titanium |
+| Star Stream | planets and black holes pull you in | gravity anchor |
+| Alien Skies | 3 UFOs that lift your boat and drop its front on a rock | beam jammer, alien alloy |
+| Primal Waters | giant mosasaurs that stalk, lunge and bite | turtle shell, bone spikes |
+| Viking Fjord | longships that slide into you; vikings board and chop | round shield, dragon prow |
+| Castle Moat | catapult boulders (red ring = landing spot), outer blocks only | slate roof, plate armor |
+| Harbor War | 200-block battleships with 4 gun turrets | reactive armor, battleship steel |
+| Gridiron Rapids | quarterbacks throw footballs that hit and shove | bumper, shield |
+| Jingle Bay | reindeer and elves drop presents; misses burst into coins | slate roof |
+| Doom Lagoon | a supervillain fires homing missiles; jammers confuse them, rocks block them | reactive armor, jammer |
+| Cat Chaos | laser cats, cuteness overload zones that slow you, jetpack kitties that drop coins | obsidian (laser-proof) |
+| Thunder Falls | waterfalls drop you onto rocks below; steer for the gaps | alien alloy (drop-proof) |
+| Robo Canal | a giant robot stomps (shockwave rings) and fires an eye laser | titanium, obsidian, reactive armor |
+| Castle Breach | 3 castle walls across the river, each with a weaker wooden gate | spiked ram, dragon prow |
+| Otter Lagoon | chill: no obstacles, nothing attacks, giant otters floating, extra coins | - |
+| Blossom Brook | chill: lily pads, flowers, butterflies, extra coins | - |
+| Panda Grove | chill: pandas floating with bamboo, extra coins | - |
+
+Stage positions and river speed are in `config.js` `SLOTS`; each stage's look and hazards in `THEMES`; hazard strengths in `HAZARDS`.
+Each stage has its own block pack in the shop (`PACKS`), unlocked when you first reach that stage.
+Every run ends with free blocks: 1 random one for the stage you ended in and each stage before it, from that stage's list in `STAGE_REWARDS`.
+
+## Sound (v2.3 Sound Update)
+
+Everything is synthesized with Web Audio, so there are no sound files. Music and sound effects each have an
+on/off button and a volume slider (⚙ Volume in the top bar, or ⚙ next to End run during a run); the choice is saved. The same Settings panel has Reset game (asks first), which wipes all progress but keeps sound settings.
+
+- Music: a meandering sea shanty, written as it plays. Each stage has its own style in `audio/music.js`
+  (`STYLES`): scale, tempo, instruments and drums. Accordion shanty on the river, fiddle in Pirate Cove,
+  music box in Candy Land, horns and drones in Dragon Peaks and Viking Fjord, glassy echoes in space,
+  a theremin for the aliens, marimba and toms in Primal Waters, recorder and lute at the castle, brass march at war.
+- Hits sound like the block's material (wood knock, metal clang, stone crunch, rubber thump, crystal ping, bone clack),
+  and broken blocks crumble in their own way. Far-away sounds are quieter and panned left/right.
+- Pirates shout "yargh", vikings yell as they board, aliens chatter, mosasaurs growl and chomp, catapults creak and whoosh,
+  shells and sinking battleships explode.
+
+## How the physics works
+
+- The boat is one rigid body. Each block adds mass at its own position, so the centre of mass and
+  spin inertia come from your design. When blocks break off, they're recalculated.
+- Every block feels water drag toward the local current, split into front/back and sideways grip.
+  Because each block feels the current at its own spot, uneven currents twist the boat.
+- Collisions use impulses at the contact point, so off-centre hits spin the boat. Damage depends on
+  impact speed, the obstacle's hardness, and the block's `impact` value.
+
+## Adding a steering block (ready to go)
+
+Two steering behaviours already exist in `js/game/abilities.js`: `rudder` and `thruster`.
+
+1. In `js/config.js`, uncomment the `rudder` (or `thruster`) part at the end of `PARTS`.
+2. In `js/art.js`, add a drawing function named after it (`rudder(g) { ... }`) inside `ART`.
+3. Add its colour to `BLOCK_COLORS`.
+
+That's all. Touch buttons for the controls it needs appear automatically during a run
+(see `inputsNeeded` in `abilities.js` and `showTouchControls` in `input.js`). Keyboard: arrows or WASD.
+
+To make a new kind of ability, add an entry to `ABILITIES` with an `update()` that applies forces to
+the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list it on a part:
+`abilities: [{ type: 'myAbility', power: 2 }]`.
+
+## v3.2 changes
+- At most 6 mobs per stage (ships, monsters, bank shooters, flyers), spread through the stage. `WORLD.MOBS_PER_STAGE` in config.js.
+- All block hit points cut by 30%.
+- Mobs stay in their own stage (js/game/fence.js): they can't enter tunnels, hunters leave when you go into the tunnel, bank shooters stop firing, boarders jump off.
+- Creatures (mosasaurs, dragons, UFOs, robots, etc.) pass through obstacles. Boats and enemy ships hit rocks, logs and banks, and enemy ships now also bump into each other.

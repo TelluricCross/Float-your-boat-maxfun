@@ -1,0 +1,152 @@
+// Player progress: coins, best distance, block inventory and the boat design.
+// Kept in this browser only.
+import { PARTS, STARTER, THEMES, BOAT_TIERS } from './config.js';
+
+const KEY = 'fyb-max-fun-v1';              // Max Fun's own save...
+const MAIN_KEY = 'fyb-is-this-more-fun-v1';  // ...and the first time, it copies your progress from Float Your Boat 3.0, if there is any
+// Old blocks -> the new 8-block list
+const CONVERT = { stone: 'iron', metal: 'iron', steel: 'iron', plate: 'iron', obsidian: 'titanium', armor: 'titanium',
+  wax: 'bumper', bone: 'spike', prow: 'spike', anchor: 'keel', shell: 'ward', shield: 'ward', roof: 'ward', alloy: 'ward', jammer: 'ward' };
+function convertOld(s) {
+  const inv = {};
+  for (const [t, n] of Object.entries(s.inv || {})) { const k = CONVERT[t] || t; if (PARTS[k]) inv[k] = (inv[k] || 0) + n; }
+  s.inv = inv;
+  s.design = (s.design || []).map(b => ({ ...b, t: CONVERT[b.t] || b.t })).filter(b => PARTS[b.t]);
+  return s;
+}
+
+function starterDesign() {
+  const d = [{ c: 6, r: 4, t: 'core' }];
+  for (let c = 4; c <= 8; c++) d.push({ c, r: 3, t: 'wood' }, { c, r: 5, t: 'wood' });
+  d.push({ c: 4, r: 4, t: 'wood' }, { c: 5, r: 4, t: 'wood' }, { c: 7, r: 4, t: 'wood' }, { c: 8, r: 4, t: 'wood' }, { c: 9, r: 4, t: 'wood' });
+  return d;
+}
+
+export const save = { ...structuredClone(STARTER), achievements: [], gotHelm: true, design: starterDesign() };
+
+/* ---------- save protection ----------
+   The save lives in this browser's storage, where it can get corrupted or be edited by hand. Before the game
+   uses it, every field is rebuilt from scratch: only known settings are copied (so nothing can sneak in extra
+   properties or change how objects behave), numbers must be real and within sensible limits, block names must be
+   real blocks, and boat cells must be on the build grid. Anything else is dropped or reset, so a bad save can't
+   crash the game or put odd content on screen. */
+const num = (v, lo, hi, def = lo) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
+const int = (v, lo, hi, def = lo) => Math.floor(num(v, lo, hi, def));
+const bool = v => v === true;
+const BAD_KEYS = ['__proto__', 'constructor', 'prototype'];
+const word = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v) && !BAD_KEYS.includes(v);
+const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const realBlock = t => word(t) && Object.prototype.hasOwnProperty.call(PARTS, t);
+function sanitize(s) {
+  if (!plain(s)) return null;
+  const out = {
+    coins: int(s.coins, 0, 1e9), best: num(s.best, 0, 1e6), treasures: int(s.treasures, 0, 1e6),
+    slots: int(s.slots, 1, 3, 1), musicVol: int(s.musicVol, 0, 100, 100), sfxVol: int(s.sfxVol, 0, 100, 100),
+    musicOff: bool(s.musicOff), sfxOff: bool(s.sfxOff), narratorOff: bool(s.narratorOff), saver: bool(s.saver),
+    gotHelm: true, imported: bool(s.imported), boatTier: int(s.boatTier, 0, BOAT_TIERS.length - 1, 0), inv: {}, design: [], achievements: [], achievedAt: {}, stats: {}, lineBags: {},
+  };
+  if (plain(s.seen)) { out.seen = { river: true }; for (const k of Object.keys(s.seen)) if (word(k) && Object.prototype.hasOwnProperty.call(THEMES, k) && s.seen[k] === true) out.seen[k] = true; }
+  // (old saves name blocks that no longer exist; convertOld() turns them into today's blocks afterwards)
+  if (plain(s.inv)) for (const k of Object.keys(s.inv)) if (word(k)) out.inv[k] = int(s.inv[k], 0, 99999);
+  if (Array.isArray(s.design)) {
+    const used = new Set(), { w: GW, h: GH } = BOAT_TIERS[out.boatTier];
+    for (const b of s.design.slice(0, GW * GH)) {
+      if (!plain(b) || !word(b.t)) continue;
+      const c = int(b.c, -1, GW, -1), r = int(b.r, -1, GH, -1);
+      if (c < 0 || c >= GW || r < 0 || r >= GH || used.has(c + ',' + r)) continue;
+      used.add(c + ',' + r); out.design.push({ c, r, t: b.t });
+    }
+  }
+  if (Array.isArray(s.achievements)) out.achievements = [...new Set(s.achievements.filter(word))].slice(0, 2000);
+  if (plain(s.achievedAt)) for (const k of Object.keys(s.achievedAt)) if (word(k)) out.achievedAt[k] = num(s.achievedAt[k], 0, 1e14);
+  if (plain(s.stats)) for (const k of Object.keys(s.stats)) if (word(k)) out.stats[k] = num(s.stats[k], 0, 1e12);
+  if (plain(s.lineBags)) for (const k of Object.keys(s.lineBags)) if (word(k) && Array.isArray(s.lineBags[k])) out.lineBags[k] = s.lineBags[k].filter(i => Number.isInteger(i) && i >= 0 && i < 1000).slice(0, 1000);
+  if (typeof s.hardBest === 'number') out.hardBest = num(s.hardBest, 0, 1e6); // only read by the old-save upgrade below
+  return out;
+}
+const readJSON = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
+
+try {
+  let s = sanitize(readJSON(KEY));
+  if (!s) { const m = sanitize(readJSON(MAIN_KEY)); if (m) { s = m; s.imported = true; } }
+  if (s && s.inv) {
+    Object.assign(save, s);
+    // You only ever need one ship's wheel. Older saves get one if they had none; extra wheels become stone blocks.
+    ensureWheels();
+    save.stats = save.stats || {};
+    // v3.0: stages are random and parts/packs unlock by stage theme. Older saves: count stages already reached.
+    if (!s.seen) {
+      save.seen = { river: true };
+      const b = save.best || 0, hb = s.hardBest || 0, ho = (s.treasures || 0) > 0;
+      if (b >= 3200) save.seen.pirate = true; if (b >= 8000) save.seen.candy = true;
+      if (b >= 13600) save.seen.dragon = true; if (b >= 19200) save.seen.space = true;
+      if (ho) save.seen.alien = true; if (ho && hb >= 3200) save.seen.prehistoric = true;
+      if (ho && hb >= 8000) save.seen.viking = true; if (ho && hb >= 13600) save.seen.medieval = true;
+      if (ho && hb >= 19200) save.seen.modern = true;
+    }
+    for (const k of ['hardBest', 'hardTreasures', 'course']) delete save[k];
+    convertOld(save); // drop or convert parts that no longer exist
+    save.design = save.design.filter(b => realBlock(b.t) && !PARTS[b.t].hidden);
+    for (const k of Object.keys(save.inv)) if (!realBlock(k) || PARTS[k].hidden) delete save.inv[k];
+    { // a boat needs exactly one core: keep the first, or add one in the middle (or the first free cell)
+      let seen = false; save.design = save.design.filter(b => b.t !== 'core' || (!seen && (seen = true)));
+      if (!seen) {
+        const taken = new Set(save.design.map(b => b.c + ',' + b.r)); let at = { c: 6, r: 4 };
+        const GW = gridW(), GH = gridH();
+        if (taken.has('6,4')) for (let r = 0; r < GH && at.c === 6; r++) for (let c = 0; c < GW; c++) if (!taken.has(c + ',' + r)) { at = { c, r }; break; }
+        save.design.push({ ...at, t: 'core' });
+      }
+    }
+    save.slots = save.slots || 1;
+    // at most `slots` different active types on the boat
+    const types = []; save.design = save.design.filter(b => { const a = PARTS[b.t].active; if (!a || types.includes(a)) return true; if (types.length >= save.slots) return false; types.push(a); return true; });
+  }
+} catch (e) { /* storage unavailable: play without saving */ }
+
+// Wipe all progress and start a new game. Sound settings and the commentator choice are kept.
+export function resetProgress() {
+  const keep = { musicOff: save.musicOff, sfxOff: save.sfxOff, musicVol: save.musicVol, sfxVol: save.sfxVol, narratorOff: save.narratorOff };
+  try { localStorage.setItem(KEY, JSON.stringify({ ...structuredClone(STARTER), achievements: [], gotHelm: true, design: starterDesign(), ...keep })); } catch (e) { /* ignore */ }
+  location.reload();
+}
+
+export function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ }
+}
+
+export const owned = t => (t === 'core' ? 1 : save.inv[t] || 0);
+// Stage themes you've reached at least once (they unlock stage parts and packs)
+export const seenTheme = th => !!(save.seen && save.seen[th]);
+// Unlocked by reaching its stage or distance, or simply by owning one (a stage reward or pack can hand you
+// a block early, and anything you own should be usable)
+export const isActive = t => !!PARTS[t]?.active;
+export const unlocked = t => owned(t) > 0 || (!isActive(t) && save.best >= PARTS[t].unlock);
+export const unlockText = t => isActive(t) ? 'Buy in Shop' : `Reach ${Math.floor(PARTS[t].unlock).toLocaleString()} m`;
+// Different active types on a boat design (the ship's wheel counts), and how many you may use
+export const activeTypes = design => [...new Set(design.map(b => PARTS[b.t]?.active).filter(Boolean))];
+export const slots = () => save.slots || 1;
+// Boat size: block limit and build grid, from the bigger-boat upgrades bought in the Shop
+export function boatTier() { return BOAT_TIERS[Math.min(BOAT_TIERS.length - 1, save.boatTier || 0)]; }
+export function gridW() { return boatTier().w; }
+export function gridH() { return boatTier().h; }
+export function maxBlocks() { return boatTier().max; }
+// Buying the next size: the boat moves down a row or so to stay centred in the taller grid
+export function upgradeBoat() {
+  const next = BOAT_TIERS[(save.boatTier || 0) + 1];
+  if (!next) return false;
+  save.boatTier = (save.boatTier || 0) + 1;
+  save.design = save.design.map(b => ({ ...b, r: b.r + (next.shift || 0) }));
+  return true;
+}
+// A ship's wheel is only ever handed out if you have none; after that rewards and packs give something else
+export const ONCE = ['helm'];
+// You always have exactly 5 ship's wheels (none more from rewards or packs), and up to 5 on the boat
+// (a plain number here: this runs while the save is first loading, before constants further down exist)
+export function ensureWheels() {
+  save.inv.helm = 5;
+  let n = 0; save.design = save.design.filter(b => b.t !== 'helm' || ++n <= 5);
+}
+export const skipReward = t => ONCE.includes(t) && owned(t) > 0;
+export const placed = t => save.design.filter(b => b.t === t).length;
+export const remaining = t => owned(t) - placed(t);
+export const addParts = (t, n) => { save.inv[t] = (save.inv[t] || 0) + n; };

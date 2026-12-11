@@ -1,0 +1,308 @@
+// Draws the river, obstacles, currents, boat and HUD. Reads game state, never changes physics.
+import { drawActives } from './actives.js';
+import { drawForeman, drawChocSwirls } from './candy.js';
+import { funDrawUnder, funDrawOver, funHud, funPaint } from './maxfun.js';
+import { POWER } from '../power.js';
+import { EDGE_X, drawOverlayX } from './theme-art-x.js';
+import { PARTS, WORLD, GOAL, S, COIN_TIERS } from '../config.js';
+import { drawBlock } from '../art.js';
+import { $, fmt, rand, clamp, mixColor } from '../util.js';
+import { currentAt, centerY, halfWidth, topBank, bottomBank, stageIndex, course, tunnelsIn } from '../world/river.js';
+import { drawDecor, drawRock, drawFloater, drawZone, drawHole, drawDragon, drawFireball, drawPirateFlag,
+  drawShipTop, drawViking, drawUfo, drawBeam, drawMosasaur, drawCatapult, drawLobMarker, drawLob } from './theme-art.js';
+import { drawThrower, drawFootball, drawReindeer, drawVillain, drawMissile, drawLaserCat, drawLaser, drawKitty, drawFall, drawTunnel,
+  drawLily, drawCritter, drawRobot, drawWave, drawWallTowers } from './theme-art-new.js';
+
+const { W, H, PX, ZOOM } = WORLD;
+const VW = W / ZOOM, VH = H / ZOOM; // how much of the world the camera shows
+const view = { x: 0, y: 0 };
+let canvas, g;
+
+// Where a world point is on screen, as fractions of the game picture (0..1)
+export const screenFrac = (x, y) => ({ x: (x - view.x) * ZOOM / W, y: (y - view.y) * ZOOM / H });
+
+export function resetView(run) {
+  view.x = run.boat.x - VW * 0.33; view.y = run.boat.y - VH / 2;
+  run.streaks = [];
+}
+
+function color(m, key) {
+  const C = course(), i = stageIndex(m), v = C[i][key];
+  if (!i) return v;
+  return mixColor(C[i - 1][key], v, clamp((m - C[i].start) / 50, 0, 1));
+}
+const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+
+export function render(run, dt) {
+  if (!canvas) { canvas = $('gc'); g = canvas.getContext('2d'); }
+  const dpr = POWER.dpr(); // capped (lower in battery saver)
+  if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+  const boat = run.boat;
+
+  // follow the boat; after a run ends, follow its biggest drifting piece
+  const target = boat.blocks.length ? boat : run.pieces.reduce((a, p) => (!a || p.blocks.length > a.blocks.length ? p : a), null);
+  if (target) {
+    const tx = target.x - VW * 0.33 + target.vx * 0.5, ty = target.y - VH / 2;
+    view.x += (tx - view.x) * Math.min(1, dt * 3); view.y += (ty - view.y) * Math.min(1, dt * 3);
+  }
+  const m = (view.x + VW / 2) / PX;
+  const sh = run.shake > 0 ? rand(-4, 4) : 0;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = color(m, 'land'); g.fillRect(0, 0, W, H);
+  g.save(); g.scale(ZOOM, ZOOM); g.translate(-view.x + sh, -view.y + sh * 0.6);
+
+  const x0 = view.x - 60, x1 = view.x + VW + 60;
+  drawBanks(x0, x1, m);
+  { // swirls on the Candy Factory's chocolate river
+    const C = course(), ci = C.findIndex(st => st.theme === 'candy');
+    if (ci >= 0) { g.save(); riverPath(x0, x1, topBank, bottomBank, 0); g.clip(); drawChocSwirls(g, x0, x1, view.y - 60, view.y + VH + 60, run.t, C[ci].start * PX + WORLD.START_X, (C[ci + 1]?.start ?? GOAL) * PX + WORLD.START_X); g.restore(); }
+  }
+  drawDecor(g, x0, x1, color(m, 'tree'), run.t);
+  const C = course();
+  if (C[stageIndex(m)].theme === 'space' || C[stageIndex((view.x + VW) / PX)].theme === 'space') drawSpaceStars(x0, x1, run.t);
+  for (const c of run.world.catapults) if (c.x > x0 - 100 && c.x < x1 + 100) drawCatapult(g, c, run.t);
+  for (const c of run.world.throwers) if (c.x > x0 - 100 && c.x < x1 + 100) drawThrower(g, c, run.t);
+  for (const c of run.world.lasercats) if (c.x > x0 - 100 && c.x < x1 + 100) drawLaserCat(g, c, run.t);
+  // keep zones inside the river
+  g.save(); riverPath(x0, x1, topBank, bottomBank, 0); g.clip();
+  for (const z of run.world.zones) if (z.x + z.rx > x0 && z.x - z.rx < x1) drawZone(g, z, run.t);
+  for (const f of run.world.falls) if (f.x > x0 - 600 && f.x < x1 + 300) drawFall(g, f, run.t, topBank, bottomBank);
+  for (const l of run.world.lilies) if (l.x > x0 - 60 && l.x < x1 + 60) drawLily(g, l, run.t);
+  for (const v of run.world.waves) drawWave(g, v);
+  g.restore();
+  for (const h of run.world.wells) if (h.hole && h.x > x0 - 250 && h.x < x1 + 250) drawHole(g, h, run.t);
+  drawStreaks(run, dt, x0, x1);
+  drawGoal(run);
+  for (const j of run.world.active) if (j.bank) {
+    // foamy streak marking a bank current
+    g.save(); g.translate(j.x, j.y); g.rotate(Math.atan2(j.uy, j.ux));
+    const gr = g.createRadialGradient(0, 0, 10, 0, 0, j.len);
+    gr.addColorStop(0, 'rgba(255,255,255,.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, j.len, j.wid * 0.6, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3;
+    for (let i = -1; i <= 1; i++) {
+      const o = ((run.t * 160 + i * 70) % 210) - 105;
+      g.beginPath(); g.moveTo(o - 18, -22); g.lineTo(o + 6, 0); g.lineTo(o - 18, 22); g.stroke();
+    }
+    g.restore();
+  }
+  for (const e of run.world.active) if (e.k === 'eddy' && !e.hole) {
+    const gr = g.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r);
+    gr.addColorStop(0, 'rgba(0,30,60,.28)'); gr.addColorStop(1, 'rgba(0,30,60,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(e.x, e.y, e.r, 0, 7); g.fill();
+  }
+  for (const r of run.world.rocks) if (!r.dead && r.x + r.R * 1.7 > x0 && r.x - r.R * 1.7 < x1) drawRock(g, r, run.t);
+  for (const wl of run.world.walls) if (wl.x > x0 - 200 && wl.x < x1 + 200) drawWallTowers(g, wl, topBank, bottomBank, run.t);
+  for (const c of run.world.critters) if (c.x > x0 - 250 && c.x < x1 + 250) drawCritter(g, c, run.t);
+  for (const c of run.world.coins) if (!c.taken && c.x > x0 - 20 && c.x < x1 + 20) drawCoin(c, run.t);
+  for (const l of run.world.logs) if (l.x > x0 - 100 && l.x < x1 + 100) drawFloater(g, l, run.t);
+  for (const l of run.world.lobs) drawLobMarker(g, l, run.t);
+  for (const ms of run.world.mosasaurs) if (ms.state !== 'wait' && ms.x > x0 - 200 && ms.x < x1 + 200) drawMosasaur(g, ms, run.t);
+  for (const pc of run.pieces) if (pc.x > x0 - 200 && pc.x < x1 + 200) drawBoat(pc, run.t, pc.fly > 0 ? Math.sin((1 - pc.fly / pc.flyMax) * Math.PI) * 0.8 : 0); // launched lumber arcs through the air
+  for (const ps of run.world.pirates) if (ps.x > x0 - 450 && ps.x < x1 + 450) {
+    if (ps.kind === 'ghost') g.globalAlpha = 0.72 + Math.sin(run.t * 2 + ps.flag) * 0.12; // ghost ships shimmer
+    drawBoat(ps, run.t); g.globalAlpha = 1;
+  }
+  for (const ps of run.world.pirates) if (ps.x > x0 - 450 && ps.x < x1 + 450) {
+    if (!ps.kind || ps.kind === 'pirate' || ps.kind === 'ghost' || ps.kind === 'toy') drawPirateFlag(g, ps, run.t); else drawShipTop(g, ps, run.t);
+  }
+  for (const u of run.world.ufos) if (u.beam && u.state !== 'wait') drawBeam(g, u, boat, run.t);
+  funDrawUnder(g, run, drawBlock);
+  drawBoat(boat, run.t, boat.lift ? boat.lift.h : boat.hop ? Math.sin(Math.min(1, boat.hop.t / boat.hop.dur) * Math.PI) * 0.7 : boat.fall ? -Math.sin(Math.min(1, boat.fall.t / 0.7) * Math.PI) : 0, funPaint());
+  drawActives(g, run);
+  funDrawOver(g, run);
+  for (const c of run.world.lasercats) if (c.state !== 'idle') drawLaser(g, c, run.t, c.kind === 'turret' ? '61,240,255' : undefined);
+  for (const r of run.world.robots) if (r.state !== 'wait' && r.x > x0 - 400 && r.x < x1 + 400) drawRobot(g, r, run.t);
+  for (const f of run.world.foremen) if (f.x > x0 - 300 && f.x < x1 + 300) drawForeman(g, f, run.t);
+  for (const r of run.world.robots) if (r.beam) drawLaser(g, r.beam, run.t, '61,240,255');
+  for (const v of run.world.boarders) drawViking(g, v, run.t);
+  for (const f of run.world.fireballs) drawFireball(g, f);
+  for (const d of run.world.dragons) drawDragon(g, d, run.t);
+  for (const l of run.world.lobs) drawLob(g, l, run.t);
+  for (const u of run.world.ufos) if (u.state !== 'wait') drawUfo(g, u, run.t);
+  for (const b of run.world.balls) drawFootball(g, b, run.t);
+  for (const m of run.world.missiles) drawMissile(g, m, run.t);
+  for (const k of run.world.kitties) if (k.state !== 'wait') drawKitty(g, k, run.t);
+  for (const d of run.world.reindeer) if (d.state !== 'wait') drawReindeer(g, d, run.t);
+  for (const v of run.world.villains) if (v.state !== 'wait') drawVillain(g, v, run.t);
+  // tunnels over everything in the world, with a pool of light around the boat
+  for (const [a, b] of tunnelsIn(x0, x1)) drawTunnel(g, a, b, view, VW, VH, boat, run.t, topBank, bottomBank);
+  for (const f of run.fx) {
+    if (f.k === 'txt') {
+      g.globalAlpha = Math.min(1, f.life * 2); g.font = '22px "Lilita One", sans-serif'; g.textAlign = 'center';
+      g.lineWidth = 4; g.strokeStyle = 'rgba(10,31,46,.8)'; g.strokeText(f.text, f.x, f.y); g.fillStyle = '#ffe27a'; g.fillText(f.text, f.x, f.y);
+      g.textAlign = 'left'; g.globalAlpha = 1; continue;
+    }
+    if (f.k === 'honk') continue; // drawn by drawActives
+    if (f.k === 'bit') { g.fillStyle = f.c; g.globalAlpha = Math.min(1, f.life * 2); g.fillRect(f.x, f.y, f.s, f.s); }
+    else { g.strokeStyle = 'rgba(255,255,255,' + f.life + ')'; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  g.restore();
+  drawOverlayX(g, run, course()[stageIndex((boat.x - WORLD.START_X) / PX)]?.theme, W, H, screenFrac(boat.x, boat.y));
+  hud(run, m);
+  funHud(g, run, W, H);
+}
+
+function riverPath(x0, x1, top, bot, pad) {
+  g.beginPath();
+  for (let x = x0; x <= x1; x += 12) g.lineTo(x, top(x) - pad);
+  for (let x = x1; x >= x0; x -= 12) g.lineTo(x, bot(x) + pad);
+  g.closePath();
+}
+
+function drawBanks(x0, x1, m) {
+  g.fillStyle = color(m, 'bank'); riverPath(x0, x1, topBank, bottomBank, 14); g.fill();
+  g.fillStyle = color(m, 'water'); riverPath(x0, x1, topBank, bottomBank, 0); g.fill();
+  g.fillStyle = color(m, 'deep'); g.globalAlpha = 0.5;
+  riverPath(x0, x1, x => centerY(x) - halfWidth(x) * 0.45, x => centerY(x) + halfWidth(x) * 0.45, 0); g.fill();
+  g.globalAlpha = 1;
+  const theme = course()[stageIndex(m)].theme;
+  const edge = { candy: ['#ff3b6b', 6, [18, 18]], space: ['rgba(180,150,255,.8)', 4, []], dragon: ['rgba(255,120,40,.45)', 3, []],
+    alien: ['rgba(140,255,90,.7)', 3, [6, 10]], viking: ['rgba(255,255,255,.8)', 4, []], medieval: ['#6b6252', 6, [26, 6]],
+    modern: ['#f2c230', 5, [30, 20]], football: ['#ffffff', 6, []], christmas: ['#c8342c', 6, [16, 16]],
+    villain: ['rgba(255,61,240,.8)', 3, [10, 8]], cats: ['#ff8fc7', 6, [4, 10]], waterfall: ['#6b5a44', 6, []],
+    scifi: ['rgba(61,240,255,.8)', 3, [20, 6]], castle: ['#7a705c', 6, [22, 6]], otters: ['rgba(255,255,255,.6)', 3, []],
+    flowers: ['#ff8fc7', 5, [3, 9]], pandas: ['#5a9f3a', 5, [12, 6]], ...EDGE_X }[theme] || ['rgba(255,255,255,.35)', 2, []];
+  g.strokeStyle = edge[0]; g.lineWidth = edge[1]; g.setLineDash(edge[2]);
+  for (const fn of [topBank, bottomBank]) { g.beginPath(); for (let x = x0; x <= x1; x += 12) g.lineTo(x, fn(x)); g.stroke(); }
+  g.setLineDash([]);
+}
+
+
+// Little streaks carried by the current, so you can see where the water flows
+// Star field over the space river (fixed in the world, so it scrolls past)
+function drawSpaceStars(x0, x1, t) {
+  const C = course(), si = C.findIndex(st => st.theme === 'space');
+  if (si < 0) return;
+  const spaceStart = C[si].start * PX, spaceEnd = (C[si + 1]?.start ?? 99999) * PX;
+  for (let i = Math.floor(Math.max(x0, spaceStart) / 60); i <= Math.min(x1, spaceEnd) / 60; i++) {
+    for (let j = Math.floor((view.y - 40) / 70); j <= (view.y + VH + 40) / 70; j++) {
+      const h = hash(i * 13.7 + j * 31.1); if (h < 0.45) continue;
+      const x = i * 60 + h * 60, y = j * 70 + hash(i * 7.3 + j * 11.9) * 70;
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + h * 20));
+      g.fillStyle = `rgba(255,255,255,${0.25 + tw * 0.5})`;
+      g.fillRect(x, y, 1.5 + h * 2, 1.5 + h * 2);
+    }
+  }
+}
+
+function drawStreaks(run, dt, x0, x1) {
+  const list = run.streaks, want = POWER.streaks();
+  while (list.length < want) list.push({ life: 0 });
+  if (list.length > want) list.length = want;
+  // Batched for battery: streaks are sorted into 4 brightness groups and each group is one stroke
+  const groups = [[], [], [], []];
+  for (const p of list) {
+    if (p.life <= 0 || p.x < x0 || p.x > x1) {
+      p.x = rand(x0, x1);
+      p.y = rand(Math.max(topBank(p.x) + 4, view.y - 40), Math.min(bottomBank(p.x) - 4, view.y + VH + 40)); p.life = rand(1, 2.6); p.max = p.life;
+    }
+    const c = currentAt(p.x, p.y, run.world.active);
+    p.x += c.x * dt; p.y += c.y * dt; p.life -= dt;
+    const sp = Math.hypot(c.x, c.y), a = Math.min(1, p.life / p.max * 2, (p.max - p.life) * 3);
+    const alpha = (0.1 + Math.min(sp, 160) / 160 * 0.4) * a;
+    if (alpha <= 0.02) continue; // fading out: skip
+    groups[Math.min(3, Math.floor(alpha / 0.125))].push(p.x, p.y, p.x - c.x * 0.22, p.y - c.y * 0.22);
+  }
+  g.lineCap = 'round'; g.lineWidth = 1.6;
+  groups.forEach((L, k) => {
+    if (!L.length) return;
+    g.strokeStyle = `rgba(255,255,255,${0.0625 + k * 0.125})`;
+    g.beginPath();
+    for (let i = 0; i < L.length; i += 4) { g.moveTo(L[i], L[i + 1]); g.lineTo(L[i + 2], L[i + 3]); }
+    g.stroke();
+  });
+}
+
+
+let glowImg = null;
+function coinGlow() {
+  if (glowImg) return glowImg;
+  glowImg = document.createElement('canvas'); glowImg.width = glowImg.height = 64;
+  const q = glowImg.getContext('2d'), gr = q.createRadialGradient(32, 32, 4, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,240,170,.55)'); gr.addColorStop(1, 'rgba(255,240,170,0)');
+  q.fillStyle = gr; q.fillRect(0, 0, 64, 64);
+  return glowImg;
+}
+function drawCoin(c, t) {
+  const tier = COIN_TIERS[Math.min(7, c.v)] || COIN_TIERS[1], sx = Math.abs(Math.cos(t * 3 + c.spin));
+  const gr = 28 + Math.sin(t * 4 + c.spin) * 3; // the glow is drawn once and reused (cheaper than a gradient per coin per frame)
+  g.drawImage(coinGlow(), c.x - gr, c.y - gr, gr * 2, gr * 2);
+  g.save(); g.translate(c.x, c.y); g.scale(Math.max(0.2, sx), 1);
+  g.fillStyle = tier.edge; g.beginPath(); g.arc(0, 2, 15, 0, 7); g.fill();
+  g.fillStyle = tier.fill; g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill();
+  g.strokeStyle = tier.edge; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 9.5, 0, 7); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(-5, -6, 3, 0, 7); g.fill();
+  g.restore();
+}
+
+
+// lift = 0..1 while a UFO carries the boat: it gets bigger and its shadow falls further away
+// lift > 0: carried up by a UFO. lift < 0: falling down a waterfall (shrinks a little, as it drops away)
+function drawBoat(boat, t, lift = 0, paint = null) {
+  if (!boat.blocks.length) return;
+  const k = 1 + lift * 0.3, sx = 4 + Math.max(0, lift) * 40, sy = 6 + Math.max(0, lift) * 60;
+  for (const pass of [0, 1]) {
+    for (const b of boat.blocks) {
+      const p = boat.pos(b);
+      const px = boat.x + (p.x - boat.x) * k, py = boat.y + (p.y - boat.y) * k - Math.max(0, lift) * 30;
+      g.save(); g.translate(px + (pass ? 0 : sx), py + (pass ? 0 : sy)); g.rotate(boat.a); if (lift) g.scale(k, k);
+      if (!pass && lift > 0) g.globalAlpha = 1 - lift * 0.5;
+      if (!pass) { g.fillStyle = 'rgba(0,20,40,.28)'; g.fillRect(-S / 2, -S / 2, S, S); }
+      else {
+        drawBlock(g, b.t, -S / 2, -S / 2, S, b.hp / b.max, t);
+        if (paint && !PARTS[b.t].active && b.t !== 'core') { g.globalAlpha = 0.38; g.fillStyle = paint; g.fillRect(-S / 2, -S / 2, S, S); g.globalAlpha = 1; } // Max Fun paint job
+        if (b.flash > 0) { g.fillStyle = 'rgba(255,255,255,.65)'; g.fillRect(-S / 2, -S / 2, S, S); }
+      }
+      g.restore();
+    }
+  }
+}
+
+function drawGoal(run) {
+  const x = GOAL * PX + WORLD.START_X;
+  if (x > view.x + VW + 300) return;
+  const cy = centerY(x), hw = halfWidth(x);
+  g.fillStyle = '#e8cf8f'; g.beginPath(); g.ellipse(x + 110, cy, 120, hw + 20, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,230,120,.35)'; g.beginPath(); g.arc(x + 110, cy, 46 + Math.sin(run.t * 4) * 5, 0, 7); g.fill();
+  g.fillStyle = '#8a5a2b'; g.fillRect(x + 90, cy - 16, 40, 32);
+  g.fillStyle = '#ffc83d'; g.fillRect(x + 90, cy - 3, 40, 5); g.fillRect(x + 106, cy - 8, 8, 14);
+}
+
+function panel(x, y, w, h) { g.fillStyle = 'rgba(10,31,46,.75)'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); }
+
+function hud(run, m) {
+  const boat = run.boat;
+  g.textAlign = 'left';
+  panel(12, 12, 220, 62);
+  g.fillStyle = '#ffc83d'; g.font = '30px "Lilita One", sans-serif'; g.fillText(fmt(run.dist) + ' m', 24, 44);
+  g.fillStyle = '#f6e3b8'; g.font = '800 14px Nunito, sans-serif';
+  g.fillText(course()[stageIndex(run.dist)].name, 24, 64);
+  g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(186, 36, 8, 0, 7); g.fill();
+  g.fillStyle = '#ffe27a'; g.font = '800 16px Nunito, sans-serif'; g.fillText('+' + run.picked, 198, 42);
+
+  const px = 248, pw = W - px - 214;
+  panel(px, 20, pw, 22);
+  course().forEach(s => { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(px + 8 + (pw - 16) * s.start / GOAL, 24, 2, 14); });
+  g.fillStyle = 'rgba(255,200,61,.45)'; g.fillRect(px + 8, 28, (pw - 16) * Math.min(1, run.prevBest / GOAL), 6);
+  g.fillStyle = '#ffc83d'; g.fillRect(px + pw - 14, 25, 12, 12);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(px + 8 + (pw - 16) * Math.min(1, run.dist / GOAL), 31, 7, 0, 7); g.fill();
+
+  const core = boat.core();
+  panel(W - 200, 12, 188, 62);
+  g.fillStyle = '#f6e3b8'; g.font = '800 13px Nunito, sans-serif';
+  g.fillText('Core', W - 188, 33);
+  g.fillText(`${boat.blocks.length} blocks · ${Math.round(Math.hypot(boat.vx, boat.vy) / PX)} m/s`, W - 188, 62);
+  g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(W - 140, 24, 116, 10);
+  const f = core ? Math.max(0, core.hp) / core.max : 0;
+  g.fillStyle = f < 0.35 ? '#ff6b4a' : '#5fd38a'; g.fillRect(W - 140, 24, 116 * f, 10);
+
+  run.toasts.forEach((t, i) => {
+    g.globalAlpha = Math.min(1, t.life * 2); g.font = '22px "Lilita One", sans-serif'; g.textAlign = 'center';
+    const w = g.measureText(t.text).width + 36;
+    panel(W / 2 - w / 2, 90 + i * 42, w, 34);
+    g.fillStyle = '#ffc83d'; g.fillText(t.text, W / 2, 114 + i * 42); g.globalAlpha = 1;
+  });
+  g.textAlign = 'left';
+}

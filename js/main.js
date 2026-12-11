@@ -1,0 +1,67 @@
+// App entry point: wires the screens, the shell and the game together.
+import { initShell, registerScreen, showScreen } from './ui/shell.js';
+import { initBuild, renderBuild } from './screens/build.js';
+import { initShop, renderShop } from './screens/shop.js';
+import { renderParts } from './screens/parts.js';
+import { renderAchievements } from './screens/achievements.js';
+import { startRun, quitRun } from './game/engine.js';
+import { initInput } from './game/input.js';
+import { $ } from './util.js';
+import { dockLine, setNarratorVisible } from './game/narrator.js';
+import { save, resetProgress, persist } from './save.js';
+import { unlock, setMusic, setSfx, musicOn, sfxOn, refreshButtons, setMusicVol, setSfxVol, sfx } from './audio/sound.js';
+import { setMusicStyle } from './audio/music.js';
+import { renderFun, initFun, showStreak, funDot } from './screens/fun.js';
+import { checkStreak, meta } from './meta.js';
+import { peakStat } from './game/narrator.js';
+
+initShell();
+registerScreen('build', { show: () => { renderBuild(); $('dockq').textContent = dockLine(); setMusicStyle('dock'); funDot(); } });
+registerScreen('fun', { show: renderFun });
+registerScreen('shop', { show: renderShop });
+registerScreen('parts', { show: renderParts });
+registerScreen('ach', { show: renderAchievements });
+registerScreen('play', {});
+
+initBuild(startRun);
+initShop();
+initFun(startRun);
+initInput(quitRun);
+$('kQuit').onclick = quitRun;
+$('kAI').onclick = () => setNarratorVisible(!!save.narratorOff, true); // flip on/off
+
+// Sound: browsers only allow audio after the first tap or key press
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, unlock, { passive: true });
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-sndpanel]')) { unlock(); refreshButtons(); $('sndpanel').hidden = !$('sndpanel').hidden; return; }
+  const b = e.target.closest('[data-snd]');
+  if (!b) return;
+  unlock();
+  if (b.dataset.snd === 'music') setMusic(!musicOn()); else setSfx(!sfxOn());
+});
+// volume sliders (the sound slider plays a sample so you can hear the level)
+$('volMusic').addEventListener('input', e => setMusicVol(+e.target.value));
+$('volSfx').addEventListener('input', e => { setSfxVol(+e.target.value); sfx.hit('metal', 40); });
+$('sndClose').onclick = () => { $('sndpanel').hidden = true; $('resetQ').hidden = true; };
+// Battery saver (see power.js)
+const showSaver = () => { $('saverBtn').textContent = save.saver ? 'On' : 'Off'; $('saverBtn').classList.toggle('off', !save.saver); };
+$('saverBtn').onclick = () => { save.saver = !save.saver; persist(); showSaver(); };
+showSaver();
+// Reset game (asks first; hidden during a run)
+$('resetAsk').onclick = () => { $('resetQ').hidden = false; };
+$('resetNo').onclick = () => { $('resetQ').hidden = true; };
+$('resetYes').onclick = () => resetProgress();
+refreshButtons();
+
+showScreen('build');
+// Max Fun: the daily login streak (gold every day you play in a row)
+const streak = checkStreak();
+if (streak) { peakStat('streakPeak', meta.streakPeak); showStreak(streak); }
+funDot();
+document.fonts?.ready.then(() => { if (!$('v-build').hidden) renderBuild(); });
+
+// Install support: lets phones save the game to the home screen and play offline.
+// (Quietly does nothing where service workers aren't allowed, such as inside claude.ai.)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

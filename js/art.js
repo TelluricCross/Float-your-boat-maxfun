@@ -1,0 +1,269 @@
+// Block drawings, seen from above. Each part is drawn on a 24×24 square, front facing right.
+
+function base(g, fill, edge, light) {
+  g.fillStyle = edge; g.fillRect(0, 0, 24, 24);
+  g.fillStyle = fill; g.fillRect(1, 1, 22, 22);
+  g.fillStyle = light; g.fillRect(1, 1, 22, 3); g.fillRect(1, 1, 3, 22);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(1, 20, 22, 3); g.fillRect(20, 1, 3, 22);
+}
+const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+
+import { ghostPlankArt } from './game/theme-art-x.js';
+import { toyPlankArt } from './game/theme-art-y.js';
+const ART = {
+  ghostplank: ghostPlankArt,
+  toyplank: toyPlankArt,
+  iron(g) { // riveted iron plate
+    base(g, '#a3adb7', '#59626b', '#d5dde4');
+    g.fillStyle = '#8b959e'; g.fillRect(4, 4, 16, 16);
+    g.fillStyle = '#5b646d'; [[5, 5], [19, 5], [5, 19], [19, 19], [12, 5], [12, 19]].forEach(([x, y]) => dot(g, x, y, 1.5));
+  },
+  ward(g) { // purple plate with a glowing rune
+    base(g, '#6d4fb3', '#33215e', '#9a80d9');
+    g.strokeStyle = '#d9c8ff'; g.lineWidth = 1.6; g.beginPath(); g.arc(12, 12, 6.5, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(12, 6); g.lineTo(12, 18); g.moveTo(7, 9); g.lineTo(17, 15); g.moveTo(17, 9); g.lineTo(7, 15); g.stroke();
+    g.fillStyle = 'rgba(217,200,255,.35)'; dot(g, 12, 12, 3);
+  },
+  cannon(g) { // cannon on a deck block, barrel pointing to the front
+    base(g, '#8a5a2b', '#4a2c10', '#b07a44');
+    g.fillStyle = '#26282c'; g.beginPath(); g.roundRect(5, 8, 15, 8, 3); g.fill();
+    g.fillRect(17, 7, 7, 10); g.fillStyle = '#000'; dot(g, 23, 12, 2.2);
+    g.fillStyle = '#5a5f68'; g.fillRect(7, 9, 9, 2);
+    g.fillStyle = '#3a2410'; dot(g, 7, 17.5, 2.4); dot(g, 15, 17.5, 2.4); dot(g, 7, 6.5, 2.4); dot(g, 15, 6.5, 2.4);
+  },
+  booster(g) { // rocket nozzle pointing back
+    base(g, '#e8742a', '#8a3a0a', '#ffa45c');
+    g.fillStyle = '#3a3f46'; g.beginPath(); g.moveTo(10, 6); g.lineTo(10, 18); g.lineTo(0, 21); g.lineTo(0, 3); g.closePath(); g.fill();
+    g.fillStyle = '#ffd65a'; g.beginPath(); g.moveTo(1, 8); g.lineTo(-4, 12); g.lineTo(1, 16); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(14, 8); g.lineTo(20, 12); g.lineTo(14, 16); g.fill();
+  },
+  bubble(g) { // shield emitter: a glowing orb
+    base(g, '#2f5f7a', '#16323f', '#4f86a3');
+    const gr = g.createRadialGradient(10, 10, 1, 12, 12, 9);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, '#8fe3ff'); gr.addColorStop(1, 'rgba(95,200,240,.2)');
+    g.fillStyle = gr; dot(g, 12, 12, 8.5);
+    g.strokeStyle = 'rgba(220,250,255,.9)'; g.lineWidth = 1; g.beginPath(); g.arc(12, 12, 8.5, 0, 7); g.stroke();
+  },
+  spring(g) { // coiled spring seen from above
+    base(g, '#5d6770', '#2b3137', '#8a96a2');
+    g.strokeStyle = '#d9b13a'; g.lineWidth = 2.2;
+    for (const r of [8.5, 5.5, 2.5]) { g.beginPath(); g.arc(12, 12, r, 0, 7); g.stroke(); }
+  },
+  horn(g) { // brass foghorn bell facing the front
+    base(g, '#5e3c1b', '#2e1a0b', '#8a5a32');
+    g.fillStyle = '#c8a24a'; g.beginPath(); g.moveTo(4, 10); g.lineTo(16, 4); g.lineTo(23, 2); g.lineTo(23, 22); g.lineTo(16, 20); g.lineTo(4, 14); g.closePath(); g.fill();
+    g.fillStyle = '#6b5014'; g.beginPath(); g.ellipse(22, 12, 2, 9, 0, 0, 7); g.fill();
+    g.fillStyle = '#f2d98a'; g.fillRect(6, 10, 9, 1.5);
+  },
+  repair(g) { // workbench with a hammer and wrench
+    base(g, '#4f9a4f', '#24522a', '#7cc37c');
+    g.fillStyle = '#d8d8d8'; g.save(); g.translate(12, 12); g.rotate(0.8); g.fillRect(-1.5, -9, 3, 18); g.fillRect(-4, -9, 8, 4); g.restore();
+    g.fillStyle = '#8a5a2b'; g.save(); g.translate(12, 12); g.rotate(-0.8); g.fillRect(-1.3, -8, 2.6, 16); g.fillStyle = '#5a5f68'; g.fillRect(-4, -9, 8, 4.5); g.restore();
+  },
+  lumber(g) { // a launcher arm loaded with a stack of planks, aimed at the front
+    base(g, '#5e3c1b', '#2e1a0b', '#8a5a32');
+    g.fillStyle = '#3a2410'; g.fillRect(3, 10, 18, 4);                 // the arm
+    g.fillStyle = '#d39a5c'; for (let i = 0; i < 3; i++) { g.fillRect(4 + i * 2, 4 + i * 1.5, 9, 3); g.fillRect(4 + i * 2, 17 - i * 1.5, 9, 3); }
+    g.fillStyle = '#b9793f'; g.fillRect(14, 7, 7, 10);                  // the loaded block
+    g.strokeStyle = 'rgba(90,50,18,.7)'; g.lineWidth = 1; g.strokeRect(14.5, 7.5, 6, 9);
+    g.fillStyle = '#ffd65a'; g.beginPath(); g.moveTo(21, 9); g.lineTo(24, 12); g.lineTo(21, 15); g.fill();
+  },
+  wood(g) {
+    base(g, '#b9793f', '#7a4a1f', '#d39a5c');
+    g.strokeStyle = 'rgba(90,50,18,.5)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(1, 8.5); g.lineTo(23, 8.5); g.moveTo(1, 16.5); g.lineTo(23, 16.5); g.stroke();
+    g.fillStyle = '#5c3814'; [[5, 5], [18, 12], [7, 20]].forEach(([x, y]) => g.fillRect(x, y, 1.5, 1.5));
+  },
+  stone(g) {
+    base(g, '#8b9198', '#52575d', '#b3b9bf');
+    g.fillStyle = '#6c7177'; [[5, 7], [15, 10], [9, 16], [18, 17]].forEach(([x, y]) => g.fillRect(x, y, 3, 2));
+  },
+  metal(g) {
+    base(g, '#a3adb7', '#59626b', '#d5dde4');
+    g.fillStyle = '#6b747d'; [[5, 5], [19, 5], [5, 19], [19, 19]].forEach(([x, y]) => dot(g, x, y, 1.6));
+  },
+  titanium(g) {
+    base(g, '#8fb3cc', '#4c6e87', '#d6ecf7');
+    g.fillStyle = 'rgba(255,255,255,.35)';
+    g.beginPath(); g.moveTo(4, 20); g.lineTo(12, 4); g.lineTo(16, 4); g.lineTo(8, 20); g.fill();
+  },
+  bumper(g) {
+    g.fillStyle = '#18181b'; g.beginPath(); g.roundRect(0, 0, 24, 24, 7); g.fill();
+    g.fillStyle = '#2f2f35'; g.beginPath(); g.roundRect(2, 2, 20, 20, 6); g.fill();
+    g.strokeStyle = '#f2c230'; g.lineWidth = 2; g.beginPath(); g.roundRect(5, 5, 14, 14, 4); g.stroke();
+  },
+  keel(g) {
+    base(g, '#9a6a3a', '#5e3c1b', '#c08d58');
+    g.fillStyle = '#2f5d7c'; g.fillRect(1, 10, 22, 4);
+    g.fillStyle = '#7fb4d6'; g.fillRect(1, 10, 22, 1);
+  },
+  plank(g) {
+    base(g, '#6b4423', '#2e1a0b', '#8a5a32');
+    g.strokeStyle = 'rgba(20,10,0,.6)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(1, 8.5); g.lineTo(23, 8.5); g.moveTo(1, 16.5); g.lineTo(23, 16.5); g.stroke();
+    g.fillStyle = '#c9a24a'; [[4, 4], [20, 4], [4, 20], [20, 20]].forEach(([x, y]) => g.fillRect(x - 1, y - 1, 2, 2));
+  },
+  spike(g) {
+    base(g, '#8d969e', '#4f565c', '#c3cad0');
+    g.fillStyle = '#e8edf1'; g.strokeStyle = '#4f565c'; g.lineWidth = 1;
+    const tri = (a, b, c) => { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.closePath(); g.fill(); g.stroke(); };
+    tri([7, 4], [17, 4], [12, -3]); tri([7, 20], [17, 20], [12, 27]);
+    tri([20, 7], [20, 17], [27, 12]); tri([4, 7], [4, 17], [-3, 12]);
+    g.fillStyle = '#4f565c'; dot(g, 12, 12, 3);
+  },
+  wax(g) {
+    base(g, '#f3e3a8', '#b49a52', '#fff6d6');
+    g.fillStyle = '#e4cf86';
+    g.beginPath(); g.moveTo(1, 6); g.lineTo(23, 6); g.lineTo(23, 9); g.quadraticCurveTo(18, 9, 17, 15); g.quadraticCurveTo(16, 9, 10, 9); g.quadraticCurveTo(7, 9, 6, 13); g.quadraticCurveTo(5, 9, 1, 9); g.fill();
+  },
+  obsidian(g) {
+    base(g, '#2b1c40', '#120a1d', '#5b3d86');
+    g.strokeStyle = '#a67bf0'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(5, 17); g.lineTo(11, 9); g.lineTo(18, 13); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(4, 4, 6, 2);
+  },
+  anchor(g, tm) {
+    base(g, '#3a3f8f', '#1e2150', '#6b72d6');
+    g.strokeStyle = `rgba(170,190,255,${0.6 + Math.sin(tm * 3) * 0.3})`; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(12, 12, 8, 0, 7); g.stroke();
+    g.strokeStyle = '#e6e9ff'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(12, 6); g.lineTo(12, 18); g.moveTo(8, 9); g.lineTo(16, 9); g.moveTo(7, 15); g.quadraticCurveTo(12, 21, 17, 15); g.stroke();
+  },
+  helm(g) { // ship's wheel on a wooden deck block
+    base(g, '#9a6a3a', '#5e3c1b', '#c08d58');
+    g.strokeStyle = '#4a2a10'; g.lineWidth = 2; g.lineCap = 'round';
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(12 + Math.cos(a) * 3, 12 + Math.sin(a) * 3); g.lineTo(12 + Math.cos(a) * 10.5, 12 + Math.sin(a) * 10.5); g.stroke(); }
+    g.strokeStyle = '#d9a35a'; g.lineWidth = 2.2; g.beginPath(); g.arc(12, 12, 7, 0, 7); g.stroke();
+    g.fillStyle = '#ffc83d'; dot(g, 12, 12, 2.6);
+  },
+  jammer(g, tm) {
+    base(g, '#55606e', '#2a3038', '#86919e');
+    g.strokeStyle = '#2a3038'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(12, 12); g.lineTo(12, 3); g.stroke();
+    g.fillStyle = `rgba(140,255,90,${0.55 + Math.sin(tm * 8) * 0.4})`; dot(g, 12, 4, 2.2);
+    g.strokeStyle = 'rgba(140,255,90,.8)'; g.lineWidth = 1.2;
+    for (const r of [5, 8]) { g.beginPath(); g.arc(12, 14, r, 3.6, 5.8); g.stroke(); }
+    g.fillStyle = '#1b1f25'; g.fillRect(8, 15, 8, 5);
+  },
+  alloy(g, tm) {
+    base(g, '#3dbf9a', '#1a6b55', '#a8ffe4');
+    g.fillStyle = `rgba(200,255,240,${0.35 + Math.sin(tm * 2) * 0.2})`;
+    g.beginPath(); g.moveTo(12, 4); g.lineTo(20, 12); g.lineTo(12, 20); g.lineTo(4, 12); g.closePath(); g.fill();
+    g.strokeStyle = '#1a6b55'; g.lineWidth = 1; g.stroke();
+  },
+  shell(g) {
+    base(g, '#5f8a3a', '#2f4a18', '#8ab85a');
+    g.strokeStyle = '#2f4a18'; g.lineWidth = 1.5;
+    g.beginPath();
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.lineTo(12 + Math.cos(a) * 6, 12 + Math.sin(a) * 6); }
+    g.closePath(); g.stroke();
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.beginPath(); g.moveTo(12 + Math.cos(a) * 6, 12 + Math.sin(a) * 6); g.lineTo(12 + Math.cos(a) * 12, 12 + Math.sin(a) * 12); g.stroke(); }
+    g.fillStyle = '#a8c870'; dot(g, 12, 12, 2.5);
+  },
+  bone(g) {
+    base(g, '#d9cfb4', '#8f8466', '#f6efdc');
+    g.fillStyle = '#fffaf0'; g.strokeStyle = '#8f8466'; g.lineWidth = 1;
+    const fang = (x, y, dx, dy) => { g.beginPath(); g.moveTo(x - dy * 3, y - dx * 3); g.lineTo(x + dx * 8, y + dy * 8); g.lineTo(x + dy * 3, y + dx * 3); g.closePath(); g.fill(); g.stroke(); };
+    fang(12, 3, 0, -1); fang(12, 21, 0, 1); fang(21, 12, 1, 0); fang(3, 12, -1, 0);
+    g.fillStyle = '#b9ad8a'; g.fillRect(7, 11, 10, 2); dot(g, 7, 12, 2.2); dot(g, 17, 12, 2.2);
+  },
+  shield(g) {
+    base(g, '#7a4a1f', '#3b2410', '#9a6a3a');
+    g.fillStyle = '#c8342c'; dot(g, 12, 12, 10);
+    g.fillStyle = '#f2e3c0'; g.beginPath(); g.moveTo(12, 12); g.arc(12, 12, 10, 0, Math.PI / 2); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(12, 12); g.arc(12, 12, 10, Math.PI, Math.PI * 1.5); g.closePath(); g.fill();
+    g.strokeStyle = '#3b2410'; g.lineWidth = 1.5; g.beginPath(); g.arc(12, 12, 10, 0, 7); g.stroke();
+    g.fillStyle = '#b9bfc6'; dot(g, 12, 12, 3);
+  },
+  prow(g) {
+    base(g, '#7a4a1f', '#3b2410', '#a0703f');
+    g.fillStyle = '#c99a3a'; g.strokeStyle = '#3b2410'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(4, 7); g.lineTo(14, 7); g.lineTo(23, 3); g.lineTo(27, 12); g.lineTo(23, 21); g.lineTo(14, 17); g.lineTo(4, 17); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#2a1608'; dot(g, 20, 9, 1.5);
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(24, 13); g.lineTo(27, 12); g.lineTo(24, 15); g.fill();
+  },
+  roof(g) {
+    base(g, '#4a5560', '#262c33', '#6d7a86');
+    g.fillStyle = '#5b6774';
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+      const x = 2 + c * 7 + (r % 2 ? 3.5 : 0), y = 2 + r * 5.3;
+      g.beginPath(); g.roundRect(Math.min(x, 16), y, 6, 4.5, [0, 0, 3, 3]); g.fill();
+    }
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 0.8;
+    for (let r = 1; r < 4; r++) { g.beginPath(); g.moveTo(1, 2 + r * 5.3); g.lineTo(23, 2 + r * 5.3); g.stroke(); }
+  },
+  plate(g) {
+    base(g, '#c9ced4', '#6b7178', '#f2f5f8');
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(5, 5); g.quadraticCurveTo(12, 9, 19, 5); g.lineTo(19, 8); g.quadraticCurveTo(12, 12, 5, 8); g.fill();
+    g.strokeStyle = '#6b7178'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(4, 14); g.quadraticCurveTo(12, 18, 20, 14); g.stroke();
+    g.fillStyle = '#d4a52a'; [[4, 4], [20, 4], [4, 20], [20, 20]].forEach(([x, y]) => dot(g, x, y, 1.6));
+  },
+  armor(g) {
+    base(g, '#6b7a3a', '#353d1c', '#93a45a');
+    g.fillStyle = '#4f5a28';
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) g.fillRect(3 + c * 9.5, 3 + r * 9.5, 8, 8);
+    g.fillStyle = '#2a3014'; for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) dot(g, 7 + c * 9.5, 7 + r * 9.5, 1.3);
+  },
+  steel(g) {
+    base(g, '#5c6670', '#2b3137', '#8a96a2');
+    g.fillStyle = '#3d454d'; g.fillRect(1, 11, 22, 2);
+    g.fillStyle = '#9aa6b2'; for (let i = 0; i < 5; i++) { dot(g, 3 + i * 4.5, 5, 1.1); dot(g, 3 + i * 4.5, 19, 1.1); }
+  },
+  longship(g) {
+    base(g, '#8a5a2b', '#3b2410', '#b07a44');
+    g.strokeStyle = 'rgba(40,20,5,.6)'; g.lineWidth = 1.2;
+    for (const y of [6.5, 12.5, 18.5]) { g.beginPath(); g.moveTo(1, y); g.lineTo(23, y); g.stroke(); }
+  },
+  hull(g) {
+    base(g, '#5d6770', '#2b3137', '#7f8a95');
+    g.fillStyle = '#6a747e'; g.fillRect(4, 4, 16, 16);
+    g.fillStyle = '#3d454d'; [[5, 5], [19, 5], [5, 19], [19, 19]].forEach(([x, y]) => dot(g, x, y, 1.3));
+  },
+  core(g, tm) {
+    base(g, '#c58a4c', '#7a4a1f', '#e0ad73');
+    g.fillStyle = 'rgba(255,214,90,.35)'; dot(g, 12, 12, 9 + Math.sin(tm * 4));
+    g.fillStyle = '#2c5c9e'; g.beginPath(); g.ellipse(12, 12, 5, 8, 0, 0, 7); g.fill(); // shoulders
+    g.fillStyle = '#d62f2f'; dot(g, 12, 12, 5);                                           // hat
+    g.fillStyle = '#9e1d1d'; g.fillRect(15, 10, 4, 4);                                    // brim, facing front
+    g.fillStyle = '#ffd65a'; dot(g, 12, 12, 1.6);
+  },
+};
+
+function cracks(g, frac) {
+  g.strokeStyle = 'rgba(20,10,0,.7)'; g.lineWidth = 1.4; g.beginPath();
+  g.moveTo(4, 3); g.lineTo(9, 10); g.lineTo(7, 15);
+  if (frac < 0.6) { g.moveTo(20, 4); g.lineTo(14, 11); g.lineTo(18, 19); }
+  if (frac < 0.3) { g.moveTo(3, 20); g.lineTo(11, 17); g.lineTo(13, 22); }
+  g.stroke();
+}
+
+// Blocks that don't animate are drawn once into a small picture and reused (much faster with big boats).
+// The picture has 6 units of room around the block for parts that stick out (spikes, prows).
+const ANIMATED = new Set(['core', 'jammer', 'alloy', 'anchor']);
+const sprites = {};
+function sprite(type) {
+  if (!sprites[type] && typeof document !== 'undefined') {
+    const c = document.createElement('canvas'); c.width = c.height = 108;
+    const g = c.getContext('2d'); g.scale(3, 3); g.translate(6, 6);
+    (ART[type] || ART.wood)(g, 0);
+    sprites[type] = c;
+  }
+  return sprites[type];
+}
+
+// Draws a block with its top-left at (x, y). frac = health left (adds cracks), tm = time.
+export function drawBlock(g, type, x, y, size, frac = 1, tm = 0) {
+  g.save(); g.translate(x, y); g.scale(size / 24, size / 24);
+  const sp = !ANIMATED.has(type) && sprite(type);
+  if (sp) g.drawImage(sp, -6, -6, 36, 36);
+  else (ART[type] || ART.wood)(g, tm);
+  if (frac < 0.99) cracks(g, frac);
+  g.restore();
+}
+
+// Fills every <canvas class="ico" data-t="part"> inside root.
+export function paintIcons(root) {
+  root.querySelectorAll('canvas.ico').forEach(c => {
+    c.width = 48; c.height = 48;
+    drawBlock(c.getContext('2d'), c.dataset.t, 6, 6, 36, 1, 0.3);
+  });
+}

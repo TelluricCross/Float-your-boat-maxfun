@@ -1,0 +1,87 @@
+// Service worker: stores the game on the phone so it opens instantly and plays offline.
+// Bump VERSION whenever you change any game file, so phones fetch the new version.
+const VERSION = 'float-your-boat-max-fun-6';
+const FILES = [
+  './',
+  'css/styles.css',
+  'icon.svg',
+  'icons/apple-touch-icon.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'index.html',
+  'js/art.js',
+  'js/audio/music.js',
+  'js/audio/sound.js',
+  'js/boat.js',
+  'js/config.js',
+  'js/game/abilities.js',
+  'js/game/achievements-more.js',
+  'js/game/actives.js',
+  'js/game/candy.js',
+  'js/game/maxfun.js',
+  'js/game/bosses.js',
+  'js/meta.js',
+  'js/screens/fun.js',
+  'js/game/lines-x.js',
+  'js/game/stages-x.js',
+  'js/game/theme-art-x.js',
+  'js/game/theme-art-y.js',
+  'js/game/theme-art-z.js',
+  'js/game/lines-y.js',
+  'js/game/engine.js',
+  'js/game/fence.js',
+  'js/game/hazards.js',
+  'js/game/monsters.js',
+  'js/game/stages-new.js',
+  'js/game/theme-art-new.js',
+  'js/game/input.js',
+  'js/game/lines-more.js',
+  'js/game/lines-new.js',
+  'js/game/lines-stages.js',
+  'js/game/lines.js',
+  'js/game/narrator.js',
+  'js/game/render.js',
+  'js/game/theme-art.js',
+  'js/game/vessel.js',
+  'js/main.js',
+  'js/physics/body.js',
+  'js/physics/contact.js',
+  'js/save.js',
+  'js/power.js',
+  'js/screens/achievements.js',
+  'js/screens/build.js',
+  'js/screens/parts.js',
+  'js/screens/shop.js',
+  'js/ui/shell.js',
+  'js/util.js',
+  'js/world/river.js',
+  'js/world/spawner.js',
+  'manifest.webmanifest',
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+// Game files: from the phone first. Fonts: fetched once, then kept.
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  // only this game's own files and its Google fonts are ever cached (exact hosts, good responses only)
+  const own = url.origin === location.origin, font = url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com';
+  if (!own && !font) return;
+  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    if ((own && res.ok && res.type === 'basic') || (font && (res.ok || res.type === 'opaque'))) {
+      const copy = res.clone();
+      caches.open(VERSION).then(c => c.put(e.request, copy));
+    }
+    return res;
+  }).catch(() => (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
+});

@@ -1,0 +1,163 @@
+// Build screen: place blocks on the grid around the ship core.
+import { PARTS, ORDER, S, CORE, REWARDS } from '../config.js';
+import { $, fmt } from '../util.js';
+import { save, persist, unlocked, remaining, unlockText, activeTypes, slots, ensureWheels, gridW, gridH, maxBlocks } from '../save.js';
+import { boatStats, attached } from '../boat.js';
+import { drawBlock, paintIcons } from '../art.js';
+import { meta, saveBlueprint, loadBlueprint, clearBlueprint } from '../meta.js';
+
+let tool = 'wood', erasing = false, painting = false, msgTimer, onLaunch = () => {};
+const undo = [];
+const canvas = () => $('bc');
+
+function flash(m) {
+  $('msg').textContent = m;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => ($('msg').textContent = ''), 2600);
+}
+
+function renderPalette() {
+  const used = activeTypes(save.design);
+  $('pal').innerHTML = `<h3>Your parts</h3><div class="slotline">Active slots: <b>${used.length} / ${slots()}</b></div>` + ORDER.map(t => {
+    const u = unlocked(t), r = remaining(t);
+    const count = !u ? unlockText(t) : t === CORE ? (r ? '1 ready' : 'Placed') : r + ' left';
+    return `<button class="pb${tool === t && !erasing ? ' on' : ''}" data-t="${t}" ${u ? '' : 'disabled'}>
+      <canvas class="ico" data-t="${t}"></canvas>
+      <span class="txt"><span class="nm">${u || PARTS[t].active ? PARTS[t].name : 'Locked'}${PARTS[t].active && t !== 'helm' ? ' <i class="actag">active</i>' : ''}</span><span class="ct">${count}</span></span></button>`;
+  }).join('');
+  paintIcons($('pal'));
+}
+
+function drawGrid() {
+  const GW = gridW(), GH = gridH(), bc = canvas();
+  // the grid canvas matches the boat size you've bought (40 px per cell)
+  if (bc.width !== GW * 40 || bc.height !== GH * 40) { bc.width = GW * 40; bc.height = GH * 40; }
+  const g = bc.getContext('2d'), k = bc.width / (GW * S);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bc.width, bc.height); g.setTransform(k, 0, 0, k, 0, 0);
+  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1 / k;
+  for (let c = 0; c <= GW; c++) { g.beginPath(); g.moveTo(c * S, 0); g.lineTo(c * S, GH * S); g.stroke(); }
+  for (let r = 0; r <= GH; r++) { g.beginPath(); g.moveTo(0, r * S); g.lineTo(GW * S, r * S); g.stroke(); }
+  const set = attached(save.design);
+  for (const b of save.design) {
+    g.fillStyle = 'rgba(0,20,40,.3)'; g.fillRect(b.c * S + 2, b.r * S + 3, S, S);
+  }
+  for (const b of save.design) {
+    drawBlock(g, b.t, b.c * S, b.r * S, S, 1, 0.3);
+    if (!set.has(b)) { g.fillStyle = 'rgba(255,60,40,.5)'; g.fillRect(b.c * S, b.r * S, S, S); }
+  }
+}
+
+function coreCover(list) {
+  const core = list.find(b => b.t === CORE);
+  if (!core) return 0;
+  return list.filter(b => b !== core && Math.abs(b.c - core.c) <= 1 && Math.abs(b.r - core.r) <= 1).length;
+}
+
+function renderStats() {
+  const set = attached(save.design), list = save.design.filter(b => set.has(b));
+  const st = boatStats(list), core = list.find(b => b.t === CORE), loose = save.design.length - list.length;
+  const cover = coreCover(list);
+  let status, cls;
+  if (save.design.length > maxBlocks()) { status = `Too many blocks: ${save.design.length} of ${maxBlocks()}. Remove ${save.design.length - maxBlocks()} to launch.`; cls = 'bad'; }
+  else if (!core) { status = 'Place your ship core to launch.'; cls = 'bad'; }
+  else if (cover < 5) { status = `Your core is exposed (${cover} of 8 sides covered). Surround it with blocks to protect it.`; cls = 'warn'; }
+  else { status = 'Ready to drift! Your boat floats with the current.'; cls = 'ok'; }
+  if (core && loose) status += ` ${loose} loose block${loose > 1 ? 's' : ''} will fall off.`;
+  $('stats').innerHTML = `<h3>Boat stats</h3>
+    <div class="row${save.design.length >= maxBlocks() ? ' full' : ''}"><span>Blocks</span><b>${save.design.length} / ${maxBlocks()}</b></div>
+    <div class="row opt"><span>Mass</span><b>${st.mass.toFixed(1)}</b></div>
+    <div class="row"><span>Total health</span><b>${st.hp}</b></div>
+    <div class="row"><span>Core armor</span><b>${st.armor}</b></div>
+    <div class="row opt"><span>Water grip</span><b>${st.grip.toFixed(1)}×</b></div>
+    <div class="status ${cls}">${status}</div>
+    ${list.some(b => b.t === 'helm')
+      ? `<div class="bonus off">Steering on board: no no-steering bonus</div>`
+      : `<div class="bonus">No steering bonus: +${Math.round(REWARDS.noWheelCoins * 100)}% coins, ${REWARDS.noWheelBlocks}&times; reward blocks</div>`}
+    <div class="row"><span>Active slots</span><b>${activeTypes(list).length} / ${slots()}</b></div>
+    <div class="course locked"><span>Stage 1 is River Run. Stages 2&ndash;10 are random every run (10 stages to the treasure).</span></div>
+    <button class="big" id="launch" ${cls === 'bad' ? 'disabled' : ''}>Launch!</button>`;
+  $('launch').onclick = () => onLaunch();
+}
+
+export function renderBuild() {
+  ensureWheels();
+  for (let i = 1; i <= 2; i++) document.body.classList.toggle('boat' + i, (save.boatTier || 0) === i); // bigger build area for bigger boats
+  renderPalette(); drawGrid(); renderStats(); renderBlueprints();
+}
+
+// Blueprints (Max Fun): 5 slots to save boat designs and load them back later
+function renderBlueprints() {
+  $('bps').innerHTML = `<b class="bpt">Blueprints</b>` + meta.blueprints.map((bp, i) => `<div class="bp${bp ? '' : ' empty'}">
+      <span>${i + 1}. ${bp ? bp.design.length + ' blocks' : 'Empty'}</span>
+      <button class="tb sm" data-bp="${i}" data-act="save" title="Save the current boat here">Save</button>
+      ${bp ? `<button class="tb sm" data-bp="${i}" data-act="load" title="Load this boat">Load</button><button class="tb sm x" data-bp="${i}" data-act="del" title="Delete">&times;</button>` : ''}</div>`).join('');
+}
+function blueprintClick(e) {
+  const b = e.target.closest('[data-bp]');
+  if (!b) return;
+  const i = +b.dataset.bp, act = b.dataset.act;
+  if (act === 'save') { saveBlueprint(i, save.design); flash(`Saved to blueprint ${i + 1}.`); }
+  else if (act === 'del') { clearBlueprint(i); }
+  else if (act === 'load') {
+    const r = loadBlueprint(i, gridW(), gridH());
+    if (!r) return;
+    undo.push(JSON.stringify(save.design));
+    const types = []; // no more kinds of active block than you have slots
+    save.design = r.design.filter(b => { const a = PARTS[b.t].active; if (!a || types.includes(a)) return true; if (types.length >= slots()) { r.missing[b.t] = (r.missing[b.t] || 0) + 1; return false; } types.push(a); return true; });
+    ensureWheels();
+    const miss = Object.entries(r.missing);
+    flash(miss.length ? `Loaded blueprint ${i + 1}, but you're short of: ${miss.map(([t, n]) => n + ' ' + PARTS[t].name.toLowerCase()).join(', ')}.` : `Loaded blueprint ${i + 1}.`);
+    persist();
+  }
+  renderBuild();
+}
+function changed() { persist(); renderBuild(); }
+
+function cellAt(e) {
+  const r = canvas().getBoundingClientRect();
+  return { c: Math.floor((e.clientX - r.left) / r.width * gridW()), r: Math.floor((e.clientY - r.top) / r.height * gridH()) };
+}
+
+function paint(e, del) {
+  const { c, r } = cellAt(e);
+  if (c < 0 || r < 0 || c >= gridW() || r >= gridH()) return;
+  const i = save.design.findIndex(b => b.c === c && b.r === r);
+  if (del || erasing) { if (i >= 0) { save.design.splice(i, 1); changed(); } return; }
+  if (i >= 0 && save.design[i].t === tool) return;
+  const hasCore = save.design.some(b => b.t === CORE);
+  if (i < 0 && !(tool === CORE && hasCore) && save.design.length >= maxBlocks()) {
+    flash(`Your boat is full: ${maxBlocks()} blocks max. Remove one to add another, or swap a block in its place.`); return;
+  }
+  const act = PARTS[tool].active, used = activeTypes(save.design.filter((b, k) => k !== i));
+  if (act && !used.includes(act) && used.length >= slots()) {
+    flash(`Active slots full (${used.length}/${slots()}). Remove an active block, or buy another slot in the Shop.`); return;
+  }
+  if (tool === CORE) save.design = save.design.filter(b => b.t !== CORE);
+  else if (remaining(tool) <= 0) { flash(`Out of ${PARTS[tool].name.toLowerCase()}s. Buy packs in the Shop.`); return; }
+  const j = save.design.findIndex(b => b.c === c && b.r === r);
+  if (j >= 0) save.design.splice(j, 1);
+  save.design.push({ c, r, t: tool });
+  changed();
+}
+
+export function initBuild(launch) {
+  onLaunch = launch;
+  const bc = canvas();
+  $('pal').addEventListener('click', e => {
+    const b = e.target.closest('.pb');
+    if (!b || b.disabled) return;
+    tool = b.dataset.t; erasing = false; $('tErase').classList.remove('on'); renderPalette();
+  });
+  bc.addEventListener('pointerdown', e => {
+    e.preventDefault(); painting = true;
+    undo.push(JSON.stringify(save.design)); if (undo.length > 60) undo.shift();
+    bc.setPointerCapture(e.pointerId); paint(e, e.button === 2);
+  });
+  bc.addEventListener('pointermove', e => { if (painting) paint(e, e.buttons === 2); });
+  bc.addEventListener('pointerup', () => (painting = false));
+  bc.addEventListener('contextmenu', e => e.preventDefault());
+  $('bps').addEventListener('click', blueprintClick);
+  $('tErase').onclick = () => { erasing = !erasing; $('tErase').classList.toggle('on', erasing); renderPalette(); };
+  $('tUndo').onclick = () => { if (undo.length) { save.design = JSON.parse(undo.pop()); changed(); } };
+  $('tClear').onclick = () => { undo.push(JSON.stringify(save.design)); save.design = save.design.filter(b => b.t === CORE); changed(); };
+}

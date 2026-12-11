@@ -1,0 +1,427 @@
+// ─────────────────────────────────────────────────────────────
+// Game data. Balancing the game = editing numbers in this file.
+// ─────────────────────────────────────────────────────────────
+
+export const S = 24;   // block size in world pixels
+export const GW = 14;  // build grid width (cells). Column 0 = back, last column = front.
+export const GH = 9;   // build grid height (cells)
+export const MAX_BLOCKS = 100; // most blocks a boat can have at first, ship core included
+// Bigger boats (bought in the Shop): each tier raises the block limit and makes the build grid bigger.
+// shift = how many rows the boat moves down when you buy it, so it stays roughly centred in the taller grid.
+export const BOAT_TIERS = [
+  { max: 100, w: 14, h: 9 },
+  { max: 150, w: 17, h: 11, cost: 20000, shift: 1 },
+  { max: 200, w: 20, h: 13, cost: 50000, shift: 1 },
+];
+
+/*
+  Part fields
+  hp       health
+  mass     heavier = more momentum, harder for currents to push, hits harder.
+           Negative = it floats: makes the whole boat lighter (see vessel.js; a boat never gets lighter than 40% of its blocks)
+  ram      damage multiplier against breakable obstacles and pirate boats
+  bounce   restitution on impact (0 = thud, 1 = full bounce)
+  spring   extra push away from obstacles on impact, px/s (no part uses it right now)
+  cushion  blocks next to this one take this much less crash damage (0.4 = 40% less)
+  impact   multiplier on damage this block takes from collisions
+  heat     multiplier on lava and fireball damage (0 = fireproof). Default 1.
+  choc     multiplier on chocolate damage. Default 1.
+  slick    true = sticky candy can't grab it
+  grav     multiplier on planet and black hole pull (and black hole damage). Default 1.
+  spinDamp each one resists the boat's spinning (keel). Added up across the boat.
+  drag     water grip: { along: front/back, side: sideways }
+  unlock   metres you must reach before the part appears
+  theme    instead of a distance: the part unlocks the first time you reach a stage with this theme
+  jam      each one scrambles UFO tractor beams (Alien Skies) and homing missiles (Doom Lagoon)
+  drop     multiplier on damage from being dropped by a UFO. Default 1.
+  bite     multiplier on mosasaur bite damage. Default 1.
+  thorns   damage a mosasaur takes when it bites this block (or right next to it)
+  ship     multiplier on damage from ramming into enemy ships (pirates, vikings, battleships). Default 1.
+  splash   multiplier on catapult boulder and battleship shell damage. Default 1.
+  abilities  list of { type, ...params } handled by js/game/abilities.js (steering hooks)
+*/
+export const PARTS = {
+  core:     { name: 'Ship core',      hp: 35,  mass: 1.2, ram: 1,   bounce: 0.25, impact: 1,    heat: 1,   drag: { along: 1, side: 1 }, unlock: 0,
+              d: 'The heart of your ship. If it breaks, you lose. Surround it with armor.' },
+  wood:     { name: 'Wood block',     hp: 7,  mass: -0.5,   ram: 1,   bounce: 0.25, impact: 1,    heat: 1.6, drag: { along: 1, side: 1 }, unlock: 0,
+              d: 'Floats! Negative mass: each one makes your boat lighter, cancelling out heavy blocks. Cheap, breaks easily and burns fast.', tag: 'Floats' },
+  helm:     { name: "Ship's wheel",   hp: 28,  mass: 1.2, ram: 1,   bounce: 0.25, impact: 1,    heat: 1.4, drag: { along: 1, side: 1 }, unlock: 0,
+              abilities: [{ type: 'helm', speed: 280, force: 18200, brake: 0.45 }],
+              d: "Steer! Hold up or down (or slide the steering stick) to move across the river. You always have exactly 5: put 1 to 5 on your boat. Each wheel adds steering power, so more wheels steer a heavier boat at full strength, and you keep steering if one breaks off. Doesn't use an active slot. Boats without any earn a no-steering bonus.", tag: 'Steering' },
+  iron:     { name: 'Iron block',     hp: 49,  mass: 2.4, ram: 2.5, bounce: 0.15, impact: 0.5,  heat: 0.5, drag: { along: 1, side: 1 }, unlock: 1600,
+              d: 'Your main armor. Solid and heavy: currents push it around less and it smashes obstacles.', tag: 'Armor' },
+  bumper:   { name: 'Rubber bumper',  hp: 63,  mass: -1, ram: 0.5, bounce: 0.02, impact: 0.25, heat: 1.2, choc: 0, slick: true, splash: 0.5, cushion: 0.4, drag: { along: 1, side: 1 }, unlock: 2600,
+              d: 'Floats even better than wood (negative mass: makes your boat lighter). Soaks up hits instead of bouncing: crashes barely hurt it, and blocks right next to it take 40% less crash damage. Also soaks up explosions and slides through sticky candy and chocolate.', tag: 'Cushion' },
+  spike:    { name: 'Spiked ram',     hp: 35,  mass: 1.8, ram: 7,   bounce: 0.1,  impact: 0.6,  heat: 0.5, thorns: 45, drag: { along: 1, side: 1 }, unlock: 3200,
+              d: 'Wrecks rocks, walls and enemy ships it rams. Anything that bites it gets hurt, and boarders can\'t stay on it long. Put it on the outside.', tag: 'Offense' },
+  keel:     { name: 'Keel',           hp: 35,  mass: 1.4, ram: 1,   bounce: 0.25, impact: 1,    heat: 1.4, grav: 0.2, drag: { along: 0.7, side: 8 }, spinDamp: 0.25, unlock: 6000,
+              d: 'Grips the water: your boat slides, spins and gets shoved around much less. Barely feels planets and black holes.', tag: 'Stability' },
+  ward:     { name: 'Warded plate',   hp: 84,  mass: 2,   ram: 2,   bounce: 0.15, impact: 0.4,  heat: 0.7, drop: 0.35, bite: 0.3, ship: 0.4, splash: 0.25, jam: 1, drag: { along: 1, side: 1 }, unlock: 8000,
+              d: 'Protection from above and afar: boulders, shells, missiles, UFO beams and drops, bites, boarders and ship rams all do far less.', tag: 'Protection' },
+  titanium: { name: 'Titanium block', hp: 119, mass: 1.6, ram: 3,   bounce: 0.2,  impact: 0.25, heat: 0,   drag: { along: 1, side: 1 }, unlock: 13600,
+              d: 'The best armor: very tough, light, and fireproof (lava, dragon fire and lasers can\'t burn it).', tag: 'Top armor' },
+
+  // Active blocks: each adds a button during a run. Bought in the Shop (rarely found in packs).
+  // A boat can use as many different active types as you have active slots (the ship's wheel counts as one).
+  cannon:   { name: 'Cannon',         hp: 42,  mass: 2,   ram: 1.5, bounce: 0.15, impact: 0.5,  heat: 0.6, drag: { along: 1, side: 1 }, unlock: 0, active: 'cannon',
+              d: 'Fires by itself every 5 seconds: a spread of 3 heavy cannonballs at the nearest obstacle in the direction you\'re moving. Smashes rocks, walls and logs, sinks ships, hurts monsters. Never harms friendly creatures. More cannons = bigger volley.', tag: 'Active (automatic)' },
+  booster:  { name: 'Booster',        hp: 35,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, active: 'booster',
+              d: 'A burst of speed, in the direction you\'re steering. Dodge lunges, escape beams, clear waterfall rocks.', tag: 'Active' },
+  bubble:   { name: 'Bubble shield',  hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, active: 'bubble',
+              d: 'A moment where nothing can hurt your boat. Time it for the boulder, the laser, the bite.', tag: 'Active' },
+  spring:   { name: 'Spring',         hp: 35,  mass: 1.2, ram: 1,   bounce: 0.4,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'spring',
+              d: 'Your boat hops into the air: over rocks, walls and ships. Shakes off any boarders.', tag: 'Active' },
+  horn:     { name: 'Foghorn',        hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'horn',
+              d: 'A huge HONK. Scares off nearby monsters and boarders, makes ships veer away, and stuns bank shooters.', tag: 'Active' },
+  repair:   { name: 'Repair bench',   hp: 49,  mass: 1.6, ram: 1,   bounce: 0.2,  impact: 0.7,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'repair',
+              d: 'Patches up the blocks around it. Put it near what gets hit most.', tag: 'Active' },
+  lumber:   { name: 'Lumber launcher', hp: 42, mass: 1.6, ram: 1,   bounce: 0.2,  impact: 0.7,  heat: 1.2, drag: { along: 1, side: 1 }, unlock: 0, active: 'lumber',
+              d: 'Hurls 20 wood blocks down the river in a wide spread. They fly over the water and smash rocks, logs and walls in their path, then float off as junk.', tag: 'Active' },
+
+  // Enemy parts (not in your parts list): what enemy ships are built from
+  longship: { name: 'Longship oak',   hp: 28,  mass: 1.1, ram: 1.5, bounce: 0.2,  impact: 1,    heat: 1.4, drag: { along: 1, side: 1.5 }, unlock: 0, hidden: true,
+              d: 'What viking longships are made of.' },
+  hull:     { name: 'Hull steel',     hp: 49,  mass: 2.6, ram: 2.5, bounce: 0.1,  impact: 0.5,  heat: 0.3, drag: { along: 1, side: 1.5 }, unlock: 0, hidden: true,
+              d: 'What battleships are made of.' },
+  toyplank: { name: 'Toy plank', hp: 21, mass: 1, ram: 1.2, bounce: 0.3, impact: 1, heat: 1.6, drag: { along: 1, side: 1.5 }, unlock: 0, hidden: true,
+              d: 'What wind-up toy ships are made of. Snaps like plastic.' },
+  ghostplank: { name: 'Ghost plank', hp: 21, mass: 1, ram: 1.2, bounce: 0.25, impact: 1,   heat: 1.6, drag: { along: 1, side: 1.5 }, unlock: 0, hidden: true,
+              d: 'What ghost ships are made of. Spooky, and still splintery.' },
+  plank:    { name: 'Pirate plank',   hp: 21,  mass: 1,   ram: 1.2, bounce: 0.25, impact: 1,    heat: 1.6, drag: { along: 1, side: 1.5 }, unlock: 0, hidden: true,
+              d: 'What pirate ships are made of.' },
+
+  // Future steering parts. Ready to switch on: uncomment, give it art in js/art.js, done.
+  // rudder:   { name: 'Rudder',   hp: 30, mass: 1, ram: 1, bounce: .25, impact: 1, drag: { along: 1, side: 2 }, unlock: 800,
+  //             abilities: [{ type: 'rudder', power: 1.5 }], d: 'Steer with left and right.' },
+  // thruster: { name: 'Thruster', hp: 35, mass: 1.5, ram: 1, bounce: .25, impact: 1, drag: { along: 1, side: 1 }, unlock: 1200,
+  //             abilities: [{ type: 'thruster', force: 140, input: 'up' }], d: 'Push forward with up.' },
+};
+export const ORDER = Object.keys(PARTS).filter(t => !PARTS[t].hidden);
+export const CORE = 'core';
+
+export const BLOCK_COLORS = {
+  core: '#d62f2f', helm: '#8a5a2b', wood: '#b9793f', iron: '#a3adb7', bumper: '#2b2b2f', spike: '#9aa3ab', keel: '#3d6b8c',
+  ward: '#6d4fb3', titanium: '#8fb3cc', plank: '#5b3a1e', longship: '#8a5a2b', hull: '#5d6770',
+  ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#c8a24a', repair: '#4f9a4f', lumber: '#a8743a',
+};
+
+/*
+  Stages, by distance in metres. theme picks the look and hazards.
+  flow    river current strength (px/s)        half   river half-width (px)        bend  how much it winds
+  Spawn chances are per 100 × 300 px patch of river:
+  rocks, floaters (logs/barrels), pirates, sticky, choc, lava, planets, holes, jets, eddies, coins
+  dragons is per 100 px of river (not per patch).
+  jet/eddy  strength of those currents.  coinValue  worth of each river coin.
+*/
+/*
+  The course: 10 stages. Stage 1 is always River Run; stages 2-10 are picked at random for every run
+  from RANDOM_THEMES (no repeats). A tunnel at the end of each stage hides the change.
+
+  SLOTS = the 5 places on the course: where each starts and how fast/wide/rich the river is there
+  (later slots are faster and pay more). THEMES = what a stage looks like and what's in it.
+  A theme's hazard numbers are spawn chances per 100 px of river (rocks, floaters, dragons, mosasaurs,
+  catapults, elves, throwers, laserCats, sticky/choc/lava/cute zones), or per patch (pirates, vikings, battleships),
+  or exact counts spread along the stage (ufoCount, villainCount, kittyCount, waterfallCount, reindeerCount, robotCount,
+  wallCount, otterCount, pandaCount). chill: true = a chill stage (no obstacles, nothing attacks, extra coins).
+*/
+export const SLOTS = [
+  { start: 0,     flow: 420, half: 640, bend: 0.5,  jet: 280, eddy: 0,   coinValue: 1, jets: 0.08, eddies: 0,     coins: 0.06 },
+  { start: 3200,  flow: 520, half: 600, bend: 0.75, jet: 420, eddy: 360, coinValue: 2, jets: 0.1,  eddies: 0.04,  coins: 0.058 },
+  { start: 7600,  flow: 560, half: 610, bend: 0.75, jet: 450, eddy: 400, coinValue: 2, jets: 0.1,  eddies: 0.045, coins: 0.057 },
+  { start: 12000, flow: 590, half: 620, bend: 0.7,  jet: 470, eddy: 420, coinValue: 3, jets: 0.1,  eddies: 0.045, coins: 0.056 },
+  { start: 16400, flow: 620, half: 610, bend: 0.75, jet: 480, eddy: 440, coinValue: 3, jets: 0.1,  eddies: 0.05,  coins: 0.055 },
+  { start: 20800, flow: 650, half: 620, bend: 0.7,  jet: 490, eddy: 450, coinValue: 4, jets: 0.1,  eddies: 0.05,  coins: 0.054 },
+  { start: 25200, flow: 680, half: 600, bend: 0.8,  jet: 500, eddy: 460, coinValue: 4, jets: 0.11, eddies: 0.05,  coins: 0.053 },
+  { start: 29600, flow: 700, half: 610, bend: 0.8,  jet: 510, eddy: 460, coinValue: 5, jets: 0.11, eddies: 0.045, coins: 0.052 },
+  { start: 34000, flow: 720, half: 600, bend: 0.8,  jet: 520, eddy: 470, coinValue: 6, jets: 0.11, eddies: 0.045, coins: 0.051 },
+  { start: 38400, flow: 740, half: 600, bend: 0.85, jet: 530, eddy: 480, coinValue: 7, jets: 0.12, eddies: 0.045, coins: 0.05 },
+];
+export const GOAL = 42800; // metres to the treasure
+
+export const THEMES = {
+  river:    { name: 'River Run',      rocks: 0.12, floaters: 0.0375,
+              land: '#6aa84f', bank: '#e2c98f', water: '#3b9ccc', deep: '#2b7fb0', tree: '#3f7f34' },
+  pirate:   { name: 'Pirate Cove',    rocks: 0.12, floaters: 0.04, pirates: 0.018,
+              land: '#e8d39a', bank: '#f6eac4', water: '#1fa4b3', deep: '#11808f', tree: '#3c8d3a' },
+  // Candy Factory: a chocolate river, the Gingerbread Foreman lobbing gumdrops from the bank (foremanCount),
+  // and the Gingerbread Crew floating by on candy inner tubes (crewCount, harmless) and working on the banks
+  candy:    { name: 'Candy Factory',  rocks: 0.12, sticky: 0.03, foremanCount: 2, crewCount: 12,
+              land: '#ffd6e8', bank: '#fff0f6', water: '#7a4220', deep: '#5a2e14', tree: '#ff4f8b' },
+  dragon:   { name: 'Dragon Peaks',   rocks: 0.12, lava: 0.035, dragons: 0.03,
+              land: '#3b2f2f', bank: '#5c4b43', water: '#2f5f73', deep: '#234a5a', tree: '#241c1c' },
+  space:    { name: 'Star Stream',    rocks: 0.12, planets: 0.012, holes: 0.008,
+              land: '#0b0b1e', bank: '#2a1f55', water: '#3b2a7a', deep: '#271b5e', tree: '#ffffff' },
+  alien:    { name: 'Alien Skies',    rocks: 0.13, ufoCount: 3,
+              land: '#2a1840', bank: '#4b2f6b', water: '#2f9e74', deep: '#21805c', tree: '#8cff5a' },
+  prehistoric: { name: 'Primal Waters', rocks: 0.13, floaters: 0.035, mosasaurs: 0.008,
+              land: '#4f7a2a', bank: '#9a8a55', water: '#2f7f7a', deep: '#1f5f5c', tree: '#2f6a1f' },
+  viking:   { name: 'Viking Fjord',   rocks: 0.12, floaters: 0.03, vikings: 0.022,
+              land: '#e9eff3', bank: '#b9c6cf', water: '#3a6f9a', deep: '#28557a', tree: '#2f5a46' },
+  medieval: { name: 'Castle Moat',    rocks: 0.12, floaters: 0.02, catapults: 0.045,
+              land: '#5f7f3a', bank: '#a39a80', water: '#4a6f6a', deep: '#355550', tree: '#3b5f28' },
+  modern:   { name: 'Harbor War',     rocks: 0.1, battleships: 0.0025,
+              land: '#4a4f55', bank: '#8a8f95', water: '#2f4f6a', deep: '#1f3a52', tree: '#c9a23a' },
+  football: { name: 'Gridiron Rapids', rocks: 0.1, throwers: 0.035,
+              land: '#3f8f3a', bank: '#f4f4f4', water: '#2f8fb5', deep: '#22709a', tree: '#1d4f9e' },
+  christmas:{ name: 'Jingle Bay',     rocks: 0.11, elves: 0.028, reindeerCount: 4,
+              land: '#f4f8fb', bank: '#d9e6ee', water: '#3a7fa8', deep: '#2a6286', tree: '#1f6b3a' },
+  villain:  { name: 'Doom Lagoon',    rocks: 0.11, villainCount: 2,
+              land: '#2a2238', bank: '#4a3a5e', water: '#3b4f6b', deep: '#2a3a52', tree: '#ff3df0' },
+  cats:     { name: 'Cat Chaos',      rocks: 0.12, laserCats: 0.03, cute: 0.03, kittyCount: 3,
+              land: '#ffd6e8', bank: '#fff0f6', water: '#7fd0e8', deep: '#5fb3d0', tree: '#ff8fc7' },
+  waterfall:{ name: 'Thunder Falls',  rocks: 0.07, waterfallCount: 3, flowMul: 1.15,
+              land: '#5d4a3a', bank: '#8a7458', water: '#3f8fb0', deep: '#2c6f8f', tree: '#3f6b2f' },
+  scifi:    { name: 'Robo Canal',     rocks: 0.1, robotCount: 2,
+              land: '#1a2430', bank: '#3a4a5c', water: '#2a6f8a', deep: '#1d5670', tree: '#3df0ff' },
+  castle:   { name: 'Castle Breach',  rocks: 0.06, wallCount: 3,
+              land: '#5f7f3e', bank: '#8f8674', water: '#3f6e72', deep: '#2f5559', tree: '#c8342c' },
+  // Chill stages: no obstacles, nothing attacks, extra coins. A freebie.
+  otters:   { name: 'Otter Lagoon',   rocks: 0, chill: true, otterCount: 16, coins: 0.11,
+              land: '#7fbf6a', bank: '#e6d6a8', water: '#4fb3d0', deep: '#3a98b8', tree: '#4f8f3a' },
+  flowers:  { name: 'Blossom Brook',  rocks: 0, chill: true, lilies: 0.09, coins: 0.11,
+              land: '#9fd47f', bank: '#f6e7c4', water: '#6fc4d8', deep: '#55aac2', tree: '#ff8fc7' },
+  pandas:   { name: 'Panda Grove',    rocks: 0, chill: true, pandaCount: 16, coins: 0.11,
+              land: '#8fcf6f', bank: '#e9e2c6', water: '#5abccc', deep: '#43a2b4', tree: '#3f9f3a' },
+  // ---- 10 more (3.0) ----
+  // ghosts = ghost ships (like pirates); throwerKind/laserKind/monsterSkin/zoneSkin/lilySkin reuse a hazard with new looks;
+  // strikes = things that fall from the sky at your boat (HAZARDS.strikes); wind = sandstorms that shove you sideways
+  haunted:  { name: 'Haunted Bayou',  rocks: 0.1, floaters: 0.03, ghosts: 0.016,
+              land: '#2a302a', bank: '#4a4a3a', water: '#2f4a48', deep: '#22383a', tree: '#6a7a5a' },
+  volcano:  { name: 'Magma Run',      rocks: 0.1, lava: 0.03, strikes: 'lava',
+              land: '#2a1a14', bank: '#4a2a1a', water: '#4a4a4f', deep: '#3a3236', tree: '#ff6a1a' },
+  arctic:   { name: 'Frostbite Floes', rocks: 0.13, throwers: 0.03, throwerKind: 'penguin', jets: 0.12,
+              land: '#e8f2f8', bank: '#ffffff', water: '#3a8ab0', deep: '#2a6a90', tree: '#5a8aa0' },
+  jungle:   { name: 'Jungle Rapids',  rocks: 0.1, floaters: 0.07, throwers: 0.03, throwerKind: 'monkey', jets: 0.14,
+              land: '#2f6a2a', bank: '#7a6a3a', water: '#3a8a6a', deep: '#2a6a50', tree: '#1f5a1f' },
+  desert:   { name: 'Sandstorm Gulch', rocks: 0.11, wind: true,
+              land: '#e0b86a', bank: '#f0d090', water: '#3aa0b0', deep: '#2a8090', tree: '#5a8a3a' },
+  sewer:    { name: 'Sewer Sludge',   rocks: 0.08, choc: 0.04, zoneSkin: 'sludge', floaters: 0.05, barrels: true,
+              land: '#3a3a36', bank: '#5a5a50', water: '#4a6a3a', deep: '#3a5a2a', tree: '#8aff3a' },
+  neon:     { name: 'Neon Canal',     rocks: 0.1, laserCats: 0.03, laserKind: 'turret', jets: 0.1,
+              land: '#14101f', bank: '#2a2040', water: '#1f2f5a', deep: '#151f40', tree: '#ff3df0' },
+  reef:     { name: 'Megalodon Reef', rocks: 0.1, mosasaurs: 0.008, monsterSkin: 'shark',
+              land: '#f0e0b0', bank: '#fff0c8', water: '#1fb0c8', deep: '#1090b0', tree: '#3c8d3a' },
+  ducks:    { name: 'Rubber Duck Pond', rocks: 0, chill: true, duckCount: 16, lilies: 0.08, lilySkin: 'bubble', coins: 0.11,
+              land: '#e8f4fa', bank: '#ffffff', water: '#7fd0f0', deep: '#5fb8e0', tree: '#ffd23a' },
+  storm:    { name: 'Storm Surge',    rocks: 0.1, strikes: 'bolt', jets: 0.12, eddies: 0.06, eddy: 480,
+              land: '#3a4a4a', bank: '#5a6a6a', water: '#2a4a5a', deep: '#1f3a48', tree: '#4a6a4a' },
+  // ---- 10 more (3.0, part 2): deerSkin = the Christmas reindeer flyers with a new look; wallSkin = Castle Breach walls restyled;
+  //      toys = toy pirate ships; dark = only the area around your boat is lit; glitch = a glitchy screen
+  kraken:   { name: 'Kraken Deep',    rocks: 0.08, strikes: 'tentacle', eddies: 0.05, eddy: 440,
+              land: '#1f2f3a', bank: '#3a4a52', water: '#1a4a6a', deep: '#123a56', tree: '#4a7a6a' },
+  ninja:    { name: 'Ninja River',    rocks: 0.1, throwers: 0.035, throwerKind: 'ninja',
+              land: '#5a7a4a', bank: '#d8c8a8', water: '#3a8aa0', deep: '#2a7088', tree: '#ffb7d0' },
+  toybox:   { name: 'Toy Box Bay',    rocks: 0.11, toys: 0.018,
+              land: '#f2e6d0', bank: '#ffffff', water: '#4ab0e8', deep: '#3a98d0', tree: '#ff5a5a' },
+  mushroom: { name: 'Mushroom Marsh', rocks: 0.11, choc: 0.04, zoneSkin: 'spores', floaters: 0.03,
+              land: '#3a2f4a', bank: '#5a4a6a', water: '#3a5a5a', deep: '#2a4848', tree: '#c84ae8' },
+  cave:     { name: 'Crystal Caverns', rocks: 0.12, dark: true, jets: 0.1,
+              land: '#16141e', bank: '#2a2636', water: '#1f3a4a', deep: '#162c3a', tree: '#7ae8ff' },
+  honey:    { name: 'Honey Hollow',   rocks: 0.09, choc: 0.035, zoneSkin: 'honey', reindeerCount: 4, deerSkin: 'bee',
+              land: '#7aaa3a', bank: '#e8d088', water: '#4aa0a0', deep: '#3a8888', tree: '#ffc21a' },
+  clockwork:{ name: 'Clockwork Canal', rocks: 0.11, strikes: 'anvil', jets: 0.2, jet: 520,
+              land: '#4a3a2a', bank: '#8a6a3a', water: '#3a6a7a', deep: '#2a5462', tree: '#d8a03a' },
+  goldrush: { name: 'Gold Rush Gulch', rocks: 0.1, throwers: 0.035, throwerKind: 'cowboy', coins: 0.09,
+              land: '#c89a5a', bank: '#e0c088', water: '#4a90a0', deep: '#3a7888', tree: '#6a8a3a' },
+  nile:     { name: 'Nile Run',       rocks: 0.1, mosasaurs: 0.009, monsterSkin: 'croc',
+              land: '#e8c880', bank: '#f2dca0', water: '#3a9aa8', deep: '#2a8090', tree: '#3c8d3a' },
+  // ---- rare treasure stages: about 1 run in 10 gets one (never more than one), swapped in for a random stage.
+  //      No obstacles, nothing attacks, lots of coins, and entering one pays out REWARDS.treasureStage gold.
+  incagold:  { name: 'El Dorado',        treasure: true, rocks: 0, coins: 0.15, lilies: 0.1, lilySkin: 'idol',
+               land: '#2f6a2a', bank: '#d8a83a', water: '#2a8a8a', deep: '#1f7070', tree: '#ffd23a' },
+  treasury:  { name: 'The Gold Treasury', treasure: true, rocks: 0, coins: 0.15, lilies: 0.11, lilySkin: 'goldbar',
+               land: '#4a4a52', bank: '#c8a24a', water: '#3a6a8a', deep: '#2a5470', tree: '#ffd23a' },
+  goldotters:{ name: 'Golden Otter Grotto', treasure: true, rocks: 0, coins: 0.15, otterCount: 18, critterSkin: 'gold', lilies: 0.06, lilySkin: 'coins',
+               land: '#7ab84a', bank: '#ffe08a', water: '#4ab8c8', deep: '#36a0b2', tree: '#ffd23a' },
+  goldcats:  { name: 'Golden Cat Palace', treasure: true, rocks: 0, coins: 0.15, goldcatCount: 18, lilies: 0.06, lilySkin: 'coins',
+               land: '#a83030', bank: '#ffd23a', water: '#3a9ab0', deep: '#2a8098', tree: '#ffd23a' },
+  diamonds:  { name: 'Diamond Mine',     treasure: true, rocks: 0, coins: 0.15, lilies: 0.12, lilySkin: 'diamond',
+               land: '#2a2a3a', bank: '#8ab8d8', water: '#2a5a8a', deep: '#1f4a74', tree: '#bfefff' },
+  digital:  { name: 'Digital Domain', rocks: 0.08, wallCount: 3, wallSkin: 'firewall', glitch: true,
+              land: '#0a0f14', bank: '#14303a', water: '#0f2a3a', deep: '#0a1f2c', tree: '#3dff9a' },
+};
+export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds'];
+export const TREASURE_CHANCE = 0.1; // chance a run gets one treasure stage (at most one)
+export const RANDOM_THEMES = ['pirate', 'candy', 'dragon', 'space', 'alien', 'prehistoric', 'viking', 'medieval', 'modern',
+  'football', 'christmas', 'villain', 'cats', 'waterfall', 'scifi', 'castle', 'otters', 'flowers', 'pandas',
+  'haunted', 'volcano', 'arctic', 'jungle', 'desert', 'sewer', 'neon', 'reef', 'ducks', 'storm',
+  'kraken', 'ninja', 'toybox', 'mushroom', 'cave', 'honey', 'clockwork', 'goldrush', 'nile', 'digital'];
+
+// A course from a list of 5 themes: each slot's river numbers plus the theme's look and hazards
+export function buildCourse(themes) {
+  return themes.map((t, i) => {
+    const sl = SLOTS[i], th = THEMES[t];
+    return { ...sl, ...th, theme: t, start: sl.start, flow: sl.flow * (th.flowMul || 1) };
+  });
+}
+// The fixed course used outside a run (e.g. before the first launch)
+export const STAGES = buildCourse(['river', 'pirate', 'candy', 'dragon', 'space', 'alien', 'prehistoric', 'viking', 'medieval', 'modern']);
+
+// One pack per stage theme. A pack unlocks the first time you reach a stage with that theme.
+// It only drops parts from its list that you have already unlocked.
+// Tier packs: each opens once you've sailed far enough. Every block in a pack has a small chance
+// (activeChance) to be a random active block instead: 1% at tier 1, then 5% more for each tier up.
+export const PACKS = [
+  { name: 'Tier 1: Driftwood crate', unlock: 0,     cost: 600,   n: 8, parts: ['wood', 'iron', 'bumper'],          activeChance: 0.01,  cls: 'b0' },
+  { name: 'Tier 2: Iron chest',      unlock: 3200,  cost: 2700,  n: 8, parts: ['iron', 'bumper', 'spike', 'keel'], activeChance: 0.06,  cls: 'b1' },
+  { name: 'Tier 3: Warded vault',    unlock: 8000,  cost: 6600,  n: 8, parts: ['iron', 'spike', 'keel', 'ward'],   activeChance: 0.11,  cls: 'h3' },
+  { name: 'Tier 4: Titanium hoard',  unlock: 13600, cost: 13500, n: 8, parts: ['spike', 'ward', 'titanium'],       activeChance: 0.16,  cls: 'b4' },
+];
+// Active blocks in the Shop, and the price of active slots 2 and 3 (everyone starts with 1)
+export const ACTIVE_SHOP = { cannon: 20000, booster: 16000, bubble: 24000, spring: 16000, horn: 12000, repair: 28000, lumber: 18000 };
+export const SLOT_PRICES = [24000, 60000];
+export const ACTIVES = {
+  // the cannon fires by itself: a spread of `balls` from every cannon at the nearest obstacle ahead of where you're heading
+  cannon:  { cd: 5,  dmg: 120, speed: 950, range: 1150, rock: 220, monster: 110, log: 200, balls: 3, spread: 0.13, auto: true },
+  booster: { cd: 6,  speed: 340, side: 300 },
+  bubble:  { cd: 12, time: 1.6 },
+  spring:  { cd: 8,  time: 0.9 },
+  horn:    { cd: 15, range: 650, stun: 4 },
+  repair:  { cd: 20, reach: 3.5, heal: 0.5 },
+  // lumber launcher: n wood blocks fanned out over `spread` radians (each side), flying for `fly` seconds before they land
+  lumber:  { cd: 10, n: 20, speed: 820, spread: 0.5, fly: 0.85 },
+};
+
+export const STARTER = { coins: 0, best: 0, treasures: 0, seen: { river: true }, stats: {}, slots: 1, inv: { wood: 20, helm: 5 } }; // new games start with the one ship's wheel you'll ever need (not on the starter boat: add it if you want to steer)
+
+export const WORLD = {
+  W: 960, H: 540,   // view size in world pixels
+  PX: 8,            // world pixels per metre
+  START_X: 160,
+  MOBS_PER_STAGE: 6, // most attackers (ships, monsters, bank shooters) that can appear in one stage
+  ZOOM: 0.72,       // camera zoom (lower = see more of the river)
+  MID_Y: 0,         // river centre line baseline
+};
+
+export const PHYSICS = {
+  STEP: 1 / 120,        // fixed physics step (s)
+  WATER_DRAG: 0.9,      // force per (px/s) of water speed difference, per block
+  ANGULAR_DAMP: 0.2,    // extra spin damping
+  BANK_HARDNESS: 0.45,  // banks are softer than rocks
+  DAMAGE_THRESHOLD: 60, // impacts slower than this (px/s) do no damage
+  DAMAGE_SCALE: 0.3,    // damage per px/s above the threshold (a hard 300 px/s hit = 72, before the block's impact %)
+  BANK_JET_CHANCE: 0.1,  // chance per 100 px, per bank, of a fast current that shoots boats back to mid-river (every stage)
+  BANK_JET_POWER: 2,     // its strength compared with the centre current
+  CONTACT_DAMAGE: 12,   // damage per second to a block for as long as it touches a rock or log
+  FRICTION: 0.2,
+  MAX_SPEED: 1500,
+  OBSTACLE_HIT: 0.45,   // obstacle damage per px/s of impact, times the block's ram
+  GRIND: 7,             // obstacle damage per second for each block pressing on it, times ram
+  LOG: { safe: 25, hit: 0.6, grind: 10 }, // logs and barrels: damage per px/s of impact above `safe`, and per second pressed on something
+  SHEAR_BANDS: 0.3,     // strength of faster/slower bands in the water (makes boats spin)
+};
+
+// Stage hazards
+export const HAZARDS = {
+  // Pirate ships: 8 planks. They can't sail faster than the river: they slow down (brake = share of the
+  // current they keep) and drift up/down (side px/s) to get in your way. push limits their strength.
+  // A ship sinks when only sinkAt blocks or fewer are left. hardness = how hard ship-vs-ship hits are.
+  // layout = plank positions [column, row]; higher column = bow (front). 16 planks, boat shaped:
+  //   ███
+  //   █████>
+  //   █████>
+  //   ███
+  // loot = share of the old reward (3 coins of the stage's value) a sunk ship drops, as 1-value coins (at least 1)
+  pirate:   { brake: 0.25, side: 70, push: 260, chaseRange: 1500, hardness: 0.5, sinkAt: 4, coins: 3, loot: 0.2,
+              layout: [[0, 0], [1, 0], [2, 0],
+                       [0, 1], [1, 1], [2, 1], [3, 1], [4, 1],
+                       [0, 2], [1, 2], [2, 2], [3, 2], [4, 2],
+                       [0, 3], [1, 3], [2, 3]] },
+  sticky:   { grip: 0.08, drag: 3 },   // inside sticky candy, blocks move at grip × the current and are held 3× harder
+  choc:     { dps: 9 },                // damage per second to EXPOSED blocks (open side) in chocolate
+  lava:     { dps: 24 },               // damage per second to EXPOSED blocks (open side) in lava, × the block's heat
+  dragon:   { every: 2.3, life: 14, fireSpeed: 430, fireDamage: 34, size: 3, fireSize: 2 }, // size: how big dragons are drawn; fireSize: fireball size (and its hit and splash area)
+  planet:   { pull: 9000 },
+  hole:     { pull: 42000, coreRadius: 55, dps: 70 },
+
+  // ---- stage enemies ----
+  // Viking longships: like pirate ships but longer, tougher and much more aggressive sideways
+  // Boarders: when a longship gets within boardRange of you, a viking jumps onto an outer block of your boat
+  // every `every` seconds (up to `crew` per ship). Each one chops for `stay` seconds (dps damage per second,
+  // times the block's ship value, so round shields shrug them off), then disappears.
+  viking:   { brake: 0.15, side: 130, push: 380, chaseRange: 1600, hardness: 0.7, sinkAt: 6, coins: 4, loot: 0.3, part: 'longship',
+              boardRange: 340, every: 1.6, crew: 4, jump: 0.7, stay: 10, dps: 6, maxAboard: 8,
+              layout: [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0],
+                       [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1],
+                       [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2]] },
+  // Battleships: 200 steel blocks (10 rows, boat shaped). Slow to turn, hit very hard, and fire shells from 4 turrets.
+  // A battleship sinks once it is down to sinkAt blocks.
+  battleship: { brake: 0.3, side: 50, push: 300, chaseRange: 2000, hardness: 0.9, sinkAt: 160, coins: 6, loot: 1, part: 'hull',
+              gunRange: 1200, every: 2.4, shellTime: 1.3, shellDamage: 42, shellRadius: 54, turrets: [-170, -70, 80, 180],
+              layout: [[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],[15,0],[16,0],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],[8,1],[9,1],[10,1],[11,1],[12,1],[13,1],[14,1],[15,1],[16,1],[17,1],[18,1],[0,2],[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],[7,2],[8,2],[9,2],[10,2],[11,2],[12,2],[13,2],[14,2],[15,2],[16,2],[17,2],[18,2],[19,2],[20,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[9,3],[10,3],[11,3],[12,3],[13,3],[14,3],[15,3],[16,3],[17,3],[18,3],[19,3],[20,3],[21,3],[22,3],[0,4],[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[14,4],[15,4],[16,4],[17,4],[18,4],[19,4],[20,4],[21,4],[22,4],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5],[11,5],[12,5],[13,5],[14,5],[15,5],[16,5],[17,5],[18,5],[19,5],[20,5],[21,5],[22,5],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[15,6],[16,6],[17,6],[18,6],[19,6],[20,6],[21,6],[22,6],[0,7],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[8,7],[9,7],[10,7],[11,7],[12,7],[13,7],[14,7],[15,7],[16,7],[17,7],[18,7],[19,7],[20,7],[1,8],[2,8],[3,8],[4,8],[5,8],[6,8],[7,8],[8,8],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[15,8],[16,8],[17,8],[18,8],[2,9],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9],[10,9],[11,9],[12,9],[13,9],[14,9],[15,9],[16,9]] },
+  // UFOs hover over you, lock a tractor beam on, lift your boat and drop it on the nearest rock ahead.
+  // Only exposed (outer) blocks take drop damage.
+  // lockTime = seconds to lock on (+ jamPer for every beam jammer). jamMax jammers = can't grab you at all.
+  ufo:      { range: 150, lockTime: 1.6, jamPer: 0.7, jamMax: 6, carry: 1.7, dropDamage: 58, life: 22, rest: 5, seek: 1300 },
+  // Mosasaurs stalk next to you, then lunge and bite. Blocks bite back a little (their ram); bone spikes a lot.
+  // size = drawing and reach scale (3 = three times the original size)
+  mosasaur: { size: 4, hp: 170, stalk: [2, 3.5], lunge: 560, bite: 96, life: 30, coins: 3 },
+  // Catapults on the banks lob boulders at where you're going to be. Boulders that miss become rocks.
+  // ---- new stages ----
+  // Gridiron Rapids: quarterbacks on the banks throw footballs straight at you (a hit also shoves the boat)
+  football: { range: 950, every: 2.4, speed: 640, damage: 30, push: 150, radius: 12, life: 2.4 },
+  // Jingle Bay: reindeer fly across dropping presents, elves on the banks toss them.
+  // A present that hits your boat explodes (outer blocks only); one that misses bursts into coins.
+  reindeer: { speed: 300, dropEvery: 0.55, flight: 1.0, damage: 60, radius: 42, coins: 2 },
+  elf:      { range: 900, every: 2.8, flight: 1.3, damage: 50, radius: 40, spread: 60, coins: 2 },
+  // Doom Lagoon: a supervillain hovers ahead and fires homing missiles. Each beam jammer weakens their homing
+  // (jamPer of the turning power); missiles that hit a rock explode on it instead of you.
+  villain:  { life: 26, every: 2.6, missileSpeed: 340, turn: 2.4, missileLife: 5, damage: 42, radius: 44, jamPer: 0.16 },
+  // Cat Chaos: laser cats on the banks charge (a warning line) then fire. Laser damage uses each block's heat value.
+  // Cuteness overload zones slow you down; jetpack kitties zoom across leaving a trail of coins.
+  laserCat: { range: 900, every: 3.6, charge: 1.1, fire: 0.35, dps: 150, width: 16 },
+  cute:     { grip: 0.35, drag: 1.5 },
+  kitty:    { speed: 520, coinEvery: 60 },
+  // Thunder Falls: going over a waterfall drops the boat onto the rocks below. Blocks that land on a rock take
+  // `damage` × their impact × drop values. There are gaps between the rocks: steer for them!
+  waterfall:{ damage: 95, fall: 0.7, rocks: 7 },
+  // Robo Canal: a giant robot wades ahead of you. It stomps (a shockwave ring that hits outer blocks as it passes)
+  // and sweeps an eye laser (damage uses each block's heat value, like the cat lasers).
+  robot:    { life: 30, keep: 560, stompEvery: 3.4, waveSpeed: 360, waveMax: 440, waveDamage: 18,
+              laserEvery: 4.8, charge: 1.0, fire: 0.45, dps: 120, width: 20 },
+  // Castle Breach: castle walls across the river. Stone wall blocks are tough, the wooden gate in each wall is weaker:
+  // steer for the gate, or ram straight through.
+  castle:   { wallHp: 130, gateHp: 55, gate: 200 },
+
+  // Boulders only damage exposed (outer) blocks.
+  catapult: { range: 1000, every: 3.2, flight: 1.6, damage: 250, radius: 48, spread: 50 },
+};
+// Ghost ships: pirate ships made of ghostly planks
+HAZARDS.ghost = { ...HAZARDS.pirate, part: 'ghostplank' };
+// Things falling from the sky at your boat (Magma Run lava bombs, Storm Surge lightning): every = seconds between them,
+// warn = seconds of warning ring before it lands, dmg/rad = damage and blast radius (only outer blocks get hit)
+HAZARDS.strikes = { lava: { every: 2.6, warn: 1.4, dmg: 55, rad: 52 }, bolt: { every: 2.2, warn: 1.1, dmg: 65, rad: 44 },
+  tentacle: { every: 2.4, warn: 1.3, dmg: 60, rad: 60 }, anvil: { every: 2.6, warn: 1.2, dmg: 70, rad: 40 } };
+// Toy pirate ships (Toy Box Bay): like pirates, made of bright toy planks
+HAZARDS.toy = { ...HAZARDS.pirate, part: 'toyplank' };
+// Sandstorm Gulch: gusts come and go; while one blows, the boat is pushed sideways (accel px/s²) and the view fills with sand
+HAZARDS.wind = { calm: [5, 9], gust: [4, 6], accel: 140 };
+
+
+// River coin looks by value
+export const COIN_TIERS = {
+  1: { name: 'Bronze', fill: '#c98a4b', edge: '#7a4a1f' },
+  2: { name: 'Silver', fill: '#d6dde4', edge: '#7f8a95' },
+  3: { name: 'Gold', fill: '#ffc83d', edge: '#a86f0c' },
+  4: { name: 'Ruby', fill: '#ff5a6e', edge: '#8e1e30' },
+  5: { name: 'Diamond', fill: '#8fe3ff', edge: '#2a7fa6' },
+  6: { name: 'Emerald', fill: '#4fe08a', edge: '#1b7a45' },
+  7: { name: 'Platinum', fill: '#f2f4ff', edge: '#8b8fb8' },
+};
+
+// Free blocks at the end of EVERY run: `count` random picks for the stage the run ended in and for
+// every stage before it, from that stage number's list.
+export const STAGE_REWARDS = {
+  count: 3,
+  // by stage number (1-5), whatever the theme. Active blocks never come from stage rewards.
+  bySlot: [['wood', 'iron', 'bumper'], ['iron', 'bumper', 'spike'], ['iron', 'spike', 'keel'], ['iron', 'spike', 'keel', 'ward'], ['keel', 'ward', 'spike'],
+    ['keel', 'ward', 'spike', 'titanium'], ['ward', 'spike', 'titanium'], ['ward', 'titanium'], ['ward', 'titanium'], ['titanium']],
+};
+
+// Coins come from the river (and sunk pirates drop coins into it), plus the treasure.
+// noWheel: bonus for launching without a ship's wheel: extra share of river coins, and reward blocks multiplier
+export const REWARDS = {
+  treasureStage: 2000, // gold paid out the moment you enter a treasure stage
+  finish: 5000,        // gold paid out automatically for reaching the end of all 10 stages
+  noWheelCoins: 0.5, noWheelBlocks: 2, freeOnUnlock: 3, treasureFirst: 500, treasureRepeat: 250,
+};

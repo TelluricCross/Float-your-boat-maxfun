@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Float Your Boat: Max Fun</title>
+<meta name="claude:search" content="Float Your Boat: Max Fun is an experimental version of Float Your Boat with between-stage upgrades, combos, sponsor boxes, bosses, daily quests, a Daily River, River+ difficulty, cosmetics, a collection book and blueprints. Float Your Boat is a top-down boat building game. Build a boat from blocks around a ship core you must protect, then it drifts down a river: River Run first, then four random stages picked from nineteen (ghost ships, lava, penguins, monkeys, sandstorms, sludge, neon turrets, a megalodon, rubber ducks, lightning, pirates, candy, dragons, space, aliens, mosasaurs, vikings, castle catapults, battleships, football, Christmas, a supervillain, laser cats, waterfalls, a giant robot, a castle to break through, and chill stages with otters, flowers and pandas), with tunnels between them. 8 multipurpose blocks, active blocks with buttons (cannon, booster, bubble shield, spring, foghorn, repair bench), active slots and tier packs. Collect coins and earn achievements from a witty commentator.">
+<meta name="theme-color" content="#0f2a3d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Max Fun">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="top">
+  <h1 class="brand">Float Your Boat <span class="ed">Max Fun</span></h1>
+  <div class="chip"><span class="coin"></span><span id="coins">0</span></div>
+  <div class="chip"><span class="flag">&#9873;</span><small>Best</small><span id="best">0 m</span></div>
+  <div class="sndset"><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835; Music</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266; Sound</button><button class="sndb" data-sndpanel aria-label="Settings">&#9881; Settings</button></div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="build" class="on">Build</button>
+  <button data-tab="fun" class="funtab">&#9733; Max Fun<i class="dot" id="funDot" hidden></i></button>
+  <button data-tab="shop">Shop</button>
+  <button data-tab="parts">Parts</button>
+  <button data-tab="ach">Achievements</button>
+</nav>
+
+<main class="dock">
+<section class="housing" id="v-build">
+  <p class="dockq"><b>System AI:</b><span id="dockq"></span></p>
+  <div class="inner bwrap">
+    <div class="pal" id="pal"></div>
+    <div class="gridcol">
+      <div class="gbox"><canvas id="bc" width="560" height="360" aria-label="Boat build grid"></canvas><span class="front">Front &rarr;</span></div>
+      <div class="tools">
+        <button class="tb" id="tErase">Eraser</button>
+        <button class="tb" id="tUndo">Undo</button>
+        <button class="tb" id="tClear">Clear all</button>
+      </div>
+      <div class="bps" id="bps"></div>
+      <div class="msg" id="msg"></div>
+      <p class="small">Tap or drag to place blocks. Right-click, or use the eraser, to remove them. Blocks have to connect to the ship core or they fall off. A boat can have up to 100 blocks (buy a bigger boat in the Shop for up to 200). You're looking from above: the front of the boat faces right. Add a ship's wheel to steer up and down. Active blocks (cannon, booster, bubble shield, spring, foghorn, repair bench) add buttons during a run; your boat can use as many kinds as you have active slots. Keep your core in the middle, wrapped in armor.</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+</section>
+
+<section class="housing" id="v-fun" hidden>
+  <div class="inner fun" id="funbox"></div>
+</section>
+
+<section class="housing" id="v-shop" hidden>
+  <div class="inner">
+    <div class="packs" id="packs"></div>
+    <p class="note">Tier packs open as you sail further. Every block in a pack has a small chance to be a rare active block. Active blocks can also be bought on their own, and each active slot lets your boat use one more kind.</p>
+  </div>
+</section>
+
+<section class="housing" id="v-parts" hidden>
+  <div class="inner"><div class="plist" id="plist"></div></div>
+</section>
+
+<section class="housing" id="v-ach" hidden>
+  <div class="inner" id="achlist"></div>
+</section>
+
+<section class="housing" id="v-play" hidden>
+  <div class="play">
+    <canvas id="gc" width="960" height="540" aria-label="River"></canvas>
+    <div class="narr dim" id="narr" hidden aria-live="polite">
+      <div class="nh"><span class="nl">System AI:</span></div>
+      <div class="nt" id="ntext"></div>
+    </div>
+    <div class="ach" id="ach" hidden></div>
+    <div class="padc" id="pad"></div>
+    <div class="tflash" id="tflash" hidden aria-live="assertive"></div>
+    <div class="perks" id="perks" hidden role="dialog" aria-label="Pick an upgrade"></div>
+    <div class="acts" id="acts" hidden></div>
+    <button class="quit" id="kQuit">End run</button>
+    <button class="kai" id="kAI" aria-pressed="true">Commentator: On</button>
+    <div class="sndplay"><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835;</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266;</button><button class="sndb" data-sndpanel aria-label="Volume settings">&#9881;</button></div>
+  </div>
+  <p class="hint">Your boat drifts on its own. Put a ship's wheel on it to steer up and down (arrow keys, W/S, or slide your thumb on the steering stick). Active blocks get round buttons on the right (or keys 1, 2, 3). Currents push and spin it, and obstacles knock blocks loose. Each stage has its own dangers. Red rings on the water show where boulders and shells will land. The System AI pipes up when you reach a new stage, and every time your boat loses 20 blocks.</p>
+</section>
+</main>
+
+<div class="sndpanel" id="sndpanel" hidden role="dialog" aria-label="Settings">
+  <h3>Settings</h3>
+  <div class="vrow"><span class="vl">&#9835; Music</span><button class="sndt" data-snd="music">On</button>
+    <input type="range" id="volMusic" min="0" max="100" step="5" aria-label="Music volume"><b id="volMusicN">100%</b></div>
+  <div class="vrow"><span class="vl">&#128266; Sound</span><button class="sndt" data-snd="sfx">On</button>
+    <input type="range" id="volSfx" min="0" max="100" step="5" aria-label="Sound effects volume"><b id="volSfxN">100%</b></div>
+  <div class="vrow"><span class="vl">&#128267; Battery saver</span><button class="sndt" id="saverBtn">Off</button>
+    <span class="vnote">30 fps, lower resolution, fewer effects</span></div>
+  <button class="vdone" id="sndClose">Done</button>
+  <div class="resetbox">
+    <button class="resetb" id="resetAsk">Reset game&hellip;</button>
+    <div class="resetq" id="resetQ" hidden>
+      <p><b>Start over from scratch?</b> This deletes all your coins, parts, best distance, treasures, the stages you've found and every achievement. It can't be undone.</p>
+      <div class="resetbtns"><button class="resetb danger" id="resetYes">Reset everything</button><button class="resetb" id="resetNo">Keep my progress</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="mc" id="mc"></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

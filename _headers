@@ -1,0 +1,17 @@
+# Security headers for Netlify (Netlify reads this file automatically when it's in the site's top folder).
+# - Content-Security-Policy: the page may only run this game's own scripts, load its own files plus Google Fonts,
+#   and can't send data anywhere or be shown inside another site's frame.
+# - The rest stop browsers guessing file types, hide where players came from, switch off camera/mic/location
+#   access, keep other sites' windows from reaching into the game, and insist on HTTPS.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Always check for a new version of the offline cache script
+/sw.js
+  Cache-Control: no-cache
