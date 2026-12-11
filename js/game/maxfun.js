@@ -76,7 +76,7 @@ const ui = () => $('perks');
 function pause(run) { run.paused = true; }
 // Pop-ups during a run never wait forever: the upgrade picker picks for you after PICK_TIME seconds,
 // and the halfway dock closes itself after DOCK_TIME seconds. (Real seconds: the run is paused meanwhile.)
-const PICK_TIME = 5, DOCK_TIME = 15;
+const PICK_TIME = 8, DOCK_TIME = 15;
 let popTimer = null;
 function countdown(secs, label, onDone) {
   clearInterval(popTimer);

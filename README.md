@@ -3,7 +3,8 @@
 An experimental version of Float Your Boat 3.0 with lots of extra things to do. See "Max Fun" below for everything new.
 
 - **Block tiers:** wood → hardwood (22 hp, burns faster and hates acid) → ironwood (50 hp, still floats); iron → steel (70 hp, heavier) → tungsten (95 hp, very heavy, lightning hits it 60% harder) → titanium (119 hp, light, fireproof). Plus bumper, spiked ram, keel, warded plate, coin magnet and the themed planks.
-- **Block packs are the only way to get blocks** (runs, ships, sponsor boxes and the streak give none; day 7 of the streak gives a free pack). Each pack drops 2 or 3 blocks, sometimes 4 (`PACK_COUNT`), by weight (`PACKS` in config.js), and opens when you first reach its stage: Driftwood Crate 300 (start), Iron Chest 1,500 (stage 3), Tungsten Vault 4,000 (stage 5), Titanium Hoard 9,000 (stage 7), Legendary Trove 25,000 (stage 10, one active block guaranteed). The Shop shows each block's odds and NEW on blocks you don't own.
+- **Crash toughness (Dec 2026):** metal no longer gets both high health AND tiny crash damage. Crash damage taken: iron 80%, steel 75%, tungsten 70%, titanium 65%, ironwood 80%, warded plate 60% (`impact` in PARTS). Top metal is now about 26× as tough as wood in crashes (was 68×).
+- **Block packs are the only way to get blocks** (runs, ships, sponsor boxes and the streak give none; day 7 of the streak gives a free pack). The Driftwood Crate drops 5 to 10 blocks and every other pack 5 to 7 (`PACK_COUNT`), by weight (`PACKS` in config.js), and opens when you first reach its stage: Driftwood Crate 300 (start), Iron Chest 1,500 (stage 3), Tungsten Vault 4,000 (stage 5), Titanium Hoard 9,000 (stage 7), Legendary Trove 25,000 (stage 10, one active block guaranteed). The Shop shows each block's odds and NEW on blocks you don't own.
 - Candy Factory stage (theme `candy`, js/game/candy.js): a chocolate river with swirls, lollipop trees, gumdrop bushes and candy-cane smokestacks puffing pink steam. The Gingerbread Crew (original little gingerbread workers in a mix of hats: hard hats, chef hats, propeller beanies, party hats, candy-striped top hats and caps) float by on candy inner tubes and work on the banks. The Gingerbread Foreman wades along the bank lobbing giant gumdrops (red warning ring first); 3 cannon hits send him on his break, and a foghorn makes him flinch.
 - Active blocks with buttons: cannon, booster, bubble shield, spring, foghorn, repair bench, lumber launcher (js/game/actives.js).
   The lumber launcher hurls 20 wood blocks downstream in a wide spread; they fly for a moment, smash rocks, logs and walls, then float off.
@@ -62,6 +63,7 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 - 40 hard stages in all (30 more added Dec 2026, built from the same hazards plus sonic shockwaves that shatter crystal blocks).
 - **Stage 9 is always the Crazy Stage** (`procedural` in the code, js/game/procedural.js): rebuilt every run from random parts of other stages (look, rocks, scenery and the hazards of three stages). It opens with a half-size CRAZY STAGE! banner and fireworks.
 - **Snapshots:** the 📷 button in a run saves a photo to the Photos tab (js/snapshots.js, js/screens/photos.js), where you can save it to your phone, share it or delete it.
+- Rust monsters eat the block they latch onto plus the metal blocks touching it edge to edge (one step, no further).
 - Cannonballs and pets drive off bison, rust monsters, termites and pylons.
 - New block in the Shop: **Coin magnet** (6,000 gold) pulls in coins around it.
 
@@ -71,7 +73,7 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 - Every few seconds it zips off and bonks the nearest obstacle or attacker ahead: rocks, logs, ships, monsters, bank shooters and boss minions. Obstacles (rocks, walls, logs, barrels) break in one bonk. It never touches friendly creatures, can't be hurt, and has no collision.
 - The Mystery Pet Box costs 10,000 gold and gives a random pet you don't have yet; you never get the same pet twice. Choose your companion in the Pets tab, or sail without one.
 
-**Pop-up timers during a run:** the upgrade picker picks one at random after 5 seconds, and the halfway dock closes itself after 15 seconds.
+**Pop-up timers during a run:** the upgrade picker picks one at random after 8 seconds, and the halfway dock closes itself after 15 seconds.
 
 **Outside a run** (`js/meta.js`, `js/screens/fun.js`; the new Max Fun tab)
 - **Login streak:** 200 to 1,000 gold for days 1 to 6. Day 7 gives 3,000 gold plus a free active block. Missing a day starts the count over, but nothing is taken away.

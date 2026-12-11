@@ -186,7 +186,8 @@ function gel(m, run, dt, api, live) {
   if (inside) { const k = Math.max(0, 1 - G.drag * dt); boat.vx *= k; boat.vy *= k; if (Math.random() < dt * 6) api.burst(boat.x + rand(-40, 40), boat.y + rand(-40, 40), '#9affa8', 3); }
 }
 
-// Rust monsters and termite swarms: swim/fly to a favourite block, latch on and chew, rest, come back (a few times)
+// Rust monsters and termite swarms: swim/fly to a favourite block, latch on and chew, rest, come back (a few times).
+// A rust monster eats the block it latched onto and the metal blocks touching it (edge to edge), nothing further.
 function chaser(m, run, dt, api, live, C, likes, dps, col) {
   const boat = run.boat;
   if (m.state === 'wait') {
@@ -210,8 +211,12 @@ function chaser(m, run, dt, api, live, C, likes, dps, col) {
     const p = boat.pos(m.target); m.x = p.x + m.ox * 0.6; m.y = p.y + m.oy * 0.6;
     m.lt += dt;
     const shield = run.act && run.act.bubble > 0;
-    if (!shield) for (const b of boat.blocks) {
-      const q = boat.pos(b), R = m.kind === 'rust' ? S * C.reach : C.reach;
+    if (!shield && m.kind === 'rust') { // rust monsters: the block they latched onto, plus the METAL blocks touching it (one step, no further)
+      const T = m.target, metal = METAL.has(T.t);
+      api.burn(T, (metal ? C.metalDps : C.otherDps) * dt, p, col);
+      if (metal) for (const b of boat.blocks) if (b !== T && METAL.has(b.t) && Math.abs(b.c - T.c) + Math.abs(b.r - T.r) === 1) api.burn(b, C.metalDps * dt, boat.pos(b), col);
+    } else if (!shield) for (const b of boat.blocks) {
+      const q = boat.pos(b), R = C.reach;
       if ((q.x - m.x) ** 2 + (q.y - m.y) ** 2 > R * R) continue;
       const n = dps(b, dt);
       if (n > 0) api.burn(b, n, q, col);
@@ -279,40 +284,53 @@ const GROUND = {
   meadow:  { step: 30, flowers: 0.3, blades: ['#9ae86a', '#58ac38'], tall: 5, flowerCols: ['#ff8fc7', '#ffffff', '#ffd84a', '#8ab8ff', '#ff6a5a'] },
   savanna: { step: 30, flowers: 0, blades: ['#f0d27a', '#b8923a'], tall: 14, flowerCols: [] },
 };
+// Drawing ~900 grass tufts every frame was far too slow on phones, so each ground is drawn ONCE into a 320 px tile
+// and the river is filled with that tile as a repeating pattern (one fill per frame, fixed to the world).
+const TILE = 320, tiles = {};
+function groundTile(kind) {
+  if (tiles[kind]) return tiles[kind];
+  const c = document.createElement('canvas'); c.width = c.height = TILE;
+  const g = c.getContext('2d'); g.lineCap = 'round';
+  const wrap = (x, y, fn) => { for (const dx of [-TILE, 0, TILE]) for (const dy of [-TILE, 0, TILE]) fn(x + dx, y + dy); }; // seamless edges
+  if (kind === 'snow') {
+    for (let i = 0; i < 12; i++) {
+      const h = hsh(i * 13.7 + 1), x = hsh(i * 3.1 + 7) * TILE, y = hsh(i * 5.7 + 3) * TILE;
+      wrap(x, y, (x, y) => {
+        g.fillStyle = 'rgba(160,190,215,.35)'; g.beginPath(); g.ellipse(x, y + 6, 34 + h * 20, 7, 0, 0, 7); g.fill();
+        g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y, 30 + h * 20, 8, 0, 0, 7); g.fill();
+        if (h > 0.5) { g.fillStyle = 'rgba(150,220,255,.8)'; g.fillRect(x + 20, y - 18, 3, 3); }
+        if (h < 0.25) { g.fillStyle = 'rgba(120,140,160,.35)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x - 40 + k * 14, y + 26 + (k % 2) * 6, 2.4, 0, 7); g.fill(); } }
+      });
+    }
+  } else if (kind === 'sand') {
+    g.strokeStyle = 'rgba(176,130,60,.45)'; g.lineWidth = 2.5;
+    for (let i = 0; i < 30; i++) {
+      const h = hsh(i * 13.7 + 2), x = hsh(i * 3.1 + 9) * TILE, y = hsh(i * 5.7 + 4) * TILE;
+      wrap(x, y, (x, y) => { g.beginPath(); g.moveTo(x - 30, y); g.quadraticCurveTo(x, y - 9, x + 30, y); g.stroke(); if (h > 0.8) { g.fillStyle = '#a07a48'; g.beginPath(); g.arc(x + 12, y + 16, 3, 0, 7); g.fill(); } });
+    }
+  } else {
+    const G = GROUND[kind] || GROUND.grass, n = Math.round(TILE * TILE / (G.step * G.step));
+    for (let i = 0; i < n; i++) {
+      const h = hsh(i * 13.7 + 5), x = hsh(i * 3.1 + 11) * TILE, y = hsh(i * 5.7 + 6) * TILE;
+      wrap(x, y, (x, y) => {
+        if (x < -20 || x > TILE + 20 || y < -20 || y > TILE + 20) return;
+        if (h < G.flowers) { g.fillStyle = G.flowerCols[Math.floor(h * 97) % G.flowerCols.length]; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.fillStyle = '#ffe25a'; g.beginPath(); g.arc(x, y, 1.2, 0, 7); g.fill(); return; }
+        const tilt = (hsh(i * 9.1) - 0.5) * 6, k3 = 3 + Math.floor(h * 3);
+        g.strokeStyle = h > 0.6 ? G.blades[1] : G.blades[0]; g.lineWidth = 2.2; g.beginPath();
+        for (let k = 0; k < k3; k++) { const dx = (k - (k3 - 1) / 2) * 3.5; g.moveTo(x + dx, y + 6); g.quadraticCurveTo(x + dx + tilt * 0.5, y - 2, x + dx * 1.6 + tilt, y - 8 - h * G.tall); }
+        g.stroke();
+      });
+    }
+  }
+  return (tiles[kind] = c);
+}
+const patterns = new WeakMap(); // per drawing context
 export function drawGround(g, kind, x0, x1, y0, y1, t, a, b) {
   const lo = Math.max(x0, a), hi = Math.min(x1, b);
   if (hi <= lo) return;
-  g.lineCap = 'round';
-  if (kind === 'snow') { // drifts, sparkles and little tracks
-    for (let i = Math.floor(lo / 90); i <= hi / 90; i++) for (let j = Math.floor(y0 / 90); j <= y1 / 90; j++) {
-      const h = hsh(i * 13.7 + j * 31.1), x = i * 90 + h * 90, y = j * 90 + hsh(i * 7.3 + j * 11.9) * 90;
-      g.fillStyle = 'rgba(160,190,215,.35)'; g.beginPath(); g.ellipse(x, y + 6, 34 + h * 20, 7, 0, 0, 7); g.fill();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y, 30 + h * 20, 8, 0, 0, 7); g.fill();
-      if (h > 0.5) { const tw = Math.abs(Math.sin(t * 3 + h * 30)); g.fillStyle = `rgba(150,220,255,${tw})`; g.fillRect(x + 20, y - 18, 3, 3); }
-      if (h < 0.2) { g.fillStyle = 'rgba(120,140,160,.35)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x - 40 + k * 14, y + 26 + (k % 2) * 6, 2.4, 0, 7); g.fill(); } }
-    }
-    return;
-  }
-  if (kind === 'sand') { // dune ripples and pebbles
-    g.strokeStyle = 'rgba(176,130,60,.45)'; g.lineWidth = 2.5;
-    for (let i = Math.floor(lo / 70); i <= hi / 70; i++) for (let j = Math.floor(y0 / 46); j <= y1 / 46; j++) {
-      const h = hsh(i * 13.7 + j * 31.1), x = i * 70 + h * 40, y = j * 46 + hsh(i * 7.3 + j * 11.9) * 20;
-      g.beginPath(); g.moveTo(x - 30, y); g.quadraticCurveTo(x, y - 9, x + 30, y); g.stroke();
-      if (h > 0.85) { g.fillStyle = '#a07a48'; g.beginPath(); g.arc(x + 12, y + 16, 3, 0, 7); g.fill(); }
-    }
-    return;
-  }
-  const G = GROUND[kind] || GROUND.grass, step = G.step;
-  for (let i = Math.floor(lo / step); i <= hi / step; i++) for (let j = Math.floor(y0 / step); j <= y1 / step; j++) {
-    const h = hsh(i * 13.7 + j * 31.1), x = i * step + h * step, y = j * step + hsh(i * 7.3 + j * 11.9) * step;
-    if (x < lo || x > hi) continue;
-    if (h < G.flowers) { g.fillStyle = G.flowerCols[Math.floor(h * 97) % G.flowerCols.length]; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.fillStyle = '#ffe25a'; g.beginPath(); g.arc(x, y, 1.2, 0, 7); g.fill(); continue; }
-    const sway = Math.sin(t * 1.8 + x * 0.012 + y * 0.004) * 4, n = 3 + Math.floor(h * 3);
-    g.strokeStyle = h > 0.6 ? G.blades[1] : G.blades[0]; g.lineWidth = 2.2;
-    g.beginPath();
-    for (let k = 0; k < n; k++) { const dx = (k - (n - 1) / 2) * 3.5; g.moveTo(x + dx, y + 6); g.quadraticCurveTo(x + dx + sway * 0.5, y - 2, x + dx * 1.6 + sway, y - 8 - h * G.tall); }
-    g.stroke();
-  }
+  let P = patterns.get(g); if (!P) patterns.set(g, P = {});
+  const pat = P[kind] || (P[kind] = g.createPattern(groundTile(kind), 'repeat'));
+  g.fillStyle = pat; g.fillRect(lo, y0, hi - lo, y1 - y0); // the pattern follows the world transform, so it scrolls with the river
 }
 
 export function drawSpikedBanks(g, x0, x1, a, b) {

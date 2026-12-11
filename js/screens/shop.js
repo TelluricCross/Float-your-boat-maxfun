@@ -1,6 +1,6 @@
 // Shop screen: block packs (the only way to get blocks; better ones open as you reach further stages),
 // the Mystery Pet Box, active slots and bigger boats.
-import { PACKS, PARTS, ORDER, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt } from '../config.js';
+import { PACKS, PARTS, ORDER, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen } from '../save.js';
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
@@ -19,7 +19,7 @@ export function renderShop() {
     return `<div class="pack${open ? '' : ' locked'}">
       <div class="box ${p.cls}"></div>
       <h3>${p.name}</h3>
-      <p>2 or 3 blocks (sometimes 4)${p.legendary ? ', and one is always an <b>active block</b>' : ''}</p>
+      <p>${packCount(p)[0][0]} to ${packCount(p).at(-1)[0]} blocks${p.legendary ? ', and one is always an <b>active block</b>' : ''}</p>
       <div class="contents">${p.legendary ? '<span class="qm rare" title="One guaranteed active block (or a coin magnet)">★</span>' : ''}${icons}</div>
       ${open
         ? `<button class="buy" data-i="${i}" ${save.coins < p.cost ? 'disabled' : ''}>${price(p.cost)}</button>`

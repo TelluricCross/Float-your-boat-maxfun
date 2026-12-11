@@ -47,16 +47,16 @@ export const PARTS = {
               d: 'Floats! Negative mass: each one makes your boat lighter, cancelling out heavy blocks. Cheap, breaks easily and burns fast.', tag: 'Floats' },
   hardwood: { name: 'Hardwood block', hp: 22, mass: 0.2,  ram: 1.3, bounce: 0.22, impact: 0.9,  heat: 2.4, acid: 1.6, drag: { along: 1, side: 1 }, unlock: 0, tier: 2,
               d: 'Three times as tough as wood and still fairly light. But it burns even faster than wood, and acid eats it quickly.', tag: 'Wood tier 2' },
-  ironwood: { name: 'Ironwood block', hp: 50, mass: -0.3, ram: 2,   bounce: 0.2,  impact: 0.6,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, tier: 3,
+  ironwood: { name: 'Ironwood block', hp: 50, mass: -0.3, ram: 2,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, tier: 3,
               d: 'The best wood: as tough as iron, and it still floats. Termites and jelly cubes still love it.', tag: 'Wood tier 3' },
   helm:     { name: "Ship's wheel",   hp: 28,  mass: 1.2, ram: 1,   bounce: 0.25, impact: 1,    heat: 1.4, drag: { along: 1, side: 1 }, unlock: 0,
               abilities: [{ type: 'helm', speed: 280, force: 18200, brake: 0.45 }],
               d: "Steer! Hold up or down (or slide the steering stick) to move across the river. You always have exactly 5: put 1 to 5 on your boat. Each wheel adds steering power, so more wheels steer a heavier boat at full strength, and you keep steering if one breaks off. Doesn't use an active slot. Boats without any earn a no-steering bonus.", tag: 'Steering' },
-  iron:     { name: 'Iron block',     hp: 49,  mass: 2.4, ram: 2.5, bounce: 0.15, impact: 0.5,  heat: 0.5, drag: { along: 1, side: 1 }, unlock: 1600,
+  iron:     { name: 'Iron block',     hp: 49,  mass: 2.4, ram: 2.5, bounce: 0.15, impact: 0.8,  heat: 0.5, drag: { along: 1, side: 1 }, unlock: 1600,
               d: 'Your main armor. Solid and heavy: currents push it around less and it smashes obstacles.', tag: 'Armor' },
-  steel:    { name: 'Steel block',    hp: 70, mass: 3.4,  ram: 3,   bounce: 0.15, impact: 0.45, heat: 0.4, drag: { along: 1, side: 1 }, unlock: 0, tier: 2,
+  steel:    { name: 'Steel block',    hp: 70, mass: 3.4,  ram: 3,   bounce: 0.15, impact: 0.75, heat: 0.4, drag: { along: 1, side: 1 }, unlock: 0, tier: 2,
               d: 'Tougher than iron, but heavier: too much of it slows your boat down.', tag: 'Metal tier 2' },
-  tungsten: { name: 'Tungsten block', hp: 95, mass: 4.6,  ram: 3.6, bounce: 0.12, impact: 0.35, heat: 0.2, zap: 1.6, drag: { along: 1, side: 1 }, unlock: 0, tier: 3,
+  tungsten: { name: 'Tungsten block', hp: 95, mass: 4.6,  ram: 3.6, bounce: 0.12, impact: 0.7, heat: 0.2, zap: 1.6, drag: { along: 1, side: 1 }, unlock: 0, tier: 3,
               d: 'Nearly as tough as titanium, but very heavy (slow, and hard to steer), and lightning hits it extra hard.', tag: 'Metal tier 3' },
   bumper:   { name: 'Rubber bumper',  hp: 63,  mass: -1, ram: 0.5, bounce: 0.02, impact: 0.25, heat: 1.2, choc: 0, slick: true, splash: 0.5, cushion: 0.4, drag: { along: 1, side: 1 }, unlock: 2600,
               d: 'Floats even better than wood (negative mass: makes your boat lighter). Soaks up hits instead of bouncing: crashes barely hurt it, and blocks right next to it take 40% less crash damage. Also soaks up explosions and slides through sticky candy and chocolate.', tag: 'Cushion' },
@@ -64,11 +64,11 @@ export const PARTS = {
               d: 'Wrecks rocks, walls and enemy ships it rams. Anything that bites it gets hurt, and boarders can\'t stay on it long. Put it on the outside.', tag: 'Offense' },
   keel:     { name: 'Keel',           hp: 35,  mass: 1.4, ram: 1,   bounce: 0.25, impact: 1,    heat: 1.4, grav: 0.2, drag: { along: 0.7, side: 8 }, spinDamp: 0.25, unlock: 6000,
               d: 'Grips the water: your boat slides, spins and gets shoved around much less. Barely feels planets and black holes.', tag: 'Stability' },
-  ward:     { name: 'Warded plate',   hp: 84,  mass: 2,   ram: 2,   bounce: 0.15, impact: 0.4,  heat: 0.7, drop: 0.35, bite: 0.3, ship: 0.4, splash: 0.25, jam: 1, drag: { along: 1, side: 1 }, unlock: 8000,
+  ward:     { name: 'Warded plate',   hp: 84,  mass: 2,   ram: 2,   bounce: 0.15, impact: 0.6,  heat: 0.7, drop: 0.35, bite: 0.3, ship: 0.4, splash: 0.25, jam: 1, drag: { along: 1, side: 1 }, unlock: 8000,
               d: 'Protection from above and afar: boulders, shells, missiles, UFO beams and drops, bites, boarders and ship rams all do far less.', tag: 'Protection' },
   magnet:   { name: 'Coin magnet',    hp: 50,  mass: 1.8, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.6, drag: { along: 1, side: 1 }, unlock: 0, magnet: 280,
               d: 'Pulls in every coin within reach (about four boat-lengths around it) all by itself. More magnets spread around your boat pull from further.', tag: 'Coins' },
-  titanium: { name: 'Titanium block', hp: 119, mass: 1.6, ram: 3,   bounce: 0.2,  impact: 0.25, heat: 0,   drag: { along: 1, side: 1 }, unlock: 13600,
+  titanium: { name: 'Titanium block', hp: 119, mass: 1.6, ram: 3,   bounce: 0.2,  impact: 0.65, heat: 0,   drag: { along: 1, side: 1 }, unlock: 13600,
               d: 'The best armor: very tough, light, and fireproof (lava, dragon fire and lasers can\'t burn it).', tag: 'Top armor' },
 
   // Active blocks: each adds a button during a run. Bought in the Shop (rarely found in packs).
@@ -271,9 +271,13 @@ export function buildCourse(themes) {
 export const STAGES = buildCourse(['river', 'pirate', 'candy', 'dragon', 'space', 'alien', 'prehistoric', 'viking', 'medieval', 'modern']);
 
 // Block packs: the ONLY way to get new blocks (runs don't give any). Each pack opens the first time you reach its
-// stage, and drops 2 or 3 blocks (sometimes 4), picked by weight from its list.
+// stage, and drops a handful of blocks (PACK_COUNT: the Driftwood Crate 5 to 10, every other pack 5 to 7), picked by weight from its list.
 // Legendary Trove: its first block is always an active block (or the coin magnet).
-export const PACK_COUNT = [[2, 0.58], [3, 0.36], [4, 0.06]]; // how many blocks, and how likely
+export const PACK_COUNT = { // how many blocks a pack drops, and how likely each amount is
+  starter: [[5, 0.25], [6, 0.22], [7, 0.18], [8, 0.15], [9, 0.12], [10, 0.08]], // Driftwood Crate: 5 to 10
+  normal:  [[5, 0.5], [6, 0.35], [7, 0.15]],                                   // every other pack: 5 to 7
+};
+export const packCount = p => (p.stage === 0 ? PACK_COUNT.starter : PACK_COUNT.normal);
 export const PACKS = [
   { name: 'Driftwood Crate', stage: 0, cost: 300,   cls: 'b0', weights: { wood: 50, iron: 30, bumper: 20 } },
   { name: 'Iron Chest',      stage: 2, cost: 1500,  cls: 'b1', weights: { hardwood: 24, steel: 24, keel: 13, spike: 13, iron: 9, bumper: 9, plank: 4, toyplank: 4 } },

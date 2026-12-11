@@ -1,6 +1,6 @@
 // Player progress: coins, best distance, block inventory and the boat design.
 // Kept in this browser only.
-import { PARTS, STARTER, THEMES, BOAT_TIERS, PACKS, PACK_COUNT, LEGENDARY, packUnlockAt } from './config.js';
+import { PARTS, STARTER, THEMES, BOAT_TIERS, PACKS, packCount, LEGENDARY, packUnlockAt } from './config.js';
 
 const KEY = 'fyb-max-fun-v1';              // Max Fun's own save...
 const MAIN_KEY = 'fyb-is-this-more-fun-v1';  // ...and the first time, it copies your progress from Float Your Boat 3.0, if there is any
@@ -125,10 +125,11 @@ export const unlocked = t => owned(t) > 0;
 export const packFor = t => PACKS.find(p => p.weights[t] || (p.legendary && LEGENDARY.includes(t)));
 export const unlockText = t => { const p = packFor(t); return p ? `Find in the ${p.name}` : 'Not in any pack'; };
 export const packOpen = p => save.best >= packUnlockAt(p);
-// Open a pack: 2 or 3 blocks (sometimes 4), by the pack's weights. A Legendary Trove's first block is always legendary.
+// Open a pack: 5 to 10 blocks (Driftwood Crate) or 5 to 7 (other packs), by the pack's weights. A Legendary Trove's first block is always legendary.
 export function rollPack(p) {
-  let r = Math.random(), n = 2;
-  for (const [k, w] of PACK_COUNT) { if (r < w) { n = k; break; } r -= w; }
+  const counts = packCount(p);
+  let r = Math.random(), n = counts[0][0];
+  for (const [k, w] of counts) { if (r < w) { n = k; break; } r -= w; }
   const list = Object.entries(p.weights), total = list.reduce((a, [, w]) => a + w, 0), got = {};
   for (let i = 0; i < n; i++) {
     let t;
