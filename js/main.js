@@ -34,6 +34,7 @@ registerScreen('photos', { show: renderPhotos });
 registerScreen('ranks', { show: renderRanks });
 flushPending(); // scores saved while offline go up now
 $('helpBtn').onclick = () => startTutorial();
+$('nameAgain').onclick = () => { $('sndpanel').hidden = true; showScreen('ranks'); setTimeout(() => document.getElementById('lbRename')?.click(), 50); };
 $('tutAgain').onclick = () => { $('sndpanel').hidden = true; startTutorial(); };
 maybeStartTutorial(); // the first time the game is opened
 registerScreen('play', {});
@@ -58,17 +59,21 @@ initBuild(launchRun);
 initShop();
 initFun(launchRun);
 initPets();
-initInput(quitRun);
-$('kQuit').onclick = quitRun;
+initInput(() => askQuit());
+$('kQuit').onclick = e => { e.preventDefault(); e.stopPropagation(); askQuit(); };
 // ⏸ Pause: freezes the run (and the music) behind a Paused screen. Also pauses by itself if you switch away from the game.
 function setPause(on) {
   if (on && !runActive()) return;
-  halt.user = !!on; $('pausebox').hidden = !on;
+  halt.user = !!on; $('pausebox').hidden = !on; if (!on) { $('pMain').hidden = false; $('pSure').hidden = true; }
   try { if (on) A.ctx?.suspend(); else if (!document.hidden) A.ctx?.resume(); } catch {}
 }
 $('kPause').onclick = e => { e.preventDefault(); e.stopPropagation(); setPause(true); };
 $('pResume').onclick = () => setPause(false);
-$('pQuit').onclick = () => { setPause(false); quitRun(); };
+// End run asks "Are you sure?" first (the game is paused while it asks)
+function askQuit() { if (!runActive()) return quitRun(); setPause(true); $('pMain').hidden = true; $('pSure').hidden = false; }
+$('pQuit').onclick = askQuit;
+$('pNo').onclick = () => setPause(false);
+$('pYes').onclick = () => { setPause(false); quitRun(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && document.body.classList.contains('playing')) setPause(true); });
 addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && document.body.classList.contains('playing')) setPause(!halt.user); });
 // 📷 snapshot during a run: a white camera flash, then it's saved in the Photos tab

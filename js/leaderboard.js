@@ -1,10 +1,14 @@
 // Online leaderboards (Firebase, no SDK: plain web requests to its REST API).
 // Boards: daily_YYYY-MM-DD (the Daily River, same course for everyone that day), weekly_YYYY-Www (any run this week)
 // alltime (all by distance), gold (most gold earned in one run), and endless (furthest on the Endless River).
-// Every entry also remembers the River+ difficulty level it was played on (plus: 0 = normal). One entry per player per board, kept only if it beats their previous one.
+// Every difficulty has its own copy of each board: normal runs go on 'alltime', River+2 runs on 'alltime_p2', and so on,
+// so a player keeps one best entry PER difficulty (a River+ run is never hidden behind a longer normal-difficulty run).
+export const LEVELS = 5; // River+1 to River+5
+// One entry per player per board, kept only if it beats their previous one.
 // Players sign in anonymously (Firebase Anonymous sign-in), so only you can change your own entries.
 import { FIREBASE } from './leaderboard-config.js';
 import { NORMAL_GOAL } from './config.js';
+export const lvBoard = (b, L) => (L > 0 ? `${b}_p${L}` : b);
 const ENDLESS_MAX = 5000000; // (well past anything reachable; the database rules use the same cap)
 
 export const lbReady = () => !!(FIREBASE.apiKey && FIREBASE.projectId);
@@ -55,12 +59,19 @@ const val = v => typeof v === 'string' ? { stringValue: v } : typeof v === 'bool
 const unval = f => f.stringValue ?? (f.booleanValue ?? (f.integerValue !== undefined ? +f.integerValue : f.doubleValue));
 const fromDoc = d => { const o = { id: d.name.split('/').pop() }; for (const [k, f] of Object.entries(d.fields || {})) o[k] = unval(f); return o; };
 
-// --- reading: the top 50 of a board
-export async function topOf(board, n = 50) {
+// --- reading: the top 50 of a board. level: a River+ level (0 = normal), or 'all' to merge every difficulty
+export async function topOf(board, n = 50, level = 'all') {
+  if (level !== 'all') return topOne(lvBoard(board, level), n);
+  const lists = await Promise.all(Array.from({ length: LEVELS + 1 }, (_, L) => topOne(lvBoard(board, L), n)));
+  return lists.flat().sort(rank).slice(0, n);
+}
+// best score first; on a tie, the harder River+ level, then whoever got there first
+const rank = (a, b) => b.score - a.score || (b.plus || 0) - (a.plus || 0) || (a.time || 0) - (b.time || 0);
+async function topOne(board, n) {
   const r = await fetch(`${base()}:runQuery?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ structuredQuery: { from: [{ collectionId: board }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } }) });
   if (!r.ok) throw new Error(await why(r, 'Could not load the leaderboard'));
-  return (await r.json()).filter(x => x.document).map(x => fromDoc(x.document));
+  return (await r.json()).filter(x => x.document).map(x => fromDoc(x.document)).sort(rank);
 }
 
 // --- writing: your entry on a board, only if it beats what's there
@@ -79,14 +90,17 @@ export function submitRun({ dist, stage, won, gold, daily, endless, plus }) {
   if (!lbReady()) return;
   const score = Math.max(0, Math.min(endless ? ENDLESS_MAX : NORMAL_GOAL, Math.round(dist))), g = Math.max(0, Math.min(1e6, Math.round(gold || 0)));
   if (score < 50) return;
-  const e = { score, stage: String(stage || '').slice(0, 40), won: !!won, gold: g, plus: Math.max(0, Math.min(9, plus | 0)), time: Date.now(), v: 1 };
+  const e = { score, stage: String(stage || '').slice(0, 40), won: !!won, gold: g, plus: Math.max(0, Math.min(LEVELS, plus | 0)), time: Date.now(), v: 1 };
   let entries;
   if (endless) entries = [['endless', e]]; // the Endless River has its own board (its distances are far beyond the normal river)
   else {
     const boards = ['alltime', weekBoard()]; if (daily) boards.push(dayBoard());
     entries = boards.map(b => [b, e]); if (g > 0) entries.push(['gold', { ...e, score: g, dist: score }]); // most gold in one (normal) run
   }
-  st.pending = (st.pending || []).filter(p => p.board.startsWith('daily_') ? p.board === dayBoard() : p.board.startsWith('weekly_') ? p.board === weekBoard() : true);
+  const base = b => b.replace(/_p[1-9]$/, '');
+  st.pending = (st.pending || []).filter(p => p.board.startsWith('daily_') ? base(p.board) === dayBoard() : p.board.startsWith('weekly_') ? base(p.board) === weekBoard() : true);
+  entries = entries.map(([b, x]) => [lvBoard(b, e.plus), x]); // this difficulty's copy of each board
+  st.levels = [...new Set([...(st.levels || []), e.plus])];
   for (const [b, x] of entries) { const had = st.pending.find(p => p.board === b); if (had) { if (had.e.score < x.score) had.e = x; } else st.pending.push({ board: b, e: x }); }
   keep(); flushPending();
 }
@@ -105,7 +119,7 @@ export function flushPending() {
 // renaming: update your name on today's boards right away
 export async function renameEverywhere() {
   if (!lbReady() || !st.name || !st.uid) return;
-  for (const b of ['alltime', weekBoard(), dayBoard(), 'gold', 'endless']) {
+  for (const b of ['alltime', weekBoard(), dayBoard(), 'gold', 'endless'].flatMap(b => (st.levels || [0]).map(L => lvBoard(b, L)))) {
     try { const tk = await token(); const r = await fetch(`${base()}/${b}/${st.uid}?key=${FIREBASE.apiKey}`, { headers: { Authorization: 'Bearer ' + tk } });
       if (r.ok) { const o = fromDoc(await r.json()); delete o.id; await submitOne(b, { ...o, name: st.name }); } } catch {}
   }

@@ -116,6 +116,7 @@
     <input type="range" id="volSfx" min="0" max="100" step="5" aria-label="Sound effects volume"><b id="volSfxN">100%</b></div>
   <div class="vrow"><span class="vl">&#128267; Battery saver</span><button class="sndt" id="saverBtn">Off</button>
     <span class="vnote">30 fps, lower resolution, fewer effects</span></div>
+  <button class="vdone" id="nameAgain">&#9999;&#65039; Change leaderboard name</button>
   <button class="vdone" id="tutAgain">&#10067; How to play (tour)</button>
   <button class="vdone" id="sndClose">Done</button>
   <div class="resetbox">
@@ -133,8 +134,10 @@
   <p>Float Your Boat plays in landscape. The game is paused until you rotate your phone.</p>
 </div>
 <div class="pausebox" id="pausebox" hidden role="dialog" aria-label="Paused">
-  <h2>Paused</h2>
-  <div class="row"><button class="tb" id="pResume">&#9654; Resume</button><button class="tb danger" id="pQuit">End run</button></div>
+  <div id="pMain"><h2>Paused</h2>
+  <div class="row"><button class="tb" id="pResume">&#9654; Resume</button><button class="tb danger" id="pQuit">End run</button></div></div>
+  <div id="pSure" hidden><h2>End this run?</h2><p class="small">Your run stops here and you get paid for how far you got.</p>
+  <div class="row"><button class="tb" id="pNo">&#9654; Keep sailing</button><button class="tb danger" id="pYes">Yes, end run</button></div></div>
 </div>
 <div class="rotbar" id="rotbar" hidden>&#8635; Best played with your phone sideways (landscape)</div>
 <div class="modal" id="modal" hidden><div class="mc" id="mc"></div></div>
