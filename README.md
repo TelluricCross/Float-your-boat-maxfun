@@ -259,3 +259,9 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - **End run** (the in-run button, the pause menu and the keyboard shortcut) now pauses and asks "End this run?" with Keep sailing / Yes, end run. After you reach the treasure it ends straight away, since there's nothing to lose.
 - Build screen: Total health is rounded up to a whole number (shiny blocks add 10%, which can leave decimals).
 - Leaderboards: if River+ boards can't be read (old database rules), the "All" view still shows the normal scores.
+
+## Updates
+- Installing a new version always downloads fresh files from the website (never the browser's older saved copies), so a phone can't end up with a mix of old and new files.
+- When a new version has downloaded, a gold "New version ready: tap to update" banner appears (never during a run; it waits until the run ends). The game checks for updates when it comes back on screen and every 20 minutes.
+- Settings shows which version is running (e.g. "Version 50").
+- GitHub Pages can keep serving old files for up to about 10 minutes after an upload.

@@ -142,5 +142,29 @@ document.fonts?.ready.then(() => { if (!$('v-build').hidden) renderBuild(); });
 // Install support: lets phones save the game to the home screen and play offline.
 // (Quietly does nothing where service workers aren't allowed, such as inside claude.ai.)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const hadOld = !!navigator.serviceWorker.controller; // false on the very first visit: nothing to update from
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+    // look for a new version when the game comes back on screen, and every 20 minutes while it's open
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    setInterval(check, 20 * 60 * 1000);
+  }).catch(() => {}));
+  // a new version has finished downloading and taken over: offer to reload into it (never in the middle of a run)
+  let ready = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadOld) { ready = true; offerUpdate(); } });
+  function offerUpdate() {
+    if (!ready || $('updbar')) return;
+    if (document.body.classList.contains('playing')) { setTimeout(offerUpdate, 2000); return; }
+    const bar = document.createElement('button'); bar.id = 'updbar'; bar.className = 'updbar';
+    bar.innerHTML = '✨ New version ready: <b>tap to update</b>';
+    bar.onclick = () => { bar.disabled = true; bar.textContent = 'Updating…'; location.reload(); };
+    document.body.appendChild(bar);
+  }
 }
+// Settings: which version is running (the name of the saved copy on this phone)
+async function showVersion() {
+  const el = $('verLine'); if (!el) return;
+  try { const k = (await caches.keys()).find(n => n.startsWith('float-your-boat-max-fun-')); el.textContent = k ? 'Version ' + k.split('-').pop() : 'Version: not installed (playing online)'; }
+  catch { el.textContent = ''; }
+}
+showVersion(); navigator.serviceWorker?.addEventListener('controllerchange', showVersion);
