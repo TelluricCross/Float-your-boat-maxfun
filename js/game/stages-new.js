@@ -219,11 +219,11 @@ function updateBalls(run, dt, api) {
     if (b.life <= 0) { b.gone = true; sfx.splash(b.x, b.y); continue; }
     for (const r of w.rocks) if (!r.dead && (r.x - b.x) ** 2 + (r.y - b.y) ** 2 < (r.R + F.radius) ** 2) { b.gone = true; api.burst(b.x, b.y, '#8a4a1f', 6); break; }
     if (b.gone || !live(run)) continue;
-    for (const k of boat.blocks) {
+    for (const k of boat.exposed()) { // thrown balls hit one outer block (plus 25% splash, see blast in engine.js)
       const p = boat.pos(k);
       if ((p.x - b.x) ** 2 + (p.y - b.y) ** 2 > (api.blockR + F.radius) ** 2) continue;
       const P = PARTS[k.t];
-      api.hit(k, F.damage * P.impact * 1.6, p);
+      api.blast([{ b: k, at: p, dmg: F.damage * P.impact * 1.6 }]);
       const n = Math.hypot(b.vx, b.vy) || 1;
       boat.applyImpulseAt(p.x, p.y, b.vx / n * F.push * boat.m * 0.5, b.vy / n * F.push * boat.m * 0.5);
       api.burst(p.x, p.y, '#8a4a1f', 8); api.ring(p.x, p.y);
@@ -295,10 +295,14 @@ function updateVillains(run, dt, api) {
 function explode(run, x, y, api, hitBoat) {
   const boat = run.boat, V = H.villain;
   let hits = 0;
-  if (hitBoat && live(run)) for (const b of boat.blocks) {
-    const p = boat.pos(b), d = Math.hypot(p.x - x, p.y - y);
-    if (d > V.radius + S * 0.4) continue;
-    api.hit(b, V.damage * (1 - 0.5 * d / (V.radius + S * 0.4)) * (PARTS[b.t].splash ?? 1), p, false); hits++;
+  if (hitBoat && live(run)) { // full damage to every exposed block in the blast, then 25% splash (blast in engine.js)
+    const list = [];
+    for (const b of boat.exposed()) {
+      const p = boat.pos(b), d = Math.hypot(p.x - x, p.y - y);
+      if (d > V.radius + S * 0.4) continue;
+      list.push({ b, at: p, dmg: V.damage * (PARTS[b.t].splash ?? 1) }); hits++;
+    }
+    if (list.length) api.blast(list);
   }
   api.burst(x, y, '#ff9a2e', 16, true); api.burst(x, y, '#4a3a5e', 10, true); api.ring(x, y);
   if (hits) api.shake(0.35);

@@ -189,7 +189,9 @@ function gel(m, run, dt, api, live) {
 }
 
 // Rust monsters and termite swarms: swim/fly to a favourite block, latch on and chew, rest, come back (a few times).
-// A rust monster eats the block it latched onto and the metal blocks touching it (edge to edge), nothing further.
+// It eats the block it latched onto; blocks of the same material touching it (edge to edge) lose 50% of their health.
+// Once latched onto a block it likes (metal for rust, wood for termites) it stays until that block is destroyed, then leaves.
+// (A block it doesn't like, picked only when nothing it likes is in reach, gets a short timed bite instead, then it leaves.)
 function chaser(m, run, dt, api, live, C, likes, dps, col) {
   const boat = run.boat;
   if (m.state === 'wait') {
@@ -209,22 +211,24 @@ function chaser(m, run, dt, api, live, C, likes, dps, col) {
     return;
   }
   if (m.state === 'latch') {
-    if (!m.target || !boat.blocks.includes(m.target)) { m.state = 'hunt'; m.target = null; return; }
+    if (!m.target || !boat.blocks.includes(m.target)) { m.state = 'leave'; m.bites++; m.target = null; return; } // ate its block: full, off it goes
     const p = boat.pos(m.target); m.x = p.x + m.ox * 0.6; m.y = p.y + m.oy * 0.6;
     m.lt += dt;
     const shield = run.act && run.act.bubble > 0;
-    if (!shield && m.kind === 'rust') { // rust monsters: the block they latched onto, plus the METAL blocks touching it (one step, no further)
-      const T = m.target, metal = METAL.has(T.t);
-      api.burn(T, (metal ? C.metalDps : C.otherDps) * dt, p, col);
-      if (metal) for (const b of boat.blocks) if (b !== T && METAL.has(b.t) && Math.abs(b.c - T.c) + Math.abs(b.r - T.r) === 1) api.burn(b, C.metalDps * dt, boat.pos(b), col);
-    } else if (!shield) for (const b of boat.blocks) {
-      const q = boat.pos(b), R = C.reach;
-      if ((q.x - m.x) ** 2 + (q.y - m.y) ** 2 > R * R) continue;
-      const n = dps(b, dt);
-      if (n > 0) api.burn(b, n, q, col);
+    if (!shield) {
+      // the block it's on gets eaten; touching blocks of the same material (metal for rust, wood for termites) take
+      // damage in step, so they've lost exactly 50% of their health when the block it's on is destroyed
+      const T = m.target, mat = m.kind === 'rust' ? METAL : WOODEN, liked = likes(T);
+      const before = T.hp;
+      api.burn(T, liked ? (m.kind === 'rust' ? C.metalDps : C.dps) * dt : dps(T, dt), p, col);
+      const lost = Math.max(0, before - T.hp) / T.max;
+      if (liked && lost > 0) for (const b of boat.blocks) {
+        if (b === T || b.t === 'core' || !mat.has(b.t) || Math.abs(b.c - T.c) + Math.abs(b.r - T.r) !== 1) continue;
+        b.hp -= 0.5 * lost * b.max; b.flash = Math.max(b.flash || 0, 0.05);
+      }
     }
     if (Math.random() < dt * 8) api.burst(m.x, m.y, col, 2);
-    if (m.lt > (C.latch || C.eat)) { m.state = 'rest'; m.cool = C.rest; m.bites++; m.target = null; }
+    if (!likes(m.target) && m.lt > (C.latch || C.eat)) { m.state = 'leave'; m.bites++; m.target = null; }
   }
 }
 

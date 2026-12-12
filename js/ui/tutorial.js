@@ -3,10 +3,15 @@
 // and any time from the ❓ Help button in the top bar or "How to play" in Settings.
 import { showScreen } from './shell.js';
 import { GOAL } from '../config.js';
+import { LATEST, showPatchNotes } from '../patchnotes.js';
 
 const KEY = 'fyb-max-fun-tutorial-v1';
 const done = () => { try { return !!localStorage.getItem(KEY); } catch { return true; } };
 const markDone = () => { try { localStorage.setItem(KEY, '1'); } catch {} };
+// Pages added to the tour later carry `added`; players who finished the tour before get shown just the new pages once
+const SEEN = 'fyb-max-fun-tutorial-seen-v1';
+const seen = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN) || '[]')); } catch { return new Set(); } };
+const markSeen = ids => { try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen(), ...ids])])); } catch {} };
 
 const CONTROLS = `<div class="tut-mock">
   <div class="tm-stick"><i></i><b>Steer</b></div>
@@ -20,20 +25,22 @@ const STEPS = [
   { screen: 'build', target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. The <b>✨ Shiny</b> tab holds rare shiny blocks (10% tougher).<br>Put a <b>ship\'s wheel</b> on to steer, or leave it off for +25% coins.' },
   { screen: 'build', target: '#stats', title: 'Boat stats and Launch', text: 'Check your boat\'s health and weight here. Metal is tough but heavy (slower); wood is weak but floats. When you\'re ready, press <b>Launch!</b>' },
   { title: 'Sailing', html: CONTROLS, text: 'Your boat drifts down the river on its own. <b>Steer</b> with the stick on the left (or the arrow keys) if you have a ship\'s wheel. <b>Active blocks</b> like cannons get round buttons on the right. <b>❚❚</b> pauses the run and <b>📷</b> saves a photo. Dodge rocks, grab coins, and keep your core safe!' },
-  { title: 'The river', text: '10 stages, picked at random every run (over 100 kinds!).<br>⚠️ <b>Stages 4 and 7</b> are always <b>HARD</b> stages, built to wreck certain blocks.<br>👹 <b>Stages 5 and 10</b> have a <b>boss</b>.<br>🎲 <b>Stage 9</b> is the <b>Crazy Stage</b>, mixed from random bits of other stages.<br>Between stages you pick 1 of 3 <b>upgrades</b> for that run (8 seconds to choose).' },
+  { title: 'The river', text: '10 stages, picked at random every run (over 100 kinds!).<br>⚠️ <b>Stages 4 and 7</b> are always <b>HARD</b> stages, built to wreck certain blocks.<br>👹 <b>Stages 5 and 10</b> have a <b>boss</b>.<br>🎲 <b>Stage 9</b> is the <b>Crazy Stage</b>, mixed from random bits of other stages.<br>As each stage starts you pick 1 of 3 <b>upgrades</b> that last for that stage (8 seconds to choose).' },
   { screen: 'shop', target: '.blockpack', title: 'Shop: block packs', text: 'Gold from your runs buys <b>block packs</b>, the <b>only</b> way to get new blocks. Better packs open when you first reach stages 3, 5, 7 and 10. Every block has a 3% chance to come out ✨ shiny. The Shop also sells extra active slots, bigger boats and the Mystery Pet Box.' },
   { screen: 'pets', target: '#petbox', title: 'Pets', text: 'Pets swim ahead of your boat and smash obstacles for you. Win them from the <b>Mystery Pet Box</b> in the Shop (no repeats), then pick which one comes along here.' },
   { screen: 'fun', target: '#funbox', title: 'Max Fun', text: 'Come back every day: <b>daily quests</b>, a <b>login streak</b> (day 7 gives a free block pack), the <b>Daily River</b> (the same course for everyone, with its own leaderboard), harder <b>River+</b> levels, boat cosmetics and a collection book.' },
   { screen: 'fun', target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run, but it never stops at stage 10. Hard stages, bosses and Crazy Stages keep coming until your boat sinks. How far can you get? It has its own leaderboard.' },
   { screen: 'parts', target: '#plist', title: 'Parts', text: 'Every block in the game, with its stats, strengths and weaknesses, and which pack it comes from.' },
   { screen: 'build', target: '#tabs', title: 'And the rest', text: '<b>Achievements</b>: silly goals that pay gold. <b>Photos</b>: your snapshots, to save or share. <b>Ranks</b>: online leaderboards for the Daily River, this week, all time, most gold and the Endless River, each showing the River+ difficulty it was played on (pick a name and race your friends).' },
+  { id: 'patch', added: '4.58', screen: 'build', target: '[data-sndpanel]', title: '📜 Patch notes', text: () => `Every update comes with patch notes. Open <b>⚙ Settings</b> and tap <b>📜 Patch notes</b> to see what changed.<br>Latest (version ${LATEST.v}): ${LATEST.notes[0]}`,
+    html: '<p><button class="tb tut-patch">📜 Read the patch notes</button></p>' },
   { screen: 'build', title: "You're ready! 🏆", text: 'Tip for your first boat: put <b>iron</b> on the front to smash rocks, wood to fill gaps, and keep the core in the middle. Then <b>Launch!</b><br>Good luck, Captain.' },
 ];
 
-let i = 0, el = null, onKey = null;
-export function startTutorial() {
+let i = 0, el = null, onKey = null, list = STEPS;
+export function startTutorial(steps = STEPS) {
   stop();
-  i = 0;
+  i = 0; list = steps;
   el = document.createElement('div'); el.className = 'tut'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'How to play');
   el.innerHTML = '<div class="tut-hole"></div><div class="tut-card"></div>';
   document.body.appendChild(el);
@@ -43,19 +50,20 @@ export function startTutorial() {
   show();
 }
 function stop() { if (el) el.remove(); el = null; if (onKey) removeEventListener('keydown', onKey, true); removeEventListener('resize', place); onKey = null; }
-function finish() { markDone(); stop(); showScreen('build'); }
-function go(d) { const n = i + d; if (n < 0) return; if (n >= STEPS.length) return finish(); i = n; show(); }
+function finish() { markDone(); markSeen(list.filter(s => s.id).map(s => s.id)); stop(); showScreen('build'); }
+function go(d) { const n = i + d; if (n < 0) return; if (n >= list.length) return finish(); i = n; show(); }
 
 function show() {
-  const s = STEPS[i], card = el.querySelector('.tut-card');
+  const s = list[i], card = el.querySelector('.tut-card');
   if (s.screen) showScreen(s.screen);
-  card.innerHTML = `<div class="tut-top"><span class="tut-n">${i + 1} / ${STEPS.length}</span><button class="tut-skip">Skip tour</button></div>
-    <h3>${s.title}</h3>${s.html || ''}<p>${s.text}</p>
-    <div class="tut-dots">${STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="tut-nav">${i ? '<button class="tb tut-back">&larr; Back</button>' : '<span></span>'}<button class="tb tut-next">${i === STEPS.length - 1 ? "Let's go!" : 'Next &rarr;'}</button></div>`;
+  card.innerHTML = `<div class="tut-top"><span class="tut-n">${list === STEPS ? `${i + 1} / ${list.length}` : 'New in the tour'}</span><button class="tut-skip">${list === STEPS ? 'Skip tour' : 'Close'}</button></div>
+    <h3>${s.title}</h3><p>${typeof s.text === 'function' ? s.text() : s.text}</p>${s.html || ''}
+    <div class="tut-dots">${list.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="tut-nav">${i ? '<button class="tb tut-back">&larr; Back</button>' : '<span></span>'}<button class="tb tut-next">${i === list.length - 1 ? "Let's go!" : 'Next &rarr;'}</button></div>`;
   card.querySelector('.tut-skip').onclick = finish;
   card.querySelector('.tut-next').onclick = () => go(1);
   const b = card.querySelector('.tut-back'); if (b) b.onclick = () => go(-1);
+  const pn = card.querySelector('.tut-patch'); if (pn) pn.onclick = () => { finish(); showPatchNotes(); };
   el.querySelector('.tut-hole').style.opacity = 0;
   setTimeout(place, 140); // let the screen draw first
 }
@@ -97,7 +105,9 @@ function center(card) {
 
 // first time ever: wait until no pop-up (like the daily streak) is open, then start
 export function maybeStartTutorial() {
-  if (done()) return;
-  const tryIt = () => { if (document.body.classList.contains('playing')) return; const m = document.getElementById('modal'); if (m && !m.hidden) return setTimeout(tryIt, 700); startTutorial(); };
+  // never seen the tour: the whole thing. Seen it before: only pages added since (once).
+  const fresh = list => list.filter(s => s.added && !seen().has(s.id));
+  if (done() && !fresh(STEPS).length) return;
+  const tryIt = () => { if (document.body.classList.contains('playing')) return; const m = document.getElementById('modal'); if (m && !m.hidden) return setTimeout(tryIt, 700); startTutorial(done() ? fresh(STEPS) : STEPS); };
   setTimeout(tryIt, 900);
 }

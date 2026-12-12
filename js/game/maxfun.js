@@ -1,5 +1,5 @@
 // Max Fun, during a run:
-//   upgrades   between stages the game pauses and offers 3 random upgrades; pick one (they last for this run)
+//   upgrades   as each stage starts the game pauses and offers 3 random upgrades; pick one (it lasts for that stage only)
 //   dock       halfway (entering stage 6) a dock lets you spend this run's coins on repairs or extra armor
 //   combo      coins and smashed obstacles build a combo; x2 at 25, x3 at 60 (coins are worth that much more);
 //              a real hit resets it
@@ -20,24 +20,25 @@ import { startPet, updatePet, drawPetInRun } from './pets.js';
 import { startBoss, updateBoss, drawBoss, drawBossUnder, drawBossBar, bossTargets, shootBoss, bossEscape, BOSS_KINDS } from './bosses.js';
 
 /* ---------- upgrades ---------- */
-// max = how many times it can be picked; ok(run) = only offered when it makes sense
+// Each upgrade lasts for one stage: it switches off when the next stage starts (only Thick Hull's repair stays).
+// ok(run) = only offered when it makes sense
 export const PERKS = {
   volley:   { icon: '💥', name: 'Bigger Volley', desc: 'Cannons fire 2 more cannonballs per shot.', max: 3, ok: r => hasCannon(r) },
   rapid:    { icon: '⏱️', name: 'Rapid Fire', desc: 'Cannons reload 30% faster.', max: 3, ok: r => hasCannon(r) },
   deck:     { icon: '🎯', name: 'Deck Cannon', desc: 'A cannon fires from your ship core automatically.', max: 1, ok: r => !hasCannon(r) },
   magnet:   { icon: '🧲', name: 'Coin Magnet', desc: 'Coins nearby fly to your boat.', max: 3 },
   golden:   { icon: '🪙', name: 'Golden Touch', desc: 'Coins are worth 25% more.', max: 2 },
-  hull:     { icon: '🛡️', name: 'Thick Hull', desc: 'Repair every block to full, and +25% block health.', max: 3 },
+  hull:     { icon: '🛡️', name: 'Thick Hull', desc: 'Fully repair 10 damaged blocks (always your core, if it\'s damaged), and +25% block health this stage.', max: 3 },
   ram:      { icon: '🔨', name: 'Spiked Ram', desc: 'Your boat smashes obstacles 60% harder.', max: 3 },
   padding:  { icon: '🧸', name: 'Padded Hull', desc: 'Crashes do 25% less damage.', max: 3 },
   turbo:    { icon: '💨', name: 'Tailwind', desc: 'Your boat sails faster downstream.', max: 3 },
   regen:    { icon: '🔧', name: 'Self-Repair', desc: 'Blocks slowly fix themselves.', max: 3 },
   lucky:    { icon: '📺', name: 'Crowd Favorite', desc: 'The viewer meter fills 60% faster (more sponsor boxes).', max: 2 },
-  keeper:   { icon: '🔒', name: 'Combo Keeper', desc: 'Your combo survives the next 2 hits.', max: 5 },
-  wind:     { icon: '❤️', name: 'Second Wind', desc: 'Once, your core survives a fatal hit.', max: 1 },
+  keeper:   { icon: '🔒', name: 'Combo Keeper', desc: 'Your combo survives up to 2 hits this stage.', max: 5 },
+  // (Second Wind removed for now)
   bubble:   { icon: '🫧', name: 'Auto Bubble', desc: 'A free bubble shield pops up every 15 seconds.', max: 2 },
-  rain:     { icon: '🌧️', name: 'Coin Rain', desc: 'A shower of coins at the start of every stage (and one right now).', max: 2 },
-  loot:     { icon: '🗝️', name: 'Treasure Nose', desc: 'Coins you pick up this run are worth 25% more at the end.', max: 3 },
+  rain:     { icon: '🌧️', name: 'Coin Rain', desc: 'A shower of coins right now.', max: 2 },
+  loot:     { icon: '🗝️', name: 'Treasure Nose', desc: 'Coins you pick up this stage are worth 25% more at the end of the run.', max: 3 },
   smash:    { icon: '🪵', name: 'Log Smasher', desc: 'Logs and barrels break the moment you touch them.', max: 1 },
 };
 const hasCannon = r => r.boat.blocks.some(b => PARTS[b.t].active === 'cannon') || !!r.fun.perks.deck;
@@ -62,7 +63,7 @@ export function funStart(run, opts, theApi, theHooks) {
   api = theApi; hooks = theHooks;
   run.fun = {
     daily: !!opts.daily, mods: plusMods(meta.plusSel), perks: {}, picks: 0,
-    combo: 0, mult: 1, bestMult: 1, keep: 0, rating: 0, boxes: [], boxesOpened: 0, loot: {}, bossGold: 0, bossKills: 0,
+    history: [], lootPicked: 0, combo: 0, mult: 1, bestMult: 1, keep: 0, rating: 0, boxes: [], boxesOpened: 0, loot: {}, bossGold: 0, bossKills: 0,
     stageHits: 0, cleanStages: 0, bubbleT: 15, rec: [], recT: 0, seenT: 0, queue: [], trail: [], trailT: 0,
     ghost: loadGhost(!!opts.daily), dockDone: false,
   };
@@ -108,9 +109,9 @@ function showPerks(run, title) {
   if (!picks.length) return resume(run);
   pause(run);
   const el = ui();
-  el.innerHTML = `<div class="pk-box"><h2>${title}</h2><p class="pk-sub">Pick an upgrade for this run</p><div class="pk-cards">${picks.map((k, i) => {
-    const p = PERKS[k], lv = P(run, k);
-    return `<button class="pk-card" data-k="${k}"><span class="pk-ic">${p.icon}</span><b>${p.name}${p.max > 1 ? ` <i>${lv ? 'Lv ' + (lv + 1) : 'New'}</i>` : ''}</b><span>${p.desc}</span><kbd>${i + 1}</kbd></button>`;
+  el.innerHTML = `<div class="pk-box"><h2>${title}</h2><p class="pk-sub">Pick an upgrade for this stage</p><div class="pk-cards">${picks.map((k, i) => {
+    const p = PERKS[k];
+    return `<button class="pk-card" data-k="${k}"><span class="pk-ic">${p.icon}</span><b>${p.name}</b><span>${p.desc}</span><kbd>${i + 1}</kbd></button>`;
   }).join('')}</div></div>`;
   el.hidden = false;
   el.querySelectorAll('.pk-card').forEach(b => b.onclick = () => pickPerk(run, b.dataset.k));
@@ -119,15 +120,30 @@ function showPerks(run, title) {
 }
 function pickPerk(run, k) {
   const F = run.fun, boat = run.boat;
-  F.perks[k] = (F.perks[k] || 0) + 1; F.picks++;
+  F.perks = { [k]: 1 }; F.picks++; F.history.push(k); // only this stage's upgrade is on
   questEvent('perks', 1); bumpStat('perksPicked');
   sfx.coin(5);
-  if (k === 'hull') for (const b of boat.blocks) { b.max = Math.round(b.max * 1.25); b.hp = b.max; }
-  if (k === 'keeper') F.keep += 2;
+  if (k === 'hull') {
+    // repair 10 damaged blocks for good (the core first, if it's damaged), then +25% health for this stage
+    const hurt = boat.blocks.filter(b => b.hp < b.max);
+    for (let i = hurt.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [hurt[i], hurt[j]] = [hurt[j], hurt[i]]; }
+    const core = hurt.findIndex(b => b.t === CORE); if (core > 0) hurt.unshift(...hurt.splice(core, 1));
+    const fixed = new Set(hurt.slice(0, 10));
+    for (const b of boat.blocks) { b.hullMax = b.max; b.max = Math.round(b.max * 1.25); b.hp = fixed.has(b) ? b.max : b.hp * 1.25; }
+  }
+  if (k === 'keeper') F.keep = 2;
   if (k === 'deck') hooks.refreshActives();
   if (k === 'rain') coinRain(run);
-  api.toast(`${PERKS[k].icon} ${PERKS[k].name}!`);
+  api.toast(`${PERKS[k].icon} ${PERKS[k].name}: this stage!`);
   resume(run);
+}
+// a new stage: last stage's upgrade switches off
+function expirePerks(run) {
+  const F = run.fun;
+  if (F.perks.hull) for (const b of run.boat.blocks) if (b.hullMax) { b.max = b.hullMax; b.hp = Math.min(b.hp, b.max); delete b.hullMax; }
+  const hadDeck = !!F.perks.deck;
+  F.perks = {}; F.keep = 0;
+  if (hadDeck) hooks.refreshActives();
 }
 // the halfway dock: spend this run's coins
 const DOCK = [
@@ -266,7 +282,7 @@ export function funEvent(run, e, d = {}) {
   const F = run.fun;
   if (!F || run.over) return;
   switch (e) {
-    case 'coin': comboAdd(run, 1); rate(run, 0.4); questEvent('coins', d.v || 1); break;
+    case 'coin': comboAdd(run, 1); rate(run, 0.4); questEvent('coins', d.v || 1); if (P(run, 'loot')) F.lootPicked += d.got || d.v || 1; break;
     case 'rock': comboAdd(run, 2); rate(run, 3); questEvent('rocks', 1); break;
     case 'log': comboAdd(run, 1); rate(run, 1.5); questEvent('logs', 1); break;
     case 'ship': comboAdd(run, 5); rate(run, 12); questEvent('ships', 1); break;
@@ -281,7 +297,7 @@ export function funStageChange(run, si, prevSi) {
   if (F.stageHits === 0) { F.cleanStages++; questEvent('cleanStages', 1); rate(run, 25); api.toast('✨ Flawless stage! The crowd goes wild'); }
   F.stageHits = 0;
   if (run.boss && run.boss.si === prevSi) run.fun.bossGold += bossEscape(run, api);
-  if (P(run, 'rain')) coinRain(run);
+  expirePerks(run);
   // bosses at stages 5 and 10 (index 4 and 9), never in a treasure stage
   const th = course()[si].theme;
   if (THEMES[th]?.hard) { F.hardFlash = { title: 'HARD STAGE!', name: THEMES[th].name + ': wrecks ' + THEMES[th].wrecks, sub: '' }; bumpStat('hardStages'); }
@@ -533,9 +549,9 @@ export function funHud(g, run, W, H) {
   const gr = g.createLinearGradient(100, 0, 222, 0); gr.addColorStop(0, '#ff4a6a'); gr.addColorStop(1, '#ffd23a');
   g.fillStyle = gr; g.fillRect(100, y + 9, 122 * F.rating / 100, 8);
   y += 32;
-  // upgrades picked
-  const icons = Object.entries(F.perks).map(([k, n]) => PERKS[k].icon + (n > 1 ? n : '')).join(' ');
-  if (icons) { g.font = '15px sans-serif'; const w = Math.min(220, g.measureText(icons).width + 16); panel(12, y, w, 24); g.fillStyle = '#fff'; g.fillText(icons, 20, y + 17); y += 30; }
+  // this stage's upgrade
+  const icons = Object.keys(F.perks).map(k => `${PERKS[k].icon} ${PERKS[k].name}: this stage`).join(' ');
+  if (icons) { g.font = '800 13px Nunito, sans-serif'; const w = Math.min(220, g.measureText(icons).width + 16); panel(12, y, w, 24); g.fillStyle = '#fff'; g.fillText(icons, 20, y + 17); y += 30; }
   // River+ and ghost
   const tags = [];
   if (F.mods.L) tags.push('River+' + F.mods.L);
@@ -557,9 +573,9 @@ export function funEnd(run, win, dist) {
   if (F.boxesOpened) lines.push(['Sponsor boxes opened', String(F.boxesOpened)]);
   if (F.bestMult > 1) lines.push(['Best combo', 'x' + F.bestMult]);
   if (run.pet) lines.push([run.pet.def.name + ' bonked', run.pet.hits + ' thing' + (run.pet.hits === 1 ? '' : 's')]);
-  if (F.picks) lines.push(['Upgrades', Object.entries(F.perks).map(([k, n]) => PERKS[k].icon + (n > 1 ? n : '')).join(' ')]);
+  if (F.picks) lines.push(['Upgrades', F.history.map(k => PERKS[k].icon).join(' ')]);
   questEvent('dist', dist);
   if (win) questEvent('win', 1);
-  return { gold: F.bossGold, lines, lootMul: 1 + 0.25 * P(run, 'loot') };
+  return { gold: F.bossGold, lines, lootMul: 1 + (run.picked > 0 ? 0.25 * Math.min(run.picked, F.lootPicked) / run.picked : 0) };
 }
 export { bossTargets, shootBoss };

@@ -1,4 +1,5 @@
 // App entry point: wires the screens, the shell and the game together.
+import { showPatchNotes } from './patchnotes.js';
 import { initShell, registerScreen, showScreen } from './ui/shell.js';
 import { initBuild, renderBuild } from './screens/build.js';
 import { initShop, renderShop } from './screens/shop.js';
@@ -36,6 +37,7 @@ flushPending(); // scores saved while offline go up now
 $('helpBtn').onclick = () => startTutorial();
 $('nameAgain').onclick = () => { $('sndpanel').hidden = true; showScreen('ranks'); setTimeout(() => document.getElementById('lbRename')?.click(), 50); };
 $('tutAgain').onclick = () => { $('sndpanel').hidden = true; startTutorial(); };
+$('patchBtn').onclick = () => { $('sndpanel').hidden = true; showPatchNotes(); };
 maybeStartTutorial(); // the first time the game is opened
 registerScreen('play', {});
 
@@ -164,7 +166,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // Settings: which version is running (the name of the saved copy on this phone)
 async function showVersion() {
   const el = $('verLine'); if (!el) return;
-  try { const k = (await caches.keys()).find(n => n.startsWith('float-your-boat-max-fun-')); el.textContent = k ? 'Version ' + k.split('-').pop() : 'Version: not installed (playing online)'; }
+  try { const k = (await caches.keys()).find(n => n.startsWith('float-your-boat-max-fun-')); el.textContent = k ? 'Version 4.' + k.split('-').pop() : 'Version: not installed (playing online)'; }
   catch { el.textContent = ''; }
 }
 showVersion(); navigator.serviceWorker?.addEventListener('controllerchange', showVersion);

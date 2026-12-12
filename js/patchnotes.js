@@ -1,0 +1,69 @@
+// Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
+// Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
+export const PATCH_NOTES = [
+  { v: '4.58', date: 'Dec 12, 2026', notes: [
+    'New: 📜 Patch notes in Settings, so you can see what changed in every update.',
+    'The tour has a new page about patch notes. If you already finished the tour, you\'ll see just that page once.',
+  ] },
+  { v: '4.57', date: 'Dec 12, 2026', notes: [
+    'Enemy projectiles (fireballs, catapult and thrower lobs, missiles, battleship shells, thrown balls) now only hit your outer blocks.',
+    'Big projectiles do full damage to every outer block in their blast.',
+    'Blocks touching a hit block take 25% splash damage.',
+    'Warded plates take no splash, and a Warded plate that gets hit stops the splash from reaching the blocks behind it.',
+  ] },
+  { v: '4.56', date: 'Dec 12, 2026', notes: [
+    'Rust monsters fully eat the metal block they latch onto, and the metal blocks touching it lose 50% of their health. Termites do the same to wood.',
+  ] },
+  { v: '4.55', date: 'Dec 12, 2026', notes: [
+    'Every stage with rust monsters or termites now has exactly 3 of them.',
+  ] },
+  { v: '4.54', date: 'Dec 12, 2026', notes: [
+    'Rust monsters and termites stay on the block they picked until it\'s destroyed, then leave. Cannonballs and pets still scare them off.',
+  ] },
+  { v: '4.53', date: 'Dec 12, 2026', notes: [
+    'Stage upgrades now last for one stage only (they were too strong stacking all run).',
+    'Thick Hull fully repairs 10 random damaged blocks (always your core, if it\'s damaged), plus +25% block health for that stage.',
+    'Second Wind has been removed for now.',
+  ] },
+  { v: '4.52', date: 'Dec 12, 2026', notes: ['Versions are now numbered 4.xx. Settings shows which one you\'re playing.'] },
+  { v: '4.51', date: 'Dec 12, 2026', notes: ['Leaderboards: the "All" view shows each player once, with their best run.'] },
+  { v: '4.50', date: 'Dec 12, 2026', notes: [
+    'New "tap to update" banner when a new version is ready (never during a run).',
+    'Updates always download fresh files, so they show up properly.',
+  ] },
+  { v: '4.49', date: 'Dec 12, 2026', notes: ['Build screen: boat health is shown as a whole number.'] },
+  { v: '4.47', date: 'Dec 12, 2026', notes: [
+    'Big ✏️ Change name button on the Ranks tab, and in Settings.',
+    'End run now asks "Are you sure?" first.',
+  ] },
+  { v: '4.46', date: 'Dec 12, 2026', notes: [
+    'Leaderboards keep a separate entry for each River+ difficulty, with a difficulty filter.',
+    'Tied distances rank the harder difficulty first.',
+  ] },
+  { v: 'Earlier', date: '', notes: [
+    '♾ Endless River mode, with its own leaderboard.',
+    'Online leaderboards: Daily River, this week, all time, most gold and Endless.',
+    'The "How to play" tour.',
+    '✨ Shiny blocks (3% from packs, 10% tougher), with a fanfare when you find one.',
+    'Pause button, snapshots and the Photos tab.',
+    '200 gold the first time you beat a stage.',
+    'Block packs and block tiers (wood to ironwood, iron to titanium).',
+    'Hard stages (4 and 7), the Crazy Stage (9) and bosses (5 and 10).',
+  ] },
+];
+export const LATEST = PATCH_NOTES[0];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export function patchNotesHtml() {
+  return `<h2>📜 Patch notes</h2><div class="patchlist">${PATCH_NOTES.map((p, i) => `<section class="patch${i ? '' : ' newest'}">
+    <h3>${p.v === 'Earlier' ? 'Earlier updates' : 'Version ' + esc(p.v)}${i ? '' : ' <em>Latest</em>'}${p.date ? ` <small>${esc(p.date)}</small>` : ''}</h3>
+    <ul>${p.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>`).join('')}</div>
+    <button class="big" id="patchClose">Close</button>`;
+}
+
+import { openModal, closeModal } from './ui/shell.js';
+export function showPatchNotes() {
+  openModal(patchNotesHtml());
+  const c = document.getElementById('patchClose'); if (c) c.onclick = closeModal;
+  const mc = document.getElementById('mc'); if (mc) { mc.scrollTop = 0; requestAnimationFrame(() => { mc.scrollTop = 0; }); } // start at the newest update
+}

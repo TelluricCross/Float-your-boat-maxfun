@@ -606,3 +606,7 @@ body.playing #gc{width:100%;height:100%}
 
 .updbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;background:linear-gradient(#ffe066,#f0a81c);color:#3a2300;border:3px solid #fff4c2;border-radius:16px;font:800 17px Nunito,sans-serif;padding:12px 22px;box-shadow:0 4px 0 #8a5a00,0 8px 24px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}.updbar b{text-decoration:underline}
 .vernote{margin:6px 0 0;text-align:center;font-size:12px;color:var(--mute);display:block !important}
+
+.patchlist{display:grid;gap:10px;text-align:left}.patch{background:rgba(10,31,46,.55);border-radius:12px;padding:10px 14px}.patch.newest{outline:2px solid var(--gold)}
+.patch h3{margin:0 0 4px;font-size:18px;color:#ffe9b0}.patch h3 em{font-style:normal;background:var(--gold);color:#3a2300;border-radius:6px;padding:0 6px;font-size:12px;margin-left:6px}.patch h3 small{color:var(--mute);font-size:12px;margin-left:6px}
+.patch ul{margin:0;padding-left:18px;line-height:1.45}.patch li{margin:2px 0}

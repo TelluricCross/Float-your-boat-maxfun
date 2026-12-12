@@ -361,16 +361,16 @@ function updateLobs(run, dt, api) {
     l.done = true;
     let hits = 0, roof = false, broke = 0;
     if (!run.over && boat.blocks.length && !boat.lift) {
-      const exp = boat.exposed();
-      for (const b of boat.blocks) {
-        if (['boulder', 'present', 'lava', 'bolt', 'tentacle', 'anvil', 'honey', 'gumdrop', 'acid'].includes(l.kind) && !exp.has(b)) continue; // boulders and presents only hit outer blocks
+      // full damage to every exposed block in the blast, then 25% splash to the blocks touching them (see blast in engine.js)
+      const list = [], hp0 = new Map(boat.blocks.map(b => [b, b.hp]));
+      for (const b of boat.exposed()) {
         const p = PARTS[b.t], at = boat.pos(b), d = Math.hypot(at.x - l.tx, at.y - l.ty), reach = l.rad + S * 0.4;
         if (d > reach) continue;
-        const was = b.hp;
-        api.hit(b, l.dmg * (1 - 0.5 * d / reach) * splashOf(p) * (l.kind === 'acid' ? p.acid || 1 : l.kind === 'bolt' ? p.zap || 1 : 1), at, false); // hardwood hates acid, tungsten draws lightning
-        if (was > 0 && b.hp <= 0) broke++;
+        list.push({ b, at, dmg: l.dmg * splashOf(p) * (l.kind === 'acid' ? p.acid || 1 : l.kind === 'bolt' ? p.zap || 1 : 1) }); // hardwood hates acid, tungsten draws lightning
         hits++; if (splashOf(p) < 1) roof = true;
       }
+      if (list.length) api.blast(list);
+      for (const [b, was] of hp0) if (was > 0 && b.hp <= 0) broke++;
     }
     if (l.kind === 'tentacle') { api.burst(l.tx, l.ty, '#ffffff', 16, true); api.burst(l.tx, l.ty, '#9a3a7a', 8, true); sfx.splash(l.tx, l.ty); api.shake && api.shake(0.25); }
     else if (l.kind === 'anvil') { api.burst(l.tx, l.ty, '#cfd4dc', 14, true); sfx.clang(l.tx, l.ty); }

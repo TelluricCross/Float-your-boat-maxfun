@@ -51,7 +51,7 @@ This is an experimental copy of Float Your Boat 3.0 with extra systems to make r
 It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 3.0 progress over; 3.0 itself is untouched.
 
 **During a run** (`js/game/maxfun.js`, `js/game/bosses.js`)
-- **Pick 1 of 3 upgrades between stages.** The game pauses at every new stage and offers 3 random upgrades for this run only: Bigger Volley, Rapid Fire, Deck Cannon, Coin Magnet, Golden Touch, Thick Hull, Spiked Ram, Padded Hull, Tailwind, Self-Repair, Crowd Favorite, Combo Keeper, Second Wind, Auto Bubble, Coin Rain, Treasure Nose and Log Smasher. Many stack. Tap a card or press 1, 2 or 3.
+- **Pick 1 of 3 upgrades as each stage starts.** The game pauses at every new stage and offers 3 random upgrades that last **for that stage only** (they switch off when the next stage starts): Bigger Volley, Rapid Fire, Deck Cannon, Coin Magnet, Golden Touch, Thick Hull, Spiked Ram, Padded Hull, Tailwind, Self-Repair, Crowd Favorite, Combo Keeper, Auto Bubble, Coin Rain, Treasure Nose and Log Smasher. They don't stack. Thick Hull fully repairs 10 random damaged blocks (always the core, if it's damaged) for good, plus +25% block health for the stage. Coin Rain drops one coin shower; Treasure Nose adds 25% to the coins picked up during its stage; Combo Keeper saves your combo from up to 2 hits that stage. Second Wind has been removed for now. Tap a card or press 1, 2 or 3.
 - **Combo meter.** Coins (+1), logs (+1), rocks (+2), minions (+3) and sunk ships (+5) build a combo: x2 coins at 25 and x3 at 60. Bonuses add together (a x3 combo with one Golden Touch makes coins worth x3.25). A real hit resets it (Combo Keeper saves it).
 - **Sponsor boxes.** Flashy play fills the Viewers meter: coins, smashed obstacles, sunk ships, combo milestones, flawless stages and boss kills. When it's full, a sponsor box parachutes onto the river ahead. Sail into it for gold, repairs, a 6-second shield, bolted-on titanium, an explosion that clears the screen, or recharged actives.
 - **Bosses at stages 5 and 10** (not in treasure stages): Kraken Queen, Dread Flagship or Robo Dam, with a health bar. Each one takes turns slamming the water around you (red rings) and sending minions at you (tentacles, powder kegs, drones). Every minion destroyed, by ramming or by cannon, knocks off a chunk of the boss's health. A win pays +400 gold (+900 at stage 10). If you just outlast the stage, you get +120.
@@ -263,5 +263,17 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 ## Updates
 - Installing a new version always downloads fresh files from the website (never the browser's older saved copies), so a phone can't end up with a mix of old and new files.
 - When a new version has downloaded, a gold "New version ready: tap to update" banner appears (never during a run; it waits until the run ends). The game checks for updates when it comes back on screen and every 20 minutes.
-- Settings shows which version is running (e.g. "Version 50").
+- Settings shows which version is running, e.g. "Version 4.52". The number after "4." is the service worker VERSION number in sw.js, and release zips are named to match (float-your-boat-max-fun-4.52.zip).
 - GitHub Pages can keep serving old files for up to about 10 minutes after an upload.
+- Rust monsters and termite swarms latch onto a block they like (metal / wood) and stay until it is destroyed, then leave (one block each). While eating, the blocks of the same material touching that block (edge to edge, not the core) take damage in step, ending at 50% of their health when the eaten block is destroyed. With nothing they like in reach they take a short timed bite of another block, then leave. Cannonballs and pets still drive them off.
+- Every stage with rust monsters or termite swarms has exactly 3 of them (Chaos Rapids: 2 rust monsters + 1 termite swarm).
+
+## Enemy projectiles
+- Fireballs, catapult and thrower lobs (boulders, presents, anvils, lava, gumdrops, honey, acid, bolts, tentacles), missiles, battleship shells and thrown balls only hit **exposed (outer) blocks**. A big projectile does full damage to every exposed block in its blast (no falloff).
+- Every block touching a hit block (edge to edge) takes **25% splash** (the biggest one if it touches several hit blocks).
+- **Warded plates** take no splash, and a Warded plate that is hit passes no splash to the blocks behind it. (Warded plate and Rubber bumper still take reduced boulder/shell damage from their own stat.)
+- Lightning, acid rain, boss slams, monster bites, waves and laser beams are unchanged.
+
+## Patch notes and new tour pages (do this for every update)
+- **Patch notes:** Settings → 📜 Patch notes, from `js/patchnotes.js`. Every update adds an entry at the top of `PATCH_NOTES` (`v` = the number after "4." = VERSION in sw.js).
+- **New tour pages:** a page added to the tour later gets `id` and `added: '<version>'` in `STEPS` (js/ui/tutorial.js). Players who already finished the tour see only the pages they haven't seen, once, at game start ("New in the tour"); new players get the whole tour. Seen pages are kept in localStorage `fyb-max-fun-tutorial-seen-v1`.

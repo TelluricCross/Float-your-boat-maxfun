@@ -99,27 +99,16 @@ export function updateDragons(run, dt) {
   w.dragons = w.dragons.filter(d => !d.gone);
 }
 
-// Moves fireballs; calls onHit(block, damage, at) when one lands
-export function updateFireballs(run, dt, blockR, onHit) {
+// Moves fireballs; when one lands, calls onBlast(list of {b, dmg, at} for the exposed blocks it hits, where)
+export function updateFireballs(run, dt, blockR, onBlast) {
   const boat = run.boat;
   for (const f of run.world.fireballs) {
     f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt;
     if (f.life <= 0 || run.over) continue;
-    for (const b of boat.blocks) {
-      const p = boat.pos(b);
-      const fs = H.dragon.fireSize || 1;
-      if ((p.x - f.x) ** 2 + (p.y - f.y) ** 2 < (blockR + 12 * fs) ** 2) {
-        onHit(b, H.dragon.fireDamage * heatOf(PARTS[b.t]), { x: f.x, y: f.y }, true);
-        // splash: nearby blocks get scorched too
-        for (const o of boat.blocks) {
-          if (o === b) continue;
-          const q = boat.pos(o);
-          if ((q.x - f.x) ** 2 + (q.y - f.y) ** 2 < (S * 1.6 * fs) ** 2) onHit(o, H.dragon.fireDamage * 0.4 * heatOf(PARTS[o.t]), q, false);
-        }
-        f.life = 0; f.hit = true;
-        break;
-      }
-    }
+    const fs = H.dragon.fireSize || 1, R2 = (blockR + 12 * fs) ** 2;
+    const exp = boat.exposed(), list = [];
+    for (const b of exp) { const p = boat.pos(b); if ((p.x - f.x) ** 2 + (p.y - f.y) ** 2 < R2) list.push({ b, dmg: H.dragon.fireDamage * heatOf(PARTS[b.t]), at: p }); }
+    if (list.length) { onBlast(list, { x: f.x, y: f.y }); f.life = 0; f.hit = true; }
   }
   run.world.fireballs = run.world.fireballs.filter(f => f.life > 0);
 }

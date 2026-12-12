@@ -259,6 +259,24 @@ function hit(block, dmg, at, shake = true) {
   burst(at.x, at.y, BLOCK_COLORS[block.t], Math.min(8, 2 + dmg / 6));
 }
 
+// Enemy projectiles (fireballs, catapult and thrower lobs, missiles, battleship shells, thrown balls):
+// list = the exposed blocks the projectile hits, each with its full damage. Every block touching a hit block (edge to edge)
+// takes 25% of that hit as splash (the biggest one if it touches several). Warded plates take no splash, and a Warded plate
+// that is hit passes no splash on to the blocks behind it.
+const SPLASH = 0.25, isWard = t => t === 'ward' || t === 'shiny_ward';
+function blast(list) {
+  const boat = run.boat, hitSet = new Set(list.map(h => h.b)), splash = new Map();
+  for (const h of list) {
+    hit(h.b, h.dmg, h.at, false);
+    if (isWard(h.b.t)) continue;
+    for (const o of boat.blocks) {
+      if (hitSet.has(o) || isWard(o.t) || Math.abs(o.c - h.b.c) + Math.abs(o.r - h.b.r) !== 1) continue;
+      splash.set(o, Math.max(splash.get(o) || 0, h.dmg * SPLASH));
+    }
+  }
+  for (const [o, d] of splash) if (boat.blocks.includes(o)) hit(o, d, boat.pos(o), false);
+}
+
 // Rocks, logs and banks against one vessel (your boat, a pirate ship or a floating piece).
 // Same rules for both: blocks take damage, obstacles take damage.
 function collideVessel(v, player) {
@@ -575,6 +593,7 @@ const api = {
   blockR: BLOCK_R,
   hit: (b, dmg, at, shake = true) => hit(b, dmg, at, shake),
   burn: (b, dmg, at, c) => burn(b, dmg, at, c),
+  blast: list => blast(list),
   burst: (x, y, c, n, big) => burst(x, y, c, n, big),
   ring: (x, y) => ring(x, y),
   toast: t => toast(t),
@@ -607,7 +626,7 @@ function pickUpCoins() {
       const p = boat.pos(b);
       if ((p.x - c.x) ** 2 + (p.y - c.y) ** 2 < (BLOCK_R + 16) ** 2) {
         const v = Math.max(1, Math.round(c.v * funCoinMul(run))); // combo and Golden Touch make coins worth more
-        c.taken = true; run.picked += v; narrate('coin', { n: run.picked, v: c.v }); sfx.coin(c.v); funEvent(run, 'coin', { v: c.v });
+        c.taken = true; run.picked += v; narrate('coin', { n: run.picked, v: c.v }); sfx.coin(c.v); funEvent(run, 'coin', { v: c.v, got: v });
         burst(c.x, c.y, '#ffe27a', 6);
         run.fx.push({ k: 'txt', x: c.x, y: c.y - 10, vy: -50, text: '+' + v, life: 0.9 });
         break;
@@ -631,9 +650,9 @@ function step(dt) {
     if (!run.over) pirateControl(ps, boat, run.world);
     ps.integrate(dt, PHYSICS.MAX_SPEED);
   }
-  updateFireballs(run, dt, BLOCK_R, (b, dmg, at, big) => {
-    if (big) { hit(b, dmg, at); burst(at.x, at.y, '#ff9a2e', 12, true); ring(at.x, at.y); narrate('fireball'); sfx.fireball(at.x, at.y); }
-    else burn(b, dmg, at, '#ff9a2e');
+  updateFireballs(run, dt, BLOCK_R, (list, at) => {
+    blast(list); run.shake = Math.max(run.shake, 0.2);
+    burst(at.x, at.y, '#ff9a2e', 12, true); ring(at.x, at.y); narrate('fireball'); sfx.fireball(at.x, at.y);
   });
   collide();
 }
