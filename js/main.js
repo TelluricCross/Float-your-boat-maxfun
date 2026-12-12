@@ -15,7 +15,8 @@ import { renderFun, initFun, showStreak, funDot } from './screens/fun.js';
 import { renderPets, initPets } from './screens/pets.js';
 import { renderPhotos } from './screens/photos.js';
 import { takeSnapshot } from './snapshots.js';
-import { runInfo } from './game/engine.js';
+import { runInfo, runActive } from './game/engine.js';
+import { A } from './audio/sound.js';
 import { checkStreak, meta } from './meta.js';
 import { peakStat } from './game/narrator.js';
 
@@ -51,6 +52,17 @@ initFun(launchRun);
 initPets();
 initInput(quitRun);
 $('kQuit').onclick = quitRun;
+// ⏸ Pause: freezes the run (and the music) behind a Paused screen. Also pauses by itself if you switch away from the game.
+function setPause(on) {
+  if (on && !runActive()) return;
+  halt.user = !!on; $('pausebox').hidden = !on;
+  try { if (on) A.ctx?.suspend(); else if (!document.hidden) A.ctx?.resume(); } catch {}
+}
+$('kPause').onclick = e => { e.preventDefault(); e.stopPropagation(); setPause(true); };
+$('pResume').onclick = () => setPause(false);
+$('pQuit').onclick = () => { setPause(false); quitRun(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && document.body.classList.contains('playing')) setPause(true); });
+addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && document.body.classList.contains('playing')) setPause(!halt.user); });
 // 📷 snapshot during a run: a white camera flash, then it's saved in the Photos tab
 let snapping = false;
 $('kSnap').onclick = async e => {

@@ -100,7 +100,7 @@ canvas.ico{width:30px;height:30px;flex:none;image-rendering:pixelated}
 .pc .d{font-size:13px;color:var(--mute);line-height:1.3}
 .pc .sp{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pc .sp span{background:var(--deep);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap}
-.pc.lock{opacity:.55}.pc.lock canvas{filter:brightness(0)}
+.pc.lock{opacity:.8}.pc.lock canvas{filter:grayscale(.7) brightness(.85)}
 .tag{font-size:12px;font-weight:800;color:var(--gold)}
 
 
@@ -537,3 +537,28 @@ body.playing #gc{width:100%;height:100%}
 .pk-odds i{font-style:normal;font-size:11px;font-weight:800;color:#ffe9b0}
 .pk-odds em{position:absolute;top:-6px;right:-8px;background:#ff4a8a;color:#fff;font-style:normal;font-size:9px;font-weight:900;border-radius:6px;padding:0 3px}
 .b5{background:radial-gradient(circle at 30% 30%,#ffe25a,#b8860b 60%,#4a3200);border:5px solid #fff2a8;box-shadow:0 0 18px rgba(255,210,60,.6)}
+/* ⏸ pause screen */
+.pausebox{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(6,20,32,.72);backdrop-filter:blur(2px)}
+.pausebox h2{font-size:clamp(34px,7vw,64px);margin:0;color:#ffe9b0;text-shadow:0 4px 0 #0a1f2e}
+.pausebox .row{display:flex;gap:12px}.pausebox .tb{font-size:20px;padding:10px 22px}
+.pc .lockt{font-size:11px;font-weight:700;color:#ffb0b0;white-space:nowrap}
+.pc.lock .d{opacity:.75}
+/* ✨ shiny blocks */
+.paltabs{display:flex;gap:6px;margin:4px 0 6px}
+.paltab{flex:1;border:2px solid #24506c;background:var(--deep);color:#ffe9b0;border-radius:10px;padding:6px 8px;font-weight:800;cursor:pointer}
+.paltab.on{background:#24506c;border-color:#ffe9b0}
+.paltab.shinyt{color:#ffd84a}.paltab.shinyt.on{background:linear-gradient(135deg,#7a5a10,#c8a020);color:#fff;border-color:#ffe98a}
+.paltab b{display:inline-block;min-width:18px;background:rgba(0,0,0,.35);border-radius:8px;padding:0 5px;margin-left:3px}
+.pc.shinyc{background:linear-gradient(135deg,#3a3010,#1a2e3e 55%);border:2px solid #ffd84a;box-shadow:0 0 14px rgba(255,216,74,.35)}
+.pc.shinyc h3{color:#ffe36a}
+.gi.shinyg{border-color:#ffd84a!important;background:linear-gradient(135deg,#6a5010,#1a2e3e)!important;box-shadow:0 0 18px rgba(255,216,74,.6)}
+.gi.shinyg span{color:#ffe36a}
+/* ✨ shiny pack moment: a golden sheen sweeps the screen, with twinkling sparkles */
+.shinyflash{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;animation:shinyF 1.8s ease-out forwards;
+  background:radial-gradient(circle at 50% 45%,rgba(255,240,160,.55),rgba(255,200,40,.35) 45%,rgba(160,110,0,.15) 80%)}
+.shinyflash::before{content:'';position:absolute;top:-50%;bottom:-50%;width:35%;left:-40%;transform:rotate(18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:shinySweep 1s .1s ease-in-out forwards}
+.shinyflash i{position:absolute;color:#fff6c8;font-style:normal;text-shadow:0 0 10px #ffd84a,0 0 20px #ffb800;opacity:0;animation:shinyTw 1.1s ease-out forwards}
+@keyframes shinyF{0%{opacity:0}12%{opacity:1}65%{opacity:1}100%{opacity:0}}
+@keyframes shinySweep{to{left:120%}}
+@keyframes shinyTw{0%{opacity:0;transform:scale(.2) rotate(0)}35%{opacity:1;transform:scale(1.2) rotate(45deg)}100%{opacity:0;transform:scale(.6) rotate(90deg)}}

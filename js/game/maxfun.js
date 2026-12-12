@@ -40,7 +40,7 @@ export const PERKS = {
   loot:     { icon: '🗝️', name: 'Treasure Nose', desc: 'Coins you pick up this run are worth 25% more at the end.', max: 3 },
   smash:    { icon: '🪵', name: 'Log Smasher', desc: 'Logs and barrels break the moment you touch them.', max: 1 },
 };
-const hasCannon = r => r.boat.blocks.some(b => b.t === 'cannon') || !!r.fun.perks.deck;
+const hasCannon = r => r.boat.blocks.some(b => PARTS[b.t].active === 'cannon') || !!r.fun.perks.deck;
 const P = (run, k) => run.fun?.perks[k] || 0;
 
 // numbers other modules ask for
@@ -344,14 +344,14 @@ export function funFrame(run, dt) {
   if (run.won && run.boss && !run.boss.dead) bossEscape(run, api);
 
   // coin magnet blocks: each pulls in the coins within its reach
-  const mags = boat.blocks.filter(b => b.t === 'magnet');
+  const mags = boat.blocks.filter(b => PARTS[b.t].magnet); // coin magnets (and shiny ones, with 10% more reach)
   if (mags.length) {
-    const reach = PARTS.magnet.magnet, pts = mags.map(b => boat.pos(b));
+    const pts = mags.map(b => ({ ...boat.pos(b), reach: PARTS[b.t].magnet })), reach = Math.max(...pts.map(p => p.reach));
     for (const c of w.coins) {
       if (c.taken) continue;
       let best = null, bd = reach;
-      for (const p of pts) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < bd) { bd = d; best = p; } }
-      if (best && bd > 1) { const sp = (700 + 500 * (1 - bd / reach)) * dt; c.x += (best.x - c.x) / bd * Math.min(sp, bd); c.y += (best.y - c.y) / bd * Math.min(sp, bd); c.pulled = true; }
+      for (const p of pts) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < p.reach && d < bd) { bd = d; best = p; } }
+      if (best && bd > 1) { const sp = (700 + 500 * (1 - bd / best.reach)) * dt; c.x += (best.x - c.x) / bd * Math.min(sp, bd); c.y += (best.y - c.y) / bd * Math.min(sp, bd); c.pulled = true; }
     }
   }
   // coin magnet (upgrade)

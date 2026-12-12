@@ -51,7 +51,8 @@ export function hideActives() {
   if (keyHandler) { removeEventListener('keydown', keyHandler); keyHandler = null; }
 }
 
-const blocksOf = (boat, t) => { const l = boat.blocks.filter(b => b.t === t); if (t === 'cannon' && cur && funDeckCannon(cur)) { const c = boat.core(); if (c && !l.includes(c)) l.push(c); } return l; };
+// blocksOf: every block of an active type, shiny versions included
+const blocksOf = (boat, t) => { const l = boat.blocks.filter(b => PARTS[b.t].active === t); if (t === 'cannon' && cur && funDeckCannon(cur)) { const c = boat.core(); if (c && !l.includes(c)) l.push(c); } return l; };
 const cdFor = (t, n) => ACTIVES[t].auto ? (t === 'cannon' && cur ? funCannonCd(cur) : ACTIVES[t].cd) : ACTIVES[t].cd / (1 + 0.15 * (n - 1)); // more copies = a little faster (the cannon instead fires a bigger volley)
 
 export function updateActives(run, dt, api, input) {

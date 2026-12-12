@@ -29,7 +29,7 @@ onStat((stat, n) => { if (stat === 'activesUsed') questEvent('activesUsed', n); 
 const BLOCK_R = S * 0.52; // collision radius of one block
 let run = null, last = 0;
 // Pauses the run while a phone is held upright (see main.js: the 'turn your phone sideways' screen)
-export const halt = { rotate: false };
+export const halt = { rotate: false, user: false }; // user: the player paused the run (⏸)
 
 // River+ (Max Fun): more of every hazard, and one more attacker allowed per stage, for each level
 const HAZARD_KEYS = ['rocks', 'floaters', 'dragons', 'mosasaurs', 'catapults', 'throwers', 'elves', 'laserCats', 'pirates', 'vikings', 'battleships',
@@ -37,6 +37,7 @@ const HAZARD_KEYS = ['rocks', 'floaters', 'dragons', 'mosasaurs', 'catapults', '
 const BASE_MOBS = WORLD.MOBS_PER_STAGE;
 export function startRun(opts = {}) {
   if (opts instanceof Event) opts = {};
+  halt.user = false;
   const set = attached(save.design);
   if (!set.size) return false;
   const mods = plusMods(meta.plusSel);
@@ -73,6 +74,7 @@ export function startRun(opts = {}) {
 
 // for snapshots: what's happening right now (or null when no run is on)
 export function runInfo() { if (!run) return null; const st = course()[stageIndex(run.dist)]; return { stage: THEMES[st.theme]?.name || st.name || '', dist: Math.round(run.dist) }; }
+export const runActive = () => !!run && !run.over && !run.won && !run.paused; // a run is going and can be paused
 export function runToast(text) { if (run) toast(text); }
 export function quitRun() { if (run && !run.over) { if (run.won) endRun('You reached the treasure!', true); else endRun('You ended the run.'); } }
 
@@ -85,7 +87,7 @@ function loop(now) {
   if (now - last < 1000 / fps - 2) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (run.paused || halt.rotate) { render(run, 0); requestAnimationFrame(loop); return; } // the upgrade / dock screen is up, or the phone is upright
+  if (run.paused || halt.rotate || halt.user) { render(run, 0); requestAnimationFrame(loop); return; } // the upgrade / dock screen is up, the phone is upright, or the player paused
   run.acc += dt;
   while (run.acc >= PHYSICS.STEP) { step(PHYSICS.STEP); run.acc -= PHYSICS.STEP; }
   frame(dt);

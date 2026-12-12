@@ -1,7 +1,7 @@
 // Build screen: place blocks on the grid around the ship core.
-import { PARTS, ORDER, S, CORE, REWARDS } from '../config.js';
+import { PARTS, ORDER, S, CORE, REWARDS, SHINY_ORDER, SHINY_CHANCE } from '../config.js';
 import { $, fmt } from '../util.js';
-import { save, persist, unlocked, remaining, unlockText, activeTypes, slots, ensureWheels, gridW, gridH, maxBlocks } from '../save.js';
+import { save, persist, owned, unlocked, remaining, unlockText, activeTypes, slots, ensureWheels, gridW, gridH, maxBlocks } from '../save.js';
 import { boatStats, attached } from '../boat.js';
 import { drawBlock, paintIcons } from '../art.js';
 import { meta, saveBlueprint, loadBlueprint, clearBlueprint } from '../meta.js';
@@ -16,9 +16,14 @@ function flash(m) {
   msgTimer = setTimeout(() => ($('msg').textContent = ''), 2600);
 }
 
+let palTab = 'blocks'; // 'blocks' or 'shiny'
 function renderPalette() {
   const used = activeTypes(save.design);
-  $('pal').innerHTML = `<h3>Your parts</h3><div class="slotline">Active slots: <b>${used.length} / ${slots()}</b></div>` + ORDER.map(t => {
+  const shinyOwned = SHINY_ORDER.filter(t => owned(t) > 0);
+  const tabs = `<div class="paltabs"><button class="paltab${palTab === 'blocks' ? ' on' : ''}" data-ptab="blocks">Blocks</button><button class="paltab shinyt${palTab === 'shiny' ? ' on' : ''}" data-ptab="shiny">✨ Shiny <b>${shinyOwned.length}</b></button></div>`;
+  const list = palTab === 'shiny' ? shinyOwned : ORDER;
+  const empty = palTab === 'shiny' && !list.length ? `<p class="note">No shiny blocks yet. Every block from a pack has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out shiny: 10% more health and ram damage.</p>` : '';
+  $('pal').innerHTML = `<h3>Your parts</h3>${tabs}<div class="slotline">Active slots: <b>${used.length} / ${slots()}</b></div>${empty}` + list.map(t => {
     const u = unlocked(t), r = remaining(t);
     const count = !u ? unlockText(t) : t === CORE ? (r ? '1 ready' : 'Placed') : r + ' left';
     return `<button class="pb${tool === t && !erasing ? ' on' : ''}" data-t="${t}" ${u ? '' : 'disabled'}>
@@ -144,6 +149,8 @@ export function initBuild(launch) {
   onLaunch = launch;
   const bc = canvas();
   $('pal').addEventListener('click', e => {
+    const tb = e.target.closest('[data-ptab]');
+    if (tb) { palTab = tb.dataset.ptab; renderPalette(); return; }
     const b = e.target.closest('.pb');
     if (!b || b.disabled) return;
     tool = b.dataset.t; erasing = false; $('tErase').classList.remove('on'); renderPalette();

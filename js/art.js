@@ -270,11 +270,24 @@ function cracks(g, frac) {
 // The picture has 6 units of room around the block for parts that stick out (spikes, prows).
 const ANIMATED = new Set(['core', 'jammer', 'alloy', 'anchor']);
 const sprites = {};
+// ✨ shiny blocks: the normal drawing plus a gold rim, a sheen and three sparkles
+function star(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.28, y - r * 0.28); g.lineTo(x + r, y); g.lineTo(x + r * 0.28, y + r * 0.28); g.lineTo(x, y + r); g.lineTo(x - r * 0.28, y + r * 0.28); g.lineTo(x - r, y); g.lineTo(x - r * 0.28, y - r * 0.28); g.closePath(); g.fill(); }
+function shinyArt(baseType) {
+  return (g, t) => {
+    (ART[baseType] || ART.wood)(g, t);
+    const gr = g.createLinearGradient(0, 0, 24, 24); gr.addColorStop(0, 'rgba(255,240,150,.38)'); gr.addColorStop(0.45, 'rgba(255,255,255,.05)'); gr.addColorStop(1, 'rgba(255,200,60,.3)');
+    g.fillStyle = gr; g.fillRect(0, 0, 24, 24);
+    g.strokeStyle = '#ffd84a'; g.lineWidth = 1.6; g.strokeRect(0.8, 0.8, 22.4, 22.4);
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.6; g.strokeRect(2, 2, 20, 20);
+    g.fillStyle = '#fffbe0'; star(g, 5.5, 5.5, 3.2); star(g, 18.5, 15, 2.4); star(g, 9, 19, 1.8);
+  };
+}
+const artFor = type => ART[type] || (/^shiny_/.test(type) ? (ART[type] = shinyArt(type.slice(6))) : ART.wood);
 function sprite(type) {
   if (!sprites[type] && typeof document !== 'undefined') {
     const c = document.createElement('canvas'); c.width = c.height = 108;
     const g = c.getContext('2d'); g.scale(3, 3); g.translate(6, 6);
-    (ART[type] || ART.wood)(g, 0);
+    artFor(type)(g, 0);
     sprites[type] = c;
   }
   return sprites[type];
@@ -285,7 +298,11 @@ export function drawBlock(g, type, x, y, size, frac = 1, tm = 0) {
   g.save(); g.translate(x, y); g.scale(size / 24, size / 24);
   const sp = !ANIMATED.has(type) && sprite(type);
   if (sp) g.drawImage(sp, -6, -6, 36, 36);
-  else (ART[type] || ART.wood)(g, tm);
+  else artFor(type)(g, tm);
+  if (type.charCodeAt(0) === 115 && type.startsWith('shiny_')) { // a glint that sweeps across every few seconds
+    const k = ((tm || 0) * 0.5 + x * 0.003 + y * 0.002) % 2.2;
+    if (k < 1) { g.save(); g.beginPath(); g.rect(0, 0, 24, 24); g.clip(); g.fillStyle = 'rgba(255,255,255,.5)'; const p = -10 + k * 44; g.beginPath(); g.moveTo(p, 0); g.lineTo(p + 5, 0); g.lineTo(p - 7, 24); g.lineTo(p - 12, 24); g.fill(); g.restore(); }
+  }
   if (frac < 0.99) cracks(g, frac);
   g.restore();
 }

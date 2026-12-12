@@ -35,7 +35,9 @@ export const MEGA = {
 export const CRYSTAL = new Set(['ward', 'bubble']);
 const rate = v => (v === true ? 1 : +v || 0); // a stage can say acid: 1.4 for 40% more often
 export const METAL = new Set(['iron', 'steel', 'tungsten', 'titanium', 'hull', 'spike', 'cannon', 'booster', 'horn', 'spring', 'magnet']);
+for (const s of [METAL, CRYSTAL]) for (const t of [...s]) s.add('shiny_' + t); // shiny blocks count as their normal kind
 export const WOODEN = new Set(['wood', 'hardwood', 'ironwood', 'plank', 'longship', 'keel', 'core', 'helm', 'repair', 'lumber', 'toyplank', 'ghostplank']);
+for (const t of [...WOODEN]) WOODEN.add('shiny_' + t);
 
 /* ---------- spawning (called from stages-new.js spawnNew) ---------- */
 export function spawnMega(w, kind, x) {

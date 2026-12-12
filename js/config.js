@@ -106,7 +106,24 @@ export const PARTS = {
   // thruster: { name: 'Thruster', hp: 35, mass: 1.5, ram: 1, bounce: .25, impact: 1, drag: { along: 1, side: 1 }, unlock: 1200,
   //             abilities: [{ type: 'thruster', force: 140, input: 'up' }], d: 'Push forward with up.' },
 };
-export const ORDER = Object.keys(PARTS).filter(t => !PARTS[t].hidden);
+// ✨ Shiny blocks: a rare version of every block you can get from packs (not the core or the ship's wheel).
+// 10% more health and 10% more ram damage; everything else (weight, weaknesses, what an active block does) is the same.
+// Each block in a pack has a SHINY_CHANCE chance to come out shiny. Shiny ids are 'shiny_' + the normal id.
+export const SHINY_CHANCE = 0.03;
+export const SHINY = {}; // normal id -> shiny id
+for (const [t, p] of Object.entries(PARTS)) {
+  if (p.hidden || t === 'core' || t === 'helm') continue;
+  const id = 'shiny_' + t;
+  PARTS[id] = { ...p, name: 'Shiny ' + p.name.charAt(0).toLowerCase() + p.name.slice(1), hp: Math.round(p.hp * 11) / 10, ram: Math.round(p.ram * 110) / 100,
+    magnet: p.magnet ? Math.round(p.magnet * 1.1) : undefined, shiny: true, base: t,
+    d: `A rare shiny ${p.name.toLowerCase()}: 10% more health and 10% more ram damage. ` + p.d, tag: '✨ Shiny' };
+  SHINY[t] = id;
+}
+export const baseOf = t => PARTS[t]?.base || t;
+// Display order: the wood ladder, then the metal ladder (up to titanium), then everything else
+const LADDERS = ['core', 'wood', 'hardwood', 'ironwood', 'iron', 'steel', 'tungsten', 'titanium'];
+export const ORDER = [...LADDERS, ...Object.keys(PARTS).filter(t => !LADDERS.includes(t))].filter(t => PARTS[t] && !PARTS[t].hidden && !PARTS[t].shiny);
+export const SHINY_ORDER = ORDER.filter(t => SHINY[t]).map(t => SHINY[t]);
 export const CORE = 'core';
 
 export const BLOCK_COLORS = {
@@ -114,6 +131,7 @@ export const BLOCK_COLORS = {
   ward: '#6d4fb3', titanium: '#8fb3cc', hardwood: '#7a4a22', ironwood: '#4a3a2e', steel: '#7a8590', tungsten: '#4a5058', plank: '#5b3a1e', longship: '#8a5a2b', hull: '#5d6770',
   ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#c8a24a', repair: '#4f9a4f', lumber: '#a8743a', magnet: '#d8343c',
 };
+for (const [t, id] of Object.entries(SHINY)) BLOCK_COLORS[id] = BLOCK_COLORS[t];
 
 /*
   Stages, by distance in metres. theme picks the look and hazards.
@@ -280,8 +298,8 @@ export const PACK_COUNT = { // how many blocks a pack drops, and how likely each
 export const packCount = p => (p.stage === 0 ? PACK_COUNT.starter : PACK_COUNT.normal);
 export const PACKS = [
   { name: 'Driftwood Crate', stage: 0, cost: 300,   cls: 'b0', weights: { wood: 50, iron: 30, bumper: 20 } },
-  { name: 'Iron Chest',      stage: 2, cost: 1500,  cls: 'b1', weights: { hardwood: 24, steel: 24, keel: 13, spike: 13, iron: 9, bumper: 9, plank: 4, toyplank: 4 } },
-  { name: 'Tungsten Vault',  stage: 4, cost: 4000,  cls: 'h3', weights: { tungsten: 24, steel: 20, ward: 18, hardwood: 10, spike: 9, keel: 7, longship: 4, ghostplank: 4, hull: 4 } },
+  { name: 'Iron Chest',      stage: 2, cost: 1500,  cls: 'b1', weights: { hardwood: 24, steel: 24, keel: 13, spike: 13, iron: 9, bumper: 9 } },
+  { name: 'Tungsten Vault',  stage: 4, cost: 4000,  cls: 'h3', weights: { tungsten: 24, steel: 20, ward: 18, hardwood: 10, spike: 9, keel: 7 } },
   { name: 'Titanium Hoard',  stage: 6, cost: 9000,  cls: 'b4', weights: { ironwood: 32, titanium: 32, tungsten: 14, ward: 14, magnet: 4, cannon: 2, booster: 2 } },
   { name: 'Legendary Trove', stage: 9, cost: 25000, cls: 'b5', legendary: true, weights: { titanium: 40, ironwood: 40, ward: 20 } },
 ];

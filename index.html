@@ -97,7 +97,7 @@
     <button class="quit" id="kQuit">End run</button>
     <button class="kai" id="kAI" aria-pressed="true">Commentator: On</button>
     <div class="snapflash" id="snapflash" hidden></div>
-    <div class="sndplay"><button class="sndb" id="kSnap" aria-label="Take a snapshot">&#128247;</button><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835;</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266;</button><button class="sndb" data-sndpanel aria-label="Volume settings">&#9881;</button></div>
+    <div class="sndplay"><button class="sndb" id="kPause" aria-label="Pause">&#10074;&#10074;</button><button class="sndb" id="kSnap" aria-label="Take a snapshot">&#128247;</button><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835;</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266;</button><button class="sndb" data-sndpanel aria-label="Volume settings">&#9881;</button></div>
   </div>
   <p class="hint">Your boat drifts on its own. Put a ship's wheel on it to steer up and down (arrow keys, W/S, or slide your thumb on the steering stick). Active blocks get round buttons on the right (or keys 1, 2, 3). Currents push and spin it, and obstacles knock blocks loose. Each stage has its own dangers. Red rings on the water show where boulders and shells will land. The System AI pipes up when you reach a new stage, and every time your boat loses 20 blocks.</p>
 </section>
@@ -125,6 +125,10 @@
   <div class="rot-phone"><span></span></div>
   <h2>Turn your phone sideways</h2>
   <p>Float Your Boat plays in landscape. The game is paused until you rotate your phone.</p>
+</div>
+<div class="pausebox" id="pausebox" hidden role="dialog" aria-label="Paused">
+  <h2>Paused</h2>
+  <div class="row"><button class="tb" id="pResume">&#9654; Resume</button><button class="tb danger" id="pQuit">End run</button></div>
 </div>
 <div class="rotbar" id="rotbar" hidden>&#8635; Best played with your phone sideways (landscape)</div>
 <div class="modal" id="modal" hidden><div class="mc" id="mc"></div></div>

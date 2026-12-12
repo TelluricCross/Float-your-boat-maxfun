@@ -1,13 +1,15 @@
-// Parts screen: every part, its stats, and what unlocks it.
-import { PARTS, ORDER, THEMES } from '../config.js';
+// Parts screen: every block, its stats, and which pack it comes from.
+import { PARTS, ORDER, THEMES, SHINY } from '../config.js';
 import { $, fmt } from '../util.js';
 import { owned, unlocked, unlockText } from '../save.js';
 import { paintIcons } from '../art.js';
 
 export function renderParts() {
-  $('plist').innerHTML = ORDER.map(t => {
+  // each block, followed by its ✨ shiny version once you own one
+  $('plist').innerHTML = ORDER.flatMap(t => SHINY[t] && owned(SHINY[t]) ? [t, SHINY[t]] : [t]).map(t => {
     const p = PARTS[t], u = unlocked(t);
     const tags = [`Health ${p.hp}`, `Mass ${p.mass}`, `Ram ${p.ram}×`];
+    if (p.shiny) tags.unshift('✨ Shiny: +10% health and ram');
     if (p.mass < 0) tags.push('Floats: lightens your boat');
     if (p.impact !== 1) tags.push(`Takes ${Math.round(p.impact * 100)}% impact damage`);
     const heat = p.heat ?? 1;
@@ -31,8 +33,9 @@ export function renderParts() {
     if (p.active && t !== 'helm') tags.push('Active: adds a button');
     if (p.active) tags.push('Uses an active slot');
     if (u) tags.push(`Owned ${owned(t)}`);
-    return `<div class="pc${u ? '' : ' lock'}"><canvas class="ico" data-t="${t}"></canvas>
-      <h3>${u || p.active ? p.name : '???'}</h3><div class="${u ? 'd' : 'tag'}">${u ? p.d : unlockText(t) + ' to unlock'}</div>
+    // every block is listed by name; ones you don't own yet say which pack has them
+    return `<div class="pc${u ? '' : ' lock'}${p.shiny ? ' shinyc' : ''}"><canvas class="ico" data-t="${t}"></canvas>
+      <h3>${p.name}${u ? '' : ' <span class="lockt">🔒 not owned yet</span>'}</h3><div class="d">${p.d}</div>${u ? '' : `<div class="tag">${unlockText(t)}</div>`}
       <div class="sp">${tags.map(x => `<span>${x}</span>`).join('')}</div></div>`;
   }).join('');
   paintIcons($('plist'));

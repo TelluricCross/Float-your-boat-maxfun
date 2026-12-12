@@ -1,11 +1,12 @@
 // Shop screen: block packs (the only way to get blocks; better ones open as you reach further stages),
 // the Mystery Pet Box, active slots and bigger boats.
-import { PACKS, PARTS, ORDER, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount } from '../config.js';
+import { PACKS, PARTS, ORDER, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount, SHINY_CHANCE } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen } from '../save.js';
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
 import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
 import { paintIcons } from '../art.js';
+import { sfx } from '../audio/sound.js';
 import { boxCard, openPetBox } from './pets.js';
 
 const ACTIVE_LIST = Object.keys(ACTIVE_SHOP);
@@ -44,14 +45,14 @@ export function renderShop() {
     </div>`;
   $('packs').innerHTML = `<h2 class="shead">Pets</h2>${boxCard()}
     <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
-    <h2 class="shead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs.</p>${packs}`;
+    <h2 class="shead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs. ✨ Every block has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out <b>shiny</b> (10% more health and ram damage).</p>${packs}`;
   paintIcons($('packs'));
 }
 
 function showGot(title, got, extra = '') {
   const earned = takeEarned();
-  const cards = Object.keys(got).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).map((t, i) =>
-    `<div class="gi${PARTS[t].active ? ' rare' : ''}" style="animation-delay:${i * 0.12}s"><canvas class="ico" data-t="${t}"></canvas><b>+${got[t]}</b><span>${PARTS[t].name}</span></div>`).join('');
+  const cards = Object.keys(got).sort((a, b) => (PARTS[b].shiny ? 1 : 0) - (PARTS[a].shiny ? 1 : 0) || ORDER.indexOf(PARTS[a].base || a) - ORDER.indexOf(PARTS[b].base || b)).map((t, i) =>
+    `<div class="gi${PARTS[t].active ? ' rare' : ''}${PARTS[t].shiny ? ' shinyg' : ''}" style="animation-delay:${i * 0.12}s"><canvas class="ico" data-t="${t}"></canvas><b>+${got[t]}</b><span>${PARTS[t].shiny ? '✨ ' : ''}${PARTS[t].name}</span></div>`).join('');
   openModal(`<h2>${title}</h2>${extra}<div class="got">${cards}</div>
     ${earned.length ? `<div class="achl">${earned.map(a => `<div><b>Achievement: ${a.title}</b> <span>${a.desc} +${a.gold || 0} gold</span></div>`).join('')}</div>` : ''}
     <button class="big" id="mOk">Nice!</button>`);
@@ -64,9 +65,21 @@ function openPack(p) {
   const got = rollPack(p);
   for (const t in got) addParts(t, got[t]);
   bumpStat('packs', 1);
-  const rare = Object.keys(got).some(t => PARTS[t].active || t === 'magnet');
+  const rare = Object.keys(got).some(t => PARTS[t].active || PARTS[t].shiny || t === 'magnet');
   persist(); updateTopBar(); renderShop();
-  showGot(`${p.name} opened!`, got, rare ? '<p class="rarehit">★ Rare find: an active block! ★</p>' : '');
+  const ks = Object.keys(got), shiny = ks.some(t => PARTS[t].shiny), act = ks.some(t => PARTS[t].active && !PARTS[t].shiny);
+  const hit = [shiny && '✨ a shiny block', act && 'an active block'].filter(Boolean).join(' and ');
+  showGot(`${p.name} opened!`, got, hit ? `<p class="rarehit">★ Rare find: ${hit}! ★</p>` : '');
+  if (shiny) shinyMoment();
+}
+
+// ✨ a shiny block: trumpets, and the whole screen flashes shiny gold with sparkles for a moment
+function shinyMoment() {
+  sfx.shinyFanfare?.();
+  const el = document.createElement('div'); el.className = 'shinyflash';
+  el.innerHTML = Array.from({ length: 26 }, () => `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${(Math.random() * 0.6).toFixed(2)}s;font-size:${14 + Math.random() * 26}px">✦</i>`).join('');
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1800);
 }
 
 function buySlot() {

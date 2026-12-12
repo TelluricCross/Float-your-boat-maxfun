@@ -116,7 +116,7 @@ const MATERIAL = {
   // (old names, still used for sound previews)
   stone: 'stone', metal: 'metal',
 };
-export const materialOf = t => MATERIAL[t] || 'wood';
+export const materialOf = t => MATERIAL[t] || MATERIAL[String(t).replace(/^shiny_/, '')] || 'wood';
 
 function hitMat(mat, k, t, o) {
   switch (mat) {
@@ -504,6 +504,17 @@ export const sfx = {
     if (!ready() || !sfxOn()) return;
     const t = now(), o = out(0.3);
     [523, 659, 784, 1047].forEach((f, i) => osc('triangle', f, t + i * 0.08, 0.35, o, { vol: 0.6 }));
+  },
+  shinyFanfare() { // ✨ a trumpet fanfare for a shiny block: ta-ta-ta-TAAA, then a bright chord
+    if (!ready() || !sfxOn()) return;
+    const t = now(), o = out(0.5);
+    const horn = (f, d, len, v = 0.32) => { // a brassy note: two slightly detuned saws plus a soft octave below
+      osc('sawtooth', f, t + d, len, o, { vol: v, a: 0.025, detune: -6 }); osc('sawtooth', f, t + d, len, o, { vol: v * 0.8, a: 0.025, detune: 7 });
+      osc('square', f / 2, t + d, len, o, { vol: v * 0.25, a: 0.03 });
+    };
+    horn(392, 0, 0.13); horn(392, 0.15, 0.13); horn(392, 0.3, 0.13); horn(523, 0.45, 0.9, 0.38);
+    horn(659, 0.45, 0.9, 0.2); horn(784, 0.45, 0.9, 0.18);
+    [1568, 2093, 2637, 3136].forEach((f, i) => osc('sine', f, t + 0.5 + i * 0.07, 0.4, o, { vol: 0.12 })); // sparkle on top
   },
   stage() { // fanfare when a new stage starts
     if (!ready() || !sfxOn()) return;

@@ -1,6 +1,6 @@
 // Player progress: coins, best distance, block inventory and the boat design.
 // Kept in this browser only.
-import { PARTS, STARTER, THEMES, BOAT_TIERS, PACKS, packCount, LEGENDARY, packUnlockAt } from './config.js';
+import { PARTS, STARTER, THEMES, BOAT_TIERS, PACKS, packCount, LEGENDARY, packUnlockAt, SHINY, SHINY_CHANCE } from './config.js';
 
 const KEY = 'fyb-max-fun-v1';              // Max Fun's own save...
 const MAIN_KEY = 'fyb-is-this-more-fun-v1';  // ...and the first time, it copies your progress from Float Your Boat 3.0, if there is any
@@ -124,7 +124,7 @@ export const seenTheme = th => !!(save.seen && save.seen[th]);
 export const isActive = t => !!PARTS[t]?.active;
 // Blocks only come from packs: you can build with a block once you own one
 export const unlocked = t => owned(t) > 0;
-export const packFor = t => PACKS.find(p => p.weights[t] || (p.legendary && LEGENDARY.includes(t)));
+export const packFor = t => { t = PARTS[t]?.base || t; return PACKS.find(p => p.weights[t] || (p.legendary && LEGENDARY.includes(t))); };
 export const unlockText = t => { const p = packFor(t); return p ? `Find in the ${p.name}` : 'Not in any pack'; };
 export const packOpen = p => save.best >= packUnlockAt(p);
 // Open a pack: 5 to 10 blocks (Driftwood Crate) or 5 to 7 (other packs), by the pack's weights. A Legendary Trove's first block is always legendary.
@@ -137,6 +137,7 @@ export function rollPack(p) {
     let t;
     if (p.legendary && i === 0) t = LEGENDARY[Math.floor(Math.random() * LEGENDARY.length)];
     else { let x = Math.random() * total; for (const [k, w] of list) { x -= w; if (x <= 0) { t = k; break; } } t = t || list[0][0]; }
+    if (SHINY[t] && Math.random() < SHINY_CHANCE) t = SHINY[t]; // ✨ rare shiny version
     got[t] = (got[t] || 0) + 1;
   }
   return got;
