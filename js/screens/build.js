@@ -77,7 +77,7 @@ function renderStats() {
     <div class="status ${cls}">${status}</div>
     ${list.some(b => b.t === 'helm')
       ? `<div class="bonus off">Steering on board: no no-steering bonus</div>`
-      : `<div class="bonus">No steering bonus: +${Math.round(REWARDS.noWheelCoins * 100)}% coins, ${REWARDS.noWheelBlocks}&times; reward blocks</div>`}
+      : `<div class="bonus">No-steering bonus: +${Math.round(REWARDS.noWheelCoins * 100)}% coins</div>`}
     <div class="row"><span>Active slots</span><b>${activeTypes(list).length} / ${slots()}</b></div>
     <div class="course locked"><span>Stage 1 is River Run. Stages 2&ndash;10 are random every run (10 stages to the treasure).</span></div>
     <button class="big" id="launch" ${cls === 'bad' ? 'disabled' : ''}>Launch!</button>`;

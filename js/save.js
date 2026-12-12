@@ -45,6 +45,8 @@ function sanitize(s) {
     musicOff: bool(s.musicOff), sfxOff: bool(s.sfxOff), narratorOff: bool(s.narratorOff), saver: bool(s.saver),
     gotHelm: true, imported: bool(s.imported), boatTier: int(s.boatTier, 0, BOAT_TIERS.length - 1, 0), inv: {}, design: [], achievements: [], achievedAt: {}, stats: {}, lineBags: {},
   };
+  out.bestEndless = num(s.bestEndless, 0, 1e7); // furthest on the Endless River
+  if (plain(s.beaten)) { out.beaten = {}; for (const k of Object.keys(s.beaten)) if (word(k) && Object.prototype.hasOwnProperty.call(THEMES, k) && s.beaten[k] === true) out.beaten[k] = true; } // stages beaten at least once
   if (plain(s.seen)) { out.seen = { river: true }; for (const k of Object.keys(s.seen)) if (word(k) && Object.prototype.hasOwnProperty.call(THEMES, k) && s.seen[k] === true) out.seen[k] = true; }
   // (old saves name blocks that no longer exist; convertOld() turns them into today's blocks afterwards)
   if (plain(s.inv)) for (const k of Object.keys(s.inv)) if (word(k)) out.inv[k] = int(s.inv[k], 0, 99999);

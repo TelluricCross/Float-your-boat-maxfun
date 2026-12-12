@@ -79,6 +79,7 @@ export const MEGA_THEMES = {
   bumperbash: T('Bumper Bash', 'toybox', 'neonsign', '#ff5ad8', C('#1a1430', '#2a2048', '#3a2a7a', '#2a1e62', '#ff5ad8'), { hard: true, wrecks: 'everything, in a pinball machine', rocks: 0.1, eddies: 0.08, eddy: 520, jets: 0.1, jet: 600, posts: true }),
 
   procedural: T('Crazy Stage', 'river', 'pine', '#ffffff', C('#7ab84a', '#c8b078', '#3a8ab0', '#2a7298', '#3a8a3a'), { procedural: true }), // stage 9: rebuilt every run by procedural.js
+  // Endless River: one more Crazy Stage for every block of 10 stages (stage 19, 29, ...), each its own random mix
   // ---- 30 more hard stages ----
   scrapjaw:   T('Scrapyard Chompers', 'clockwork', 'junk', '#c8642a', C('#3a3028', '#5a4a3a', '#4a4a3a', '#3a3a2e', '#c8642a'), { hard: true, wrecks: 'metal blocks', rocks: 0.07, rustCount: 4 }),
   tesla:      T('Tesla Towers', 'scifi', 'gear', '#5ac8ff', C('#202838', '#3a4458', '#26405a', '#1a3048', '#5ac8ff'), { hard: true, wrecks: 'metal blocks', rocks: 0.06, bolts: 1.3, pylonCount: 3 }),
@@ -111,6 +112,7 @@ export const MEGA_THEMES = {
   glitchgrid: T('Glitch Grid', 'digital', 'neonsign', '#5aff8a', C('#0e1a14', '#1e3424', '#14302a', '#0e241e', '#5aff8a'), { hard: true, wrecks: 'metal blocks', rocks: 0.08, glitch: true, bolts: 1.2 }),
   doomfog:    T('Doom Fog', 'haunted', 'tomb', '#7aff8a', C('#16181c', '#2a2e34', '#22302e', '#182422', '#7aff8a'), { hard: true, wrecks: 'everything you can\'t see coming', rocks: 0.06, dark: true, gelCount: 2, rustCount: 1 }),
 };
+for (let k = 1; k <= 15; k++) MEGA_THEMES['procedural' + k] = { ...MEGA_THEMES.procedural, crazyOf: 'procedural' };
 export const MEGA_RANDOM = Object.keys(MEGA_THEMES).filter(k => !MEGA_THEMES[k].hard && !MEGA_THEMES[k].procedural);
 export const HARD_THEMES = Object.keys(MEGA_THEMES).filter(k => MEGA_THEMES[k].hard);
 export const HARD_RULES = { slots: [3, 6] }; // stages 4 and 7 of every run are always hard stages (index 0 = stage 1, River Run)
@@ -221,6 +223,7 @@ export const MEGA_LINES = {
   dragonfire: ["HARD STAGE: Dragon's Gauntlet. Walls to smash while fire rains down.", "The dragons are watching. They're rooting for the fire."],
   glitchgrid: ["HARD STAGE: Glitch Grid. The river glitches and the lightning loves metal.", "Error 404: boat not found. Yet."],
   doomfog: ["HARD STAGE: Doom Fog. You can't see what's in the dark. Jelly cubes and a rust monster can see you.", "Spooky. Also bad for your boat."],
+  ...Object.fromEntries(Array.from({ length: 15 }, (_, k) => ['procedural' + (k + 1), ['CRAZY STAGE again! New spare parts, new chaos.', 'Another Crazy Stage. I shook the box of stages again.']])),
   procedural: ["CRAZY STAGE! I built this one out of spare parts from other stages. Even I don't know what's in it.", "Random everything. Good luck. You're going to need it."],
   gelgulch: ["HARD STAGE: Gelatinous Gulch. Giant jelly cubes fill the river. You can't go around. You go through. Wood melts. Metal doesn't.", "The cubes are hungry and wobbly. Steel yourself. Literally: metal blocks are safe in there."],
   rustbayou: ["HARD STAGE: Rust Bayou. Rust monsters love iron. Your iron. They'll eat it right off the boat.", "Metal boat? Oh dear. The rust monsters can smell it from here. Shoot them before they latch on."],

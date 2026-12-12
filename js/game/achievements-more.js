@@ -210,7 +210,7 @@ export const MORE_ACHIEVEMENTS = {
   unmuted:   { title: 'I Missed You', desc: 'Turn the commentator back on.', reward: 'my undying gratitude', gold: 5 },
 
   // ---- collecting ----
-  allparts:  { title: 'Collector', desc: 'Unlock every armor and building block.', reward: 'a display shelf', gold: 50 },
+  allparts:  { title: 'Collector', desc: 'Collect every armor and building block from packs.', reward: 'a display shelf', gold: 50 },
   allstageparts: { title: 'Gadget Collector', desc: 'Own every kind of active block.', reward: 'a bigger display shelf', gold: 120 },
   ach25:     { title: 'Achievement Hunter', desc: 'Earn 25 achievements.', reward: 'an achievement for achievements', gold: 50, stat: 'achCount', need: 25 },
   ach60:     { title: 'Completionist-ish', desc: 'Earn 60 achievements.', reward: 'a checklist, mostly checked', gold: 100, stat: 'achCount', need: 60 },

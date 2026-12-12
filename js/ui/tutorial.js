@@ -1,0 +1,103 @@
+// "How to play" tour: a spotlight walks through the screens, one card at a time.
+// Runs by itself the first time the game is opened (after any pop-up like the daily streak closes),
+// and any time from the ❓ Help button in the top bar or "How to play" in Settings.
+import { showScreen } from './shell.js';
+import { GOAL } from '../config.js';
+
+const KEY = 'fyb-max-fun-tutorial-v1';
+const done = () => { try { return !!localStorage.getItem(KEY); } catch { return true; } };
+const markDone = () => { try { localStorage.setItem(KEY, '1'); } catch {} };
+
+const CONTROLS = `<div class="tut-mock">
+  <div class="tm-stick"><i></i><b>Steer</b></div>
+  <div class="tm-boat">⛵</div>
+  <div class="tm-acts"><i>💥</i><i>🚀</i><b>Active blocks</b></div>
+  <div class="tm-btns"><i>❚❚</i><i>📷</i><b>Pause · Photo</b></div></div>`;
+
+const STEPS = [
+  { title: 'Welcome aboard! ⛵', text: `Build a boat, sail it down a dangerous river, and reach the <b>treasure</b> at the end of stage 10 (${GOAL.toLocaleString()} m).<br>This quick tour shows you everything. You can replay it any time from <b>❓ Help</b> at the top.` },
+  { screen: 'build', target: '#bc', title: 'Your boat', text: 'This is your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap or drag to place blocks. Every block must connect to the core, or it falls off.' },
+  { screen: 'build', target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. The <b>✨ Shiny</b> tab holds rare shiny blocks (10% tougher).<br>Put a <b>ship\'s wheel</b> on to steer, or leave it off for +25% coins.' },
+  { screen: 'build', target: '#stats', title: 'Boat stats and Launch', text: 'Check your boat\'s health and weight here. Metal is tough but heavy (slower); wood is weak but floats. When you\'re ready, press <b>Launch!</b>' },
+  { title: 'Sailing', html: CONTROLS, text: 'Your boat drifts down the river on its own. <b>Steer</b> with the stick on the left (or the arrow keys) if you have a ship\'s wheel. <b>Active blocks</b> like cannons get round buttons on the right. <b>❚❚</b> pauses the run and <b>📷</b> saves a photo. Dodge rocks, grab coins, and keep your core safe!' },
+  { title: 'The river', text: '10 stages, picked at random every run (over 100 kinds!).<br>⚠️ <b>Stages 4 and 7</b> are always <b>HARD</b> stages, built to wreck certain blocks.<br>👹 <b>Stages 5 and 10</b> have a <b>boss</b>.<br>🎲 <b>Stage 9</b> is the <b>Crazy Stage</b>, mixed from random bits of other stages.<br>Between stages you pick 1 of 3 <b>upgrades</b> for that run (8 seconds to choose).' },
+  { screen: 'shop', target: '.blockpack', title: 'Shop: block packs', text: 'Gold from your runs buys <b>block packs</b>, the <b>only</b> way to get new blocks. Better packs open when you first reach stages 3, 5, 7 and 10. Every block has a 3% chance to come out ✨ shiny. The Shop also sells extra active slots, bigger boats and the Mystery Pet Box.' },
+  { screen: 'pets', target: '#petbox', title: 'Pets', text: 'Pets swim ahead of your boat and smash obstacles for you. Win them from the <b>Mystery Pet Box</b> in the Shop (no repeats), then pick which one comes along here.' },
+  { screen: 'fun', target: '#funbox', title: 'Max Fun', text: 'Come back every day: <b>daily quests</b>, a <b>login streak</b> (day 7 gives a free block pack), the <b>Daily River</b> (the same course for everyone, with its own leaderboard), harder <b>River+</b> levels, boat cosmetics and a collection book.' },
+  { screen: 'fun', target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run, but it never stops at stage 10. Hard stages, bosses and Crazy Stages keep coming until your boat sinks. How far can you get? It has its own leaderboard.' },
+  { screen: 'parts', target: '#plist', title: 'Parts', text: 'Every block in the game, with its stats, strengths and weaknesses, and which pack it comes from.' },
+  { screen: 'build', target: '#tabs', title: 'And the rest', text: '<b>Achievements</b>: silly goals that pay gold. <b>Photos</b>: your snapshots, to save or share. <b>Ranks</b>: online leaderboards for the Daily River, this week, all time, most gold and the Endless River, each showing the River+ difficulty it was played on (pick a name and race your friends).' },
+  { screen: 'build', title: "You're ready! 🏆", text: 'Tip for your first boat: put <b>iron</b> on the front to smash rocks, wood to fill gaps, and keep the core in the middle. Then <b>Launch!</b><br>Good luck, Captain.' },
+];
+
+let i = 0, el = null, onKey = null;
+export function startTutorial() {
+  stop();
+  i = 0;
+  el = document.createElement('div'); el.className = 'tut'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'How to play');
+  el.innerHTML = '<div class="tut-hole"></div><div class="tut-card"></div>';
+  document.body.appendChild(el);
+  onKey = e => { if (e.key === 'Escape') finish(); else if (e.key === 'ArrowRight' || e.key === 'Enter') go(1); else if (e.key === 'ArrowLeft') go(-1); };
+  addEventListener('keydown', onKey, true);
+  addEventListener('resize', place);
+  show();
+}
+function stop() { if (el) el.remove(); el = null; if (onKey) removeEventListener('keydown', onKey, true); removeEventListener('resize', place); onKey = null; }
+function finish() { markDone(); stop(); showScreen('build'); }
+function go(d) { const n = i + d; if (n < 0) return; if (n >= STEPS.length) return finish(); i = n; show(); }
+
+function show() {
+  const s = STEPS[i], card = el.querySelector('.tut-card');
+  if (s.screen) showScreen(s.screen);
+  card.innerHTML = `<div class="tut-top"><span class="tut-n">${i + 1} / ${STEPS.length}</span><button class="tut-skip">Skip tour</button></div>
+    <h3>${s.title}</h3>${s.html || ''}<p>${s.text}</p>
+    <div class="tut-dots">${STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="tut-nav">${i ? '<button class="tb tut-back">&larr; Back</button>' : '<span></span>'}<button class="tb tut-next">${i === STEPS.length - 1 ? "Let's go!" : 'Next &rarr;'}</button></div>`;
+  card.querySelector('.tut-skip').onclick = finish;
+  card.querySelector('.tut-next').onclick = () => go(1);
+  const b = card.querySelector('.tut-back'); if (b) b.onclick = () => go(-1);
+  el.querySelector('.tut-hole').style.opacity = 0;
+  setTimeout(place, 140); // let the screen draw first
+}
+
+function place() {
+  if (!el) return;
+  const s = STEPS[i], card = el.querySelector('.tut-card'), hole = el.querySelector('.tut-hole');
+  const W = innerWidth, H = innerHeight, t = s.target && document.querySelector(s.target);
+  card.style.left = card.style.top = ''; card.classList.remove('side');
+  if (!t || !t.offsetParent) { hole.style.opacity = 0; el.classList.add('dim'); center(card); return; }
+  el.classList.remove('dim');
+  t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const r = t.getBoundingClientRect(), pad = 6;
+  const x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad), w = Math.min(W - x - 4, r.width + pad * 2), h = Math.min(H - y - 4, r.height + pad * 2);
+  Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', opacity: 1 });
+  const cw = Math.min(380, W - 24); card.style.width = cw + 'px';
+  const ch = card.offsetHeight;
+  // below, above, then whichever side has more room, else centred
+  let cx = Math.min(Math.max(12, x + w / 2 - cw / 2), W - cw - 12), cy;
+  if (y + h + 12 + ch < H) cy = y + h + 12;
+  else if (y - 12 - ch > 0) cy = y - 12 - ch;
+  else {
+    // no room above or below: sit beside it, shrinking the card to fit the wider side (it may cover a little)
+    const left = x, right = W - (x + w), room = Math.max(left, right) - 20;
+    if (room >= 230) {
+      const sw = Math.min(380, room); card.style.width = sw + 'px';
+      cx = right >= left ? Math.min(x + w + 10, W - sw - 6) : Math.max(6, x - sw - 10);
+      cy = Math.min(Math.max(8, y), H - card.offsetHeight - 8); card.classList.add('side');
+    } else { // last resort: the bottom corner, leaving the middle of the target visible
+      cx = W - cw - 8; cy = H - ch - 8;
+    }
+  }
+  card.style.left = cx + 'px'; card.style.top = Math.max(8, cy) + 'px';
+}
+function center(card) {
+  const cw = Math.min(420, innerWidth - 24); card.style.width = cw + 'px';
+  card.style.left = (innerWidth - cw) / 2 + 'px'; card.style.top = Math.max(8, (innerHeight - card.offsetHeight) / 2) + 'px';
+}
+
+// first time ever: wait until no pop-up (like the daily streak) is open, then start
+export function maybeStartTutorial() {
+  if (done()) return;
+  const tryIt = () => { if (document.body.classList.contains('playing')) return; const m = document.getElementById('modal'); if (m && !m.hidden) return setTimeout(tryIt, 700); startTutorial(); };
+  setTimeout(tryIt, 900);
+}

@@ -142,11 +142,11 @@ export const NEW_LINES = {
     "Stage one is always River Run, Adventurer. After that? Pure chaos. Four random stages. Good luck guessing.",
     "Every tunnel hides a surprise. Mostly bad surprises. Occasionally footballs.",
     "Nineteen possible stages and you get four. It's like a lottery, but the prizes try to sink you.",
-    "New stages unlock new parts and packs the first time you find them. Exploring pays, Adventurer!",
+    "Reach further stages to open better block packs, and every stage pays gold the first time you beat it. Exploring pays, Adventurer!",
     "Somewhere out there, a cat is charging its laser. It's probably for you.",
     "The villain sent a postcard. It says 'see you soon' and it's ticking.",
     "The elves have been busy. Their presents have been busy. Your hull will be busy.",
-    "Rewards are three blocks per stage now, Adventurer. Get further, get more. Simple math. Painful math.",
+    "Blocks only come from packs now, Adventurer. Get further, open better packs. Simple math. Painful math.",
   ],
 };
 

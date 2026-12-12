@@ -30,8 +30,8 @@ export const BOAT_TIERS = [
   grav     multiplier on planet and black hole pull (and black hole damage). Default 1.
   spinDamp each one resists the boat's spinning (keel). Added up across the boat.
   drag     water grip: { along: front/back, side: sideways }
-  unlock   metres you must reach before the part appears
-  theme    instead of a distance: the part unlocks the first time you reach a stage with this theme
+  unlock   (no longer used: blocks only come from packs, see PACKS)
+  theme    (no longer used: themed blocks are retired)
   jam      each one scrambles UFO tractor beams (Alien Skies) and homing missiles (Doom Lagoon)
   drop     multiplier on damage from being dropped by a UFO. Default 1.
   bite     multiplier on mosasaur bite damage. Default 1.
@@ -164,7 +164,19 @@ export const SLOTS = [
   { start: 34000, flow: 720, half: 600, bend: 0.8,  jet: 520, eddy: 470, coinValue: 3, jets: 0.11, eddies: 0.045, coins: 0.051 },
   { start: 38400, flow: 740, half: 600, bend: 0.85, jet: 530, eddy: 480, coinValue: 3, jets: 0.12, eddies: 0.045, coins: 0.05 },
 ];
-export const GOAL = 42800; // metres to the treasure
+export const NORMAL_GOAL = 42800; // metres to the treasure
+// GOAL is where the current run ends: the treasure normally, or far, far away on the Endless River. Changed only by setGoal.
+export let GOAL = NORMAL_GOAL;
+export const setGoal = v => { GOAL = v; };
+// Endless River: exactly like a normal run, but it doesn't stop at stage 10: it keeps going until your boat sinks.
+// Every block of 10 stages follows the normal pattern: hard stages 4 and 7, bosses at 5 and 10, a Crazy Stage at 9.
+// Stages past 10 use stage 10's river settings (4,400 m each).
+export const ENDLESS = { stages: 150, len: 4400,
+  // Economy: past stage 10 the river keeps paying stage 10's top coin value, so the gold earned there (coins and boss
+  // bonuses) is tapered so a long Endless run pays about what normal runs pay per minute, never more:
+  // stages 11-20 pay 70%, 21-30 pay 50%, 31 and on pay 35%. (The Endless River never pays the finish or treasure bonus.)
+  taper: [1, 0.7, 0.5, 0.35] };
+export const endlessTaper = si => ENDLESS.taper[Math.min(ENDLESS.taper.length - 1, Math.floor(si / 10))]; // si = stage index (0 = stage 1)
 
 export const THEMES = {
   river:    { name: 'River Run',      rocks: 0.12, floaters: 0.0375,
@@ -280,8 +292,9 @@ export const RANDOM_THEMES = ['pirate', 'candy', 'dragon', 'space', 'alien', 'pr
 
 // A course from a list of 5 themes: each slot's river numbers plus the theme's look and hazards
 export function buildCourse(themes) {
+  const last = SLOTS[SLOTS.length - 1];
   return themes.map((t, i) => {
-    const sl = SLOTS[i], th = THEMES[t];
+    const sl = SLOTS[i] || { ...last, start: last.start + (i - SLOTS.length + 1) * ENDLESS.len }, th = THEMES[t];
     return { ...sl, ...th, theme: t, start: sl.start, flow: sl.flow * (th.flowMul || 1) };
   });
 }
@@ -449,7 +462,7 @@ export const COIN_TIERS = {
   7: { name: 'Platinum', fill: '#f2f4ff', edge: '#8b8fb8' },
 };
 
-// Free blocks at the end of EVERY run: `count` random picks for the stage the run ended in and for
+// (NO LONGER USED: runs don't give blocks, packs are the only source.) Free blocks at the end of EVERY run: `count` random picks for the stage the run ended in and for
 // every stage before it, from that stage number's list.
 export const STAGE_REWARDS = { // (no longer used: runs don't give blocks)
   count: 0,
@@ -459,7 +472,7 @@ export const STAGE_REWARDS = { // (no longer used: runs don't give blocks)
 };
 
 // Coins come from the river (and sunk pirates drop coins into it), plus the treasure.
-// noWheel: bonus for launching without a ship's wheel: extra share of river coins, and reward blocks multiplier
+// noWheel: bonus for launching without a ship's wheel: extra share of river coins (noWheelBlocks and freeOnUnlock are no longer used: runs don't give blocks)
 export const REWARDS = {
   treasureStage: 1000,
   firstBeat: 200,       // the first time you ever beat a stage (each stage type pays once); never boosted by anything // gold paid out the moment you enter a treasure stage

@@ -17,7 +17,7 @@ export function renderShop() {
   const packs = PACKS.map((p, i) => {
     const open = packOpen(p), list = Object.entries(p.weights), total = list.reduce((a, [, w]) => a + w, 0);
     const icons = list.map(([t, w]) => `<span class="pk-odds"><canvas class="ico" data-t="${t}" title="${PARTS[t].name}"></canvas><i>${Math.max(1, Math.round(w / total * 100))}%</i>${owned(t) ? '' : '<em>NEW</em>'}</span>`).join('');
-    return `<div class="pack${open ? '' : ' locked'}">
+    return `<div class="pack blockpack${open ? '' : ' locked'}">
       <div class="box ${p.cls}"></div>
       <h3>${p.name}</h3>
       <p>${packCount(p)[0][0]} to ${packCount(p).at(-1)[0]} blocks${p.legendary ? ', and one is always an <b>active block</b>' : ''}</p>
@@ -43,9 +43,10 @@ export function renderShop() {
       <p>${nextB ? `Raise your boat's block limit to ${nextB.max} and get a bigger build grid (${nextB.w} &times; ${nextB.h}).` : `Biggest boat: ${boatTier().max} blocks on a ${boatTier().w} &times; ${boatTier().h} grid.`}</p>
       ${nextB ? `<button class="buy" data-boat="1" ${save.coins < nextB.cost ? 'disabled' : ''}>${price(nextB.cost)}</button>` : '<button class="buy" disabled>Maxed out</button>'}
     </div>`;
-  $('packs').innerHTML = `<h2 class="shead">Pets</h2>${boxCard()}
-    <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
-    <h2 class="shead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs. ✨ Every block has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out <b>shiny</b> (10% more health and ram damage).</p>${packs}`;
+  // block packs first: they're the main thing to buy
+  $('packs').innerHTML = `<h2 class="shead" id="packHead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs. ✨ Every block has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out <b>shiny</b> (10% more health and ram damage).</p>${packs}
+    <h2 class="shead">Pets</h2>${boxCard()}
+    <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}`;
   paintIcons($('packs'));
 }
 

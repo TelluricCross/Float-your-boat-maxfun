@@ -26,7 +26,7 @@ const BOSS = {
 };
 
 export function startBoss(run, si, kind, plusL = 0) {
-  const big = si >= 9 ? 1 : 0, b = run.boat;
+  const big = si % 10 === 9 ? 1 : 0, b = run.boat; // the big boss at stage 10 (and 20, 30... on the Endless River)
   const max = BOSS.hp[big] + Math.floor(plusL / 2);
   run.boss = { kind, si, big, x: b.x + 1300, y: centerY(b.x + 1300), hp: max, max, t: 0, cd: 2.5, n: 0, minions: [], marks: [], booms: [], flash: 0, dead: false, cdMul: Math.max(0.6, 1 - 0.08 * plusL) };
 }

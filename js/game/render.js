@@ -327,10 +327,14 @@ function hud(run, m) {
 
   const px = 248 + L, pw = W - px - 214 - R;
   panel(px, 20, pw, 22);
-  course().forEach(s => { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(px + 8 + (pw - 16) * s.start / GOAL, 24, 2, 14); });
-  g.fillStyle = 'rgba(255,200,61,.45)'; g.fillRect(px + 8, 28, (pw - 16) * Math.min(1, run.prevBest / GOAL), 6);
+  // progress bar: the whole river, or on the Endless River the block of 10 stages you're in (stages 1-10, 11-20...)
+  const CC = course(), blk = run.endless ? Math.floor(stageIndex(run.dist) / 10) * 10 : 0;
+  const a0 = CC[blk].start, a1 = run.endless ? (CC[blk + 10] ? CC[blk + 10].start : GOAL) : GOAL, fr = m => Math.max(0, Math.min(1, (m - a0) / (a1 - a0)));
+  CC.forEach(s => { if (s.start >= a0 && s.start < a1) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(px + 8 + (pw - 16) * fr(s.start), 24, 2, 14); } });
+  g.fillStyle = 'rgba(255,200,61,.45)'; g.fillRect(px + 8, 28, (pw - 16) * fr(run.prevBest), 6);
   g.fillStyle = '#ffc83d'; g.fillRect(px + pw - 14, 25, 12, 12);
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(px + 8 + (pw - 16) * Math.min(1, run.dist / GOAL), 31, 7, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(px + 8 + (pw - 16) * fr(run.dist), 31, 7, 0, 7); g.fill();
+  if (run.endless) { g.fillStyle = '#ffe9b0'; g.font = '800 12px Nunito, sans-serif'; g.textAlign = 'right'; g.fillText(`♾ Endless · stage ${stageIndex(run.dist) + 1}`, px + pw - 18, 54); g.textAlign = 'left'; }
 
   const core = boat.core();
   g.save(); g.translate(-R, 0); // right panel, clear of a notch

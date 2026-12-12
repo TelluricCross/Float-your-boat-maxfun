@@ -23,7 +23,7 @@
   <h1 class="brand">Float Your Boat <span class="ed">Max Fun</span></h1>
   <div class="chip"><span class="coin"></span><span id="coins">0</span></div>
   <div class="chip"><span class="flag">&#9873;</span><small>Best</small><span id="best">0 m</span></div>
-  <div class="sndset"><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835; Music</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266; Sound</button><button class="sndb" data-sndpanel aria-label="Settings">&#9881; Settings</button></div>
+  <div class="sndset"><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835; Music</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266; Sound</button><button class="sndb" data-sndpanel aria-label="Settings">&#9881; Settings</button><button class="sndb" id="helpBtn" aria-label="How to play">&#10067; Help</button></div>
 </header>
 <nav class="tabs" id="tabs">
   <button data-tab="build" class="on">Build</button>
@@ -116,6 +116,7 @@
     <input type="range" id="volSfx" min="0" max="100" step="5" aria-label="Sound effects volume"><b id="volSfxN">100%</b></div>
   <div class="vrow"><span class="vl">&#128267; Battery saver</span><button class="sndt" id="saverBtn">Off</button>
     <span class="vnote">30 fps, lower resolution, fewer effects</span></div>
+  <button class="vdone" id="tutAgain">&#10067; How to play (tour)</button>
   <button class="vdone" id="sndClose">Done</button>
   <div class="resetbox">
     <button class="resetb" id="resetAsk">Reset game&hellip;</button>

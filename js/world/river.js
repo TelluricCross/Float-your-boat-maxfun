@@ -1,7 +1,9 @@
 import { placeProcedural } from '../game/procedural.js';
 import { limitHard } from '../game/mega-themes.js';
 // The river: its shape (banks), stages, and the current (flow) at any point.
-import { STAGES, WORLD, PHYSICS, RANDOM_THEMES, buildCourse, SLOTS, TREASURE_THEMES, TREASURE_CHANCE } from '../config.js';
+import { STAGES, WORLD, PHYSICS, RANDOM_THEMES, buildCourse, SLOTS, TREASURE_THEMES, TREASURE_CHANCE, THEMES, ENDLESS } from '../config.js';
+import { HARD_THEMES } from '../game/mega-themes.js';
+import { rollProcedural } from '../game/procedural.js';
 import { clamp } from '../util.js';
 
 // The course for the current run: River Run, then 9 random stages
@@ -15,6 +17,23 @@ export function pickCourse() {
   // rare: about 1 run in TREASURE_CHANCE gets a treasure stage in place of one random stage (never more than one)
   if (Math.random() < TREASURE_CHANCE) picks[Math.floor(Math.random() * picks.length)] = TREASURE_THEMES[Math.floor(Math.random() * TREASURE_THEMES.length)];
   return buildCourse(placeProcedural(limitHard(['river', ...picks], RANDOM_THEMES)));
+}
+
+// The Endless River: exactly like a normal run but it never stops: every block of 10 stages has hard stages at 4 and 7,
+// a Crazy Stage at 9 (a new mix each time) and normal stages (no treasure stages) in between, reshuffled when used up.
+export function pickEndlessCourse() {
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const normal = RANDOM_THEMES.filter(k => !THEMES[k].hard && !THEMES[k].treasure && !THEMES[k].procedural);
+  let np = [], hp = [];
+  const take = (pool, src, prev) => { if (!pool.length) pool.push(...shuffle([...src])); let k = pool.pop(); if (k === prev && pool.length) { pool.unshift(k); k = pool.pop(); } return k; };
+  const out = ['river'];
+  for (let i = 1; i < ENDLESS.stages; i++) {
+    const m = i % 10;
+    const crazy = m === 8 ? (i === 8 ? 'procedural' : 'procedural' + Math.min(15, Math.floor(i / 10))) : null;
+    out.push(crazy || ((m === 3 || m === 6) ? take(hp, HARD_THEMES, out[i - 1]) : take(np, normal, out[i - 1])));
+  }
+  for (const k of new Set(out)) if (THEMES[k]?.procedural) rollProcedural(Math.random, k); // a fresh mix for every Crazy Stage
+  return buildCourse(out);
 }
 
 // A tunnel covers every stage change: from `before` metres before the new stage to `after` metres into it.

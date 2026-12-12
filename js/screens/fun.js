@@ -1,4 +1,4 @@
-// The Max Fun tab: login streak, daily quests, the Daily River, River+, cosmetics and the collection book.
+// The Max Fun tab: login streak, daily quests, the Daily River, the Endless River, River+, cosmetics and the collection book.
 import { THEMES, PARTS, CORE, buildCourse } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, maxBlocks } from '../save.js';
@@ -16,7 +16,7 @@ export function renderFun() {
   // streak
   const d = meta.streak ? (meta.streak - 1) % 7 : -1;
   const streak = `<div class="fcard streak"><h2>&#128293; ${meta.streak || 0}-day streak</h2>
-    <p class="small">Play every day for more gold. Day 7: ${fmt(STREAK_GOLD[6])} gold plus a free active block. Best streak: ${meta.streakPeak || 0} days.</p>
+    <p class="small">Play every day for more gold. Day 7: ${fmt(STREAK_GOLD[6])} gold plus a free block pack (the best one you've opened). Best streak: ${meta.streakPeak || 0} days.</p>
     <div class="days">${STREAK_GOLD.map((g, i) => `<div class="day${i < d ? ' past' : i === d ? ' now' : ''}${i === 6 ? ' big' : ''}"><b>Day ${i + 1}</b><span>${i === 6 ? '&#127873; ' : ''}${fmt(g)}</span></div>`).join('')}</div></div>`;
   // quests
   const Q = meta.quests;
@@ -33,6 +33,12 @@ export function renderFun() {
     <p>Today's best: <b>${fmt(dailyBest())} m</b></p>
     <button class="big" id="playDaily">Sail the Daily River</button>
     <div class="msg" id="dailyMsg"></div></div>`;
+  // endless river
+  const endless = `<div class="fcard endlessr"><h2>&#9854; Endless River</h2>
+    <p class="small">Just like a normal run, but it doesn't stop at stage 10: hard stages, bosses and Crazy Stages keep coming until your boat sinks. Plays at your River+ level${meta.plusSel ? ` (now <b>River+${meta.plusSel}</b>)` : ''}. Has its own leaderboard in Ranks.</p>
+    <p>Your best: <b>${fmt(Math.round(save.bestEndless || 0))} m</b></p>
+    <button class="big" id="playEndless">Sail the Endless River</button>
+    <div class="msg" id="endlessMsg"></div></div>`;
   // river+
   const lv = Array.from({ length: PLUS_MAX + 1 }, (_, L) => {
     const open = L <= meta.plus, m = plusMods(L), stars = meta.plusWins[L] || 0;
@@ -61,11 +67,16 @@ export function renderFun() {
     ${page('Creatures', Object.entries(CREATURES).map(([k, n]) => [meta.book.seen[k], n]))}
     ${page('Stages', Object.keys(THEMES).map(t => [save.seen?.[t], THEMES[t].name, THEMES[t].treasure ? '&#10024; treasure' : '']))}</div>`;
 
-  $('funbox').innerHTML = `<div class="fgrid">${streak}${quests}${daily}${plus}</div>${style}${book}`;
+  $('funbox').innerHTML = `<div class="fgrid">${streak}${quests}${daily}${endless}${plus}</div>${style}${book}`;
   $('playDaily').onclick = () => {
     const set = attached(save.design);
     if (!save.design.some(b => b.t === CORE) || save.design.length > maxBlocks() || !set.size) { $('dailyMsg').textContent = 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).'; return; }
     launch({ daily: true });
+  };
+  $('playEndless').onclick = () => {
+    const set = attached(save.design);
+    if (!save.design.some(b => b.t === CORE) || save.design.length > maxBlocks() || !set.size) { $('endlessMsg').textContent = 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).'; return; }
+    launch({ endless: true });
   };
   funDot();
 }

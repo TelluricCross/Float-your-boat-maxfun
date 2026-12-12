@@ -8,9 +8,9 @@
 //   ghost      a see-through replay of your best run to race against
 //   cosmetics  paint, a flag and a wake trail on your boat (bought in the Max Fun tab)
 //   collection notes every creature you meet for the collection book
-import { PARTS, S, WORLD, GOAL, ACTIVES, CORE, THEMES } from '../config.js';
+import { PARTS, S, WORLD, GOAL, ACTIVES, CORE, THEMES, ENDLESS } from '../config.js';
 import { meta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, onNotice, today } from '../meta.js';
-import { centerY, halfWidth, topBank, bottomBank, stageValue, course, currentAt } from '../world/river.js';
+import { centerY, halfWidth, topBank, bottomBank, stageValue, course, currentAt, stageIndex } from '../world/river.js';
 import { save, addParts } from '../save.js';
 import { sfx } from '../audio/sound.js';
 import { bumpStat, peakStat, say } from './narrator.js';
@@ -253,10 +253,6 @@ function openBox(run, box) {
     for (const r of run.world.rocks) if (!r.dead && Math.abs(r.x - boat.x) < 1000 && Math.abs(r.y - boat.y) < 700) { hooks.damageRock(r, 99999); n++; }
     for (const l of run.world.logs) if (!l.dead && Math.abs(l.x - boat.x) < 1000) { l.dead = true; api.burst(l.x, l.y, '#8a5a2b', 10, true); n++; }
     api.shake(0.5); what = `a sponsored explosion (${n} obstacles gone)`;
-  } else if (kind === 'parts') {
-    const pool = ['iron', 'titanium', 'ward', 'spike', 'bumper', 'keel'], got = {};
-    for (let i = 0; i < 4; i++) { const t = pool[Math.floor(Math.random() * pool.length)]; got[t] = (got[t] || 0) + 1; F.loot[t] = (F.loot[t] || 0) + 1; }
-    what = '4 free blocks for after the run (' + Object.entries(got).map(([t, n]) => n + ' ' + PARTS[t].name.toLowerCase()).join(', ') + ')';
   } else { if (run.act) for (const t of run.act.types) run.act.cd[t] = 0; what = 'all active blocks recharged'; }
   F.boxesOpened++; questEvent('sponsor', 1); bumpStat('sponsorBoxes');
   for (let i = 0; i < 3; i++) api.burst(box.x, box.y, ['#ff4a6a', '#ffd23a', '#3ac8ff'][i], 12, true);
@@ -290,7 +286,7 @@ export function funStageChange(run, si, prevSi) {
   const th = course()[si].theme;
   if (THEMES[th]?.hard) { F.hardFlash = { title: 'HARD STAGE!', name: THEMES[th].name + ': wrecks ' + THEMES[th].wrecks, sub: '' }; bumpStat('hardStages'); }
   if (THEMES[th]?.procedural) F.hardFlash = { title: 'CRAZY STAGE!', name: 'Anything can happen', sub: '', fireworks: true };
-  if ((si === 4 || si === 9) && !THEMES[th]?.treasure) {
+  if ((run.endless ? (si + 1) % 5 === 0 : (si === 4 || si === 9)) && !THEMES[th]?.treasure) { // bosses: stages 5 and 10 (and every 5th on the Endless River)
     const kinds = Object.keys(BOSS_KINDS).filter(k => k !== F.lastBoss);
     F.lastBoss = kinds[Math.floor(Math.random() * kinds.length)];
     F.bossAt = { t: run.t + 3, si, kind: F.lastBoss };
@@ -423,7 +419,7 @@ function loadGhost(daily) {
 }
 export function funSaveGhost(run, dist, design) {
   const F = run.fun;
-  if (!F || F.rec.length < 12) return false;
+  if (!F || F.rec.length < 12 || run.endless) return false; // (no ghost for the Endless River)
   if (F.ghost && F.ghost.dist >= dist) return false;
   try { localStorage.setItem(F.daily ? GHOST_DAILY : GHOST_KEY, JSON.stringify({ dist, day: today(), path: F.rec, design })); } catch (e) { return false; }
   return true;
@@ -559,7 +555,6 @@ export function funEnd(run, win, dist) {
   // (F.loot is no longer filled: blocks only come from packs)
   if (F.bossGold) lines.push(['Boss bonus', '+' + fmt(F.bossGold)]);
   if (F.boxesOpened) lines.push(['Sponsor boxes opened', String(F.boxesOpened)]);
-  if (Object.keys(F.loot).length) lines.push(['Sponsor blocks', Object.entries(F.loot).map(([t, n]) => `+${n} ${PARTS[t].name.toLowerCase()}`).join(', ')]);
   if (F.bestMult > 1) lines.push(['Best combo', 'x' + F.bestMult]);
   if (run.pet) lines.push([run.pet.def.name + ' bonked', run.pet.hits + ' thing' + (run.pet.hits === 1 ? '' : 's')]);
   if (F.picks) lines.push(['Upgrades', Object.entries(F.perks).map(([k, n]) => PERKS[k].icon + (n > 1 ? n : '')).join(' ')]);

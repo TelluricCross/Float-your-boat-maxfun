@@ -164,7 +164,7 @@ export const LINES = {
     "Back so soon? The river missed you. It said so. Rivers can't talk, but I believe it.",
     "Ship's wheels are in, Adventurer! Hold up or down to dodge. You can steer now. You no longer have an excuse.",
     "One ship's wheel is all you get, Adventurer. Big boats steer slower with it. Physics is rude like that.",
-    "Leave the wheel at home and the sponsors pay extra. Fifty percent more coins and double blocks, for the brave. Or the foolish. Same thing, really.",
+    "Leave the wheel at home and the sponsors pay extra. A quarter more coins, for the brave. Or the foolish. Same thing, really.",
     "No wheel, no control, more loot. That's the deal, Adventurer. The audience loves a drifter.",
   ],
 };

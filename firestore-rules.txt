@@ -1,21 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Float Your Boat: Max Fun leaderboards (distance boards, plus 'gold' = most gold in one run). One entry per player per board (the entry's id is the player's id).
+    // Float Your Boat: Max Fun leaderboards (distance boards, 'gold' = most gold in one run, 'endless' = the Endless River). One entry per player per board (the entry's id is the player's id).
     match /{board}/{player} {
       function boardOk() {
-        return board == 'alltime' || board == 'gold' || board.matches('weekly_[0-9]{4}-W[0-9]{2}') || board.matches('daily_[0-9]{4}-[0-9]{2}-[0-9]{2}');
+        return board == 'alltime' || board == 'gold' || board == 'endless' || board.matches('weekly_[0-9]{4}-W[0-9]{2}') || board.matches('daily_[0-9]{4}-[0-9]{2}-[0-9]{2}');
       }
       function valid() {
         let d = request.resource.data;
         return request.auth != null && request.auth.uid == player && boardOk()
-          && d.keys().hasOnly(['name', 'score', 'stage', 'won', 'gold', 'time', 'v', 'dist'])
+          && d.keys().hasOnly(['name', 'score', 'stage', 'won', 'gold', 'time', 'v', 'dist', 'plus'])
           && d.name is string && d.name.size() >= 2 && d.name.size() <= 16
-          && d.score is int && d.score >= 0 && d.score <= (board == 'gold' ? 1000000 : 42800)
+          && d.score is int && d.score >= 0 && d.score <= (board == 'gold' ? 1000000 : board == 'endless' ? 5000000 : 42800)
           && d.stage is string && d.stage.size() <= 40
           && d.won is bool && d.gold is int && d.gold >= 0 && d.gold <= 1000000
           && d.time is int && d.v is int
-          && (!('dist' in d) || (d.dist is int && d.dist >= 0 && d.dist <= 42800));
+          && (!('dist' in d) || (d.dist is int && d.dist >= 0 && d.dist <= 42800))
+          && (!('plus' in d) || (d.plus is int && d.plus >= 0 && d.plus <= 9));
       }
       allow read: if boardOk();
       allow create: if valid();

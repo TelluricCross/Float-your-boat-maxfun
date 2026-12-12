@@ -22,15 +22,15 @@ export function placeProcedural(themes, rng = Math.random) {
   return out;
 }
 
-export function rollProcedural(rng = Math.random) {
+export function rollProcedural(rng = Math.random, id = 'procedural') {
   const pick = list => list[Math.floor(rng() * list.length)];
   const normal = RANDOM_THEMES.filter(k => !THEMES[k].hard && !THEMES[k].procedural && !THEMES[k].treasure);
   const any = RANDOM_THEMES.filter(k => !THEMES[k].procedural && !THEMES[k].treasure);
   const look = pick(normal), rocks = pick(normal), decor = pick(normal);
   const sources = [pick(normal), pick(normal), pick(any)]; // the last one may be a hard stage
-  const P = THEMES.procedural;
+  const P = THEMES[id];
   for (const k of Object.keys(P)) delete P[k];
-  Object.assign(P, BASE);
+  Object.assign(P, BASE, id === 'procedural' ? {} : { crazyOf: 'procedural' });
   for (const k of LOOK) if (THEMES[look][k] !== undefined) P[k] = THEMES[look][k];
   P.rockStyle = THEMES[rocks].rockStyle || rocks;
   P.decorFrom = decor;

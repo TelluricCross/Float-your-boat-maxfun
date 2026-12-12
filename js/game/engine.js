@@ -1,5 +1,6 @@
 // The run: physics steps, collisions, damage, progress and the end-of-run results.
 import { submitRun } from '../leaderboard.js';
+import { setGoal, NORMAL_GOAL, ENDLESS, endlessTaper } from '../config.js';
 import { PARTS, PHYSICS, WORLD, GOAL, ORDER, REWARDS, HAZARDS, STAGE_REWARDS, S, CORE, BLOCK_COLORS, THEMES, PACKS, packUnlockAt } from '../config.js';
 import { save, persist, addParts, unlocked, skipReward } from '../save.js';
 import { attached } from '../boat.js';
@@ -8,7 +9,7 @@ import { STATIC } from '../physics/body.js';
 import { resolve, circles } from '../physics/contact.js';
 import { createWorld, updateWorld, coinGroup } from '../world/spawner.js';
 import { zonesAt, gravityAt, pirateControl, updateDragons, updateFireballs, heatOf, chocOf, gravOf } from './hazards.js';
-import { currentAt, centerY, topBank, bottomBank, slopeOf, stageIndex, setCourse, course, pickCourse } from '../world/river.js';
+import { currentAt, centerY, topBank, bottomBank, slopeOf, stageIndex, setCourse, course, pickCourse, pickEndlessCourse } from '../world/river.js';
 import { updateMonsters, liftStep, shipOf } from './monsters.js';
 import { updateNewStages } from './stages-new.js';
 import { fenceMobs } from './fence.js';
@@ -42,13 +43,15 @@ export function startRun(opts = {}) {
   const set = attached(save.design);
   if (!set.size) return false;
   const mods = plusMods(meta.plusSel);
-  let C = opts.daily ? buildCourse(dailyThemes()) : pickCourse(); // River Run + 9 random stages (the Daily River: the same for everyone today)
+  let C = opts.endless ? pickEndlessCourse() : opts.daily ? buildCourse(dailyThemes()) : pickCourse();
+  setGoal(opts.endless ? C[C.length - 1].start + ENDLESS.len : NORMAL_GOAL); // the Endless River has no treasure to reach // River Run + 9 random stages (the Daily River: the same for everyone today)
   if (mods.L) C = C.map(st => { const o = { ...st }; for (const k of HAZARD_KEYS) if (typeof o[k] === 'number') o[k] *= mods.haz; return o; });
   WORLD.MOBS_PER_STAGE = BASE_MOBS + mods.mobs;
   setCourse(C);
   const boat = new Vessel([...set]);
   boat.x = WORLD.START_X; boat.y = centerY(WORLD.START_X); boat.vx = 60;
   run = {
+    endless: !!opts.endless, pickedAt: [0], bossGoldAt: [0],
     boat, world: createWorld(), t: 0, acc: 0, dist: 0, progX: 0, progT: 0, stage: 0,
     toasts: [], fx: [], pieces: [], streaks: [], over: false, picked: 0, told: {}, shake: 0,
     prevBest: save.best, unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [], firstBeat: [],
@@ -676,7 +679,8 @@ function frame(dt) {
   const si = stageIndex(run.dist), C = course();
   if (si > run.stage) {
     const prev = C[run.stage].theme;
-    toast(`${C[run.stage].name} cleared!`); narrate('cleared'); firstBeat(prev); run.stage = si; toast(`Stage ${si + 1}: ${C[si].name}`);
+    toast(`${C[run.stage].name} cleared!`); narrate('cleared'); firstBeat(prev); run.stage = si;
+    if (run.endless) { run.pickedAt[si] = run.picked; run.bossGoldAt[si] = run.fun?.bossGold || 0; } // for the Endless River gold taper toast(`Stage ${si + 1}: ${C[si].name}`);
     const th = C[si].theme, first = !save.seen[th];
     if (first) { save.seen[th] = true; run.newThemes.push(th); persist(); }
     narrate('stage', { theme: th, index: si, prev, first, blocks: boat.blocks.length });
@@ -698,7 +702,7 @@ function frame(dt) {
 }
 
 /* ---------- run rewards ---------- */
-// Every run gives free blocks for the stage it ENDS in and every stage before it:
+// (No longer called: runs don't give blocks, packs are the only source.) Every run gives free blocks for the stage it ENDS in and every stage before it:
 // STAGE_REWARDS.count random picks from each of those stages' theme lists.
 // End in stage 1 (River Run) -> 3 blocks. End in stage 2 -> 3 + 3 = 6. End in stage 3 -> 9. And so on.
 function runRewards(lastStage, mult = 1) {
@@ -726,6 +730,7 @@ function bigFlash(a, b, c, winner = false) { // winner === 'half': same as the b
 // The first time you ever beat a stage type: a flat REWARDS.firstBeat gold, paid on the spot and never boosted
 function firstBeat(th) {
   save.beaten = save.beaten || {};
+  th = THEMES[th]?.crazyOf || th; // every Crazy Stage counts as the same stage
   if (!th || save.beaten[th]) return;
   save.beaten[th] = true; save.coins += REWARDS.firstBeat; run.firstBeat.push(th);
   persist(); updateTopBar(); toast(`First time beating ${THEMES[th]?.name || 'this stage'}! +${REWARDS.firstBeat} gold`);
@@ -766,10 +771,18 @@ function endRun(why, win = false) {
   const firstTreasure = !save.treasures;
   const treasure = !win ? 0 : firstTreasure ? REWARDS.treasureFirst : REWARDS.treasureRepeat;
   if (win) save.treasures = (save.treasures || 0) + 1;
-  const wheelBonus = run.noWheel ? Math.round(run.picked * REWARDS.noWheelCoins) : 0;
   const F = run.fun, mods = F ? F.mods : plusMods(0);
   const finish = win ? REWARDS.finish : 0; // reaching the end of all 10 stages pays out automatically
   const fe = funEnd(run, win, dist);
+  // Endless River: gold earned past stage 10 is tapered (ENDLESS.taper) so long runs can't farm gold
+  let taperCut = 0;
+  if (run.endless) {
+    const part = (arr, total) => { let sum = 0; for (let k = 0; k <= si; k++) { const a = arr[k] ?? arr[k - 1] ?? 0, b = k < si ? (arr[k + 1] ?? total) : total; sum += Math.max(0, b - a) * endlessTaper(k); } return Math.round(sum); };
+    const picked = part(run.pickedAt, run.picked), boss = part(run.bossGoldAt, fe.gold);
+    taperCut = (run.picked - picked) + (fe.gold - boss);
+    run.picked = picked; fe.gold = boss;
+  }
+  const wheelBonus = run.noWheel ? Math.round(run.picked * REWARDS.noWheelCoins) : 0; // (after the Endless taper)
   // River+ and Treasure Nose boost only the coins you picked up (they add together); the finish, treasure and boss bonuses are flat
   const pickedBoost = (mods.gold - 1) + (fe.lootMul - 1), boosted = Math.round(run.picked * (1 + pickedBoost));
   const total = boosted + wheelBonus + treasure + finish + fe.gold;
@@ -777,22 +790,23 @@ function endRun(why, win = false) {
   const daily = F?.daily ? { better: dailyDone(dist), best: dailyBest() } : null;
   const plusOpened = win && F ? plusWin(mods.L) : false;
   if (plusOpened) peakStatX('plusLevel', meta.plus);
-  const prevBest = save.best;
-  save.best = Math.max(save.best, dist);
+  const prevBest = run.endless ? (save.bestEndless || 0) : save.best;
+  save.best = Math.max(save.best, Math.min(dist, NORMAL_GOAL)); // (opens packs; the Endless River counts up to the treasure line)
+  if (run.endless) save.bestEndless = Math.max(save.bestEndless || 0, dist);
   // parts unlocked this run: by distance, or by reaching a stage theme for the first time
   // runs don't give blocks any more (packs are the only source); they can open new packs in the Shop
   const unlocks = [], free = [], blockMult = 1;
   const newPacks = PACKS.filter(p => packUnlockAt(p) > prevBest && dist >= packUnlockAt(p));
   save.coins += total;
   persist(); updateTopBar();
-  submitRun({ dist, stage: C[si]?.name, won: win, gold: total, daily: !!F?.daily }); // online leaderboards (queued if offline)
+  submitRun({ dist, stage: run.endless ? `Stage ${si + 1}: ${C[si]?.name}` : C[si]?.name, won: win, gold: total, daily: !!F?.daily, endless: !!run.endless, plus: mods.L || 0 }); // online leaderboards (queued if offline)
 
   const kind = win ? 'win' : why.includes('core') ? 'core' : why.includes('stuck') ? 'stuck' : 'quit';
   const wrap = narratorWrapUp(kind, dist > prevBest, dist, { unlocks });
   const line = (a, b) => `<div class="line"><span>${a}</span><b>${b}</b></div>`;
   setTimeout(() => {
     stopNarrator();
-    openModal(`<h2>${win ? 'Treasure found!' : 'Run over'}</h2><p class="why">${why}</p>
+    openModal(`<h2>${win ? 'Treasure found!' : run.endless ? `Endless River: stage ${si + 1}` : 'Run over'}</h2><p class="why">${why}</p>
       ${run.newThemes.length ? `<div class="hardopen"><b>New stage${run.newThemes.length > 1 ? 's' : ''} found:</b> ${run.newThemes.map(t => THEMES[t].name).join(', ')}. The System AI has added ${run.newThemes.length > 1 ? 'them' : 'it'} to its list of ways to sink you.</div>` : ''}
       <div class="sys"><b>System AI:</b> ${wrap.line}</div>
       ${wrap.earned.length ? `<div class="achl">${wrap.earned.map(a => `<div><b>Achievement: ${a.title}</b> <span>${a.desc} +${a.gold || 0} gold</span></div>`).join('')}</div>` : ''}
@@ -800,6 +814,7 @@ function endRun(why, win = false) {
       ${line('Distance', fmt(dist) + ' m' + (dist > prevBest ? ' (new best!)' : ''))}
       ${line('Course', C.slice(0, si + 1).map(s => s.name).join(' &rarr; '))}
       ${line('Coins picked up', '+' + run.picked)}
+      ${taperCut > 0 ? line('Endless River: gold past stage 10 pays less (70% / 50% / 35%)', '&minus;' + fmt(taperCut) + ' (already taken off)') : ''}
       ${run.treasureGold ? line('Treasure stage', '+' + fmt(run.treasureGold) + ' gold') : ''}
       ${wheelBonus ? line('No-steering bonus (+' + Math.round(REWARDS.noWheelCoins * 100) + '%)', '+' + wheelBonus) : ''}
       ${treasure ? line(firstTreasure ? 'Treasure (first time!)' : 'Treasure', '+' + treasure) : ''}
@@ -815,8 +830,6 @@ function endRun(why, win = false) {
         ${free.map((r, k) => `<div class="rw"><span class="rwn">${C[r.stage].name}</span><div class="rwi">${Object.entries(r.got).map(([t, n]) =>
           `<span class="rwb" style="animation-delay:${k * 0.2}s"><canvas class="ico" data-t="${t}"></canvas>+${n} ${PARTS[t].name.toLowerCase()}</span>`).join('')}</div></div>`).join('')}` : ''}
       ${newPacks.length ? `<div class="hardopen"><b>New block pack${newPacks.length > 1 ? 's' : ''} in the Shop:</b> ${newPacks.map(p => p.name).join(', ')}</div>` : ''}
-      ${unlocks.length ? `<h3 class="lil" style="color:var(--sand)">New parts unlocked (${REWARDS.freeOnUnlock} free of each)</h3>
-        <div class="got">${unlocks.map((t, i) => `<div class="gi new" style="animation-delay:${i * 0.15}s"><canvas class="ico" data-t="${t}"></canvas><b>+${REWARDS.freeOnUnlock}</b><span>${PARTS[t].name}</span></div>`).join('')}</div>` : ''}
       <button class="big" id="mOk">Back to the dock</button>`);
     $('mOk').onclick = () => { closeModal(); run = null; showScreen('build'); };
   }, 1100);

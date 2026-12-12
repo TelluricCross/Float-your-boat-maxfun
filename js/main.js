@@ -15,6 +15,7 @@ import { renderFun, initFun, showStreak, funDot } from './screens/fun.js';
 import { renderPets, initPets } from './screens/pets.js';
 import { renderPhotos } from './screens/photos.js';
 import { renderRanks } from './screens/ranks.js';
+import { startTutorial, maybeStartTutorial } from './ui/tutorial.js';
 import { flushPending } from './leaderboard.js';
 import { takeSnapshot } from './snapshots.js';
 import { runInfo, runActive } from './game/engine.js';
@@ -32,6 +33,9 @@ registerScreen('ach', { show: renderAchievements });
 registerScreen('photos', { show: renderPhotos });
 registerScreen('ranks', { show: renderRanks });
 flushPending(); // scores saved while offline go up now
+$('helpBtn').onclick = () => startTutorial();
+$('tutAgain').onclick = () => { $('sndpanel').hidden = true; startTutorial(); };
+maybeStartTutorial(); // the first time the game is opened
 registerScreen('play', {});
 
 // Phones go fullscreen (no browser address bar) where the browser allows it: Android Chrome, after your first tap
