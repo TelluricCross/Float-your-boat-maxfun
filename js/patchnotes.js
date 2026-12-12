@@ -1,6 +1,12 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '4.60', date: 'Dec 12, 2026', notes: [
+    'Pinball Panic and Bumper Bash: the bumper posts now fire your boat away with a big pinball bounce.',
+  ] },
+  { v: '4.59', date: 'Dec 12, 2026', notes: [
+    'The Self-Repair stage upgrade has been removed.',
+  ] },
   { v: '4.58', date: 'Dec 12, 2026', notes: [
     'New: 📜 Patch notes in Settings, so you can see what changed in every update.',
     'The tour has a new page about patch notes. If you already finished the tour, you\'ll see just that page once.',

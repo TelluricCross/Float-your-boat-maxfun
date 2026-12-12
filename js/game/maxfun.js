@@ -32,7 +32,7 @@ export const PERKS = {
   ram:      { icon: '🔨', name: 'Spiked Ram', desc: 'Your boat smashes obstacles 60% harder.', max: 3 },
   padding:  { icon: '🧸', name: 'Padded Hull', desc: 'Crashes do 25% less damage.', max: 3 },
   turbo:    { icon: '💨', name: 'Tailwind', desc: 'Your boat sails faster downstream.', max: 3 },
-  regen:    { icon: '🔧', name: 'Self-Repair', desc: 'Blocks slowly fix themselves.', max: 3 },
+  // (Self-Repair removed)
   lucky:    { icon: '📺', name: 'Crowd Favorite', desc: 'The viewer meter fills 60% faster (more sponsor boxes).', max: 2 },
   keeper:   { icon: '🔒', name: 'Combo Keeper', desc: 'Your combo survives up to 2 hits this stage.', max: 5 },
   // (Second Wind removed for now)
@@ -377,8 +377,6 @@ export function funFrame(run, dt) {
     }
   }
   // self-repair
-  const rg = P(run, 'regen');
-  if (rg) for (const b of boat.blocks) if (b.hp < b.max) b.hp = Math.min(b.max, b.hp + b.max * 0.02 * rg * dt);
   // auto bubble
   if (P(run, 'bubble') && run.act) { F.bubbleT -= dt; if (F.bubbleT <= 0) { F.bubbleT = P(run, 'bubble') > 1 ? 10 : 15; run.act.bubble = Math.max(run.act.bubble, 2); sfx.bubble?.(boat.x, boat.y); } }
   // sponsor meter and boxes

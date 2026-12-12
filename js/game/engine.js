@@ -221,6 +221,17 @@ function cushionOf(v, b) {
   return v._cush.get(b) ?? 1;
 }
 
+// Pinball bumper posts (Pinball Panic, Bumper Bash): fire whatever touches them away, like a real pinball bumper
+const POST_KICK = 460; // how fast (px/s) the boat leaves a post
+function postKick(v, r, c) {
+  if (r.kickAt !== undefined && run.t - r.kickAt < 0.25) return; // once per bump
+  r.kickAt = run.t;
+  const out = v.vx * c.nx + v.vy * c.ny, dv = Math.max(0, POST_KICK - out);
+  if (!dv) return;
+  v.applyImpulseAt(c.px, c.py, c.nx * dv * v.m, c.ny * dv * v.m);
+  ring(c.px, c.py); ring(c.px, c.py); sfx.spring?.(c.px, c.py);
+}
+
 // Rubber: an extra kick away from whatever it hit
 function spring(v, b, p, c, sp) {
   if (!p.spring || sp < 15 || b.springCd > 0) return;
@@ -291,6 +302,7 @@ function collideVessel(v, player) {
       hit(b, impactDamage(sp, 1, p) * cushionOf(v, b), { x: c.px, y: c.py }, player);
       touch(b, 1, p);
       spring(v, b, p, c, sp);
+      if (r.solid) postKick(v, r, c);
       if (sp > 60) ring(c.px, c.py);
       damageRock(r, obstacleDamage(sp, p) * (player ? funRamMul(run) : 1));
     }
