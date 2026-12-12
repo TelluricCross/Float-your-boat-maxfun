@@ -28,7 +28,7 @@ export function renderRanks() {
     <div class="paltabs lbtabs">${BOARDS.map(b => `<button class="paltab${b.id === tab ? ' on' : ''}" data-lb="${b.id}">${b.label}</button>`).join('')}</div>
     <div class="lblevels"><span class="small">Difficulty:</span>${['all', 0, ...Array.from({ length: LEVELS }, (_, k) => k + 1)].map(L =>
       `<button class="lblv${L === level ? ' on' : ''}" data-lv="${L}">${L === 'all' ? 'All' : L ? 'River+' + L : 'Normal'}</button>`).join('')}</div>
-    <p class="small">${B.note}${level === 'all' ? ' Everyone can appear once for each difficulty they played.' : ''}</p>
+    <p class="small">${B.note}${level === 'all' ? ' Showing each player\'s best run on any difficulty.' : ''}</p>
     <div class="lbstatus" id="lbStatus"></div>
     <div class="lblist" id="lbList"><p class="small">Loading…</p></div>`;
   box.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { tab = b.dataset.lb; renderRanks(); });

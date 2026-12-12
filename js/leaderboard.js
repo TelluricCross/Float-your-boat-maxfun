@@ -64,7 +64,8 @@ export async function topOf(board, n = 50, level = 'all') {
   if (level !== 'all') return topOne(lvBoard(board, level), n);
   // a River+ board that can't be read (e.g. old database rules) is skipped so the normal board still shows
   const lists = await Promise.all(Array.from({ length: LEVELS + 1 }, (_, L) => L ? topOne(lvBoard(board, L), n).catch(() => []) : topOne(board, n)));
-  return lists.flat().sort(rank).slice(0, n);
+  const seen = new Set(); // each player once: their best run (on a tie, the harder difficulty)
+  return lists.flat().sort(rank).filter(e => !seen.has(e.id) && seen.add(e.id)).slice(0, n);
 }
 // best score first; on a tie, the harder River+ level, then whoever got there first
 const rank = (a, b) => b.score - a.score || (b.plus || 0) - (a.plus || 0) || (a.time || 0) - (b.time || 0);
