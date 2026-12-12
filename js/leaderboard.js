@@ -62,7 +62,8 @@ const fromDoc = d => { const o = { id: d.name.split('/').pop() }; for (const [k,
 // --- reading: the top 50 of a board. level: a River+ level (0 = normal), or 'all' to merge every difficulty
 export async function topOf(board, n = 50, level = 'all') {
   if (level !== 'all') return topOne(lvBoard(board, level), n);
-  const lists = await Promise.all(Array.from({ length: LEVELS + 1 }, (_, L) => topOne(lvBoard(board, L), n)));
+  // a River+ board that can't be read (e.g. old database rules) is skipped so the normal board still shows
+  const lists = await Promise.all(Array.from({ length: LEVELS + 1 }, (_, L) => L ? topOne(lvBoard(board, L), n).catch(() => []) : topOne(board, n)));
   return lists.flat().sort(rank).slice(0, n);
 }
 // best score first; on a tie, the harder River+ level, then whoever got there first

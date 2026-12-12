@@ -71,7 +71,7 @@ function renderStats() {
   $('stats').innerHTML = `<h3>Boat stats</h3>
     <div class="row${save.design.length >= maxBlocks() ? ' full' : ''}"><span>Blocks</span><b>${save.design.length} / ${maxBlocks()}</b></div>
     <div class="row opt"><span>Mass</span><b>${st.mass.toFixed(1)}</b></div>
-    <div class="row"><span>Total health</span><b>${st.hp}</b></div>
+    <div class="row"><span>Total health</span><b>${Math.ceil(st.hp - 1e-9).toLocaleString()}</b></div>
     <div class="row"><span>Core armor</span><b>${st.armor}</b></div>
     <div class="row opt"><span>Water grip</span><b>${st.grip.toFixed(1)}×</b></div>
     <div class="status ${cls}">${status}</div>

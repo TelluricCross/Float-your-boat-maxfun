@@ -257,3 +257,5 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - Ranks tab: a large gold **✏️ Change name** button (also in Settings: "Change leaderboard name"). Renaming updates your name on every board and difficulty you have a score on, with Cancel and a "Name changed" confirmation. (The old button used the `small` style, which short landscape screens hide, so it was invisible on phones.)
 - Ranks messages ("No scores yet", upload errors) now stay visible on short screens.
 - **End run** (the in-run button, the pause menu and the keyboard shortcut) now pauses and asks "End this run?" with Keep sailing / Yes, end run. After you reach the treasure it ends straight away, since there's nothing to lose.
+- Build screen: Total health is rounded up to a whole number (shiny blocks add 10%, which can leave decimals).
+- Leaderboards: if River+ boards can't be read (old database rules), the "All" view still shows the normal scores.
