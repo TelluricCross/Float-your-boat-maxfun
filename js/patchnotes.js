@@ -1,6 +1,21 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '4.62', date: 'Dec 12, 2026', notes: [
+    '97 new stages! There are now over 200 standard stages.',
+    'Space Wars (10): alien home worlds where 3 enemy ships strafe you with short laser bursts. Shoot them down with cannons!',
+    'Canyons, Fjords & Caves (10): narrow, winding rivers. The current always carries you round the bends, even without a ship\'s wheel.',
+    'City Roads (10): your boat rolls down the road. Dodge the traffic (cars hurt, but you can wreck them). People and animals always jump out of your way.',
+    'Fairy Tale Forest, Board Game Rivers, Backyard Giants, Myths & Legends, Festival Nights, Microscopic World (10 each) and Sports Arenas (7).',
+    'New enemies: trolls, giants, a cyclops, gem miners, squirrels and firework launchers who throw things from the bank, plus golfers, pitchers, strikers, basketball players and tennis ball machines.',
+    'New flyers: harpies, griffins, phoenixes, germs and viruses. All new attacks follow the projectile rule.',
+  ] },
+  { v: '4.61', date: 'Dec 12, 2026', notes: [
+    '10 new supervillain lair stages! Each has its own villain (3 per stage) with a signature attack:',
+    'Magnet Foundry (Baron Von Magnet), Frostbyte Fortress (Doctor Frostbyte), Venom Greenhouse (Madame Venom), Cinder Caldera (Captain Cinder), Gearbolt Labs (Professor Gearbolt),',
+    'Confetti Funhouse (Count Confetti), Octavia\'s Dome (Queen Octavia), Bullion Vault (Baron Bullion), Shadow Spire (The Shade) and Sugar Rush Lab (Doctor Sweettooth).',
+    'Their attacks follow the projectile rule (outer blocks, 25% splash, Warded plates block splash). Cannons and pets drive them off.',
+  ] },
   { v: '4.60', date: 'Dec 12, 2026', notes: [
     'Pinball Panic and Bumper Bash: the bumper posts now fire your boat away with a big pinball bounce.',
   ] },

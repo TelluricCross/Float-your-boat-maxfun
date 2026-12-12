@@ -5,6 +5,7 @@
 // The engine passes an `api` with its damage and effect helpers:
 //   hit(block, dmg, at, shake), burst(x, y, color, n, big), ring(x, y), toast(text), shake(s),
 //   narrate(event, data), damageRock(rock, n), coins(x, y, n), blockR
+import { Z_SHOT_FX } from './new-stages-art.js';
 import { PARTS, HAZARDS, S } from '../config.js';
 import { currentAt, topBank, bottomBank, stageValue } from '../world/river.js';
 import { rand, clamp } from '../util.js';
@@ -376,6 +377,10 @@ function updateLobs(run, dt, api) {
     else if (l.kind === 'anvil') { api.burst(l.tx, l.ty, '#cfd4dc', 14, true); sfx.clang(l.tx, l.ty); }
     else if (l.kind === 'acid') { api.burst(l.tx, l.ty, '#aaff3a', 18, true); api.burst(l.tx, l.ty, '#eaffc0', 6); sfx.splat?.(l.tx, l.ty); }
     else if (l.kind === 'gumdrop') { api.burst(l.tx, l.ty, l.color || '#ff4f8b', 16, true); api.burst(l.tx, l.ty, '#ffffff', 6); sfx.splat(l.tx, l.ty); }
+    else if (Z_SHOT_FX[l.kind]) { for (const c of Z_SHOT_FX[l.kind]) api.burst(l.tx, l.ty, c, l.kind === 'firework' ? 10 : 9, true); (l.kind === 'firework' ? sfx.explosion : sfx.boulderLand)(l.tx, l.ty, hits > 0); }
+    else if (l.kind === 'magnet') { api.burst(l.tx, l.ty, '#c8242c', 12, true); api.burst(l.tx, l.ty, '#e8eef4', 10, true); sfx.clang(l.tx, l.ty); }
+    else if (l.kind === 'ice') { api.burst(l.tx, l.ty, '#bfe8ff', 18, true); api.burst(l.tx, l.ty, '#ffffff', 8); sfx.clang(l.tx, l.ty); }
+    else if (l.kind === 'coin') { api.burst(l.tx, l.ty, '#ffd84a', 18, true); api.burst(l.tx, l.ty, '#b8862a', 8, true); sfx.coin?.(3); }
     else if (l.kind === 'honey') { api.burst(l.tx, l.ty, '#ffb21a', 14, true); sfx.splat(l.tx, l.ty); }
     else if (l.kind === 'lava') { api.burst(l.tx, l.ty, '#ff7a1a', 18, true); api.burst(l.tx, l.ty, '#3a2420', 8, true); sfx.explosion(l.tx, l.ty); }
     else if (l.kind === 'bolt') { api.burst(l.tx, l.ty, '#fffbe0', 18, true); api.burst(l.tx, l.ty, '#9fd0ff', 10, true); sfx.thunder(l.tx, l.ty); if (run.x) run.x.flash = 1; }

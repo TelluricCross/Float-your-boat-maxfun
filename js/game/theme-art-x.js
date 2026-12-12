@@ -2,6 +2,7 @@
 // Sandstorm Gulch, Sewer Sludge, Neon Canal, Megalodon Reef, Rubber Duck Pond and Storm Surge.
 // Everything is drawn from above, in world coordinates.
 
+import { Z_ROCKS } from './new-stages-art.js';
 import { POWER } from '../power.js';
 import { DECOR_Z, EDGE_Z, drawTreasureOverlay, drawWinParty } from './theme-art-z.js';
 import { sfx } from '../audio/sound.js';
@@ -386,5 +387,5 @@ export function drawOverlayX(g, run, theme, W, H, at) {
   }
 }
 
-Object.assign(ROCK_X, ROCK_Y); Object.assign(DECOR_X, DECOR_Y); Object.assign(EDGE_X, EDGE_Y);
+Object.assign(ROCK_X, ROCK_Y, Z_ROCKS); Object.assign(DECOR_X, DECOR_Y); Object.assign(EDGE_X, EDGE_Y);
 Object.assign(DECOR_X, DECOR_Z); Object.assign(EDGE_X, EDGE_Z);

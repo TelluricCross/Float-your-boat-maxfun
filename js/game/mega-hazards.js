@@ -12,6 +12,7 @@
 //   spiked    spiked banks: any block that scrapes a bank takes damage
 //   fireRain  extra lava bombs on top of the stage's usual ones
 // Bison, rust monsters, termite swarms and pylons can be driven off by cannonballs and pets (see actives.js targets).
+import { zGroundTile } from './new-stages-art.js';
 import { S, PARTS, HAZARDS, THEMES, WORLD } from '../config.js';
 import { topBank, bottomBank, centerY, halfWidth, stageSpan, course, stageIndex, tunnelAt } from '../world/river.js';
 import { lob } from './monsters.js';
@@ -298,6 +299,7 @@ function groundTile(kind) {
   const c = document.createElement('canvas'); c.width = c.height = TILE;
   const g = c.getContext('2d'); g.lineCap = 'round';
   const wrap = (x, y, fn) => { for (const dx of [-TILE, 0, TILE]) for (const dy of [-TILE, 0, TILE]) fn(x + dx, y + dy); }; // seamless edges
+  if (zGroundTile(kind, g, TILE, hsh, wrap)) return (tiles[kind] = c); // roads, cobbles, lanes, turf, dirt (new-stages-art.js)
   if (kind === 'snow') {
     for (let i = 0; i < 12; i++) {
       const h = hsh(i * 13.7 + 1), x = hsh(i * 3.1 + 7) * TILE, y = hsh(i * 5.7 + 3) * TILE;

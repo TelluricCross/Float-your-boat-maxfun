@@ -278,3 +278,13 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - **Patch notes:** Settings → 📜 Patch notes, from `js/patchnotes.js`. Every update adds an entry at the top of `PATCH_NOTES` (`v` = the number after "4." = VERSION in sw.js).
 - **New tour pages:** a page added to the tour later gets `id` and `added: '<version>'` in `STEPS` (js/ui/tutorial.js). Players who already finished the tour see only the pages they haven't seen, once, at game start ("New in the tour"); new players get the whole tour. Seen pages are kept in localStorage `fyb-max-fun-tutorial-seen-v1`.
 - Pinball bumper posts (Pinball Panic, Bumper Bash) kick whatever touches them away at 460 px/s (`POST_KICK` in engine.js), once per bump.
+
+## Supervillain lairs (4.61)
+- 10 standard stages (`magnetlair` … `sweetlair` in mega-themes.js), each with `villainCount: 3` and `villainSkin`. Villain stats, colours and catchphrases: `js/game/villain-data.js`; drawings, new projectiles (magnet, ice, coin sack, shadow orb) and lair scenery (lair spire, vat, monitors): `js/game/villain-art.js`.
+- Villains reuse Doom Lagoon's villain behaviour (hover, fire, leave after a while; cannons and pets drive them off). Lob attacks use the projectile rule via `api.blast`.
+
+## 97 more stages (4.62)
+- Settings: `js/game/new-themes.js` (merged into the stage list by mega-themes.js). Mechanics: `js/game/new-stages.js`. Drawings: `js/game/new-stages-art.js`.
+- New stage keys: `shipCount`/`shipSkin` (strafing flyers firing laser bursts; each bolt hits one outer block via `api.blast`; 3 hits shoot one down), `tosserCount`/`tosser` (bank characters lobbing things, 1 hit knocks them over), `traffic`/`carSkin` (moving rocks of style `car` crossing the road, max 6), `walkers`/`walkerSkins` (people/animals that flee the boat and never touch it, max 12), `lanes` (road markings), new grounds (road, cobble, wetroad, snowroad, sandroad, lane, turf, dirt), and `half`/`bend` for narrow winding canyons (tested with a 200-block boat: never stuck).
+- City traffic, walkers, road markings and canyon shapes are never copied into the Crazy Stage.
+- 15 new rock styles (car, pebble, chess, dice, domino, checker, card, marble, puzzle, tile, statue, cell, diatom, pin, puck) and 15 bank scenery types.

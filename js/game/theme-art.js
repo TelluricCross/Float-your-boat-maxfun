@@ -1,4 +1,8 @@
 // Drawings for each stage theme: land decorations, obstacles, enemies and hazard zones.
+import { drawZShot } from './new-stages-art.js';
+import { Z_SHOTS } from './new-themes.js';
+import { drawSvShot } from './villain-art.js';
+import { SV_SHOTS } from './villain-data.js';
 import { topBank, bottomBank, stageAt } from '../world/river.js';
 import { HAZARDS } from '../config.js';
 import { candyDecor, drawGumdrop } from './candy.js';
@@ -726,6 +730,8 @@ export function drawLobMarker(g, l, t) {
 
 // The boulder or shell itself, flying in an arc (shadow on the water below it)
 export function drawLob(g, l, t) {
+  if (SV_SHOTS.has(l.kind)) return drawSvShot(g, l, t);
+  if (Z_SHOTS.has(l.kind)) return drawZShot(g, l, t);
   if (['lava', 'bolt', 'tentacle', 'anvil', 'honey'].includes(l.kind)) return drawStrike(g, l, t);
   const f = Math.min(1, l.t / l.dur), x = l.x0 + (l.tx - l.x0) * f, y = l.y0 + (l.ty - l.y0) * f;
   const h = l.drop ? (1 - f) * 220 : Math.sin(f * Math.PI) * (l.kind === 'shell' ? 140 : l.kind === 'present' ? 180 : 240);

@@ -1,4 +1,5 @@
 // Draws the river, obstacles, currents, boat and HUD. Reads game state, never changes physics.
+import { drawZShips, drawZTossers, drawZWalkers, drawRoadMarks } from './new-stages-art.js';
 import { drawActives } from './actives.js';
 import { drawForeman, drawChocSwirls } from './candy.js';
 import { drawMega, drawSpikedBanks, drawGround } from './mega-hazards.js';
@@ -93,6 +94,7 @@ export function render(run, dt) {
   { // swirls on the Candy Factory's chocolate river
     const C = course(), ci = C.findIndex(st => st.theme === 'candy');
     C.forEach((st, i) => { const gk = THEMES[st.theme]?.ground; if (!gk) return; g.save(); riverPath(x0, x1, topBank, bottomBank, 0); g.clip(); drawGround(g, gk, x0, x1, view.y - 60, view.y + VH + 60, run.t, st.start * PX + WORLD.START_X, (C[i + 1]?.start ?? GOAL) * PX + WORLD.START_X); g.restore(); });
+    C.forEach((st, i) => { if (st.lanes) drawRoadMarks(g, x0, x1, st.start * PX + WORLD.START_X, (C[i + 1]?.start ?? GOAL) * PX + WORLD.START_X, st.dark); });
     C.forEach((st, i) => { if (st.spikedBanks) drawSpikedBanks(g, x0, x1, st.start * PX + WORLD.START_X, (C[i + 1]?.start ?? GOAL) * PX + WORLD.START_X); });
     if (ci >= 0) { g.save(); riverPath(x0, x1, topBank, bottomBank, 0); g.clip(); drawChocSwirls(g, x0, x1, view.y - 60, view.y + VH + 60, run.t, C[ci].start * PX + WORLD.START_X, (C[ci + 1]?.start ?? GOAL) * PX + WORLD.START_X); g.restore(); }
   }
@@ -133,6 +135,7 @@ export function render(run, dt) {
   for (const r of run.world.rocks) if (!r.dead && r.x + r.R * 1.7 > x0 && r.x - r.R * 1.7 < x1) drawRock(g, r, run.t);
   for (const wl of run.world.walls) if (wl.x > x0 - 200 && wl.x < x1 + 200) drawWallTowers(g, wl, topBank, bottomBank, run.t);
   for (const c of run.world.critters) if (c.x > x0 - 250 && c.x < x1 + 250) drawCritter(g, c, run.t);
+  drawZWalkers(g, run, x0, x1); drawZTossers(g, run, x0, x1);
   for (const c of run.world.coins) if (!c.taken && c.x > x0 - 20 && c.x < x1 + 20) drawCoin(c, run.t);
   for (const l of run.world.logs) if (l.x > x0 - 100 && l.x < x1 + 100) drawFloater(g, l, run.t);
   for (const l of run.world.lobs) drawLobMarker(g, l, run.t);
@@ -154,6 +157,7 @@ export function render(run, dt) {
   for (const r of run.world.robots) if (r.state !== 'wait' && r.x > x0 - 400 && r.x < x1 + 400) drawRobot(g, r, run.t);
   for (const f of run.world.foremen) if (f.x > x0 - 300 && f.x < x1 + 300) drawForeman(g, f, run.t);
   drawMega(g, run, x0, x1);
+  drawZShips(g, run, x0, x1);
   for (const r of run.world.robots) if (r.beam) drawLaser(g, r.beam, run.t, '61,240,255');
   for (const v of run.world.boarders) drawViking(g, v, run.t);
   for (const f of run.world.fireballs) drawFireball(g, f);

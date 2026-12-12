@@ -1,5 +1,7 @@
 // Bank scenery for the Max Fun mega stages (mega-themes.js). Each stage names a drawer (decor) and a second colour (decor2).
 // Drawers get (g, x, y, r, c, h, t, c2): position, size, the stage's tree colour, a 0..1 random number for variety, time.
+import { Z_DECOR } from './new-stages-art.js';
+import { LAIR_DECOR } from './villain-art.js';
 import { MEGA_THEMES } from './mega-themes.js';
 
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
@@ -53,6 +55,8 @@ const KIND = {
   slime(g, x, y, r, c, h, t) { const w = 1 + Math.sin(t * 3 + h * 7) * 0.08; g.fillStyle = 'rgba(0,0,0,.15)'; ell(g, x + 4, y + 6, r * 0.8, r * 0.4); g.fillStyle = c; g.globalAlpha = 0.75; g.beginPath(); g.ellipse(x, y, r * 0.7 * w, r * 0.55 / w, 0, Math.PI, 0); g.lineTo(x + r * 0.7 * w, y + r * 0.2); g.lineTo(x - r * 0.7 * w, y + r * 0.2); g.fill(); g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.5)'; ell(g, x - r * 0.25, y - r * 0.25, r * 0.15, r * 0.1); g.fillStyle = '#1a2a1a'; circle(g, x - r * 0.15, y - r * 0.05, 2); circle(g, x + r * 0.15, y - r * 0.05, 2); },
   skull(g, x, y, r, c, h) { g.fillStyle = 'rgba(0,0,0,.15)'; ell(g, x + 4, y + 5, r * 0.5, r * 0.3); if (h > 0.5) { g.fillStyle = c; circle(g, x, y - r * 0.1, r * 0.4); g.fillRect(x - r * 0.25, y + r * 0.1, r * 0.5, r * 0.25); g.fillStyle = '#1a1a1a'; circle(g, x - r * 0.15, y - r * 0.12, r * 0.1); circle(g, x + r * 0.15, y - r * 0.12, r * 0.1); g.fillRect(x - 1, y + r * 0.02, 2, 4); return; } g.strokeStyle = c; g.lineWidth = 3; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x - r * 0.5 + i * r * 0.5, y + r * 0.4); g.lineTo(x - r * 0.4 + i * r * 0.5, y - r * 0.5); g.stroke(); g.fillStyle = c; g.beginPath(); g.moveTo(x - r * 0.48 + i * r * 0.5, y - r * 0.5); g.lineTo(x - r * 0.4 + i * r * 0.5, y - r * 0.8); g.lineTo(x - r * 0.32 + i * r * 0.5, y - r * 0.5); g.fill(); } },
 };
+
+Object.assign(KIND, LAIR_DECOR, Z_DECOR); // villain lair scenery (villain-art.js)
 
 // Adds a scenery drawer for every mega stage to theme-art.js's DECOR table
 export function installMegaDecor(DECOR) {

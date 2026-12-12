@@ -1,5 +1,6 @@
 // Drawings for the newer stages' characters and the tunnels between stages.
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+import { drawSuperVillain, drawShadowOrb } from './villain-art.js';
 import { drawBankerX, drawBallX, drawTurret, drawDuckCritter, drawBubble } from './theme-art-x.js';
 import { drawBee, drawServerTowers } from './theme-art-y.js';
 import { drawTreasureFloat, drawGoldCat } from './theme-art-z.js';
@@ -85,6 +86,7 @@ export function drawReindeer(g, d, t) {
 /* ---------- Doom Lagoon ---------- */
 // The supervillain: masked, monocled, caped, on a hovering doom-chair
 export function drawVillain(g, v, t) {
+  if (v.skin) return drawSuperVillain(g, v, t);
   const bob = Math.sin(v.bob * 2) * 4, x = v.x, y = v.y - 80 + bob;
   g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(v.x + 16, v.y + 24, 44, 15, 0, 0, 7); g.fill();
   // hover chair
@@ -104,6 +106,7 @@ export function drawVillain(g, v, t) {
 }
 
 export function drawMissile(g, m, t) {
+  if (m.skin === 'shade') return drawShadowOrb(g, m, t);
   for (let i = 0; i < m.trail.length; i++) {
     const p = m.trail[i], f = i / m.trail.length;
     g.fillStyle = `rgba(200,200,210,${f * 0.45})`; circle(g, p.x, p.y, 3 + (1 - f) * 7);

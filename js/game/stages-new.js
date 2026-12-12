@@ -11,8 +11,10 @@ import { updateStagesX } from './stages-x.js';
 import { rand } from '../util.js';
 import { sfx } from '../audio/sound.js';
 import { lob } from './monsters.js';
+import { SUPERVILLAINS } from './villain-data.js';
 import { spawnForeman, updateForemen } from './candy.js';
 import { spawnMega, updateMega, MEGA_KINDS } from './mega-hazards.js';
+import { spawnZ, updateZ, Z_KINDS } from './new-stages.js';
 
 const H = HAZARDS;
 const PRESENT_COLORS = ['#c8342c', '#1f8a4c', '#2f6fd4', '#d4a52a', '#9b3fd4'];
@@ -20,6 +22,7 @@ const PRESENT_COLORS = ['#c8342c', '#1f8a4c', '#2f6fd4', '#d4a52a', '#9b3fd4'];
 /* ---------- spawning ---------- */
 export function spawnNew(w, kind, x) {
   if (MEGA_KINDS.includes(kind)) return spawnMega(w, kind, x);
+  if (Z_KINDS.includes(kind)) return spawnZ(w, kind, x);
   switch (kind) {
     case 'thrower': case 'elf': case 'lasercat': case 'penguin': case 'monkey': case 'turret': case 'ninja': case 'cowboy': {
       const side = Math.random() < 0.5 ? -1 : 1, list = kind === 'lasercat' || kind === 'turret' ? w.lasercats : w.throwers;
@@ -30,7 +33,7 @@ export function spawnNew(w, kind, x) {
       break;
     }
     case 'reindeer': w.reindeer.push({ skin: stageAt(x).deerSkin, x, y: 0, state: 'wait', t: 0, drop: 0.4, dir: Math.random() < 0.5 ? 1 : -1, bob: rand(0, 6) }); break;
-    case 'villain': w.villains.push({ x, y: centerY(x), state: 'wait', t: 0, cool: 1.2, side: Math.random() < 0.5 ? -1 : 1, bob: rand(0, 6) }); break;
+    case 'villain': w.villains.push({ x, y: centerY(x), state: 'wait', t: 0, cool: 1.2, side: Math.random() < 0.5 ? -1 : 1, bob: rand(0, 6), skin: stageAt(x - WORLD.START_X)?.villainSkin }); break;
     case 'kitty': w.kitties.push({ x, y: 0, state: 'wait', t: 0, dir: Math.random() < 0.5 ? 1 : -1, dist: 0, phase: rand(0, 6) }); break;
     case 'waterfall': waterfall(w, x); break;
     case 'foreman': spawnForeman(w, x); break;
@@ -93,6 +96,7 @@ export function updateNewStages(run, dt, api) {
   updateRobots(run, dt, api);
   updateForemen(run, dt, api);
   updateMega(run, dt, api);
+  updateZ(run, dt, api);
   updateWaves(run, dt, api);
   updateCritters(run, dt);
   updateWalls(run, api);
@@ -273,7 +277,7 @@ function updateVillains(run, dt, api) {
   const boat = run.boat, V = H.villain, w = run.world;
   for (const v of w.villains) {
     v.bob += dt;
-    if (v.state === 'wait') { if (boat.x > v.x - 1300 && live(run)) { v.state = 'hunt'; v.x = boat.x + 900; v.y = boat.y - 400; sfx.laugh(v.x, v.y); } continue; }
+    if (v.state === 'wait') { if (boat.x > v.x - 1300 && live(run)) { v.state = 'hunt'; v.x = boat.x + 900; v.y = boat.y - 400; sfx.laugh(v.x, v.y); if (v.skin) api.toast(`🦹 ${SUPERVILLAINS[v.skin].name} appears!`); } continue; }
     v.t += dt;
     if (v.state === 'leave') { v.x += (boat.vx + 400) * dt; v.y -= 250 * dt; if (v.t > V.life + 8) v.gone = true; continue; }
     if (v.t > V.life || !live(run)) { v.state = 'leave'; sfx.laugh(v.x, v.y); continue; }
@@ -282,10 +286,16 @@ function updateVillains(run, dt, api) {
     v.x += ((tx - v.x) * 1.8 + boat.vx) * dt; v.y += ((ty - v.y) * 1.8 + boat.vy) * dt;
     v.cool -= dt;
     if (v.cool <= 0) {
-      v.cool = V.every * rand(0.85, 1.15);
-      const a = Math.atan2(boat.y - v.y, boat.x - v.x) + rand(-0.8, 0.8);
-      w.missiles.push({ x: v.x, y: v.y, a, life: V.missileLife, trail: [] });
-      sfx.missile(v.x, v.y);
+      const SV = v.skin && SUPERVILLAINS[v.skin];
+      v.cool = (SV ? SV.every : V.every) * rand(0.85, 1.15);
+      if (SV && SV.shot !== 'missile') { // a lair villain's signature attack: arcs onto your outer blocks
+        lob(run, SV.shot, v.x, v.y - 70, 1.1, SV.dmg, SV.rad, 30);
+        ({ ice: () => sfx.whistle?.(v.x, v.y), bolt: () => sfx.zap(v.x, v.y), tentacle: () => sfx.splash(v.x, v.y) }[SV.shot] || (() => sfx.whistle?.(v.x, v.y)))();
+      } else {
+        const a = Math.atan2(boat.y - v.y, boat.x - v.x) + rand(-0.8, 0.8);
+        w.missiles.push({ x: v.x, y: v.y, a, life: V.missileLife, trail: [], skin: v.skin });
+        sfx.missile(v.x, v.y);
+      }
       if (Math.random() < 0.3) sfx.laugh(v.x, v.y);
     }
   }

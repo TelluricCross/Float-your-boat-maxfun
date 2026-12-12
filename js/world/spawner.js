@@ -10,7 +10,7 @@ import { spawnNew } from '../game/stages-new.js';
 // along the stage with a little jitter (kept clear of the tunnels at each end)
 const COUNTED = { ufo: 'ufoCount', villain: 'villainCount', kitty: 'kittyCount', waterfall: 'waterfallCount', reindeer: 'reindeerCount',
   robot: 'robotCount', wall: 'wallCount', otter: 'otterCount', panda: 'pandaCount', duck: 'duckCount', goldcat: 'goldcatCount', foreman: 'foremanCount', crew: 'crewCount',
-  bison: 'bisonCount', gel: 'gelCount', rust: 'rustCount', termite: 'termiteCount', pylon: 'pylonCount', wallrow: 'wallRows' };
+  starship: 'shipCount', tosser: 'tosserCount', bison: 'bisonCount', gel: 'gelCount', rust: 'rustCount', termite: 'termiteCount', pylon: 'pylonCount', wallrow: 'wallRows' };
 function plans() {
   const C = course(), out = {};
   for (const [k, key] of Object.entries(COUNTED)) {
@@ -36,7 +36,7 @@ export function createWorld() {
     rocks: [], logs: [], pirates: [], coins: [], features: [], zones: [], wells: [], dragons: [], fireballs: [],
     ufos: [], mosasaurs: [], catapults: [], lobs: [], boarders: [],
     throwers: [], balls: [], reindeer: [], villains: [], missiles: [], lasercats: [], kitties: [], falls: [],
-    robots: [], waves: [], walls: [], critters: [], lilies: [], foremen: [], mega: [],
+    robots: [], waves: [], walls: [], critters: [], lilies: [], foremen: [], mega: [], zships: [], zbolts: [], ztossers: [], zwalkers: [],
     active: [], activeZones: [], activeWells: [], nextX: WORLD.START_X + 420,
     mobsIn: {}, // random mobs spawned so far, per stage index
   };
@@ -46,7 +46,7 @@ const randY = (x, k) => { const cy = centerY(x), hw = halfWidth(x); return rand(
 
 // Rocks (and their themed versions: gumdrops, basalt, asteroids)
 function rock(w, x, theme) {
-  const R = rand(28, 64), cy = centerY(x), hw = halfWidth(x);
+  const R = theme === 'car' ? rand(34, 40) : rand(28, 64), cy = centerY(x), hw = halfWidth(x); // parked cars stay car-sized
   const y = rand(cy - hw + R * 0.6, cy + hw - R * 0.6);
   // Leave a channel: skip rocks that would sit too close to another
   if (w.rocks.some(o => Math.abs(o.x - x) < 220 + (o.planet ? o.R : 0) && Math.abs(o.y - y) < 300 + (o.planet ? o.R : 0))) return;

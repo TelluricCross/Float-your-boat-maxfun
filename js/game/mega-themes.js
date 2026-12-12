@@ -7,6 +7,7 @@
 //   ground      the river is dry land instead of water: grass, savanna, snow, sand or meadow (drawn by mega-hazards.js)
 //   hard        a HARD stage, built to wreck particular kinds of block (at most 2 per run, never before stage 4)
 //   gelCount, rustCount, termiteCount, pylonCount, wallRows, acid, bolts, spikedBanks: the hard-stage hazards (mega-hazards.js)
+import { NEW_THEMES, NEW_LINES } from './new-themes.js';
 const T = (name, rockStyle, decor, decor2, colors, hz = {}) => ({ name, rockStyle, decor, decor2, ...colors, ...hz });
 const C = (land, bank, water, deep, tree) => ({ land, bank, water, deep, tree });
 
@@ -112,6 +113,20 @@ export const MEGA_THEMES = {
   glitchgrid: T('Glitch Grid', 'digital', 'neonsign', '#5aff8a', C('#0e1a14', '#1e3424', '#14302a', '#0e241e', '#5aff8a'), { hard: true, wrecks: 'metal blocks', rocks: 0.08, glitch: true, bolts: 1.2 }),
   doomfog:    T('Doom Fog', 'haunted', 'tomb', '#7aff8a', C('#16181c', '#2a2e34', '#22302e', '#182422', '#7aff8a'), { hard: true, wrecks: 'everything you can\'t see coming', rocks: 0.06, dark: true, gelCount: 2, rustCount: 3 }),
 };
+// Supervillain lairs: 3 villains per stage, each with a signature attack (villain-data.js, villain-art.js)
+Object.assign(MEGA_THEMES, {
+  magnetlair: T('Magnet Foundry', 'clockwork', 'screen', '#e8eef4', C('#34343a', '#6a6a72', '#3a5a6a', '#2a4858', '#ff3a3a'), { rocks: 0.09, villainCount: 3, villainSkin: 'magnet' }),
+  frostlair:  T('Frostbyte Fortress', 'arctic', 'lair', '#bfe8ff', C('#dfe8f2', '#f6fafc', '#2a6a98', '#1f5480', '#5ad8ff'), { rocks: 0.1, villainCount: 3, villainSkin: 'frost' }),
+  venomlair:  T('Venom Greenhouse', 'sewer', 'vat', '#5a2a7a', C('#26361e', '#4a5a34', '#3a5a2a', '#2c4a20', '#aaff3a'), { rocks: 0.09, villainCount: 3, villainSkin: 'venom', choc: 0.02, zoneSkin: 'sludge' }),
+  cinderlair: T('Cinder Caldera', 'volcano', 'lair', '#ffd23a', C('#2a1a18', '#4a2e26', '#5a3022', '#44221a', '#ff7a1a'), { rocks: 0.1, villainCount: 3, villainSkin: 'cinder' }),
+  gearlair:   T('Gearbolt Labs', 'scifi', 'vat', '#5affff', C('#262c34', '#4a5460', '#2a6a7a', '#1f5260', '#5affff'), { rocks: 0.09, villainCount: 3, villainSkin: 'gearbolt' }),
+  confettilair: T('Confetti Funhouse', 'toybox', 'tent', '#ffd23a', C('#3a2a4a', '#ffe6f2', '#4ab0e0', '#3a98c8', '#ff3d8a'), { rocks: 0.1, villainCount: 3, villainSkin: 'confetti' }),
+  octavialair: T("Octavia's Dome", 'reef', 'coral', '#ffd23a', C('#1e2c4a', '#3a5a7a', '#1a6ab0', '#105298', '#c85ab8'), { rocks: 0.09, villainCount: 3, villainSkin: 'octavia', lilies: 0.03, lilySkin: 'bubble' }),
+  bullionlair: T('Bullion Vault', 'goldrush', 'crate', '#ffd84a', C('#3a3020', '#6a5a38', '#3a6a7a', '#2a5262', '#d4a52a'), { rocks: 0.1, villainCount: 3, villainSkin: 'bullion' }),
+  shadelair:  T('Shadow Spire', 'haunted', 'lair', '#6a4a9a', C('#14101e', '#2a2238', '#1e2440', '#141a32', '#b48cff'), { rocks: 0.08, villainCount: 3, villainSkin: 'shade', dark: true }),
+  sweetlair:  T('Sugar Rush Lab', 'candy', 'cupcake', '#7ad8ff', C('#ffe6f0', '#fff6fa', '#c88ae0', '#a870c8', '#ff7ab8'), { rocks: 0.1, villainCount: 3, villainSkin: 'sweet' }),
+});
+Object.assign(MEGA_THEMES, NEW_THEMES); // 97 more stages (new-themes.js)
 for (let k = 1; k <= 15; k++) MEGA_THEMES['procedural' + k] = { ...MEGA_THEMES.procedural, crazyOf: 'procedural' };
 export const MEGA_RANDOM = Object.keys(MEGA_THEMES).filter(k => !MEGA_THEMES[k].hard && !MEGA_THEMES[k].procedural);
 export const HARD_THEMES = Object.keys(MEGA_THEMES).filter(k => MEGA_THEMES[k].hard);
@@ -236,3 +251,16 @@ export const MEGA_LINES = {
   gauntlet: ["HARD STAGE: Spike Gauntlet. The banks are lined with spikes and the currents shove you sideways.", "Stay in the middle. The middle is very small. Good luck."],
   bumperbash: ["HARD STAGE: Bumper Bash. A river-sized pinball machine and you're the ball.", "Tilt! Tilt! Oh, you can't tilt a river. Just survive."],
 };
+Object.assign(MEGA_LINES, NEW_LINES);
+Object.assign(MEGA_LINES, {
+  magnetlair: ["Magnet Foundry. Baron Von Magnet finds your metal irresistible. Literally.", "Everything here sticks to everything else. Including bad decisions."],
+  frostlair: ["Frostbyte Fortress. Doctor Frostbyte wants to put your boat on ice.", "Ice shards incoming. Dress warmly. Steer warmer."],
+  venomlair: ["Venom Greenhouse. Madame Venom grows plants that eat boats.", "Acid drops from above. Your hull did not sign up for this."],
+  cinderlair: ["Cinder Caldera. Captain Cinder's lair is hot, and so is his temper.", "Lava bombs! The floor is lava. The sky is also lava."],
+  gearlair: ["Gearbolt Labs. Professor Gearbolt is testing his lightning on volunteers. You volunteered.", "Science! Mostly the exploding kind."],
+  confettilair: ["Confetti Funhouse. Count Confetti throws a party. The presents explode.", "Surprise! It's a trap. Also a party. Mostly a trap."],
+  octavialair: ["Octavia's Dome. Queen Octavia has eight arms and all of them want your boat.", "Tentacles from below. Royalty from above. Panic in the middle."],
+  bullionlair: ["Bullion Vault. Baron Bullion pays his debts in sacks of gold. Thrown at your face.", "Money can't buy happiness. It can dent a hull, though."],
+  shadelair: ["Shadow Spire. The Shade hunts in the dark. Those glowing orbs? They're looking for you.", "Can't see a thing. The Shade can see you fine."],
+  sweetlair: ["Sugar Rush Lab. Doctor Sweettooth's gumdrop bombs are sweet, sticky and very explosive.", "Mind your fillings. And your hull."],
+});
