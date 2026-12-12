@@ -14,6 +14,8 @@ import { setMusicStyle } from './audio/music.js';
 import { renderFun, initFun, showStreak, funDot } from './screens/fun.js';
 import { renderPets, initPets } from './screens/pets.js';
 import { renderPhotos } from './screens/photos.js';
+import { renderRanks } from './screens/ranks.js';
+import { flushPending } from './leaderboard.js';
 import { takeSnapshot } from './snapshots.js';
 import { runInfo, runActive } from './game/engine.js';
 import { A } from './audio/sound.js';
@@ -28,6 +30,8 @@ registerScreen('shop', { show: renderShop });
 registerScreen('parts', { show: renderParts });
 registerScreen('ach', { show: renderAchievements });
 registerScreen('photos', { show: renderPhotos });
+registerScreen('ranks', { show: renderRanks });
+flushPending(); // scores saved while offline go up now
 registerScreen('play', {});
 
 // Phones go fullscreen (no browser address bar) where the browser allows it: Android Chrome, after your first tap

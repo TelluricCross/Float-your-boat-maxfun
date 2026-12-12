@@ -562,3 +562,14 @@ body.playing #gc{width:100%;height:100%}
 @keyframes shinyF{0%{opacity:0}12%{opacity:1}65%{opacity:1}100%{opacity:0}}
 @keyframes shinySweep{to{left:120%}}
 @keyframes shinyTw{0%{opacity:0;transform:scale(.2) rotate(0)}35%{opacity:1;transform:scale(1.2) rotate(45deg)}100%{opacity:0;transform:scale(.6) rotate(90deg)}}
+/* Ranks tab (online leaderboards) */
+.lbname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}.lbname form{display:flex;gap:6px}
+.lbname input{background:var(--deep);border:2px solid #24506c;border-radius:10px;color:#ffe9b0;padding:6px 10px;font-weight:700;font-size:16px;width:12em}
+.tb.small{font-size:12px;padding:3px 8px}
+.lbtabs{max-width:460px}
+.lblist ol{list-style:none;margin:8px 0;padding:0}
+.lblist li{display:grid;grid-template-columns:2.4em 1fr auto auto;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;margin-bottom:4px;background:rgba(10,31,46,.55);font-weight:700}
+.lblist li .rk{text-align:center;font-size:18px}.lblist li .st{font-size:12px;opacity:.75;font-weight:600}.lblist li b{color:var(--gold)}
+.lblist li.me{outline:2px solid #ffe9b0;background:rgba(80,60,10,.55)}
+.lblist li.top1{background:linear-gradient(90deg,rgba(255,210,60,.35),rgba(10,31,46,.55))}
+.lberr{color:#ff9a8a}

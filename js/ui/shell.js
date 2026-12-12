@@ -11,7 +11,7 @@ export const currentScreen = () => current;
 
 export function showScreen(name) {
   current = name;
-  for (const n of ['build', 'fun', 'shop', 'pets', 'parts', 'ach', 'photos', 'play']) $('v-' + n).hidden = n !== name;
+  for (const n of ['build', 'fun', 'shop', 'pets', 'parts', 'ach', 'photos', 'ranks', 'play']) $('v-' + n).hidden = n !== name;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
   $('tabs').style.visibility = name === 'play' ? 'hidden' : 'visible';
   document.body.classList.toggle('playing', name === 'play');

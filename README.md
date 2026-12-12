@@ -65,6 +65,7 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 - 40 hard stages in all (30 more added Dec 2026, built from the same hazards plus sonic shockwaves that shatter crystal blocks).
 - **Stage 9 is always the Crazy Stage** (`procedural` in the code, js/game/procedural.js): rebuilt every run from random parts of other stages (look, rocks, scenery and the hazards of three stages). It opens with a half-size CRAZY STAGE! banner and fireworks.
 - **Pause:** the ⏸ button in a run (or P on a keyboard) freezes everything, music included, behind a Paused screen with Resume and End run. The run also pauses by itself when you switch away from the game.
+- **Online leaderboards (Ranks tab):** Daily River, This week and All time by distance, and Most gold in one run (js/leaderboard.js, js/screens/ranks.js). Uses Firebase (Firestore + anonymous sign-in) through plain web requests; the settings go in `js/leaderboard-config.js` and the database rules are in `firestore-rules.txt`. Scores are kept on the phone until there's a name and a connection, and an entry only ever goes up.
 - **Snapshots:** the 📷 button in a run saves a photo to the Photos tab (js/snapshots.js, js/screens/photos.js), where you can save it to your phone, share it or delete it.
 - Rust monsters eat the block they latch onto plus the metal blocks touching it edge to edge (one step, no further).
 - Cannonballs and pets drive off bison, rust monsters, termites and pylons.

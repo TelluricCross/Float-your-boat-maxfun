@@ -1,4 +1,5 @@
 // The run: physics steps, collisions, damage, progress and the end-of-run results.
+import { submitRun } from '../leaderboard.js';
 import { PARTS, PHYSICS, WORLD, GOAL, ORDER, REWARDS, HAZARDS, STAGE_REWARDS, S, CORE, BLOCK_COLORS, THEMES, PACKS, packUnlockAt } from '../config.js';
 import { save, persist, addParts, unlocked, skipReward } from '../save.js';
 import { attached } from '../boat.js';
@@ -784,6 +785,7 @@ function endRun(why, win = false) {
   const newPacks = PACKS.filter(p => packUnlockAt(p) > prevBest && dist >= packUnlockAt(p));
   save.coins += total;
   persist(); updateTopBar();
+  submitRun({ dist, stage: C[si]?.name, won: win, gold: total, daily: !!F?.daily }); // online leaderboards (queued if offline)
 
   const kind = win ? 'win' : why.includes('core') ? 'core' : why.includes('stuck') ? 'stuck' : 'quit';
   const wrap = narratorWrapUp(kind, dist > prevBest, dist, { unlocks });

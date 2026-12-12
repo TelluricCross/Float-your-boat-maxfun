@@ -1,0 +1,106 @@
+// Online leaderboards (Firebase, no SDK: plain web requests to its REST API).
+// Boards: daily_YYYY-MM-DD (the Daily River, same course for everyone that day), weekly_YYYY-Www (any run this week)
+// alltime (all by distance), and gold (most gold earned in one run). One entry per player per board, kept only if it beats their previous one.
+// Players sign in anonymously (Firebase Anonymous sign-in), so only you can change your own entries.
+import { FIREBASE } from './leaderboard-config.js';
+import { GOAL } from './config.js';
+
+export const lbReady = () => !!(FIREBASE.apiKey && FIREBASE.projectId);
+const KEY = 'fyb-max-fun-online-v1';
+const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })(); // { name, uid, idToken, refresh, exp, pending: [] }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+export const lbName = () => st.name || '';
+export const lbUid = () => st.uid || '';
+export const lbStatus = () => ({ waiting: (st.pending || []).length, error: st.lastError || '' });
+export function setLbName(n) { st.name = cleanName(n); keep(); flushPending(); return st.name; }
+export const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+
+// --- board names
+const pad = n => String(n).padStart(2, '0');
+export const dayBoard = (d = new Date()) => `daily_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export function weekBoard(d = new Date()) { // ISO week
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
+  return `weekly_${y}-W${pad(w)}`;
+}
+
+// --- sign-in (anonymous), refreshed when the hour-long token runs out
+async function token() {
+  if (st.idToken && st.exp > Date.now() + 60e3) return st.idToken;
+  const k = FIREBASE.apiKey;
+  let r;
+  if (st.refresh) r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${k}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(st.refresh)}` });
+  if (!r || !r.ok) r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${k}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"returnSecureToken":true}' });
+  if (!r.ok) throw new Error(await why(r, 'Sign-in failed'));
+  const j = await r.json();
+  st.idToken = j.idToken || j.id_token; st.refresh = j.refreshToken || j.refresh_token; st.uid = j.localId || j.user_id || st.uid;
+  st.exp = Date.now() + (+(j.expiresIn || j.expires_in || 3600)) * 1000; keep();
+  return st.idToken;
+}
+
+// turn Firebase's error replies into a plain hint about which setup step is off
+async function why(r, what) {
+  let msg = ''; try { const j = await r.json(); msg = (j.error && (j.error.message || j.error.status)) || ''; } catch {}
+  const m = String(msg);
+  if (/ADMIN_ONLY_OPERATION|OPERATION_NOT_ALLOWED/.test(m)) return 'Anonymous sign-in is switched off in Firebase (setup step 4).';
+  if (/API key not valid|API_KEY_INVALID/.test(m)) return 'The Firebase apiKey is wrong.';
+  if (r.status === 404 || /does not exist|NOT_FOUND/.test(m)) return "Firebase can't find the database. It must be named (default) (setup step 2).";
+  if (r.status === 403 || /PERMISSION_DENIED|insufficient permissions/i.test(m)) return 'Firebase refused: the database rules may not be published (setup step 3).';
+  return `${what} (${r.status}${m ? ': ' + m : ''})`;
+}
+const base = () => `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents`;
+const val = v => typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : { integerValue: String(Math.round(v)) };
+const unval = f => f.stringValue ?? (f.booleanValue ?? (f.integerValue !== undefined ? +f.integerValue : f.doubleValue));
+const fromDoc = d => { const o = { id: d.name.split('/').pop() }; for (const [k, f] of Object.entries(d.fields || {})) o[k] = unval(f); return o; };
+
+// --- reading: the top 50 of a board
+export async function topOf(board, n = 50) {
+  const r = await fetch(`${base()}:runQuery?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: board }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } }) });
+  if (!r.ok) throw new Error(await why(r, 'Could not load the leaderboard'));
+  return (await r.json()).filter(x => x.document).map(x => fromDoc(x.document));
+}
+
+// --- writing: your entry on a board, only if it beats what's there
+async function submitOne(board, e) {
+  const tk = await token(), url = `${base()}/${board}/${st.uid}`;
+  const old = await fetch(`${url}?key=${FIREBASE.apiKey}`, { headers: { Authorization: 'Bearer ' + tk } });
+  if (old.ok) { const o = fromDoc(await old.json()); if (o.score >= e.score) { if (o.name === e.name) return 'kept'; e = { ...o, name: e.name, score: o.score }; } }
+  const fields = {}; for (const [k, v] of Object.entries(e)) fields[k] = val(v);
+  const r = await fetch(`${url}?key=${FIREBASE.apiKey}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ fields }) });
+  if (!r.ok) throw new Error(await why(r, 'Could not save your score'));
+  return 'saved';
+}
+
+// Called at the end of every run. Scores wait in a queue (kept on the phone) until there's a name and a connection.
+export function submitRun({ dist, stage, won, gold, daily }) {
+  if (!lbReady()) return;
+  const score = Math.max(0, Math.min(GOAL, Math.round(dist))), g = Math.max(0, Math.min(1e6, Math.round(gold || 0)));
+  if (score < 50) return;
+  const e = { score, stage: String(stage || '').slice(0, 40), won: !!won, gold: g, time: Date.now(), v: 1 };
+  const boards = ['alltime', weekBoard()]; if (daily) boards.push(dayBoard());
+  const entries = boards.map(b => [b, e]); if (g > 0) entries.push(['gold', { ...e, score: g, dist: score }]); // most gold in one run
+  st.pending = (st.pending || []).filter(p => p.board.startsWith('daily_') ? p.board === dayBoard() : p.board.startsWith('weekly_') ? p.board === weekBoard() : true);
+  for (const [b, x] of entries) { const had = st.pending.find(p => p.board === b); if (had) { if (had.e.score < x.score) had.e = x; } else st.pending.push({ board: b, e: x }); }
+  keep(); flushPending();
+}
+let flushing = null;
+export function flushPending() {
+  if (!lbReady() || !st.name || !(st.pending || []).length) return Promise.resolve();
+  if (flushing) return flushing;
+  flushing = (async () => {
+    for (const p of [...st.pending]) {
+      try { await submitOne(p.board, { ...p.e, name: st.name }); st.pending = st.pending.filter(x => x !== p); st.lastError = ''; keep(); }
+      catch (err) { st.lastError = navigator.onLine === false ? 'You are offline.' : String(err.message || err); keep(); break; } // try again later
+    }
+  })().finally(() => { flushing = null; });
+  return flushing;
+}
+// renaming: update your name on today's boards right away
+export async function renameEverywhere() {
+  if (!lbReady() || !st.name || !st.uid) return;
+  for (const b of ['alltime', weekBoard(), dayBoard(), 'gold']) {
+    try { const tk = await token(); const r = await fetch(`${base()}/${b}/${st.uid}?key=${FIREBASE.apiKey}`, { headers: { Authorization: 'Bearer ' + tk } });
+      if (r.ok) { const o = fromDoc(await r.json()); delete o.id; await submitOne(b, { ...o, name: st.name }); } } catch {}
+  }
+}
