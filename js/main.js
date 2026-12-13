@@ -107,6 +107,17 @@ $('sndClose').onclick = () => { $('sndpanel').hidden = true; $('resetQ').hidden 
 // Battery saver (see power.js)
 const showSaver = () => { $('saverBtn').textContent = save.saver ? 'On' : 'Off'; $('saverBtn').classList.toggle('off', !save.saver); };
 $('saverBtn').onclick = () => { save.saver = !save.saver; persist(); showSaver(); };
+// Steering stick on the left (default) or right. Right mirrors the run screen: active buttons, End run,
+// the commentator button and pause/photo/sound move to the left so the stick has room. Kept per device.
+const STEER_KEY = 'fyb-max-fun-steer-v1';
+const steerSide = () => { try { return localStorage.getItem(STEER_KEY) === 'right' ? 'right' : 'left'; } catch { return 'left'; } };
+function applySteer() {
+  const s = steerSide(); document.body.classList.toggle('steer-right', s === 'right');
+  for (const b of document.querySelectorAll('.sidepick .sideb')) { const on = b.dataset.side === s; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+}
+for (const b of document.querySelectorAll('.sidepick .sideb')) b.onclick = () => { try { localStorage.setItem(STEER_KEY, b.dataset.side); } catch {} applySteer(); };
+applySteer();
+addEventListener('steerchange', applySteer); // the tour page can set it too
 showSaver();
 // Reset game (asks first; hidden during a run)
 $('resetAsk').onclick = () => { $('resetQ').hidden = false; };

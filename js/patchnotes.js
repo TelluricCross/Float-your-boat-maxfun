@@ -1,6 +1,13 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '4.64', date: 'Dec 12, 2026', notes: [
+    'The tour has a new page where you can pick the steering stick side. If you already finished the tour, you\'ll see just that page once.',
+  ] },
+  { v: '4.63', date: 'Dec 12, 2026', notes: [
+    'New: choose which side the steering stick goes on (⚙ Settings → Steering stick: Left or Right).',
+    'On the right, the run screen flips: the active block buttons, End run, the commentator button and pause/photo/sound move to the left side.',
+  ] },
   { v: '4.62', date: 'Dec 12, 2026', notes: [
     '97 new stages! There are now over 200 standard stages.',
     'Space Wars (10): alien home worlds where 3 enemy ships strafe you with short laser bursts. Shoot them down with cannons!',

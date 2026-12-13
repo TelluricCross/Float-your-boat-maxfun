@@ -24,7 +24,7 @@ const STEPS = [
   { screen: 'build', target: '#bc', title: 'Your boat', text: 'This is your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap or drag to place blocks. Every block must connect to the core, or it falls off.' },
   { screen: 'build', target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. The <b>✨ Shiny</b> tab holds rare shiny blocks (10% tougher).<br>Put a <b>ship\'s wheel</b> on to steer, or leave it off for +25% coins.' },
   { screen: 'build', target: '#stats', title: 'Boat stats and Launch', text: 'Check your boat\'s health and weight here. Metal is tough but heavy (slower); wood is weak but floats. When you\'re ready, press <b>Launch!</b>' },
-  { title: 'Sailing', html: CONTROLS, text: 'Your boat drifts down the river on its own. <b>Steer</b> with the stick on the left (or the arrow keys) if you have a ship\'s wheel. <b>Active blocks</b> like cannons get round buttons on the right. <b>❚❚</b> pauses the run and <b>📷</b> saves a photo. Dodge rocks, grab coins, and keep your core safe!' },
+  { title: 'Sailing', html: CONTROLS, text: 'Your boat drifts down the river on its own. <b>Steer</b> with the stick (or the arrow keys) if you have a ship\'s wheel. <b>Active blocks</b> like cannons get round buttons. Left-handed? Put the stick on the right in <b>⚙ Settings</b>. <b>❚❚</b> pauses the run and <b>📷</b> saves a photo. Dodge rocks, grab coins, and keep your core safe!' },
   { title: 'The river', text: '10 stages, picked at random every run (over 100 kinds!).<br>⚠️ <b>Stages 4 and 7</b> are always <b>HARD</b> stages, built to wreck certain blocks.<br>👹 <b>Stages 5 and 10</b> have a <b>boss</b>.<br>🎲 <b>Stage 9</b> is the <b>Crazy Stage</b>, mixed from random bits of other stages.<br>As each stage starts you pick 1 of 3 <b>upgrades</b> that last for that stage (8 seconds to choose).' },
   { screen: 'shop', target: '.blockpack', title: 'Shop: block packs', text: 'Gold from your runs buys <b>block packs</b>, the <b>only</b> way to get new blocks. Better packs open when you first reach stages 3, 5, 7 and 10. Every block has a 3% chance to come out ✨ shiny. The Shop also sells extra active slots, bigger boats and the Mystery Pet Box.' },
   { screen: 'pets', target: '#petbox', title: 'Pets', text: 'Pets swim ahead of your boat and smash obstacles for you. Win them from the <b>Mystery Pet Box</b> in the Shop (no repeats), then pick which one comes along here.' },
@@ -32,6 +32,8 @@ const STEPS = [
   { screen: 'fun', target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run, but it never stops at stage 10. Hard stages, bosses and Crazy Stages keep coming until your boat sinks. How far can you get? It has its own leaderboard.' },
   { screen: 'parts', target: '#plist', title: 'Parts', text: 'Every block in the game, with its stats, strengths and weaknesses, and which pack it comes from.' },
   { screen: 'build', target: '#tabs', title: 'And the rest', text: '<b>Achievements</b>: silly goals that pay gold. <b>Photos</b>: your snapshots, to save or share. <b>Ranks</b>: online leaderboards for the Daily River, this week, all time, most gold and the Endless River, each showing the River+ difficulty it was played on (pick a name and race your friends).' },
+  { id: 'steerside', added: '4.64', screen: 'build', target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side you want the steering stick on. On the right, the run buttons (active blocks, End run, pause) move to the left. You can change it any time in <b>⚙ Settings</b>.',
+    html: '<p class="tut-side"><button class="tb tut-steer" data-side="left">◀ Left</button> <button class="tb tut-steer" data-side="right">Right ▶</button></p>' },
   { id: 'patch', added: '4.58', screen: 'build', target: '[data-sndpanel]', title: '📜 Patch notes', text: () => `Every update comes with patch notes. Open <b>⚙ Settings</b> and tap <b>📜 Patch notes</b> to see what changed.<br>Latest (version ${LATEST.v}): ${LATEST.notes[0]}`,
     html: '<p><button class="tb tut-patch">📜 Read the patch notes</button></p>' },
   { screen: 'build', title: "You're ready! 🏆", text: 'Tip for your first boat: put <b>iron</b> on the front to smash rocks, wood to fill gaps, and keep the core in the middle. Then <b>Launch!</b><br>Good luck, Captain.' },
@@ -63,6 +65,11 @@ function show() {
   card.querySelector('.tut-skip').onclick = finish;
   card.querySelector('.tut-next').onclick = () => go(1);
   const b = card.querySelector('.tut-back'); if (b) b.onclick = () => go(-1);
+  for (const sb of card.querySelectorAll('.tut-steer')) {
+    const cur = () => { try { return localStorage.getItem('fyb-max-fun-steer-v1') === 'right' ? 'right' : 'left'; } catch { return 'left'; } };
+    sb.classList.toggle('on', sb.dataset.side === cur());
+    sb.onclick = () => { try { localStorage.setItem('fyb-max-fun-steer-v1', sb.dataset.side); } catch {} dispatchEvent(new Event('steerchange')); for (const o of card.querySelectorAll('.tut-steer')) o.classList.toggle('on', o === sb); };
+  }
   const pn = card.querySelector('.tut-patch'); if (pn) pn.onclick = () => { finish(); showPatchNotes(); };
   el.querySelector('.tut-hole').style.opacity = 0;
   setTimeout(place, 140); // let the screen draw first
