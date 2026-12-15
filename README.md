@@ -307,3 +307,4 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 4.70: coreSafe() in engine.js: a fully covered core ignores hit/burn/touch (all direct, splash and area damage).
 - 4.71: tour page core470 (exposed blocks + core armour, mini grid diagram .tut-core).
 - 4.72: .acts fits between HUD and End run (--n set in actives.js, container query sizing); kAI moved to Settings (vrow); End run + icon row at bottom:10px; sound.js only relabels .sndt[data-snd].
+- 4.73 (hidden, no patch note): Settings panel fits short screens (2-column buttons, scrolls).

@@ -671,3 +671,10 @@ body.playing #v-play .quit,#v-play .quit{bottom:calc(10px + env(safe-area-inset-
 body.playing .sndplay,.sndplay{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 .acts{bottom:58px}
 .vrow{grid-template-columns:max-content 52px 1fr 46px}
+/* Settings fits on short (sideways phone) screens: wider, buttons two per row, scrolls if still too tall */
+.sndpanel{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}
+@media (max-height:560px){
+.sndpanel{width:min(640px,94vw);grid-template-columns:1fr 1fr;gap:6px 10px;padding:8px 14px}
+.sndpanel>*{grid-column:1/-1}.sndpanel>.vdone{grid-column:auto;padding:7px;font-size:16px}
+.sndpanel h3{font-size:17px}.sndpanel .vrow{gap:8px}.sndpanel .sndt{min-height:30px}.sndpanel .steerrow{margin:0}.sndpanel .sideb{min-height:30px;padding:4px 12px}
+}
