@@ -33,8 +33,9 @@ export function initActives(run) {
   for (const b of run.boat.blocks) b.mine = true;
   queue = [];
   const box = $('acts');
+  const copies = t => run.boat.blocks.filter(b => PARTS[b.t].active === t).length;
   box.innerHTML = types.map((t, i) => `<button class="actb${ACTIVES[t].auto ? ' auto' : ''}" data-i="${i}" aria-label="${PARTS[t].name}${ACTIVES[t].auto ? ' (fires by itself)' : ''}">
-      <canvas class="ico" width="48" height="48"></canvas><span class="cd"></span><span class="key">${ACTIVES[t].auto ? 'AUTO' : i + 1}</span></button>`).join('');
+      <canvas class="ico" width="48" height="48"></canvas><span class="cd"></span><span class="key">${ACTIVES[t].auto ? 'AUTO' : i + 1}</span>${copies(t) > 1 ? `<span class="stack">×${copies(t)}</span>` : ''}</button>`).join('');
   box.querySelectorAll('.actb').forEach((b, i) => {
     const g = b.querySelector('canvas').getContext('2d'); drawBlock(g, types[i], 6, 6, 36, 1, 0);
     const fire = e => { e.preventDefault(); if (!ACTIVES[types[i]].auto) queue.push(i); };
@@ -54,12 +55,19 @@ export function hideActives() {
 
 // blocksOf: every block of an active type, shiny versions included
 const blocksOf = (boat, t) => { const l = boat.blocks.filter(b => PARTS[b.t].active === t); if (t === 'cannon' && cur && funDeckCannon(cur)) { const c = boat.core(); if (c && !l.includes(c)) l.push(c); } return l; };
-const cdFor = (t, n) => ACTIVES[t].auto ? (t === 'cannon' && cur ? funCannonCd(cur) : ACTIVES[t].cd) : ACTIVES[t].cd / (1 + 0.15 * (n - 1)); // more copies = a little faster (the cannon instead fires a bigger volley)
+// More copies of the same active block = a stronger block. Per extra copy (STACK):
+//   every button block recharges 20% faster (up to twice as fast); the cannon recharges 10% faster (each cannon also fires its own volley)
+//   booster +35% push, bubble +40% health and +20% time, tow magnet +30% reach, foghorn +25% range and +1 s stun,
+//   repair bench +5 blocks, lumber launcher +10 wood
+export const STACK = { cd: 0.2, cannonCd: 0.1, booster: 0.35, bubbleHp: 0.4, bubbleTime: 0.2, reach: 0.3, horn: 0.25, stun: 1, repair: 5, lumber: 10 };
+const more = (n, per) => 1 + per * (n - 1);
+const cdFor = (t, n) => ACTIVES[t].auto ? (t === 'cannon' && cur ? Math.max(1.2, funCannonCd(cur) / more(n, STACK.cannonCd)) : ACTIVES[t].cd) : ACTIVES[t].cd / Math.min(2, more(n, STACK.cd)); // more copies = a little faster (the cannon instead fires a bigger volley)
 
 export function updateActives(run, dt, api, input) {
   const A = run.act, boat = run.boat;
   if (!A) return;
   if (A.bubble > 0) A.bubble -= dt;
+  if (!(A.bubble > 0)) A.shieldHp = null; // the Bubble shield's health pool only lives as long as its bubble
   if (boat.hop) { boat.hop.t += dt; if (boat.hop.t >= boat.hop.dur) { boat.hop = null; api.burst(boat.x, boat.y, '#ffffff', 10); sfx.splash(boat.x, boat.y); } }
   for (const t of A.types) if (A.cd[t] > 0) A.cd[t] -= dt;
   const live = !run.over && boat.blocks.length;
@@ -109,7 +117,7 @@ export function targets(run, api) {
 
 const USE = {
   lumber(run, own, api) {
-    const boat = run.boat, L = ACTIVES.lumber;
+    const boat = run.boat, L = { ...ACTIVES.lumber, n: ACTIVES.lumber.n + STACK.lumber * (own.length - 1) };
     // aim down the river (the way the current flows here), from just past the front of the boat
     const c = currentAt(boat.x, boat.y, run.world.active), cs = Math.hypot(c.x, c.y) || 1, base = Math.atan2(c.y / cs, c.x / cs);
     const front = boat.blocks.reduce((m, b) => { const p = boat.pos(b), d = (p.x - boat.x) * c.x / cs + (p.y - boat.y) * c.y / cs; return Math.max(m, d); }, 0) + S * 1.6;
@@ -151,7 +159,7 @@ const USE = {
     bumpStat('volleys');
   },
   booster(run, own, api, input) {
-    const boat = run.boat, B = ACTIVES.booster, k = 1 + 0.25 * (own.length - 1);
+    const boat = run.boat, B = ACTIVES.booster, k = more(own.length, STACK.booster);
     const c = currentAt(boat.x, boat.y, run.world.active), cs = Math.hypot(c.x, c.y) || 1;
     const ux = c.x / cs, uy = c.y / cs, steer = (input.down ? 1 : 0) - (input.up ? 1 : 0);
     boat.vx += (ux * B.speed - uy * steer * B.side) * k; boat.vy += (uy * B.speed + ux * steer * B.side) * k;
@@ -159,18 +167,24 @@ const USE = {
     sfx.boost(boat.x, boat.y);
     for (const u of run.world.ufos) if (u.lock) u.lock = 0; // shoot out of a tractor beam's lock
   },
+  // a solid bubble: obstacles bounce off it (engine.js shieldCollide) and it soaks up damage until it pops or runs out of time
   bubble(run, own) {
-    run.act.bubble = ACTIVES.bubble.time * (1 + 0.2 * (own.length - 1));
+    run.act.bubble = ACTIVES.bubble.time * more(own.length, STACK.bubbleTime); run.act.shieldHp = ACTIVES.bubble.hp * more(own.length, STACK.bubbleHp); run.act.shieldMax = run.act.shieldHp;
     sfx.bubble(run.boat.x, run.boat.y);
   },
+  // Tow magnet (it took the old spring's slot): every coin and sponsor box within reach flies to the boat
   spring(run, own, api) {
-    const boat = run.boat;
-    boat.hop = { t: 0, dur: ACTIVES.spring.time };
-    for (const v of run.world.boarders) { v.gone = true; api.burst(v.x, v.y, '#f2e3c0', 6); }
-    sfx.spring(boat.x, boat.y);
+    const boat = run.boat, T = ACTIVES.spring, R = T.reach * more(own.length, STACK.reach), F = run.fun;
+    let n = 0;
+    for (const c of run.world.coins) if (!c.taken && (c.x - boat.x) ** 2 + (c.y - boat.y) ** 2 < R * R) { c.tow = true; n++; }
+    if (F) for (const bx of F.boxes) if ((bx.x - boat.x) ** 2 + (bx.y - boat.y) ** 2 < R * R) { bx.tow = true; bx.t = Math.max(bx.t, 1); n++; }
+    for (let i = 0; i < 3; i++) setTimeout(() => api.ring(boat.x, boat.y), i * 110);
+    run.fx.push({ k: 'honk', x: boat.x, y: boat.y, r: 30, max: 520, life: 0.6 });
+    sfx.magnet ? sfx.magnet(boat.x, boat.y) : sfx.coin(4);
+    api.toast(n ? `🧲 Tow magnet! ${n} coin${n === 1 ? '' : 's'} incoming` : '🧲 Nothing to pull in yet');
   },
   horn(run, own, api) {
-    const boat = run.boat, H = ACTIVES.horn, R = H.range * (1 + 0.15 * (own.length - 1)), w = run.world;
+    const boat = run.boat, H = { ...ACTIVES.horn, stun: ACTIVES.horn.stun + STACK.stun * (own.length - 1) }, R = H.range * more(own.length, STACK.horn), w = run.world;
     const near = o => (o.x - boat.x) ** 2 + (o.y - boat.y) ** 2 < R * R;
     let scared = 0;
     for (const m of w.mosasaurs) if (near(m) && m.state !== 'wait' && m.state !== 'dive') { m.state = 'retreat'; m.timer = H.stun; scared++; }
@@ -191,14 +205,13 @@ const USE = {
     sfx.horn(boat.x, boat.y);
     if (scared) bumpStat('honked', scared);
   },
+  // fully repairs n random damaged blocks anywhere on the boat (+more per extra bench)
   repair(run, own, api) {
-    const boat = run.boat, P = ACTIVES.repair, reach = P.reach * S;
+    const boat = run.boat, P = ACTIVES.repair, n = P.n + STACK.repair * (own.length - 1);
+    const hurt = boat.blocks.filter(b => b.hp < b.max);
+    for (let i = hurt.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [hurt[i], hurt[j]] = [hurt[j], hurt[i]]; }
     let healed = 0;
-    for (const bench of own) for (const b of boat.blocks) {
-      if (b.hp >= b.max || (b.lx - bench.lx) ** 2 + (b.ly - bench.ly) ** 2 > reach * reach) continue;
-      b.hp = Math.min(b.max, b.hp + b.max * P.heal); healed++;
-      const p = boat.pos(b); api.burst(p.x, p.y, '#6fe36f', 3);
-    }
+    for (const b of hurt.slice(0, n)) { b.hp = b.max; healed++; const p = boat.pos(b); api.burst(p.x, p.y, '#6fe36f', 5); }
     sfx.repair(boat.x, boat.y);
     if (!healed) api.toast('Nothing to repair yet');
     else bumpStat('repaired', healed);
@@ -267,6 +280,7 @@ export function drawActives(g, run) {
     gr.addColorStop(0, 'rgba(120,220,255,0)'); gr.addColorStop(0.85, 'rgba(120,220,255,.25)'); gr.addColorStop(1, 'rgba(200,245,255,.8)');
     g.fillStyle = gr; g.beginPath(); g.arc(boat.x, boat.y, r, 0, 7); g.fill();
     g.strokeStyle = 'rgba(230,250,255,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(boat.x, boat.y, r, 0, 7); g.stroke();
+    if (A.shieldHp != null && A.shieldMax) { const f = Math.max(0, A.shieldHp / A.shieldMax); g.strokeStyle = f > 0.35 ? '#7ff0ff' : '#ff8a8a'; g.lineWidth = 6; g.beginPath(); g.arc(boat.x, boat.y, r + 6, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke(); } // health left
     g.restore();
   }
   for (const f of run.fx) if (f.k === 'honk') {

@@ -21,7 +21,7 @@ import { rand } from '../util.js';
 
 // Tuning (the hard stages are tuned to wreck about 10% of a typical boat each)
 export const MEGA = {
-  bison:   { herd: [2, 3], wake: 760, speed: 420, dmg: 7, shove: 220, r: 26, need: 2 },
+  bison:   { herd: [2, 3], wake: 760, speed: 420, dmg: 7, shove: 300, r: 26, need: 2 },
   gel:     { width: 320, dps: 2.4, inner: 0.25, drag: 0.4 },
   rust:    { wake: 900, speed: 260, latch: 2.6, rest: 2.4, bites: 3, metalDps: 8, otherDps: 0.6, reach: 1.5, need: 3 },
   termite: { wake: 900, speed: 300, eat: 2.5, rest: 2.5, bites: 2, dps: 1.2, coreMul: 0.25, reach: 40, need: 1 },
@@ -251,7 +251,7 @@ export function megaTargets(w) {
   for (const m of w.mega) {
     if (m.state === 'leave' || m.state === 'off' || m.gone || !m.need) continue;
     if (m.kind === 'bison' && m.state === 'wait') continue;
-    if ((m.kind === 'rust' || m.kind === 'termite') && m.state === 'wait') continue;
+    if (m.kind === 'rust' || m.kind === 'termite') continue; // rust monsters and termites can't be hurt or driven off
     out.push({ x: m.x, y: m.y, r: m.r, flyer: m, k: m.kind });
   }
   return out;
@@ -500,6 +500,7 @@ export const MEGA_ROCKS = {
     g.fillStyle = '#ffffff'; g.beginPath(); g.arc(r.x, r.y, r.R, 0, 7); g.fill();
     g.fillStyle = c; g.beginPath(); g.arc(r.x, r.y, r.R * 0.8, 0, 7); g.fill();
     g.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t * 6 + r.hue)})`; g.beginPath(); g.arc(r.x, r.y, r.R * 0.45, 0, 7); g.fill();
+    if (r.bumps) { g.strokeStyle = 'rgba(30,20,40,.75)'; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k < r.bumps * 2; k++) { const a = r.hue + k * 2.4; g.moveTo(r.x + Math.cos(a) * r.R * 0.15, r.y + Math.sin(a) * r.R * 0.15); g.lineTo(r.x + Math.cos(a + 0.3) * r.R * 0.6, r.y + Math.sin(a + 0.3) * r.R * 0.6); g.lineTo(r.x + Math.cos(a - 0.1) * r.R * 0.95, r.y + Math.sin(a - 0.1) * r.R * 0.95); } g.stroke(); } // cracks from your bumps
     if (r.ping > 0) { g.strokeStyle = `rgba(255,255,255,${r.ping * 3})`; g.lineWidth = 4; g.beginPath(); g.arc(r.x, r.y, r.R + (0.35 - r.ping) * 60, 0, 7); g.stroke(); r.ping -= 1 / 60; }
   },
 };

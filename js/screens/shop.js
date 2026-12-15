@@ -1,6 +1,6 @@
 // Shop screen: block packs (the only way to get blocks; better ones open as you reach further stages),
 // the Mystery Pet Box, active slots and bigger boats.
-import { PACKS, PARTS, ORDER, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount, SHINY_CHANCE } from '../config.js';
+import { PACKS, PARTS, ORDER, SPECIAL_SHOP, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount, SHINY_CHANCE } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen } from '../save.js';
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
@@ -43,10 +43,18 @@ export function renderShop() {
       <p>${nextB ? `Raise your boat's block limit to ${nextB.max} and get a bigger build grid (${nextB.w} &times; ${nextB.h}).` : `Biggest boat: ${boatTier().max} blocks on a ${boatTier().w} &times; ${boatTier().h} grid.`}</p>
       ${nextB ? `<button class="buy" data-boat="1" ${save.coins < nextB.cost ? 'disabled' : ''}>${price(nextB.cost)}</button>` : '<button class="buy" disabled>Maxed out</button>'}
     </div>`;
+  const adCost = SPECIAL_SHOP.autodrive, adOwned = owned('autodrive') > 0;
+  const autoCard = `<div class="pack special">
+      <canvas class="ico big" data-t="autodrive"></canvas>
+      <h3>Auto Drive</h3>
+      <p>${PARTS.autodrive.d}</p>
+      ${adOwned ? '<button class="buy" disabled>Owned: place it in Build</button>' : `<button class="buy" data-auto="1" ${save.coins < adCost ? 'disabled' : ''}>${price(adCost)}</button>`}
+    </div>`;
   // block packs first: they're the main thing to buy
   $('packs').innerHTML = `<h2 class="shead" id="packHead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs. ✨ Every block has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out <b>shiny</b> (10% more health and ram damage).</p>${packs}
     <h2 class="shead">Pets</h2>${boxCard()}
-    <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}`;
+    <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
+    <h2 class="shead">Special</h2>${autoCard}`;
   paintIcons($('packs'));
 }
 
@@ -107,6 +115,15 @@ function buyBoat() {
   $('mOk').onclick = closeModal;
 }
 
+function buyAuto() {
+  const cost = SPECIAL_SHOP.autodrive;
+  if (owned('autodrive') > 0 || save.coins < cost) return;
+  save.coins -= cost; addParts('autodrive', 1);
+  persist(); updateTopBar(); renderShop(); sfx.achievement?.();
+  openModal(`<h2>Auto Drive!</h2><div class="got"><div class="gi rare"><canvas class="ico" data-t="autodrive"></canvas><b>+1</b><span>Auto Drive</span></div></div><p>Place it on your boat in the Build tab. It steers around obstacles by itself, and you can still steer too.</p><button class="big" id="mOk">Nice!</button>`);
+  paintIcons(document.getElementById('mc')); $('mOk').onclick = closeModal;
+}
+
 export function initShop() {
   $('packs').addEventListener('click', e => {
     const b = e.target.closest('.buy');
@@ -115,5 +132,6 @@ export function initShop() {
     else if (b.dataset.i) openPack(PACKS[+b.dataset.i]);
     else if (b.dataset.slot) buySlot();
     else if (b.dataset.boat) buyBoat();
+    else if (b.dataset.auto) buyAuto();
   });
 }

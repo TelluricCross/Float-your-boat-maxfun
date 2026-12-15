@@ -108,8 +108,8 @@ export function updateBoss(run, dt, api, hooks) {
       api.burst(m.x, m.y, B.kind === 'robodam' ? '#7ff0ff' : '#bfe6ff', 14, true); api.ring(m.x, m.y);
       if (B.kind === 'flagship') sfx.boom(m.x, m.y); else sfx.splash(m.x, m.y);
       if (alive && !boat.hop && !boat.lift) {
-        let any = false;
-        for (const b of [...boat.blocks]) { const p = boat.pos(b); if ((p.x - m.x) ** 2 + (p.y - m.y) ** 2 < BOSS.slamR ** 2) { api.hit(b, BOSS.slamDmg * hooks.dmgMul(), p); any = true; } }
+        let any = false; // (api.hit applies the boat damage multiplier; it used to be applied twice)
+        for (const b of [...boat.blocks]) { const p = boat.pos(b); if ((p.x - m.x) ** 2 + (p.y - m.y) ** 2 < BOSS.slamR ** 2) { api.hit(b, BOSS.slamDmg, p); any = true; } }
         if (any) api.shake(0.35);
       }
     }
@@ -131,7 +131,7 @@ export function updateBoss(run, dt, api, hooks) {
       if ((p.x - m.x) ** 2 + (p.y - m.y) ** 2 > (30 + S * 0.55) ** 2) continue;
       if (m.cd <= 0) {
         m.cd = 0.35;
-        api.hit(b, BOSS.minionHit * hooks.dmgMul(), p);
+        api.hit(b, BOSS.minionHit, p); // (api.hit applies the damage multiplier)
         m.hp -= 40 * hooks.ramMul();
         if (m.hp <= 0) killMinion(run, m, api, hooks);
       }

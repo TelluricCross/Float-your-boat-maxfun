@@ -290,3 +290,16 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 15 new rock styles (car, pebble, chess, dice, domino, checker, card, marble, puzzle, tile, statue, cell, diatom, pin, puck) and 15 bank scenery types.
 - Steering stick side (4.63): Settings → Steering stick Left/Right, saved per device in localStorage `fyb-max-fun-steer-v1`. Right adds `body.steer-right`, which mirrors the run screen (stick right; active buttons, End run, Commentator and pause/photo/sound on the left; subtitles shifted right).
 - Tour page `steerside` (added 4.64) lets players pick the stick side right in the tour; shown once to anyone who hasn't seen it.
+- 4.65: boss slams/minions no longer apply the damage multiplier twice (api.hit already applies funDmgMul).
+
+## 4.66
+- Auto Drive block (`autodrive`, Shop only, `SPECIAL_SHOP`, 250,000): uses the helm ability with inputs from `steerInput()` in engine.js, which scores lanes ahead (obstacles, banks) every 0.12 s when the player isn't steering. Counts as steering for the no-steering bonus.
+- Keels: `keelTurn()` turns the boat so the keel blocks' centre points upstream; turning speed grows with the number of keels.
+- Actives: Tow magnet (id `spring`, reach 2200 px), Bubble shield with `shieldHp` pool (`soak()`), solid collision (`shieldCollide()`), 6 s, cd 22; Repair bench fully repairs 10 random damaged blocks (+5 per extra bench); Booster 720/560.
+- Rust monsters/termites aren't cannon or pet targets. Bison shove 300. Broken pieces collect coins (`takeCoin`).
+- Viewers meter renamed Streak; it only fills from smashing obstacles (rocks, logs, ships, minions, boss kills).
+- Cosmetics: 31 in total, bigger trails, Custom paint (pixel editor in fun.js, colours saved in meta `cos.pix` as "column,row": colour).
+- Upgrade picker: 15 s with a wheel or Auto Drive (`PICK_TIME_STEER`). Spaceships drawn 2x bigger (hit radius 70).
+- iPhone: no pinch/double-tap zoom, notch-safe play area, Add to Home Screen tip (iPhone Safari only); iPad uses webkitRequestFullscreen.
+- 4.67: stacking active blocks (STACK in actives.js): per extra copy, button blocks recharge 20% faster (max 2x), cannon 10% faster, and each block gets its own bonus. Run buttons show ×N.
+- 4.68: pinball bumper posts break on your boat's 3rd bump (POST_BREAK in engine.js); cracks drawn from r.bumps.

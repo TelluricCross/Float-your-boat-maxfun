@@ -56,6 +56,9 @@ function load() {
     const all = Object.values(COSMETICS).flatMap(k => Object.keys(k));
     meta.cos.owned = Array.isArray(s.cos.owned) ? [...new Set(s.cos.owned.filter(id => word(id) && all.includes(id)))] : [];
     for (const k of ['trail', 'flag', 'paint']) meta.cos[k] = word(s.cos[k]) && has(COSMETICS[k], s.cos[k]) && meta.cos.owned.includes(s.cos[k]) ? s.cos[k] : '';
+    // the pixel editor's colours, one per build-grid square ("column,row": "#rrggbb")
+    meta.cos.pix = {};
+    if (plain(s.cos.pix)) for (const [k, v] of Object.entries(s.cos.pix).slice(0, 600)) if (/^\d{1,2},\d{1,2}$/.test(k) && /^#[0-9a-f]{6}$/i.test(v)) meta.cos.pix[k] = v;
   }
   meta.plus = int(s.plus, 0, PLUS_MAX); meta.plusSel = Math.min(meta.plus, int(s.plusSel, 0, PLUS_MAX));
   if (Array.isArray(s.plusWins)) meta.plusWins = Array.from({ length: PLUS_MAX + 1 }, (_, i) => int(s.plusWins[i], 0, 1e6));
@@ -195,6 +198,12 @@ export const COSMETICS = {
     fire:    { name: 'Fire wake', cost: 8000 },
     sparkle: { name: 'Star sparkle wake', cost: 12000 },
     rainbow: { name: 'Rainbow wake', cost: 15000 },
+    leaves:  { name: 'Autumn leaf wake', cost: 7000 },
+    snow:    { name: 'Snowflake wake', cost: 8000 },
+    music:   { name: 'Music note wake', cost: 9000 },
+    confetti:{ name: 'Confetti wake', cost: 10000 },
+    lightning:{ name: 'Lightning wake', cost: 14000 },
+    coinw:   { name: 'Gold coin wake', cost: 20000 },
   },
   flag: {
     jolly:   { name: 'Jolly Roger', cost: 2500 },
@@ -202,6 +211,10 @@ export const COSMETICS = {
     rainbowf:{ name: 'Rainbow flag', cost: 6000 },
     crown:   { name: 'Royal banner', cost: 9000 },
     dragonf: { name: 'Dragon pennant', cost: 12000 },
+    heartf:  { name: 'Heart flag', cost: 5000 },
+    wavef:   { name: 'Ocean wave flag', cost: 7000 },
+    boltf:   { name: 'Lightning flag', cost: 9000 },
+    moonf:   { name: 'Moon and stars', cost: 11000 },
   },
   paint: {
     ocean:   { name: 'Ocean blue', cost: 2000, color: '#2a8fe8' },
@@ -209,6 +222,12 @@ export const COSMETICS = {
     royal:   { name: 'Royal purple', cost: 5000, color: '#8a4fe8' },
     camo:    { name: 'Swamp camo', cost: 6000, color: '#4f7a2a' },
     gold:    { name: 'Gold leaf', cost: 25000, color: '#ffd23a' },
+    mint:    { name: 'Mint green', cost: 3000, color: '#3ae8b0' },
+    sunset:  { name: 'Sunset orange', cost: 4000, color: '#ff8a3a' },
+    midnight:{ name: 'Midnight navy', cost: 5000, color: '#1a2a5a' },
+    lava:    { name: 'Lava red', cost: 7000, color: '#e8342a' },
+    chrome:  { name: 'Chrome', cost: 18000, color: '#d8e0e8' },
+    custom:  { name: 'Custom paint (pixel editor)', cost: 20000, custom: true },
   },
 };
 export function buyCos(kind, id) {

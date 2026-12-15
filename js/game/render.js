@@ -297,7 +297,8 @@ function drawBoat(boat, t, lift = 0, paint = null) {
       if (!pass) { g.fillStyle = 'rgba(0,20,40,.28)'; g.fillRect(-S / 2, -S / 2, S, S); }
       else {
         drawBlock(g, b.t, -S / 2, -S / 2, S, b.hp / b.max, t);
-        if (paint && !PARTS[b.t].active && b.t !== 'core') { g.globalAlpha = 0.38; g.fillStyle = paint; g.fillRect(-S / 2, -S / 2, S, S); g.globalAlpha = 1; } // Max Fun paint job
+        if (paint && paint.pix) { const c = paint.pix[b.c + ',' + b.r]; if (c) { g.globalAlpha = 0.72; g.fillStyle = c; g.fillRect(-S / 2, -S / 2, S, S); g.globalAlpha = 1; } } // custom paint (pixel editor)
+        else if (paint && !PARTS[b.t].active && b.t !== 'core') { g.globalAlpha = 0.38; g.fillStyle = paint; g.fillRect(-S / 2, -S / 2, S, S); g.globalAlpha = 1; } // Max Fun paint job
         if (b.flash > 0) { g.fillStyle = 'rgba(255,255,255,.65)'; g.fillRect(-S / 2, -S / 2, S, S); }
       }
       g.restore();

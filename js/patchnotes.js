@@ -1,6 +1,35 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '4.68', date: 'Dec 15, 2026', notes: [
+    'Pinball Panic and Bumper Bash: bumper posts now crack each time your boat bumps them and break on the 3rd bump (counts as smashing a rock for your combo and streak).',
+  ] },
+  { v: '4.67', date: 'Dec 15, 2026', notes: [
+    'Stacking active blocks: every extra copy of the same active block makes it clearly stronger, and its run button shows ×2, ×3...',
+    'Every button block recharges 20% faster per extra copy (up to twice as fast). Booster: +35% push. Bubble shield: +40% health and +20% time. Tow magnet: +30% reach. Foghorn: +25% range and +1 s stun. Repair bench: +5 blocks. Lumber launcher: +10 wood. Cannon: each one fires its own volley and recharges 10% faster.',
+  ] },
+  { v: '4.66', date: 'Dec 15, 2026', notes: [
+    'New block: Auto Drive (Shop only, 250,000 gold). It steers around rocks, logs, ships and hazards by itself; you can still steer.',
+    'Keels now swing your boat round so the keels sit at the back. More keels turn it faster.',
+    'Spring replaced by the Tow magnet: pulls every coin and sponsor box within about two screens straight to your boat.',
+    'Bubble shield: now solid (obstacles bounce off it), soaks up 160 damage before it pops, lasts up to 6 seconds, and has a longer cooldown (22 s).',
+    'Repair bench: fully repairs 10 random damaged blocks anywhere on your boat (each extra bench: 5 more).',
+    'Booster: much stronger burst of speed.',
+    'Rust monsters and termites can no longer be hurt or driven off by cannons and pets.',
+    'Bison stampedes shove a little harder.',
+    'Broken-off pieces of your boat now collect the coins they float into.',
+    'Viewers is now the 🔥 Streak meter: it fills as you smash obstacles; a full streak drops a sponsor box.',
+    'Build screen: Mass (weight) is now always shown.',
+    'Spaceships are much bigger.',
+    'The upgrade picker gives you 15 seconds (instead of 8) if your boat has a ship\'s wheel or Auto Drive.',
+    'Cosmetics: 6 new wake trails (autumn leaves, snowflakes, music notes, confetti, lightning, gold coins), 4 new flags, 5 new paint jobs, and all trails are bigger.',
+    'New cosmetic: Custom paint, with a pixel editor to colour every block of your boat yourself.',
+    'iPhone: tidier full screen (no zooming, notch-safe layout) and a tip on adding the game to your Home Screen, the only way to hide Safari\'s bars. iPads now go full screen on a tap.',
+    'The tour has 3 new pages about these changes (shown once if you already finished the tour).',
+  ] },
+  { v: '4.65', date: 'Dec 15, 2026', notes: [
+    'Bug fix: boss slams and boss minions were getting the boat damage bonus twice, so they hit about 25% harder than intended (even more on River+). They now do the right amount.',
+  ] },
   { v: '4.64', date: 'Dec 12, 2026', notes: [
     'The tour has a new page where you can pick the steering stick side. If you already finished the tour, you\'ll see just that page once.',
   ] },

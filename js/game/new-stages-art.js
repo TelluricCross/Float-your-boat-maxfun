@@ -13,8 +13,9 @@ export function drawZShips(g, run, x0, x1) {
   const t = run.t;
   for (const m of run.world.zships) {
     if (m.state === 'wait' || m.x < x0 - 300 || m.x > x1 + 300) continue;
-    g.fillStyle = 'rgba(0,0,0,.2)'; ell(g, m.x + 30, m.y + 60, 30, 10);
-    g.save(); g.translate(m.x, m.y); g.rotate(m.state === 'down' ? m.a : m.a); g.scale(1.4, 1.4);
+    const big = SPACESHIPS.has(m.skin) ? 2.8 : 1.4; // spaceships are much bigger than the flying creatures
+    g.fillStyle = 'rgba(0,0,0,.2)'; ell(g, m.x + 22 * big, m.y + 42 * big, 22 * big, 7 * big);
+    g.save(); g.translate(m.x, m.y); g.rotate(m.a); g.scale(big, big);
     if (m.flash > 0) g.globalAlpha = 0.6;
     (SHIP_ART[m.skin] || SHIP_ART.saucer)(g, t, m);
     g.restore(); g.globalAlpha = 1;
@@ -26,6 +27,7 @@ export function drawZShips(g, run, x0, x1) {
     g.globalAlpha = 1; g.strokeStyle = '#ffffff'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(b.x - lx * 0.8, b.y - ly * 0.8); g.lineTo(b.x, b.y); g.stroke();
   }
 }
+export const SPACESHIPS = new Set(['saucer', 'shard', 'spore', 'manta', 'arrow', 'ring', 'beetle', 'needle', 'cube', 'wasp']);
 const engine = (g, t, x, c = '#ffb347') => { g.fillStyle = c; g.globalAlpha = 0.7; ell(g, x - 4 - Math.random() * 4, 0, 6 + Math.random() * 3, 3); g.globalAlpha = 1; };
 const wings = (g, t, c, span = 20, flap = 9) => { const f = Math.sin(t * flap) * 0.5; g.fillStyle = c; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-2, 0); g.quadraticCurveTo(-8, s * span * (0.8 + f * 0.4), -16, s * span * (1 + f * 0.3)); g.quadraticCurveTo(-4, s * span * 0.4, 6, s * 3); g.closePath(); g.fill(); } };
 const SHIP_ART = {

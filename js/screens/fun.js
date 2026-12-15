@@ -56,7 +56,8 @@ export function renderFun() {
       const own = meta.cos.owned.includes(id), on = meta.cos[k] === id;
       return `<div class="ci${on ? ' on' : ''}"><span class="sw sw-${k} sw-${id}" style="${c.color ? 'background:' + c.color : ''}"></span><b>${c.name}</b>
         ${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}</div>`;
-    }).join('')}</div>`).join('')}</div>`;
+    }).join('')}</div>`).join('')}
+    ${meta.cos.owned.includes('custom') ? '<button class="tb" id="pxOpen">🎨 Open the pixel editor</button>' : '<p class="small">Buy <b>Custom paint</b> to design your own paint job in the pixel editor.</p>'}</div>`;
   // collection book
   const bc = bookCount();
   const page = (title, items) => `<h3>${title}</h3><div class="book">${items.map(([seen, name, extra]) => `<span class="bk${seen ? '' : ' no'}">${seen ? name : '???'}${seen && extra ? `<i>${extra}</i>` : ''}</span>`).join('')}</div>`;
@@ -88,6 +89,7 @@ export function initFun(startRun) {
   $('funbox').addEventListener('click', e => {
     const p = e.target.closest('[data-plus]');
     if (p && !p.disabled) { meta.plusSel = +p.dataset.plus; saveMeta(); renderFun(); return; }
+    if (e.target.closest('#pxOpen')) { openPixelEditor(); return; }
     const b = e.target.closest('.cb');
     if (b && !b.disabled) {
       const { k, id } = b.dataset;
@@ -97,6 +99,33 @@ export function initFun(startRun) {
     }
   });
 }
+// Pixel editor (Custom paint): your boat's design on a grid; tap or drag over blocks to paint them any colour
+const PX_COLS = ['#e8323c', '#ff8a1a', '#ffd23a', '#7ac83a', '#2fa84a', '#3ae8b0', '#3ac8ff', '#2f6fd4', '#1a2a5a', '#9b3fd4', '#ff5fb0', '#ffffff', '#c8ccd4', '#5a5e66', '#1a1a1e', '#8a5a2a'];
+function openPixelEditor() {
+  const d = save.design, pix = { ...(meta.cos.pix || {}) };
+  if (!d.length) return;
+  const cs = d.map(b => b.c), rs = d.map(b => b.r), c0 = Math.min(...cs), c1 = Math.max(...cs), r0 = Math.min(...rs), r1 = Math.max(...rs);
+  const W = c1 - c0 + 1, H = r1 - r0 + 1, size = Math.max(12, Math.min(30, Math.floor(Math.min(420 / W, 230 / H))));
+  const at = new Map(d.map(b => [b.c + ',' + b.r, b]));
+  let col = PX_COLS[0];
+  const cells = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const b = at.get(c + ',' + r), k = c + ',' + r; cells.push(`<i data-k="${k}" class="${b ? 'b' + (b.t === 'core' ? ' core' : '') : ''}" style="${b && pix[k] ? 'background:' + pix[k] : ''}"></i>`); }
+  openModal(`<h2>🎨 Pixel editor</h2><div class="pxed">
+    <p class="small">Tap or drag over your boat's blocks to paint them. The paint shows on your boat during runs (the core keeps its colour).</p>
+    <div class="pxgrid" id="pxg" style="grid-template-columns:repeat(${W},var(--px));--px:${size}px">${cells.join('')}</div>
+    <div class="pxpal" id="pxp">${PX_COLS.map((c, i) => `<button data-c="${c}" class="${i ? '' : 'on'}" style="background:${c}" aria-label="${c}"></button>`).join('')}<button data-c="" class="erase" aria-label="Eraser"></button></div>
+    <div class="pxrow"><button class="tb" id="pxFill">Fill all</button><button class="tb" id="pxClear">Clear all</button><button class="big" id="pxDone">Save</button></div></div>`);
+  const grid = $('pxg');
+  const paintCell = el => { if (!el || !el.classList.contains('b') || el.classList.contains('core')) return; const k = el.dataset.k; if (col) { pix[k] = col; el.style.background = col; } else { delete pix[k]; el.style.background = ''; } };
+  let down = false;
+  grid.addEventListener('pointerdown', e => { down = true; grid.setPointerCapture(e.pointerId); paintCell(e.target.closest('i')); });
+  grid.addEventListener('pointermove', e => { if (down) paintCell(document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#pxg i')); });
+  grid.addEventListener('pointerup', () => { down = false; });
+  $('pxp').onclick = e => { const b = e.target.closest('button'); if (!b) return; col = b.dataset.c; for (const o of $('pxp').children) o.classList.toggle('on', o === b); };
+  $('pxFill').onclick = () => { for (const el of grid.querySelectorAll('i.b')) paintCell(el); };
+  $('pxClear').onclick = () => { for (const k of Object.keys(pix)) delete pix[k]; for (const el of grid.querySelectorAll('i.b')) el.style.background = ''; };
+  $('pxDone').onclick = () => { meta.cos.pix = pix; if (meta.cos.paint !== 'custom') meta.cos.paint = 'custom'; saveMeta(); closeModal(); renderFun(); };
+}
+
 function showEarned(earned) {
   openModal(`<h2>Looking sharp!</h2>${earned.map(a => `<div class="achl"><div><b>Achievement: ${a.title}</b> <span>${a.desc} +${a.gold || 0} gold</span></div></div>`).join('')}<button class="big" id="mOk">Nice!</button>`);
   $('mOk').onclick = closeModal;

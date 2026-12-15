@@ -44,10 +44,18 @@ const ART = {
     g.fillStyle = gr; dot(g, 12, 12, 8.5);
     g.strokeStyle = 'rgba(220,250,255,.9)'; g.lineWidth = 1; g.beginPath(); g.arc(12, 12, 8.5, 0, 7); g.stroke();
   },
-  spring(g) { // coiled spring seen from above
-    base(g, '#5d6770', '#2b3137', '#8a96a2');
-    g.strokeStyle = '#d9b13a'; g.lineWidth = 2.2;
-    for (const r of [8.5, 5.5, 2.5]) { g.beginPath(); g.arc(12, 12, r, 0, 7); g.stroke(); }
+  spring(g) { // tow magnet (the old spring's slot): a blue horseshoe magnet with a tow hook
+    base(g, '#2a4a6a', '#14263a', '#3f6f9a');
+    g.strokeStyle = '#3fa8ff'; g.lineWidth = 4.5; g.beginPath(); g.arc(12, 11, 6.5, Math.PI, 0); g.stroke();
+    g.fillStyle = '#e8eef4'; g.fillRect(3.2, 10, 4.6, 5); g.fillRect(16.2, 10, 4.6, 5);
+    g.strokeStyle = '#c8ccd4'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(12, 4.5); g.lineTo(12, 2); g.stroke();
+    g.strokeStyle = 'rgba(160,220,255,.8)'; g.lineWidth = 1; for (const r of [9.5, 11.5]) { g.beginPath(); g.arc(12, 19, r, -2.3, -0.84); g.stroke(); }
+  },
+  autodrive(g) { // auto drive: a ship's wheel with a glowing chip in the middle
+    base(g, '#1f4a6e', '#0f2538', '#2f6f9a');
+    g.strokeStyle = '#c89a5a'; g.lineWidth = 2; g.beginPath(); g.arc(12, 12, 7.5, 0, 7); g.stroke();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(12 + Math.cos(a) * 3, 12 + Math.sin(a) * 3); g.lineTo(12 + Math.cos(a) * 10, 12 + Math.sin(a) * 10); g.stroke(); }
+    g.fillStyle = '#16323f'; g.fillRect(8.5, 8.5, 7, 7); g.fillStyle = '#5affd8'; g.fillRect(10, 10, 4, 4);
   },
   horn(g) { // brass foghorn bell facing the front
     base(g, '#5e3c1b', '#2e1a0b', '#8a5a32');

@@ -49,13 +49,29 @@ const touchPhone = matchMedia('(pointer: coarse)').matches;
 const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
 function goFull() {
   const el = document.documentElement;
-  if (!touchPhone || standalone || document.fullscreenElement || !el.requestFullscreen) return;
-  el.requestFullscreen({ navigationUI: 'hide' }).then(() => { wentFull = true; screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => {});
+  if (!touchPhone || standalone || document.fullscreenElement || document.webkitFullscreenElement) return;
+  const done = () => { wentFull = true; screen.orientation?.lock?.('landscape').catch(() => {}); };
+  if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(done).catch(() => {});
+  else if (el.webkitRequestFullscreen) { try { el.webkitRequestFullscreen(); done(); } catch {} } // iPad Safari (iPhone Safari has no fullscreen for pages)
 }
 function leaveFull() { /* (fullscreen now stays on in the menus too) */ }
+// iPhone: Safari can't go fullscreen (Apple only allows it for videos), so show how to add the game to the Home Screen,
+// which opens it fullscreen with no browser bars. Shown in iPhone Safari until the player taps "Got it".
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const canFull = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen); // iPads can, iPhones can't
+document.addEventListener('gesturestart', e => e.preventDefault()); // no pinch zoom on iPhone (it ignores user-scalable)
+if (isIOS && !standalone && !canFull) {
+  let seen = false; try { seen = localStorage.getItem('fyb-max-fun-iostip-v1') === '1'; } catch {}
+  if (!seen) setTimeout(() => {
+    const tip = document.createElement('div'); tip.className = 'iostip';
+    tip.innerHTML = '<span>📱 <b>Full screen on iPhone:</b> tap the Share button <b>⬆</b> in Safari, then <b>Add to Home Screen</b>. Open the game from its new icon.</span><button>Got it</button>';
+    tip.querySelector('button').onclick = () => { try { localStorage.setItem('fyb-max-fun-iostip-v1', '1'); } catch {} tip.remove(); };
+    document.body.appendChild(tip);
+  }, 1500);
+}
 // Fullscreen on the first tap, and again on the next tap whenever the phone drops out of it (a back swipe always
 // ends fullscreen: browsers don't let pages block that, but the very next tap anywhere brings it straight back)
-addEventListener('pointerup', () => { if (!document.fullscreenElement) goFull(); }, { passive: true });
+addEventListener('pointerup', () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) goFull(); }, { passive: true });
 const launchRun = opts => { goFull(); return startRun(opts); };
 initBuild(launchRun);
 initShop();

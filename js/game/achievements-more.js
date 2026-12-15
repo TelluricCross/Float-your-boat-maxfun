@@ -237,7 +237,7 @@ export const MORE_ACHIEVEMENTS = {
   streak3:   { title: 'Regular', desc: 'Play 3 days in a row.', reward: 'a reserved spot at the dock', gold: 100, stat: 'streakPeak', need: 3 },
   streak7:   { title: 'Creature of Habit', desc: 'Play 7 days in a row.', reward: 'a calendar with every day circled', gold: 400, stat: 'streakPeak', need: 7 },
   style1:    { title: 'Fashionably Afloat', desc: 'Buy a cosmetic.', reward: 'a mirror for your boat', gold: 50, stat: 'cosmetics', need: 1 },
-  style15:   { title: 'Drip Captain', desc: 'Own every cosmetic.', reward: 'the respect of every seagull', gold: 1000, stat: 'cosmetics', need: 15 },
+  style15:   { title: 'Drip Captain', desc: 'Own every cosmetic.', reward: 'the respect of every seagull', gold: 1000, stat: 'cosmetics', need: 31 },
   pet1:      { title: 'Best Friend', desc: 'Get your first pet.', reward: 'a tiny life jacket', gold: 100, stat: 'pets', need: 1 },
   pet10:     { title: 'Petting Zoo', desc: 'Collect 10 pets.', reward: 'a bucket of fish (and carrots, and seeds)', gold: 400, stat: 'pets', need: 10 },
   pet25:     { title: 'Ark Captain', desc: 'Collect 25 pets.', reward: 'a very crowded boat', gold: 1000, stat: 'pets', need: 25 },

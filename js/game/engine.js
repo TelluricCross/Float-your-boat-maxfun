@@ -1,6 +1,6 @@
 // The run: physics steps, collisions, damage, progress and the end-of-run results.
 import { submitRun } from '../leaderboard.js';
-import { setGoal, NORMAL_GOAL, ENDLESS, endlessTaper } from '../config.js';
+import { setGoal, NORMAL_GOAL, ENDLESS, endlessTaper, ACTIVES } from '../config.js';
 import { PARTS, PHYSICS, WORLD, GOAL, ORDER, REWARDS, HAZARDS, STAGE_REWARDS, S, CORE, BLOCK_COLORS, THEMES, PACKS, packUnlockAt } from '../config.js';
 import { save, persist, addParts, unlocked, skipReward } from '../save.js';
 import { attached } from '../boat.js';
@@ -55,7 +55,7 @@ export function startRun(opts = {}) {
     boat, world: createWorld(), t: 0, acc: 0, dist: 0, progX: 0, progT: 0, stage: 0,
     toasts: [], fx: [], pieces: [], streaks: [], over: false, picked: 0, told: {}, shake: 0,
     prevBest: save.best, unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [], firstBeat: [],
-    noWheel: !boat.blocks.some(b => b.t === 'helm'), // no-steering bonus, decided at launch
+    noWheel: !boat.blocks.some(b => b.t === 'helm' || b.t === 'autodrive'), // no-steering bonus, decided at launch (Auto Drive counts as steering)
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
   };
@@ -133,13 +133,60 @@ function vesselForces(boat, dt, player) {
       k * (ra * p.drag.along * fwd.x + rs * p.drag.side * side.x),
       k * (ra * p.drag.along * fwd.y + rs * p.drag.side * side.y));
     if (player && !boat.lift) for (const ab of p.abilities || []) {
-      ABILITIES[ab.type]?.update({ body: boat, block: b, at, fwd, side, water, input, params: ab, dt, current: c, wheels: wheelCount(boat) });
+      ABILITIES[ab.type]?.update({ body: boat, block: b, at, fwd, side, water, input: steerInput(boat), params: ab, dt, current: c, wheels: wheelCount(boat) });
     }
   }
   if (player) { narrate('zones', { dt, ...zf }); if (zf.cute) sfx.purr(); }
+  if (player) keelTurn(boat, dt);
   // keels resist spinning: each adds its spinDamp
   const keelDamp = boat.blocks.reduce((t, b) => t + (PARTS[b.t].spinDamp || 0), 0);
   boat.applyTorque(-boat.w * boat.I * (PHYSICS.ANGULAR_DAMP + keelDamp));
+}
+
+// Keels swing the boat round so they sit at its back (the upstream end). The more keels, the faster it turns.
+function keelTurn(boat, dt) {
+  let n = 0, kx = 0, ky = 0;
+  for (const b of boat.blocks) if (PARTS[b.t].spinDamp) { n++; kx += b.lx; ky += b.ly; }
+  if (!n || boat.lift) return;
+  kx /= n; ky /= n;
+  if (kx * kx + ky * ky < (S * 0.6) ** 2) return; // keels in the middle: no "back" to point
+  const c = currentAt(boat.x, boat.y, run.world.active), cs = Math.hypot(c.x, c.y);
+  const mv = cs > 5 ? c : { x: boat.vx, y: boat.vy }; if (Math.hypot(mv.x, mv.y) < 5) return;
+  const want = Math.atan2(-mv.y, -mv.x), now = boat.a + Math.atan2(ky, kx);
+  let e = want - now; e = Math.atan2(Math.sin(e), Math.cos(e)); // shortest way round
+  const rate = Math.min(4, 0.9 + 0.45 * n);                     // turning speed grows with every keel
+  const wWant = Math.max(-rate, Math.min(rate, e * 2.2));
+  boat.applyTorque((wWant - boat.w) * boat.I * (2 + 1.6 * n)); // (strong enough to beat the keels' own spin damping)
+}
+
+// Auto Drive: when you're not steering, it looks ahead and slides the boat around obstacles and away from the banks
+function steerInput(boat) {
+  if (input.up || input.down || !boat.blocks.some(b => b.t === 'autodrive')) return input;
+  const A = boat._auto || (boat._auto = { t: 0, dy: 0, out: { up: false, down: false } });
+  A.t -= 1 / 120;
+  if (A.t <= 0) {
+    A.t = 0.12;
+    const w = run.world, R = bubbleR(boat) - S * 0.9, look = [];
+    for (const r of w.rocks) if (!r.dead && r.x > boat.x - 40 && r.x < boat.x + 620) look.push({ x: r.x, y: r.y, r: r.R });
+    for (const l of w.logs) if (!l.dead && l.x > boat.x - 40 && l.x < boat.x + 620) look.push({ x: l.x, y: l.y, r: 40 });
+    for (const ps of w.pirates) if (ps.x > boat.x - 40 && ps.x < boat.x + 700) look.push({ x: ps.x, y: ps.y, r: 90 });
+    for (const m of w.mega) if (m.state !== 'wait' && m.x > boat.x - 40 && m.x < boat.x + 700) look.push({ x: m.x, y: m.y, r: m.r || 60 });
+    if (run.boss) for (const m of run.boss.minions) if (!m.dead) look.push({ x: m.x, y: m.y, r: 34 });
+    let best = 0, bestCost = Infinity;
+    for (let dy = -300; dy <= 300; dy += 30) {
+      const y = boat.y + dy; let cost = Math.abs(dy) * 0.02 + Math.abs(dy - A.dy) * 0.01;
+      for (const o of look) {
+        const gap = Math.abs(o.y - y) - (o.r + R), near = 1 - Math.max(0, o.x - boat.x) / 700;
+        if (gap < 0) cost += (10 - gap * 0.05) * (0.4 + near);
+      }
+      const xa = boat.x + 200, top = topBank(xa) + R + 30, bot = bottomBank(xa) - R - 30;
+      if (y < top) cost += (top - y) * 0.2; if (y > bot) cost += (y - bot) * 0.2;
+      if (cost < bestCost) { bestCost = cost; best = dy; }
+    }
+    A.dy = best;
+    A.out = { up: best < -24, down: best > 24 };
+  }
+  return A.out;
 }
 
 // Number of ship's wheels on a boat (cached until it loses blocks)
@@ -222,10 +269,12 @@ function cushionOf(v, b) {
 }
 
 // Pinball bumper posts (Pinball Panic, Bumper Bash): fire whatever touches them away, like a real pinball bumper
-const POST_KICK = 460; // how fast (px/s) the boat leaves a post
+const POST_KICK = 460, POST_BREAK = 3; // how fast (px/s) the boat leaves a post; your boat's bumps that break one
 function postKick(v, r, c) {
   if (r.kickAt !== undefined && run.t - r.kickAt < 0.25) return; // once per bump
   r.kickAt = run.t;
+  // your boat breaks a post on its 3rd bump (cracks show after each one)
+  if (v === run.boat && (r.bumps = (r.bumps || 0) + 1) >= POST_BREAK) { r.solid = false; damageRock(r, 9999); }
   const out = v.vx * c.nx + v.vy * c.ny, dv = Math.max(0, POST_KICK - out);
   if (!dv) return;
   v.applyImpulseAt(c.px, c.py, c.nx * dv * v.m, c.ny * dv * v.m);
@@ -244,6 +293,36 @@ function spring(v, b, p, c, sp) {
 // Steady damage while a block is pressed against an obstacle (no particles, just a flash)
 // Bubble shield (active block): your boat's blocks can't be hurt while it's up
 const shielded = block => block.mine && ((run.act && run.act.bubble > 0) || run.won); // (nothing can hurt the winning boat either)
+// The Bubble shield block's bubble has a health pool: damage it blocks comes off it, and at 0 it pops.
+// (Bubbles from sponsor boxes, the revive and the Auto Bubble upgrade have no pool: they just last their time.)
+function soak(dmg) {
+  const A = run.act;
+  if (!A || run.won || A.shieldHp == null || !(A.bubble > 0)) return;
+  A.shieldHp -= dmg;
+  if (A.shieldHp <= 0) { A.bubble = 0; A.shieldHp = null; const b = run.boat; burst(b.x, b.y, '#bfefff', 24, true); ring(b.x, b.y); ring(b.x, b.y); sfx.bubble?.(b.x, b.y); toast('🫧 Bubble popped!'); }
+}
+// While a bubble is up it's solid: rocks, logs and cars bounce off it instead of reaching your blocks
+const bubbleR = boat => { if (boat._bubN !== boat.blocks.length) { boat._bubR = boat.blocks.reduce((m, b) => Math.max(m, Math.hypot(b.lx, b.ly)), 0) + S * 1.4; boat._bubN = boat.blocks.length; } return boat._bubR; };
+function shieldCollide(boat) {
+  const w = run.world, R = bubbleR(boat);
+  for (const r of w.rocks) {
+    if (r.dead || Math.abs(r.x - boat.x) > R + 120) continue;
+    const c = circles(boat.x, boat.y, R, r.x, r.y, r.R * 0.95);
+    if (!c) continue;
+    const sp = resolve(boat, STATIC, c.px, c.py, c.nx, c.ny, c.pen, 0.55, PHYSICS.FRICTION);
+    soak(impactDamage(sp, 1, PARTS.core) * 0.35); if (sp > 40) ring(c.px, c.py); // bumps wear the bubble less than attacks
+    damageRock(r, obstacleDamage(sp, PARTS.core) * funRamMul(run));
+  }
+  for (const log of w.logs) {
+    if (log.dead || Math.abs(log.x - boat.x) > R + 200) continue;
+    for (const lc of log.circles) {
+      const l = log.toWorld(lc, 0), c = circles(boat.x, boat.y, R, l.x, l.y, log.rad);
+      if (!c) continue;
+      const sp = resolve(boat, log, c.px, c.py, c.nx, c.ny, c.pen, 0.55, PHYSICS.FRICTION);
+      soak(impactDamage(sp, 0.6, PARTS.core) * 0.35);
+    }
+  }
+}
 
 function touch(block, hardness, part) {
   if (block.hp <= 0 || shielded(block)) return;
@@ -253,7 +332,8 @@ function touch(block, hardness, part) {
 
 // Damage over time (chocolate, lava, black holes): small flash and the odd particle
 function burn(block, dmg, at, color) {
-  if (dmg <= 0 || block.hp <= 0 || shielded(block)) return;
+  if (dmg <= 0 || block.hp <= 0) return;
+  if (shielded(block)) { soak(dmg * funDmgMul(run)); return; }
   if (block.mine) dmg *= funDmgMul(run);
   block.hp -= dmg; block.flash = Math.max(block.flash, 0.05);
   if (Math.random() < 0.08) run.fx.push({ k: 'bit', x: at.x, y: at.y, vx: rand(-40, 40), vy: rand(-60, 0), c: color, s: rand(2, 4), life: 0.5 });
@@ -261,7 +341,7 @@ function burn(block, dmg, at, color) {
 
 function hit(block, dmg, at, shake = true) {
   if (dmg <= 0 || block.hp <= 0) return;
-  if (shielded(block)) { if (Math.random() < 0.3) burst(at.x, at.y, '#bfefff', 3); return; }
+  if (shielded(block)) { if (Math.random() < 0.3) burst(at.x, at.y, '#bfefff', 3); soak(dmg * funDmgMul(run)); return; }
   if (block.mine) { dmg *= funDmgMul(run); if (!run.over) funHurt(run, block, dmg); }
   if (block.mine && !run.over) noteHit(block, dmg);
   block.hp -= dmg; block.flash = 0.15;
@@ -330,6 +410,7 @@ function collideVessel(v, player) {
 function collide() {
   const boat = run.boat, w = run.world, F = PHYSICS.FRICTION;
   const flying = !!boat.lift || !!boat.fall || !!boat.hop; // carried by a UFO, falling down a waterfall, or hopping (spring): nothing touches it
+  if (!run.over && boat.blocks.length && !flying && run.act && run.act.bubble > 0) shieldCollide(boat);
   if (!run.over && boat.blocks.length && !flying) collideVessel(boat, true);
   for (const pc of run.pieces) collideVessel(pc, false);
   for (const ps of w.pirates) collideVessel(ps, false);
@@ -389,7 +470,7 @@ const obstacleDamage = (speed, part) =>
   (speed > 12 ? speed * PHYSICS.OBSTACLE_HIT : 0) * part.ram + PHYSICS.GRIND * part.ram * PHYSICS.STEP;
 
 function damageRock(r, n) {
-  if (r.solid) { r.ping = 0.35; return; } // pinball posts can't be broken
+  if (r.solid) { r.ping = 0.35; return; } // pinball posts only break on your boat's 3rd bump (postKick)
   r.hp -= n;
   if (r.hp <= 0 && !r.dead) {
     r.dead = true; run.shake = 0.3; funEvent(run, 'rock'); narrate('rock', { planet: !!r.planet, wall: !!r.wall }); sfx.rockBreak(r.x, r.y, r.planet || r.wall);
@@ -631,20 +712,30 @@ function ring(x, y) { run.fx.push({ k: 'ring', x, y, r: 6, life: 0.5 }); }
 
 /* ---------- river coins ---------- */
 function pickUpCoins() {
-  const boat = run.boat;
+  const boat = run.boat, T = ACTIVES.spring;
+  for (const c of run.world.coins) { // the Tow magnet pulls marked coins straight in
+    if (!c.tow || c.taken) continue;
+    const dx = boat.x - c.x, dy = boat.y - c.y, d = Math.hypot(dx, dy), sp = T.speed * (1 / 60);
+    if (d > 1) { c.x += dx / d * Math.min(sp, d); c.y += dy / d * Math.min(sp, d); }
+  }
+  // broken-off pieces of your boat still collect coins they float into
+  for (const pc of run.pieces) for (const c of run.world.coins) {
+    if (c.taken || Math.abs(c.x - pc.x) > 200 || Math.abs(c.y - pc.y) > 200) continue;
+    for (const b of pc.blocks) { const p = pc.pos(b); if ((p.x - c.x) ** 2 + (p.y - c.y) ** 2 < (BLOCK_R + 16) ** 2) { takeCoin(c); break; } }
+  }
   for (const c of run.world.coins) {
     if (c.taken || Math.abs(c.x - boat.x) > 260) continue;
     for (const b of boat.blocks) {
       const p = boat.pos(b);
-      if ((p.x - c.x) ** 2 + (p.y - c.y) ** 2 < (BLOCK_R + 16) ** 2) {
-        const v = Math.max(1, Math.round(c.v * funCoinMul(run))); // combo and Golden Touch make coins worth more
-        c.taken = true; run.picked += v; narrate('coin', { n: run.picked, v: c.v }); sfx.coin(c.v); funEvent(run, 'coin', { v: c.v, got: v });
-        burst(c.x, c.y, '#ffe27a', 6);
-        run.fx.push({ k: 'txt', x: c.x, y: c.y - 10, vy: -50, text: '+' + v, life: 0.9 });
-        break;
-      }
+      if ((p.x - c.x) ** 2 + (p.y - c.y) ** 2 < (BLOCK_R + 16) ** 2) { takeCoin(c); break; }
     }
   }
+}
+function takeCoin(c) {
+  const v = Math.max(1, Math.round(c.v * funCoinMul(run))); // combo and Golden Touch make coins worth more
+  c.taken = true; run.picked += v; narrate('coin', { n: run.picked, v: c.v }); sfx.coin(c.v); funEvent(run, 'coin', { v: c.v, got: v });
+  burst(c.x, c.y, '#ffe27a', 6);
+  run.fx.push({ k: 'txt', x: c.x, y: c.y - 10, vy: -50, text: '+' + v, life: 0.9 });
 }
 
 /* ---------- step & frame ---------- */

@@ -3,7 +3,7 @@
 //   dock       halfway (entering stage 6) a dock lets you spend this run's coins on repairs or extra armor
 //   combo      coins and smashed obstacles build a combo; x2 at 25, x3 at 60 (coins are worth that much more);
 //              a real hit resets it
-//   sponsors   flashy play fills the viewer meter; when it's full a sponsor box drops onto the river ahead
+//   sponsors   smashing obstacles fills the streak meter; when it's full a sponsor box drops onto the river ahead
 //   bosses     at stages 5 and 10 (see bosses.js)
 //   ghost      a see-through replay of your best run to race against
 //   cosmetics  paint, a flag and a wake trail on your boat (bought in the Max Fun tab)
@@ -33,7 +33,7 @@ export const PERKS = {
   padding:  { icon: '🧸', name: 'Padded Hull', desc: 'Crashes do 25% less damage.', max: 3 },
   turbo:    { icon: '💨', name: 'Tailwind', desc: 'Your boat sails faster downstream.', max: 3 },
   // (Self-Repair removed)
-  lucky:    { icon: '📺', name: 'Crowd Favorite', desc: 'The viewer meter fills 60% faster (more sponsor boxes).', max: 2 },
+  lucky:    { icon: '📺', name: 'Crowd Favorite', desc: 'The streak meter fills 60% faster (more sponsor boxes).', max: 2 },
   keeper:   { icon: '🔒', name: 'Combo Keeper', desc: 'Your combo survives up to 2 hits this stage.', max: 5 },
   // (Second Wind removed for now)
   bubble:   { icon: '🫧', name: 'Auto Bubble', desc: 'A free bubble shield pops up every 15 seconds.', max: 2 },
@@ -77,7 +77,7 @@ const ui = () => $('perks');
 function pause(run) { run.paused = true; }
 // Pop-ups during a run never wait forever: the upgrade picker picks for you after PICK_TIME seconds,
 // and the halfway dock closes itself after DOCK_TIME seconds. (Real seconds: the run is paused meanwhile.)
-const PICK_TIME = 8, DOCK_TIME = 15;
+const PICK_TIME = 8, PICK_TIME_STEER = 15, DOCK_TIME = 15; // boats with a steering block (wheel or Auto Drive) get longer to pick
 let popTimer = null;
 function countdown(secs, label, onDone) {
   clearInterval(popTimer);
@@ -115,7 +115,7 @@ function showPerks(run, title) {
   }).join('')}</div></div>`;
   el.hidden = false;
   el.querySelectorAll('.pk-card').forEach(b => b.onclick = () => pickPerk(run, b.dataset.k));
-  countdown(PICK_TIME, 'Picking one for you in', () => { if (!run.over && run.paused) pickPerk(run, picks[Math.floor(Math.random() * picks.length)]); });
+  countdown(run.boat.blocks.some(b => b.t === 'helm' || b.t === 'autodrive') ? PICK_TIME_STEER : PICK_TIME, 'Picking one for you in', () => { if (!run.over && run.paused) pickPerk(run, picks[Math.floor(Math.random() * picks.length)]); });
   sfx.achievement();
 }
 function pickPerk(run, k) {
@@ -151,7 +151,7 @@ const DOCK = [
   { id: 'fix', name: 'Full repair', desc: 'Every block back to full health.', cost: 100 },
   { id: 'iron', name: 'Bolt on 4 iron', desc: 'Four iron blocks, as close to your core as they fit.', cost: 70 },
   { id: 'ti', name: 'Bolt on 3 titanium', desc: 'Three titanium blocks around your core.', cost: 130 },
-  { id: 'meter', name: 'Bribe the viewers', desc: 'Fill the sponsor meter: a sponsor box drops right away.', cost: 90 },
+  { id: 'meter', name: 'Max out the streak', desc: 'Fill the streak meter: a sponsor box drops right away.', cost: 90 },
 ];
 function showDock(run) {
   pause(run);
@@ -227,7 +227,7 @@ function comboAdd(run, n) {
   peakStat('comboPeak', F.combo);
   if (m > F.mult) {
     F.mult = m; F.bestMult = Math.max(F.bestMult, m);
-    api.toast(`COMBO x${m}!`); sfx.achievement(); rate(run, 10);
+    api.toast(`COMBO x${m}!`); sfx.achievement();
     questEvent('comboMult', m);
   }
 }
@@ -253,7 +253,7 @@ function dropBox(run) {
   const b = run.boat, x = b.x + 700, hw = halfWidth(x);
   const y = Math.max(centerY(x) - hw * 0.7, Math.min(centerY(x) + hw * 0.7, b.y + rand(-120, 120)));
   run.fun.boxes.push({ x, y, t: 0, sponsor: SPONSORS[Math.floor(Math.random() * SPONSORS.length)], hue: Math.floor(rand(0, 4)) });
-  api.toast('📺 The viewers love it! A sponsor box is dropping!'); sfx.achievement();
+  api.toast('🔥 Streak full! A sponsor box is dropping!'); sfx.achievement();
 }
 const BOX_REWARDS = ['gold', 'gold', 'repair', 'shield', 'armor', 'nuke', 'charge']; // (no free blocks: packs are the only source)
 function openBox(run, box) {
@@ -282,9 +282,9 @@ export function funEvent(run, e, d = {}) {
   const F = run.fun;
   if (!F || run.over) return;
   switch (e) {
-    case 'coin': comboAdd(run, 1); rate(run, 0.4); questEvent('coins', d.v || 1); if (P(run, 'loot')) F.lootPicked += d.got || d.v || 1; break;
-    case 'rock': comboAdd(run, 2); rate(run, 3); questEvent('rocks', 1); break;
-    case 'log': comboAdd(run, 1); rate(run, 1.5); questEvent('logs', 1); break;
+    case 'coin': comboAdd(run, 1); questEvent('coins', d.v || 1); if (P(run, 'loot')) F.lootPicked += d.got || d.v || 1; break;
+    case 'rock': comboAdd(run, 2); rate(run, 4); questEvent('rocks', 1); break;
+    case 'log': comboAdd(run, 1); rate(run, 2); questEvent('logs', 1); break;
     case 'ship': comboAdd(run, 5); rate(run, 12); questEvent('ships', 1); break;
   }
 }
@@ -294,7 +294,7 @@ export function funStageChange(run, si, prevSi) {
   const F = run.fun;
   if (!F) return;
   questEvent('stages', 1);
-  if (F.stageHits === 0) { F.cleanStages++; questEvent('cleanStages', 1); rate(run, 25); api.toast('✨ Flawless stage! The crowd goes wild'); }
+  if (F.stageHits === 0) { F.cleanStages++; questEvent('cleanStages', 1); api.toast('✨ Flawless stage!'); }
   F.stageHits = 0;
   if (run.boss && run.boss.si === prevSi) run.fun.bossGold += bossEscape(run, api);
   expirePerks(run);
@@ -383,6 +383,7 @@ export function funFrame(run, dt) {
   if (F.rating >= 100 && !run.won) { F.rating = 0; dropBox(run); }
   for (const bx of F.boxes) {
     bx.t += dt; bx.x += stageValue(bx.x, 'flow') * 0.25 * dt;
+    if (bx.tow) { const dx = boat.x - bx.x, dy = boat.y - bx.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(d, 1100 * dt); bx.x += dx / d * sp; bx.y += dy / d * sp; } // Tow magnet
     if (bx.t < 1) continue; // still parachuting down
     for (const b of boat.blocks) { const p = boat.pos(b); if ((p.x - bx.x) ** 2 + (p.y - bx.y) ** 2 < 44 ** 2) { bx.gone = true; openBox(run, bx); break; } }
     if (bx.x < boat.x - 900) bx.gone = true;
@@ -397,9 +398,9 @@ export function funFrame(run, dt) {
     F.trailT -= dt;
     const sp = Math.hypot(boat.vx, boat.vy);
     if (F.trailT <= 0 && sp > 40) {
-      F.trailT = 0.03;
-      const back = boat.toWorld(Math.min(...boat.blocks.map(b => b.lx)) - S, rand(-1, 1) * 30);
-      F.trail.push({ x: back.x + rand(-6, 6), y: back.y + rand(-6, 6), life: 1, k: trail, h: (run.t * 120) % 360, s: rand(0.7, 1.3) });
+      F.trailT = 0.022;
+      const back = boat.toWorld(Math.min(...boat.blocks.map(b => b.lx)) - S, rand(-1, 1) * 55);
+      F.trail.push({ x: back.x + rand(-8, 8), y: back.y + rand(-8, 8), life: 1, k: trail, h: (run.t * 120) % 360, s: rand(1.3, 2.1), a: rand(0, 6) });
     }
   }
   for (const p of F.trail) { p.life -= dt * 0.9; p.y += (p.k === 'bubbles' ? -8 : 0) * dt; }
@@ -455,9 +456,15 @@ export function funDrawUnder(g, run, drawBlock) {
   // wake trail
   for (const p of F.trail) {
     const a = Math.max(0, p.life);
-    if (p.k === 'bubbles') { g.strokeStyle = `rgba(230,250,255,${a * 0.8})`; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 4 + (1 - a) * 6 * p.s, 0, 7); g.stroke(); }
-    else if (p.k === 'fire') { g.fillStyle = `rgba(255,${120 + a * 120},40,${a * 0.85})`; g.beginPath(); g.arc(p.x, p.y, 3 + a * 9 * p.s, 0, 7); g.fill(); }
-    else if (p.k === 'rainbow') { g.fillStyle = `hsla(${p.h},95%,62%,${a * 0.8})`; g.beginPath(); g.arc(p.x, p.y, 4 + (1 - a) * 8, 0, 7); g.fill(); }
+    if (p.k === 'bubbles') { g.strokeStyle = `rgba(230,250,255,${a * 0.8})`; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 4 + (1 - a) * 6 * p.s, 0, 7); g.stroke(); }
+    else if (p.k === 'leaves') { g.save(); g.translate(p.x, p.y); g.rotate(p.a + run.t * 2); g.fillStyle = `hsla(${20 + (p.h % 30)},85%,50%,${a})`; g.beginPath(); g.ellipse(0, 0, 6 * p.s, 3 * p.s, 0, 0, 7); g.fill(); g.restore(); }
+    else if (p.k === 'snow') { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 1.8; const r = 5 * p.s; for (let k = 0; k < 3; k++) { const an = p.a + k * Math.PI / 3; g.beginPath(); g.moveTo(p.x - Math.cos(an) * r, p.y - Math.sin(an) * r); g.lineTo(p.x + Math.cos(an) * r, p.y + Math.sin(an) * r); g.stroke(); } }
+    else if (p.k === 'music') { g.fillStyle = `rgba(255,255,255,${a})`; const r = 3.5 * p.s; g.beginPath(); g.ellipse(p.x, p.y, r, r * 0.75, -0.4, 0, 7); g.fill(); g.fillRect(p.x + r * 0.7, p.y - r * 3, 1.8, r * 3); if (p.h % 2 < 1) g.fillRect(p.x + r * 0.7, p.y - r * 3, r * 1.6, 2); }
+    else if (p.k === 'confetti') { g.save(); g.translate(p.x, p.y); g.rotate(p.a + run.t * 4); g.fillStyle = `hsla(${(p.a * 60) % 360},90%,60%,${a})`; g.fillRect(-3 * p.s, -1.5 * p.s, 6 * p.s, 3 * p.s); g.restore(); }
+    else if (p.k === 'lightning') { g.strokeStyle = `rgba(180,230,255,${a})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(p.x, p.y - 8 * p.s); g.lineTo(p.x + 3 * p.s, p.y - 1); g.lineTo(p.x - 2 * p.s, p.y + 1); g.lineTo(p.x + 2 * p.s, p.y + 8 * p.s); g.stroke(); }
+    else if (p.k === 'coinw') { g.fillStyle = `rgba(255,210,58,${a})`; g.beginPath(); g.ellipse(p.x, p.y, 5 * p.s * Math.abs(Math.cos(run.t * 6 + p.a)) + 1, 5 * p.s, 0, 0, 7); g.fill(); }
+    else if (p.k === 'fire') { g.fillStyle = `rgba(255,${120 + a * 120},40,${a * 0.85})`; g.beginPath(); g.arc(p.x, p.y, 4 + a * 10 * p.s, 0, 7); g.fill(); }
+    else if (p.k === 'rainbow') { g.fillStyle = `hsla(${p.h},95%,62%,${a * 0.8})`; g.beginPath(); g.arc(p.x, p.y, (4 + (1 - a) * 8) * p.s, 0, 7); g.fill(); }
     else if (p.k === 'hearts') { g.fillStyle = `rgba(255,90,150,${a * 0.9})`; heart(g, p.x, p.y, 5 + p.s * 4); }
     else { g.fillStyle = `rgba(255,240,160,${a})`; star(g, p.x, p.y, 3 + p.s * 4 * a, run.t * 3 + p.h); }
   }
@@ -496,7 +503,8 @@ function heart(g, x, y, r) { g.beginPath(); g.moveTo(x, y + r * 0.8); g.bezierCu
 function star(g, x, y, r, a) { g.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.45 : r, an = a + i * Math.PI / 5; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } g.fill(); }
 
 // paint colour for the player's boat (or none)
-export const funPaint = () => (meta.cos.paint ? COSMETICS.paint[meta.cos.paint].color : null);
+// a paint job: one colour, or (Custom paint) a colour per build-grid square from the pixel editor
+export const funPaint = () => (!meta.cos.paint ? null : COSMETICS.paint[meta.cos.paint].custom ? { pix: meta.cos.pix || {} } : COSMETICS.paint[meta.cos.paint].color);
 
 export function funDrawOver(g, run) {
   const F = run.fun, boat = run.boat;
@@ -516,6 +524,10 @@ export function funDrawOver(g, run) {
     if (flag === 'jolly') { g.fillStyle = '#111'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#eee'; g.beginPath(); g.arc(22, -2, 7, 0, 7); g.fill(); g.fillRect(18, 3, 8, 5); g.strokeStyle = '#eee'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, -10); g.lineTo(32, 8); g.moveTo(32, -10); g.lineTo(12, 8); g.stroke(); }
     else if (flag === 'checker') { for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(i * 6, -15 + j * 6, 6, 6); } }
     else if (flag === 'rainbowf') { ['#ff3b3b', '#ff9a2e', '#ffd23a', '#4ade5a', '#3a9aff', '#9a5aff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, -15 + i * 5, 50, 5); }); }
+    else if (flag === 'heartf') { g.fillStyle = '#ff9ac8'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#e8323c'; heart(g, 24, 0, 9); }
+    else if (flag === 'wavef') { g.fillStyle = '#2a8fe8'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (const yy of [-6, 4]) { g.beginPath(); for (let x = 0; x <= 50; x += 2) g.lineTo(x, yy + Math.sin(x * 0.3 + run.t * 4) * 3); g.stroke(); } }
+    else if (flag === 'boltf') { g.fillStyle = '#1a1a2e'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(26, -13); g.lineTo(16, 2); g.lineTo(24, 2); g.lineTo(20, 13); g.lineTo(32, -3); g.lineTo(24, -3); g.closePath(); g.fill(); }
+    else if (flag === 'moonf') { g.fillStyle = '#14204a'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(20, 0, 8, 0, 7); g.fill(); g.fillStyle = '#14204a'; g.beginPath(); g.arc(24, -3, 7, 0, 7); g.fill(); g.fillStyle = '#ffffff'; star(g, 36, -6, 3, 0); star(g, 40, 6, 2.4, 0); }
     else if (flag === 'crown') { g.fillStyle = '#6a2fa8'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(12, 6); g.lineTo(12, -6); g.lineTo(18, 0); g.lineTo(24, -9); g.lineTo(30, 0); g.lineTo(36, -6); g.lineTo(36, 6); g.closePath(); g.fill(); }
     else { g.fillStyle = '#b8231c'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(10, 4); g.quadraticCurveTo(22, -12, 36, -4); g.lineTo(30, 0); g.quadraticCurveTo(22, -4, 14, 8); g.closePath(); g.fill(); }
     g.restore(); g.restore();
@@ -540,9 +552,9 @@ export function funHud(g, run, W, H) {
     if (F.keep) { g.fillStyle = '#9fe6ff'; g.font = '800 11px Nunito, sans-serif'; g.fillText('🔒' + F.keep, 186, y + 22); }
     y += 40;
   }
-  // viewer meter (sponsor boxes)
+  // streak meter (sponsor boxes): fills as you smash obstacles
   panel(12, y, 220, 26);
-  g.fillStyle = '#f6e3b8'; g.font = '800 12px Nunito, sans-serif'; g.fillText('📺 Viewers', 20, y + 17);
+  g.fillStyle = '#f6e3b8'; g.font = '800 12px Nunito, sans-serif'; g.fillText('🔥 Streak', 20, y + 17);
   g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(100, y + 9, 122, 8);
   const gr = g.createLinearGradient(100, 0, 222, 0); gr.addColorStop(0, '#ff4a6a'); gr.addColorStop(1, '#ffd23a');
   g.fillStyle = gr; g.fillRect(100, y + 9, 122 * F.rating / 100, 8);

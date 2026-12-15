@@ -11,6 +11,7 @@ import { rand } from '../util.js';
 import { sfx } from '../audio/sound.js';
 import { lob } from './monsters.js';
 import { TOSSERS, SHIPS } from './new-themes.js';
+import { SPACESHIPS } from './new-stages-art.js';
 
 export const Z_KINDS = ['starship', 'tosser'];
 const SHIP = { wake: 1400, life: 24, every: 2.4, burst: 3, gap: 0.13, speed: 680, dmg: 12, need: 3, hit: 15 };
@@ -19,7 +20,7 @@ const stOf = x => stageAt(x - WORLD.START_X) || {};
 
 export function spawnZ(w, kind, x) {
   const st = stOf(x);
-  if (kind === 'starship') w.zships.push({ skin: st.shipSkin || 'saucer', x, y: centerY(x), state: 'wait', t: 0, need: SHIP.need, r: 40, side: Math.random() < 0.5 ? -1 : 1, cool: 1.5, shots: 0, a: 0 });
+  if (kind === 'starship') w.zships.push({ skin: st.shipSkin || 'saucer', x, y: centerY(x), state: 'wait', t: 0, need: SHIP.need, r: SPACESHIPS.has(st.shipSkin || 'saucer') ? 70 : 40, side: Math.random() < 0.5 ? -1 : 1, cool: 1.5, shots: 0, a: 0 });
   if (kind === 'tosser') {
     const side = Math.random() < 0.5 ? -1 : 1, y = (side < 0 ? topBank(x) : bottomBank(x)) + side * 55;
     w.ztossers.push({ skin: st.tosser || 'troll', x, y, side, cool: rand(0.5, 2), arm: 0, t: 0, hits: 0 });

@@ -127,7 +127,7 @@ export const isActive = t => !!PARTS[t]?.active;
 // Blocks only come from packs: you can build with a block once you own one
 export const unlocked = t => owned(t) > 0;
 export const packFor = t => { t = PARTS[t]?.base || t; return PACKS.find(p => p.weights[t] || (p.legendary && LEGENDARY.includes(t))); };
-export const unlockText = t => { const p = packFor(t); return p ? `Find in the ${p.name}` : 'Not in any pack'; };
+export const unlockText = t => { if (PARTS[t]?.autodrive) return 'Buy it in the Shop (250,000 gold)'; const p = packFor(t); return p ? `Find in the ${p.name}` : 'Not in any pack'; };
 export const packOpen = p => save.best >= packUnlockAt(p);
 // Open a pack: 5 to 10 blocks (Driftwood Crate) or 5 to 7 (other packs), by the pack's weights. A Legendary Trove's first block is always legendary.
 export function rollPack(p) {

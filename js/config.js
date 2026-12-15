@@ -74,19 +74,23 @@ export const PARTS = {
   // Active blocks: each adds a button during a run. Bought in the Shop (rarely found in packs).
   // A boat can use as many different active types as you have active slots (the ship's wheel counts as one).
   cannon:   { name: 'Cannon',         hp: 42,  mass: 2,   ram: 1.5, bounce: 0.15, impact: 0.5,  heat: 0.6, drag: { along: 1, side: 1 }, unlock: 0, active: 'cannon',
-              d: 'Fires by itself every 5 seconds: a spread of 3 heavy cannonballs at the nearest obstacle in the direction you\'re moving. Smashes rocks, walls and logs, sinks ships, hurts monsters. Never harms friendly creatures. More cannons = bigger volley.', tag: 'Active (automatic)' },
+              d: 'Fires by itself every 5 seconds: a spread of 3 heavy cannonballs at the nearest obstacle in the direction you\'re moving. Smashes rocks, walls and logs, sinks ships, hurts monsters. Never harms friendly creatures. More cannons = bigger volley. Each extra cannon fires its own volley and recharges 10% faster.', tag: 'Active (automatic)' },
   booster:  { name: 'Booster',        hp: 35,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, active: 'booster',
-              d: 'A burst of speed, in the direction you\'re steering. Dodge lunges, escape beams, clear waterfall rocks.', tag: 'Active' },
+              d: 'A big burst of speed, in the direction you\'re steering. Dodge lunges, escape beams, blast past danger. Each extra copy: 35% more push and 20% faster recharge.', tag: 'Active' },
   bubble:   { name: 'Bubble shield',  hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, active: 'bubble',
-              d: 'A moment where nothing can hurt your boat. Time it for the boulder, the laser, the bite.', tag: 'Active' },
-  spring:   { name: 'Spring',         hp: 35,  mass: 1.2, ram: 1,   bounce: 0.4,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'spring',
-              d: 'Your boat hops into the air: over rocks, walls and ships. Shakes off any boarders.', tag: 'Active' },
+              d: 'A solid bubble around your boat for up to 6 seconds: obstacles bounce off it and it soaks up 160 damage before it pops. Each extra copy: 40% more health, 20% longer and 20% faster recharge.', tag: 'Active' },
+  spring:   { name: 'Tow magnet',     hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'spring',
+              d: 'Pulls every coin and sponsor box within about two screens straight to your boat. Each extra copy: 30% more reach and 20% faster recharge.', tag: 'Active' },
   horn:     { name: 'Foghorn',        hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'horn',
-              d: 'A huge HONK. Scares off nearby monsters and boarders, makes ships veer away, and stuns bank shooters.', tag: 'Active' },
+              d: 'A huge HONK. Scares off nearby monsters and boarders, makes ships veer away, and stuns bank shooters. Each extra copy: 25% more range, 1 s longer stun and 20% faster recharge.', tag: 'Active' },
   repair:   { name: 'Repair bench',   hp: 49,  mass: 1.6, ram: 1,   bounce: 0.2,  impact: 0.7,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'repair',
-              d: 'Patches up the blocks around it. Put it near what gets hit most.', tag: 'Active' },
+              d: 'Fully repairs 10 random damaged blocks anywhere on your boat. Each extra bench: 5 more blocks and 20% faster recharge.', tag: 'Active' },
   lumber:   { name: 'Lumber launcher', hp: 42, mass: 1.6, ram: 1,   bounce: 0.2,  impact: 0.7,  heat: 1.2, drag: { along: 1, side: 1 }, unlock: 0, active: 'lumber',
-              d: 'Hurls 20 wood blocks down the river in a wide spread. They fly over the water and smash rocks, logs and walls in their path, then float off as junk.', tag: 'Active' },
+              d: 'Hurls 20 wood blocks down the river in a wide spread. They fly over the water and smash rocks, logs and walls in their path, then float off as junk. Each extra copy: 10 more wood blocks and 20% faster recharge.', tag: 'Active' },
+
+  autodrive:{ name: 'Auto Drive',     hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
+              abilities: [{ type: 'helm', speed: 280, force: 18200, brake: 0.45 }],
+              d: 'Steers your boat around rocks, logs, ships and hazards all by itself, no ship\'s wheel needed (you can still steer). Only sold in the Shop.', tag: 'Special' },
 
   // Enemy parts (not in your parts list): what enemy ships are built from
   longship: { name: 'Longship oak',   hp: 28,  mass: 1.1, ram: 1.5, bounce: 0.2,  impact: 1,    heat: 1.4, drag: { along: 1, side: 1.5 }, unlock: 0, hidden: true,
@@ -112,7 +116,7 @@ export const PARTS = {
 export const SHINY_CHANCE = 0.03;
 export const SHINY = {}; // normal id -> shiny id
 for (const [t, p] of Object.entries(PARTS)) {
-  if (p.hidden || t === 'core' || t === 'helm') continue;
+  if (p.hidden || t === 'core' || t === 'helm' || t === 'autodrive') continue;
   const id = 'shiny_' + t;
   PARTS[id] = { ...p, name: 'Shiny ' + p.name.charAt(0).toLowerCase() + p.name.slice(1), hp: Math.round(p.hp * 11) / 10, ram: Math.round(p.ram * 110) / 100,
     magnet: p.magnet ? Math.round(p.magnet * 1.1) : undefined, shiny: true, base: t,
@@ -129,7 +133,7 @@ export const CORE = 'core';
 export const BLOCK_COLORS = {
   core: '#d62f2f', helm: '#8a5a2b', wood: '#b9793f', iron: '#a3adb7', bumper: '#2b2b2f', spike: '#9aa3ab', keel: '#3d6b8c',
   ward: '#6d4fb3', titanium: '#8fb3cc', hardwood: '#7a4a22', ironwood: '#4a3a2e', steel: '#7a8590', tungsten: '#4a5058', plank: '#5b3a1e', longship: '#8a5a2b', hull: '#5d6770',
-  ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#c8a24a', repair: '#4f9a4f', lumber: '#a8743a', magnet: '#d8343c',
+  ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#c8a24a', repair: '#4f9a4f', autodrive: '#2f8fd4', lumber: '#a8743a', magnet: '#d8343c',
 };
 for (const [t, id] of Object.entries(SHINY)) BLOCK_COLORS[id] = BLOCK_COLORS[t];
 
@@ -319,6 +323,7 @@ export const PACKS = [
 export const LEGENDARY = ['cannon', 'booster', 'bubble', 'spring', 'horn', 'repair', 'lumber', 'magnet'];
 export const packUnlockAt = p => SLOTS[p.stage].start; // metres
 // Active blocks in the Shop, and the price of active slots 2 and 3 (everyone starts with 1)
+export const SPECIAL_SHOP = { autodrive: 250000 }; // only sold in the Shop
 export const ACTIVE_SHOP = { cannon: 20000, booster: 16000, bubble: 24000, spring: 16000, horn: 12000, repair: 28000, lumber: 18000 };
 export const SLOT_PRICES = [24000, 60000];
 // Special (passive) blocks sold one at a time in the Shop
@@ -326,11 +331,11 @@ export const BLOCK_SHOP = {}; // (blocks only come from packs now)
 export const ACTIVES = {
   // the cannon fires by itself: a spread of `balls` from every cannon at the nearest obstacle ahead of where you're heading
   cannon:  { cd: 5,  dmg: 120, speed: 950, range: 1150, rock: 220, monster: 110, log: 200, balls: 3, spread: 0.13, auto: true },
-  booster: { cd: 6,  speed: 340, side: 300 },
-  bubble:  { cd: 12, time: 1.6 },
-  spring:  { cd: 8,  time: 0.9 },
+  booster: { cd: 6,  speed: 720, side: 560 },
+  bubble:  { cd: 22, time: 6, hp: 160 },   // a solid bubble: lasts up to `time` s, pops after soaking up `hp` damage
+  spring:  { cd: 14, reach: 2200, speed: 1100 }, // Tow magnet (kept the id 'spring'): pulls coins and sponsor boxes within `reach` px
   horn:    { cd: 15, range: 650, stun: 4 },
-  repair:  { cd: 20, reach: 3.5, heal: 0.5 },
+  repair:  { cd: 20, n: 10, more: 5 },     // fully repairs n random damaged blocks (+more per extra bench)
   // lumber launcher: n wood blocks fanned out over `spread` radians (each side), flying for `fly` seconds before they land
   lumber:  { cd: 10, n: 20, speed: 820, spread: 0.5, fly: 0.85 },
 };
