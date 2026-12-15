@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '4.69', date: 'Dec 15, 2026', notes: [
+    'Fixed: on phones with a camera cutout, the run screen was pushed right and cut off on the right edge. The game fills the screen again and the buttons keep clear of the cutout.',
+  ] },
   { v: '4.68', date: 'Dec 15, 2026', notes: [
     'Pinball Panic and Bumper Bash: bumper posts now crack each time your boat bumps them and break on the 3rd bump (counts as smashing a rock for your combo and streak).',
   ] },
