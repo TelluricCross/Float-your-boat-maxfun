@@ -324,15 +324,18 @@ function shieldCollide(boat) {
   }
 }
 
+// Your core can only be damaged while it has an open side; fully covered by other blocks it takes nothing
+const coreSafe = block => block.t === CORE && run.boat && !run.boat.exposed().has(block) && run.boat.blocks.includes(block);
+
 function touch(block, hardness, part) {
-  if (block.hp <= 0 || shielded(block)) return;
+  if (block.hp <= 0 || shielded(block) || coreSafe(block)) return;
   block.hp -= PHYSICS.CONTACT_DAMAGE * hardness * part.impact * PHYSICS.STEP * (block.mine ? funDmgMul(run) : 1);
   block.flash = Math.max(block.flash, 0.06);
 }
 
 // Damage over time (chocolate, lava, black holes): small flash and the odd particle
 function burn(block, dmg, at, color) {
-  if (dmg <= 0 || block.hp <= 0) return;
+  if (dmg <= 0 || block.hp <= 0 || coreSafe(block)) return;
   if (shielded(block)) { soak(dmg * funDmgMul(run)); return; }
   if (block.mine) dmg *= funDmgMul(run);
   block.hp -= dmg; block.flash = Math.max(block.flash, 0.05);
@@ -341,6 +344,7 @@ function burn(block, dmg, at, color) {
 
 function hit(block, dmg, at, shake = true) {
   if (dmg <= 0 || block.hp <= 0) return;
+  if (coreSafe(block)) { if (Math.random() < 0.3) burst(at.x, at.y, '#ffe9a8', 3); return; }
   if (shielded(block)) { if (Math.random() < 0.3) burst(at.x, at.y, '#bfefff', 3); soak(dmg * funDmgMul(run)); return; }
   if (block.mine) { dmg *= funDmgMul(run); if (!run.over) funHurt(run, block, dmg); }
   if (block.mine && !run.over) noteHit(block, dmg);

@@ -1,6 +1,12 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '4.71', date: 'Dec 15, 2026', notes: [
+    'New tutorial page: Protect your core. Explains exposed blocks and how a core with blocks on all 4 sides takes no damage.',
+  ] },
+  { v: '4.70', date: 'Dec 15, 2026', notes: [
+    'Core armour: your core can only be damaged while it has an open side. Fully surrounded by blocks, it takes nothing: no hits, no splash, no area attacks (boss slams, explosions, lightning, lava, black holes).',
+  ] },
   { v: '4.69', date: 'Dec 15, 2026', notes: [
     'Fixed: on phones with a camera cutout, the run screen was pushed right and cut off on the right edge. The game fills the screen again and the buttons keep clear of the cutout.',
   ] },

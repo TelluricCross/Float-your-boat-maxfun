@@ -304,3 +304,5 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 4.67: stacking active blocks (STACK in actives.js): per extra copy, button blocks recharge 20% faster (max 2x), cannon 10% faster, and each block gets its own bonus. Run buttons show ×N.
 - 4.68: pinball bumper posts break on your boat's 3rd bump (POST_BREAK in engine.js); cracks drawn from r.bumps.
 - 4.69: removed the #v-play safe-area padding (it pushed the run screen off the right edge on cutout phones); HUD/buttons still offset by safe-area rules.
+- 4.70: coreSafe() in engine.js: a fully covered core ignores hit/burn/touch (all direct, splash and area damage).
+- 4.71: tour page core470 (exposed blocks + core armour, mini grid diagram .tut-core).
