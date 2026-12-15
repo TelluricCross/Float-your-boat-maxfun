@@ -36,6 +36,7 @@ export function initActives(run) {
   const copies = t => run.boat.blocks.filter(b => PARTS[b.t].active === t).length;
   box.innerHTML = types.map((t, i) => `<button class="actb${ACTIVES[t].auto ? ' auto' : ''}" data-i="${i}" aria-label="${PARTS[t].name}${ACTIVES[t].auto ? ' (fires by itself)' : ''}">
       <canvas class="ico" width="48" height="48"></canvas><span class="cd"></span><span class="key">${ACTIVES[t].auto ? 'AUTO' : i + 1}</span>${copies(t) > 1 ? `<span class="stack">×${copies(t)}</span>` : ''}</button>`).join('');
+  box.style.setProperty('--n', types.length); // the buttons shrink to fit between the HUD and End run (styles.css)
   box.querySelectorAll('.actb').forEach((b, i) => {
     const g = b.querySelector('canvas').getContext('2d'); drawBlock(g, types[i], 6, 6, 36, 1, 0);
     const fire = e => { e.preventDefault(); if (!ACTIVES[types[i]].auto) queue.push(i); };

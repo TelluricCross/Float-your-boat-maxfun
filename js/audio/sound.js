@@ -56,7 +56,7 @@ export function setSfx(on) { save.sfxOff = !on; persist(); applySettings(); refr
 export function refreshButtons() {
   document.querySelectorAll('[data-snd=music]').forEach(b => { b.classList.toggle('off', !musicOn()); b.setAttribute('aria-pressed', String(musicOn())); b.title = 'Music: ' + (musicOn() ? 'on' : 'off'); });
   document.querySelectorAll('[data-snd=sfx]').forEach(b => { b.classList.toggle('off', !sfxOn()); b.setAttribute('aria-pressed', String(sfxOn())); b.title = 'Sound effects: ' + (sfxOn() ? 'on' : 'off'); });
-  document.querySelectorAll('.sndt').forEach(b => { b.textContent = (b.dataset.snd === 'music' ? musicOn() : sfxOn()) ? 'On' : 'Off'; });
+  document.querySelectorAll('.sndt[data-snd]').forEach(b => { b.textContent = (b.dataset.snd === 'music' ? musicOn() : sfxOn()) ? 'On' : 'Off'; });
   const mv = document.getElementById('volMusic'), sv = document.getElementById('volSfx');
   if (mv) { mv.value = musicVol(); document.getElementById('volMusicN').textContent = musicVol() + '%'; }
   if (sv) { sv.value = sfxVol(); document.getElementById('volSfxN').textContent = sfxVol() + '%'; }

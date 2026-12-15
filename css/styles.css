@@ -662,3 +662,12 @@ body.playing .iostip{display:none}
 .tut-core{display:flex;gap:22px;justify-content:center}.tut-core>span{display:flex;flex-direction:column;align-items:center;gap:4px}
 .tgrid{display:grid;grid-template-columns:repeat(3,22px);gap:2px}.tc{width:22px;height:22px;border-radius:4px;display:grid;place-items:center;font-style:normal;font-size:13px;color:#fff}
 .tc.w{background:#a0692f;box-shadow:inset 0 -3px #6e4519}.tc.c{background:#d8334a;box-shadow:inset 0 -3px #8a1424, 0 0 0 2px #ffe066}.tc.e{background:transparent;outline:2px dashed #ff7a7a;outline-offset:-3px}
+/* 4.72: the active-block column fits between the top HUD and the End run button; buttons shrink if there isn't room */
+.acts{top:72px;bottom:100px;transform:none;justify-content:center;align-items:flex-end;gap:10px;width:76px;container-type:size}
+.actb{flex:none;--s:min(76px,calc((100cqh - (var(--n,1) - 1) * 10px) / var(--n,1)));width:max(40px,var(--s));height:max(40px,var(--s))}
+.actb canvas{width:63%;height:63%;left:18.5%;top:18.5%}
+/* 4.72: Commentator switch lives in Settings; End run and the icon row sit at the bottom corner */
+body.playing #v-play .quit,#v-play .quit{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+body.playing .sndplay,.sndplay{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.acts{bottom:58px}
+.vrow{grid-template-columns:max-content 52px 1fr 46px}

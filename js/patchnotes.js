@@ -1,6 +1,10 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '4.72', date: 'Dec 15, 2026', notes: [
+    'Active block buttons no longer cover End run: they fit between the top bar and the bottom buttons, and shrink a little when you have lots of them.',
+    'The Commentator on/off switch moved to ⚙ Settings. End run now sits in its old spot in the bottom corner, level with the pause, camera and sound buttons.',
+  ] },
   { v: '4.71', date: 'Dec 15, 2026', notes: [
     'New tutorial page: Protect your core. Explains exposed blocks and how a core with blocks on all 4 sides takes no damage.',
   ] },

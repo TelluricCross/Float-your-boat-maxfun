@@ -104,7 +104,7 @@ export function setNarratorVisible(on, fromUser = false) {
   save.narratorOff = !on; persist();
   $('narr')?.classList.toggle('off', !on);
   const b = $('kAI');
-  if (b) { b.classList.toggle('off', !on); b.textContent = 'Commentator: ' + (on ? 'On' : 'Off'); b.setAttribute('aria-pressed', String(on)); }
+  if (b) { b.classList.toggle('off', !on); b.textContent = on ? 'On' : 'Off'; b.setAttribute('aria-pressed', String(on)); }
   if (fromUser) achieve(on ? 'unmuted' : 'muted');
 }
 
