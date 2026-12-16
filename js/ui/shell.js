@@ -5,6 +5,12 @@ import { paintIcons } from '../art.js';
 
 const screens = {}; // name -> { show() }
 let current = 'build';
+// The 6 tabs. A tab with more than one screen shows a row of sub-tabs under the tab bar.
+// (Photos isn't on a tab: it opens from ⚙ Settings.)
+export const GROUPS = { build: ['build', 'parts', 'pets'], launch: ['launch'], fun: ['fun'], fishing: ['fishing'], shop: ['shop'], log: ['ach', 'ranks'] };
+const SUB = { build: '&#128296; Build', parts: '&#128230; Parts', shop: '&#128722; Shop', pets: '&#128062; Pets', ach: '&#127941; Achievements', ranks: '&#127942; Ranks', photos: '&#128247; Photos' };
+export const groupOf = n => Object.keys(GROUPS).find(g => GROUPS[g].includes(n));
+const last = {}; // tab -> the sub-tab you were on last
 
 export function registerScreen(name, screen) { screens[name] = screen; }
 export const currentScreen = () => current;
@@ -12,11 +18,16 @@ export const currentScreen = () => current;
 export function showScreen(name) {
   current = name;
   for (const n of ['build', 'launch', 'fun', 'fishing', 'shop', 'pets', 'parts', 'ach', 'photos', 'ranks', 'play']) $('v-' + n).hidden = n !== name;
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  const g = groupOf(name); if (g) last[g] = name;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === g));
   $('tabs').style.visibility = name === 'play' ? 'hidden' : 'visible';
+  const subs = g ? GROUPS[g] : name === 'photos' ? ['photos'] : [];
+  $('subtabs').hidden = subs.length < 2 && name !== 'photos';
+  $('subtabs').innerHTML = subs.map(n => `<button data-sub="${n}" class="${n === name ? 'on' : ''}">${SUB[n]}</button>`).join('');
   document.body.classList.toggle('playing', name === 'play');
   scrollTo(0, 0);
   screens[name]?.show?.();
+  dispatchEvent(new CustomEvent('screenshow', { detail: name })); // (the tutorial listens: first visit -> that screen's tour)
 }
 
 export function updateTopBar() {
@@ -35,7 +46,8 @@ export function closeModal() { $('modal').hidden = true; }
 export function initShell() {
   $('tabs').addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (b) showScreen(b.dataset.tab);
+    if (b) showScreen(last[b.dataset.tab] || GROUPS[b.dataset.tab][0]);
   });
+  $('subtabs').addEventListener('click', e => { const b = e.target.closest('button[data-sub]'); if (b) showScreen(b.dataset.sub); });
   updateTopBar();
 }

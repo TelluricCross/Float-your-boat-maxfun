@@ -9,12 +9,12 @@ import { centerY, halfWidth, topBank, bottomBank, stageIndex, course } from '../
 import { WORLD } from '../config.js';
 
 export const FISHRUN = {
-  keep: 0.13,           // share of coin spots that hold a fish (tuned so a full run nets about 60-80 fish)
+  keep: 0.10,           // share of coin spots that hold a fish (tuned so a full run nets about 60-80 fish)
   dockGap: [1500, 2300],// px between docks (alternating banks); every 4th is a marina
   dockReach: 0.33,      // how far out a dock reaches (share of the river's width)
   seg: 46, segR: 26,    // dock planks: one breakable section every 46 px
   decoGap: [700, 1100], // buoys, trap floats and cork lines
-  zoom: 0.85,           // camera zoom on the Fishing River (render.js)
+  zoom: 0.85, size: 1.6, catchR: 28,           // camera zoom on the Fishing River (render.js)
 };
 
 export function fishStart(run) {
@@ -28,7 +28,7 @@ export function fishStep(run, dt, api) {
   const w = run.world, boat = run.boat;
   for (const c of w.coins) {
     if (c.fish !== undefined || c.taken) continue;
-    if (Math.random() > FISHRUN.keep) { c.taken = true; c.fish = null; continue; } // (an empty spot)
+    if (!c.sure && Math.random() > FISHRUN.keep) { c.taken = true; c.fish = null; continue; } // (an empty spot)
     c.fish = rollFish(themeAt(c.x), meta.fish.pet, meta.fish.koiPity);
   }
   // docks and marinas, alternating banks
@@ -81,7 +81,7 @@ export function catchFish(run, c, api) {
 // a fish: body, tail and fin in its own colours, wiggling, with a glow in its rarity's colour (brighter for rarer fish)
 export function drawFish(g, c, t) {
   const f = FISH_BY_ID[c.fish]; if (!f) return;
-  const R = RARITY_F[f.r], wig = Math.sin(t * 8 + c.spin * 3), k = f.r === 3 ? 1.35 : f.r === 2 ? 1.15 : 1, pul = 0.5 + 0.5 * Math.sin(t * 4 + c.spin);
+  const R = RARITY_F[f.r], wig = Math.sin(t * 8 + c.spin * 3), k = FISHRUN.size * (f.r === 3 ? 1.35 : f.r === 2 ? 1.15 : 1), pul = 0.5 + 0.5 * Math.sin(t * 4 + c.spin);
   g.save(); g.translate(c.x, c.y);
   const gr = g.createRadialGradient(0, 0, 4, 0, 0, 34 * k); gr.addColorStop(0, hexA(R.col, 0.35 + 0.25 * pul + f.r * 0.08)); gr.addColorStop(1, hexA(R.col, 0));
   g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 34 * k, 0, 7); g.fill();

@@ -68,6 +68,7 @@ export function startRun(opts = {}) {
   funStart(run, opts, api, { flash: (a, b, c, size) => bigFlash(a, b, c, size === 'half' ? 'half' : false), refreshActives: () => initActives(run), damageRock: (r, n) => damageRock(r, n) });
   const loose = opts.build ? 0 : save.design.length - set.size;
   if (loose) toast(`${loose} loose block${loose > 1 ? 's' : ''} fell off at launch`);
+  if (opts.fishing && run.noWheel) toast('🎣 Tip: add a Ship\'s Wheel to steer into fish!');
   toast(`Stage 1: ${course()[0].name}`);
   toast(`Next up: ${course().length - 1} random stages`);
   showTouchControls(opts.build ? ['up', 'down'] : inputsNeeded(boat.blocks, PARTS)); // (Build-as-You-Go: you can always steer)
@@ -140,7 +141,7 @@ function vesselForces(boat, dt, player) {
     boat.applyForceAt(at.x, at.y,
       k * (ra * p.drag.along * fwd.x + rs * p.drag.side * side.x),
       k * (ra * p.drag.along * fwd.y + rs * p.drag.side * side.y));
-    const abl = player && run.buildMode && b.t === CORE ? PARTS.helm.abilities : p.abilities; // Build-as-You-Go: the core steers like a ship's wheel
+    const abl = player && run.buildMode && b.t === CORE ? [coreHelm(boat)] : p.abilities; // Build-as-You-Go: the core steers like a ship's wheel (stronger as the boat gets heavier)
     if (player && !boat.lift) for (const ab of abl || []) {
       ABILITIES[ab.type]?.update({ body: boat, block: b, at, fwd, side, water, input: steerInput(boat), params: ab, dt, current: c, wheels: wheelCount(boat) });
     }
@@ -199,6 +200,13 @@ function steerInput(boat) {
 }
 
 // Number of ship's wheels on a boat (cached until it loses blocks)
+// Build-as-You-Go: the core's steering push grows with the boat's weight, so it never bogs down.
+// Heavier boats still slide across a bit slower (down to 80% of the normal steering speed).
+const CORE_HELM = { light: 6.5, grow: 0.9, slow: 0.1, minSpeed: 0.8 };
+function coreHelm(boat) {
+  const h = PARTS.helm.abilities[0], r = Math.max(1, boat.m / CORE_HELM.light);
+  return { ...h, force: h.force * r ** CORE_HELM.grow, speed: h.speed * Math.max(CORE_HELM.minSpeed, r ** -CORE_HELM.slow) };
+}
 function wheelCount(boat) {
   if (boat._wheelN !== boat.blocks.length) { boat._wheels = boat.blocks.filter(b => b.t === 'helm').length || 1; boat._wheelN = boat.blocks.length; }
   return boat._wheels;
@@ -776,13 +784,13 @@ function pickUpCoins() {
   // broken-off pieces of your boat still collect coins they float into
   for (const pc of run.pieces) for (const c of run.world.coins) {
     if (c.taken || Math.abs(c.x - pc.x) > 200 || Math.abs(c.y - pc.y) > 200) continue;
-    for (const b of pc.blocks) { const p = pc.pos(b); if ((p.x - c.x) ** 2 + (p.y - c.y) ** 2 < (BLOCK_R + 16) ** 2) { takeCoin(c); break; } }
+    for (const b of pc.blocks) { const p = pc.pos(b); if ((p.x - c.x) ** 2 + (p.y - c.y) ** 2 < (BLOCK_R + (run.fish ? FISHRUN.catchR : 16)) ** 2) { takeCoin(c); break; } }
   }
   for (const c of run.world.coins) {
     if (c.taken || Math.abs(c.x - boat.x) > 260) continue;
     for (const b of boat.blocks) {
       const p = boat.pos(b);
-      if ((p.x - c.x) ** 2 + (p.y - c.y) ** 2 < (BLOCK_R + 16) ** 2) { takeCoin(c); break; }
+      if ((p.x - c.x) ** 2 + (p.y - c.y) ** 2 < (BLOCK_R + (run.fish ? FISHRUN.catchR : 16)) ** 2) { takeCoin(c); break; }
     }
   }
 }
@@ -1006,9 +1014,9 @@ function endRun(why, win = false) {
       ${wheelBonus ? line('No-steering bonus (+' + Math.round(REWARDS.noWheelCoins * 100) + '%)', '+' + wheelBonus) : ''}
       ${treasure ? line(firstTreasure ? 'Treasure (first time!)' : 'Treasure', '+' + treasure) : ''}
       ${finish ? line(`Finished all ${course().length} stages`, '+' + fmt(finish)) : ''}
-      ${fe.lines.map(([a, b]) => line(a, b)).join('')}
+      ${fishing ? '' : fe.lines.map(([a, b]) => line(a, b)).join('')}
       ${pickedBoost > 0 ? line([mods.L ? 'River+' + mods.L : '', fe.lootMul > 1 ? 'Treasure Nose' : ''].filter(Boolean).join(' + ') + ' (+' + Math.round(pickedBoost * 100) + '% on coins picked up)', '+' + fmt(boosted - run.picked)) : ''}
-      ${total !== run.picked ? line('Total', '+' + fmt(total) + ' coins') : ''}
+      ${!fishing && total !== run.picked ? line('Total', '+' + fmt(total) + ' coins') : ''}
       ${run.firstBeat.length ? line(`First time beating ${run.firstBeat.map(t => THEMES[t]?.name || t).join(', ')} (never boosted)`, '+' + fmt(run.firstBeat.length * REWARDS.firstBeat) + ' gold') : ''}
       ${daily ? `<div class="hardopen"><b>Daily River:</b> ${fmt(dist)} m${daily.better ? ' (your best today!)' : ''} &middot; today's best ${fmt(daily.best)} m</div>` : ''}
       ${daily && (daily.spin || F.bossKills) && meta.wheel.spins ? `<div class="hardopen"><b>🎡 Reward Wheel:</b> you have ${meta.wheel.spins} spin${meta.wheel.spins > 1 ? 's' : ''} waiting in the Daily tab!</div>` : ''}

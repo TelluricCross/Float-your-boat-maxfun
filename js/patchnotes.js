@@ -1,6 +1,15 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '6.1', date: 'Dec 16, 2026', notes: [
+    '🗂️ Tidier tabs: 10 tabs are now 6. 📦 Parts and 🐾 Pets are pages inside 🔨 Build, 🏅 Achievements and 🏆 Ranks are together in the new 🏆 Captain\'s Log, and 📷 Photos is in ⚙ Settings. The tutorial is updated to match.',
+    '🐾 The Build screen shows your 2 pet spots: your pet (every run but fishing) and your fishing buddy (Fishing River only). Tap one to change it.',
+    '🧱 The parts list on the Build screen now clearly scrolls on phones: a "Scroll for more parts" label, arrows, and a quick peek when you open Build.',
+    '🧱 Build-as-You-Go: your ship core steers harder as your boat gets heavier, so big boats no longer get stuck (heavy boats still steer a little slower).',
+    '🎣 Fishing River: fish are bigger and easier to see, and there\'s a tip to bring a Ship\'s Wheel so you can steer into them.',
+    '👻 The Ghost Horn\'s ghost ship now sails right beside your boat, so it\'s easy to see (long boats were pushing it far away).',
+    '🎣 Fishing River: no more Halfway Dock (it only took coins), and upgrades talk about fish instead of coins: Coin Magnet is now Fish Magnet, and Coin Rain is now Fish Frenzy (a school of fish). Sponsor boxes no longer give gold there.',
+  ] },
   { v: '6.0', date: 'Dec 15, 2026', notes: [
     '🎣 New Fishing tab with the Fishing River: 10 stages of fishing waters where fish swim instead of coins. Sail into them to catch them (rarer fish glow brighter). 2 runs a day, plus bonus runs from the Reward Wheel and Tackle Boxes.',
     'The Fishing River has breakable docks and marinas full of moored boats, buoys and net floats, a fishing net that trails behind your boat, and a wider camera view. Your pay is fish, not gold. Bosses are still at stages 5 and 10.',

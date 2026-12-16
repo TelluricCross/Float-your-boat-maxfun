@@ -5,6 +5,8 @@ import { save, persist, owned, unlocked, remaining, unlockText, activeTypes, slo
 import { boatStats, attached } from '../boat.js';
 import { drawBlock, paintIcons } from '../art.js';
 import { meta, saveBlueprint, loadBlueprint, clearBlueprint } from '../meta.js';
+import { PET_BY_ID, drawPet } from '../game/pets.js';
+import { showScreen } from '../ui/shell.js';
 
 let tool = 'wood', erasing = false, painting = false, msgTimer, onLaunch = () => {};
 const undo = [];
@@ -29,8 +31,30 @@ function renderPalette() {
     return `<button class="pb${tool === t && !erasing ? ' on' : ''}" data-t="${t}" ${u ? '' : 'disabled'}>
       <canvas class="ico" data-t="${t}"></canvas>
       <span class="txt"><span class="nm">${u || PARTS[t].active ? PARTS[t].name : 'Locked'}${PARTS[t].active && t !== 'helm' ? ' <i class="actag">active</i>' : ''}</span><span class="ct">${count}</span></span></button>`;
-  }).join('');
+  }).join('') + '<div class="palup" aria-hidden="true">▲</div><div class="palmore" aria-hidden="true">▼ Scroll for more parts ▼</div>';
   paintIcons($('pal'));
+  palHint();
+  if (!peeked) setTimeout(palPeek, 600);
+}
+// The parts list scrolls by itself on short screens (phones sideways), where phones hide the scrollbar.
+// Make that obvious: a bouncing "more" label and fade at the bottom (gone at the end), ▲ at the top once you've scrolled,
+// and a quick peek (scroll down a bit and back) the first time Build opens each session.
+let peeked = false;
+const SHORT = matchMedia('(max-height:560px)'); // phones sideways: the list is its own scrolling column
+function palHint() {
+  const p = $('pal');
+  // end the list at the bottom of the screen, so its bottom edge (and the "more" label) is always in view
+  if (SHORT.matches && p.offsetParent) p.style.maxHeight = Math.max(120, innerHeight - (p.getBoundingClientRect().top + scrollY) - 8) + 'px'; else p.style.maxHeight = '';
+  const can = p.scrollHeight > p.clientHeight + 8;
+  p.classList.toggle('scrolls', can);
+  p.classList.toggle('atend', !can || p.scrollTop + p.clientHeight >= p.scrollHeight - 12);
+  p.classList.toggle('attop', p.scrollTop < 12);
+}
+function palPeek() {
+  const p = $('pal'); if (!p.offsetParent || !p.classList.contains('scrolls') || p.scrollTop > 0) return;
+  peeked = true;
+  p.scrollTo({ top: 90, behavior: 'smooth' });
+  setTimeout(() => p.scrollTo({ top: 0, behavior: 'smooth' }), 650);
 }
 
 function drawGrid() {
@@ -81,13 +105,28 @@ function renderStats() {
     <div class="row"><span>Active slots</span><b>${activeTypes(list).length} / ${slots()}</b></div>
     ${['chill', 'treasure'].map(k => { const n = list.filter(b => PARTS[b.t]?.stageLuck === k).length, L = STAGE_LUCK[k], pct = Math.round(Math.min(L.max, n * L.per) * 100);
       return `<div class="row luck${n ? '' : ' none'}" title="Chance per random stage (not hard, boss or Crazy stages). ${n} ${PARTS[k].name.toLowerCase()}${n === 1 ? '' : 's'} on board, max ${Math.round(L.max * 100)}%"><span>${k === 'chill' ? '🌴 Chill stages' : '💰 Treasure stages'}</span><b>+${pct}%</b></div>`; }).join('')}
+    ${petCard()}
     <div class="course locked"><span>Stage 1 is River Run. Stages 2&ndash;10 are random every run (10 stages to the treasure).</span></div>
     <button class="big" id="launch" ${cls === 'bad' ? 'disabled' : ''}>Launch!</button>`;
   $('launch').onclick = () => onLaunch();
+  for (const [id, pid] of [['bpetc0', meta.pets.sel], ['bpetc1', meta.fish?.pet]]) {
+    const pc = $(id), p = PET_BY_ID[pid]; if (!pc || !p) continue;
+    const g = pc.getContext('2d'); g.clearRect(0, 0, pc.width, pc.height); drawPet(g, p, pc.width / 2, pc.height / 2 + 4, 1.3, 0);
+  }
+  $('bpet0').onclick = () => showScreen('pets');
+  $('bpet1').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click(); // (fish pets are picked in the Fishing tab)
+}
+// your 2 pet spots: the regular pet (every run but fishing) and the fishing buddy (Fishing River only). Tap one to change it.
+function petCard() {
+  const p = PET_BY_ID[meta.pets.sel], f = PET_BY_ID[meta.fish?.pet];
+  const spot = (n, pet, label, where, empty) => `<button class="bpet" id="bpet${n}"><canvas id="bpetc${n}" width="76" height="56"></canvas><span>${label}</span><b>${pet ? pet.name : empty}</b><small>${where}</small></button>`;
+  return `<div class="bpets">${spot(0, p, '🐾 Pet', 'Every run but fishing', 'None: pick one')}${spot(1, f, '🐠 Fishing buddy', 'Fishing River only', 'None yet')}</div>`;
 }
 
+let palHooked = false;
+function hookPal() { if (palHooked) return; palHooked = true; $('pal').addEventListener('scroll', palHint, { passive: true }); addEventListener('resize', () => $('pal').offsetParent && palHint()); }
 export function renderBuild() {
-  ensureWheels();
+  ensureWheels(); hookPal();
   for (let i = 1; i <= 2; i++) document.body.classList.toggle('boat' + i, (save.boatTier || 0) === i); // bigger build area for bigger boats
   renderPalette(); drawGrid(); renderStats(); renderBlueprints();
 }

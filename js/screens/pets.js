@@ -69,7 +69,7 @@ export function openPetBox(after = () => {}) {
   openModal(`<h2>New pet!</h2>
     <div class="petreveal" style="--rc:${R.col}"><canvas id="petReveal" width="240" height="190"></canvas></div>
     <p class="petrname"><b>${p.name}</b> <span style="color:${R.col}">${R.name}</span></p>
-    <p class="small">${meta.pets.sel === p.id ? 'Your new pet will come with you on your next run.' : 'Choose it in the Pets tab to bring it on your runs.'} Found ${meta.pets.owned.length} of ${PETS.length}.</p>
+    <p class="small">${meta.pets.sel === p.id ? 'Your new pet will come with you on your next run.' : 'Choose it on the 🐾 Pets page (in 🔨 Build) to bring it on your runs.'} Found ${meta.pets.owned.length} of ${PETS.length}.</p>
     ${earned.map(a => `<div class="achl"><div><b>Achievement: ${a.title}</b> <span>${a.desc} +${a.gold || 0} gold</span></div></div>`).join('')}
     <div class="petrbtns">${meta.pets.sel !== p.id ? '<button class="big" id="mTake">Bring it along</button>' : ''}<button class="big" id="mOk">Yay!</button></div>`);
   const c = $('petReveal'), g = c.getContext('2d'), t0 = performance.now();

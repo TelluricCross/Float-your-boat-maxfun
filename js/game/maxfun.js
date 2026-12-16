@@ -41,6 +41,9 @@ export const PERKS = {
   loot:     { icon: '🗝️', name: 'Treasure Nose', desc: 'Coins you pick up this stage are worth 25% more at the end of the run.', max: 3 },
   smash:    { icon: '🪵', name: 'Log Smasher', desc: 'Logs and barrels break the moment you touch them.', max: 1 },
 };
+// the Fishing River says fish instead of coins
+const FISH_PERK = { magnet: { icon: '🧲', name: 'Fish Magnet', desc: 'Fish nearby swim to your boat.' }, rain: { icon: '🐟', name: 'Fish Frenzy', desc: 'A school of fish swims by right now.' } };
+const perk = (run, k) => (run.fish && FISH_PERK[k]) || PERKS[k];
 const hasCannon = r => r.boat.blocks.some(b => PARTS[b.t].active === 'cannon') || !!r.fun.perks.deck;
 const P = (run, k) => run.fun?.perks[k] || 0;
 
@@ -111,7 +114,7 @@ function showPerks(run, title) {
   pause(run);
   const el = ui();
   el.innerHTML = `<div class="pk-box"><h2>${title}</h2><p class="pk-sub">Pick an upgrade for this stage</p><div class="pk-cards">${picks.map((k, i) => {
-    const p = PERKS[k];
+    const p = perk(run, k);
     return `<button class="pk-card" data-k="${k}"><span class="pk-ic">${p.icon}</span><b>${p.name}</b><span>${p.desc}</span><kbd>${i + 1}</kbd></button>`;
   }).join('')}</div></div>`;
   el.hidden = false;
@@ -135,7 +138,7 @@ function pickPerk(run, k) {
   if (k === 'keeper') F.keep = 2;
   if (k === 'deck') hooks.refreshActives();
   if (k === 'rain') coinRain(run);
-  api.toast(`${PERKS[k].icon} ${PERKS[k].name}: this stage!`);
+  api.toast(`${perk(run, k).icon} ${perk(run, k).name}: this stage!`);
   resume(run);
 }
 // a new stage: last stage's upgrade switches off
@@ -215,7 +218,9 @@ function coinRain(run) {
   const b = run.boat, v = Math.max(1, Math.round(stageValue(b.x + 600, 'coinValue')));
   for (let i = 0; i < 3 + 2 * P(run, 'rain'); i++) {
     const x = b.x + 350 + i * 120, y = centerY(x) + Math.sin(i * 1.3) * halfWidth(x) * 0.4;
-    api.coins(x, y, 4, v);
+    const C = run.world.coins, n0 = C.length;
+    api.coins(x, y, run.fish ? 1 : 4, v);
+    if (run.fish) for (let j = n0; j < C.length; j++) C[j].sure = true; // (Fish Frenzy: these are always fish)
   }
 }
 
@@ -258,7 +263,8 @@ function dropBox(run) {
 }
 const BOX_REWARDS = ['gold', 'gold', 'repair', 'shield', 'armor', 'nuke', 'charge']; // (no free blocks: packs are the only source)
 function openBox(run, box) {
-  const F = run.fun, boat = run.boat, kind = BOX_REWARDS[Math.floor(Math.random() * BOX_REWARDS.length)];
+  const pool = run.fish ? BOX_REWARDS.filter(k => k !== 'gold') : BOX_REWARDS; // (no gold on the Fishing River)
+  const F = run.fun, boat = run.boat, kind = pool[Math.floor(Math.random() * pool.length)];
   const v = Math.max(1, Math.round(stageValue(boat.x, 'coinValue')));
   let what;
   if (kind === 'gold') { const n = 20 * v; run.picked += n; what = `+${n} coins`; }
@@ -308,7 +314,8 @@ export function funStageChange(run, si, prevSi) {
     F.lastBoss = kinds[Math.floor(Math.random() * kinds.length)];
     F.bossAt = { t: run.t + 3, si, kind: F.lastBoss };
   }
-  if (si === 5 && !F.dockDone) { F.dockDone = true; F.queue.push(() => showPerks(run, `Stage ${si + 1}: ${course()[si].name}`)); showDock(run); }
+  // (no Halfway Dock on the Fishing River: it costs coins, and fishing pays in fish)
+  if (si === 5 && !F.dockDone && !run.fish) { F.dockDone = true; F.queue.push(() => showPerks(run, `Stage ${si + 1}: ${course()[si].name}`)); showDock(run); }
   else showPerks(run, `Stage ${si + 1}: ${course()[si].name}`);
 }
 
@@ -609,7 +616,7 @@ export function funHud(g, run, W, H) {
   g.fillStyle = gr; g.fillRect(100, y + 9, 122 * F.rating / 100, 8);
   y += 32;
   // this stage's upgrade
-  const icons = Object.keys(F.perks).map(k => `${PERKS[k].icon} ${PERKS[k].name}: this stage`).join(' ');
+  const icons = Object.keys(F.perks).map(k => `${perk(run, k).icon} ${perk(run, k).name}: this stage`).join(' ');
   if (icons) { g.font = '800 13px Nunito, sans-serif'; const w = Math.min(220, g.measureText(icons).width + 16); panel(12, y, w, 24); g.fillStyle = '#fff'; g.fillText(icons, 20, y + 17); y += 30; }
   // River+ and ghost
   const tags = [];

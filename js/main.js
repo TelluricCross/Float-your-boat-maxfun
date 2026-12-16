@@ -39,6 +39,7 @@ registerScreen('photos', { show: renderPhotos });
 registerScreen('ranks', { show: renderRanks });
 flushPending(); // scores saved while offline go up now
 $('helpBtn').onclick = () => tabTour(currentScreen()); // this tab's tour
+$('photosBtn').onclick = () => { $('sndpanel').hidden = true; showScreen('photos'); };
 $('nameAgain').onclick = () => { $('sndpanel').hidden = true; showScreen('ranks'); setTimeout(() => document.getElementById('lbRename')?.click(), 50); };
 $('tutAgain').onclick = () => { $('sndpanel').hidden = true; startTutorial(); };
 $('patchBtn').onclick = () => { $('sndpanel').hidden = true; showPatchNotes(); };

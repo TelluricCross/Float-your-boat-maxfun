@@ -26,17 +26,14 @@
   <div class="sndset"><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835; Music</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266; Sound</button><button class="sndb" data-sndpanel aria-label="Settings">&#9881; Settings</button><button class="sndb" id="helpBtn" aria-label="How to play">&#10067; Help</button></div>
 </header>
 <nav class="tabs" id="tabs">
-  <button data-tab="build" class="on">Build</button>
+  <button data-tab="build" class="on">&#128296; Build</button>
   <button data-tab="launch" class="launchtab">&#128640; Launch</button>
   <button data-tab="fun" class="funtab">&#9733; Daily<i class="dot" id="funDot" hidden></i></button>
   <button data-tab="fishing" class="fishtab">&#127907; Fishing<i class="dot" id="fishDot" hidden></i></button>
-  <button data-tab="shop">Shop</button>
-  <button data-tab="pets">Pets</button>
-  <button data-tab="parts">Parts</button>
-  <button data-tab="ach">Achievements</button>
-  <button data-tab="photos">Photos</button>
-  <button data-tab="ranks">Ranks</button>
+  <button data-tab="shop">&#128722; Shop</button>
+  <button data-tab="log">&#127942; Captain's Log</button>
 </nav>
+<nav class="subtabs" id="subtabs" hidden></nav>
 
 <main class="dock">
 <section class="housing" id="v-build">
@@ -130,6 +127,7 @@
   <div class="steerrow"><span class="vl">&#127918; Steering stick</span><span class="sidepick"><button class="sideb" id="steerL" data-side="left">Left</button><button class="sideb" id="steerR" data-side="right">Right</button></span>
     <span class="snote">Right: the run buttons move to the left side</span></div>
   <button class="vdone" id="nameAgain">&#9999;&#65039; Change leaderboard name</button>
+  <button class="vdone" id="photosBtn">&#128247; Photos</button>
   <button class="vdone" id="patchBtn">&#128220; Patch notes</button>
   <button class="vdone" id="tutAgain">&#10067; How to play (tour)</button>
   <button class="vdone" id="sndClose">Done</button>

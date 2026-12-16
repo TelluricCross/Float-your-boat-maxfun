@@ -337,7 +337,7 @@ function ghostLayout(n) {
     }
   }
 }
-const GHOST = { gap: 50, follow: 4.5, lead: 0.3, maxRel: 700, range: 1100, every: 1.1, balls: 2, sinkFrac: 0.25, perBlock: 50, max: 3 };
+const GHOST = { gap: 15, follow: 4.5, lead: 0.3, maxRel: 700, range: 1100, every: 1.1, balls: 2, sinkFrac: 0.25, perBlock: 50, max: 3 };
 
 // Which side of your boat (left or right of the way you're going) has more river
 function sideWithRoom(run, boat) {
@@ -348,7 +348,8 @@ function sideWithRoom(run, boat) {
 // Where the ship wants to be: alongside you, just clear of your hull, a little ahead
 function allyTarget(run, ship) {
   const boat = run.boat, sp = Math.hypot(boat.vx, boat.vy), ux = sp > 30 ? boat.vx / sp : 1, uy = sp > 30 ? boat.vy / sp : 0;
-  const rB = boat.blocks.reduce((m, b) => Math.max(m, Math.hypot(b.lx, b.ly)), 0), rS = (ship._r ??= ship.blocks.reduce((m, b) => Math.max(m, Math.abs(b.ly)), 0) + S);
+  // side-to-side half-widths only (your boat's length doesn't push the ship further out)
+  const rB = boat.blocks.reduce((m, b) => Math.max(m, Math.abs(b.ly)), 0) + S / 2, rS = (ship._r ??= ship.blocks.reduce((m, b) => Math.max(m, Math.abs(b.ly)), 0) + S);
   const d = rB + rS + GHOST.gap;
   const ax = boat.vx * GHOST.lead, ay = boat.vy * GHOST.lead; // aim where you're about to be, so it doesn't trail behind
   let x = boat.x - uy * ship.side * d + ax, y = boat.y + ux * ship.side * d + ay;

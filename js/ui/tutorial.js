@@ -25,18 +25,22 @@ const tab = t => `#tabs [data-tab="${t}"]`;
 
 // 1) The intro: shown once when the game is opened. One card per tab (the tab itself is spotlighted).
 const INTRO = [
-  { title: 'Welcome aboard! ⛵', text: `Build a boat from blocks, protect its <b>ship core</b>, and sail it down a dangerous river to the <b>treasure</b>.<br>Here's a quick look at each tab. Open a tab later and it shows you its own features the first time.` },
-  { target: tab('build'), title: '🔨 Build', text: 'Design your boat here: place blocks around your ship core, check its stats, and save designs as blueprints.' },
-  { target: tab('launch'), title: '🚀 Launch', text: 'Every way to set sail: the river at Normal or harder <b>River+</b> levels, the <b>Daily River</b>, the <b>Endless River</b> and <b>Build-as-You-Go</b>.' },
+  { title: 'Welcome aboard! ⛵', text: `Build a boat from blocks, protect its <b>ship core</b>, and sail it down a dangerous river to the <b>treasure</b>.<br>Here's a quick look at each tab. Open a tab later and it shows you its own tour.` },
+  { target: tab('build'), title: '🔨 Build', text: 'Design your boat here: place blocks around your ship core, check its stats, and save designs as blueprints. It also has <b>📦 Parts</b> (every block in the game) and <b>🐾 Pets</b> (pick a pet to swim along and smash things for you). Your 2 pet spots (your pet and your fishing buddy) show next to your boat.' },
+  { target: tab('launch'), title: '🚀 Launch', text: 'Every way to set sail: the river at Normal or harder <b>River+</b> levels, the <b>Daily River</b>, the <b>Endless River</b>, <b>Build-as-You-Go</b> and the <b>Fishing River</b>.' },
   { target: tab('fun'), title: '★ Daily', text: 'Come back every day: login streak, daily quests, the <b>Reward Wheel</b>, boat cosmetics and your collection book.' },
   { target: tab('fishing'), title: '🎣 Fishing', text: 'The Fishing River (2 runs a day), your Fish Hold, the Harbor Board where you fill fish orders for Pearls, Tackle Boxes and fish pets.' },
-  { target: tab('shop'), title: '🛒 Shop', text: 'Spend your gold: block packs (the only way to get new blocks), pets, active slots, a bigger boat and special blocks.' },
-  { target: tab('pets'), title: '🐾 Pets', text: 'Pick a pet to swim along and smash things for you.' },
-  { target: tab('parts'), title: '📦 Parts', text: 'Every block in the game: stats, strengths, weaknesses and where to find it.' },
-  { target: tab('ach'), title: '🏅 Achievements', text: 'Silly goals that pay gold.' },
-  { target: tab('photos'), title: '📷 Photos', text: 'Snapshots you take during runs, to save or share.' },
-  { target: tab('ranks'), title: '🏆 Ranks', text: 'Online leaderboards. Your name shows here; you can change it any time.' },
+  { target: tab('shop'), title: '🛒 Shop', text: 'Spend your gold: block packs (the only way to get new blocks), active slots, a bigger boat, special blocks and the Mystery Pet Box.' },
+  { target: tab('log'), title: "🏆 Captain's Log", text: 'Your progress: <b>🏅 Achievements</b> (silly goals that pay gold) and <b>🏆 Ranks</b> (online leaderboards; your name shows there and you can change it any time).' },
+  { target: '[data-sndpanel]', title: '⚙ Settings', text: 'Sound, controls, patch notes, and your <b>📷 Photos</b>: snapshots you take during runs, to save or share.' },
   { title: "You're ready! 🏆", text: 'Start with <b>🚀 Launch</b>: it shows how to build your first boat and set sail. Tap <b>❓ Help</b> on any tab to see its tour again.' },
+];
+// For players who saw the old 10-tab intro: a short tour of where things moved (shown once)
+const TABS60 = [
+  { title: '🗂️ Tidier tabs!', text: 'The 10 tabs are now 6. Nothing is gone, a few screens just moved:' },
+  { target: tab('build'), title: '📦 Parts and 🐾 Pets → Build', text: 'Parts and Pets are now pages inside <b>🔨 Build</b>: tap them in the row under the tabs. Your 2 pet spots (pet and fishing buddy) also show on the Build screen.' },
+  { target: tab('log'), title: "🏆 Captain's Log", text: '<b>🏅 Achievements</b> and <b>🏆 Ranks</b> live together here now.' },
+  { target: '[data-sndpanel]', title: '📷 Photos → Settings', text: 'Your run snapshots are in <b>⚙ Settings → 📷 Photos</b>.' },
 ];
 
 // 2) Tab tours: shown the first time each tab is opened (and from ❓ Help while on that tab).
@@ -46,6 +50,7 @@ const TOURS = {
     { target: '#bc', title: 'Your boat', text: 'Your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap or drag to place blocks; drag from one to fill a line.' },
     { target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. <b>✨ Shiny</b> blocks are rare, tougher versions. <b>Active</b> blocks get a button during a run and need an active slot.' },
     { target: '#stats', title: 'Boat stats', text: 'Health, weight and more. Metal is tough but heavy (slower); wood is weak but floats. The <b>🌴 Chill</b> and <b>💰 Treasure</b> rows show how much your map-upgrade blocks boost those stages.' },
+    { id: 'build-pets6', added: '6.0', target: '.bpets', title: '🐾 Your 2 pet spots', text: 'Your <b>pet</b> joins every run except the Fishing River; your <b>fishing buddy</b> joins only the Fishing River. Tap a spot to change it.' },
     { target: '#bps', title: 'Blueprints', text: 'Save up to 5 boat designs and load them back any time.' },
     { target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side for the steering stick. (You can change it later in ⚙ Settings, which also has the patch notes.)', html: STEER_HTML },
   ],
@@ -67,7 +72,7 @@ const TOURS = {
     { target: '.fcard.bookc', title: '📖 Collection book', text: 'Every creature, boss and stage you\'ve met.' },
   ],
   fishing: [
-    { target: '.fishsail', title: '🎣 The Fishing River', text: '10 stages of fishing waters. <b>Fish swim where coins would be</b>: sail into them to catch them. Rarer fish glow brighter, and the <b>Golden Koi</b> is very rare. No gold here: your pay is fish. You get <b>2 runs a day</b> (bonus runs come from the Reward Wheel and Tackle Boxes). Breakable docks and marinas reach out from the banks.' },
+    { target: '.fishsail', title: '🎣 The Fishing River', text: '10 stages of fishing waters. <b>Fish swim where coins would be</b>: sail into them to catch them. Rarer fish glow brighter, and the <b>Golden Koi</b> is very rare. No gold here: your pay is fish. <b>Steering is recommended</b> (a Ship\'s Wheel or Auto Drive) so you can chase fish. You get <b>2 runs a day</b> (bonus runs come from the Reward Wheel and Tackle Boxes). Breakable docks and marinas reach out from the banks.' },
     { target: '.fishhold', title: '🧊 Fish Hold', text: 'Every fish you catch lands here. It\'s <b>cleared every Sunday at midnight</b>: leftovers sell for scraps, but a Golden Koi is kept. So fill orders through the week!' },
     { target: '.harbor', title: '⚓ Harbor Board', text: 'Townsfolk post fish orders: fill one to earn <b>🐚 Pearls</b>. New orders turn up every 3 hours and you can swap one a day. Fish that lots of people just turned in pay less for a few days. The ⭐ <b>legendary order</b> pays big and comes back on Mondays and Thursdays. Fill orders to rise from Deckhand to Harbor Master.' },
     { target: '.pearls', title: '🐚 Pearls and Tackle Boxes', text: 'Swap Pearls for gold (1 🐚 = 100 gold), or open <b>Tackle Boxes</b>: gold, fishing cosmetics (some glow), Reward Wheel spins, bonus runs, Phantom Vault blocks and fish pets.' },
@@ -100,7 +105,7 @@ export function startTutorial(steps = INTRO, key = 'intro50') {
   show();
 }
 function stop() { if (el) el.remove(); el = null; if (onKey) removeEventListener('keydown', onKey, true); removeEventListener('resize', place); onKey = null; }
-function finish() { markDone(); markSeen([tourKey, ...list.filter(s => s.id).map(s => s.id)]); stop(); if (tourKey === 'intro50') { showScreen('launch'); setTimeout(() => maybeTabTour('launch'), 400); } else setTimeout(() => maybeTabTour(currentScreen()), 300); }
+function finish() { markDone(); markSeen([tourKey, ...(tourKey === 'intro50' ? ['tabs60'] : []), ...list.filter(s => s.id).map(s => s.id)]); stop(); if (tourKey === 'intro50') { showScreen('launch'); setTimeout(() => maybeTabTour('launch'), 400); } else setTimeout(() => maybeTabTour(currentScreen()), 300); }
 function go(d) { const n = i + d; if (n < 0) return; if (n >= list.length) return finish(); i = n; show(); }
 
 function show() {
@@ -161,13 +166,15 @@ function center(card) {
 // When the game opens: the intro once (after any pop-up, like the daily streak or the name prompt, closes)
 const idle = () => !document.body.classList.contains('playing') && !el && document.getElementById('modal')?.hidden !== false;
 export function maybeStartTutorial() {
-  if (seen().has('intro50')) return;
-  const tryIt = () => { if (!idle()) return setTimeout(tryIt, 700); startTutorial(INTRO, 'intro50'); };
+  if (seen().has('intro50') && seen().has('tabs60')) return;
+  const [steps, key] = seen().has('intro50') ? [TABS60, 'tabs60'] : [INTRO, 'intro50']; // (old players: just where the tabs moved)
+  const tryIt = () => { if (!idle()) return setTimeout(tryIt, 700); startTutorial(steps, key); };
   setTimeout(tryIt, 900);
 }
 // A tab's tour: the whole tour the first time; afterwards just pages added since (once)
-export function maybeTabTour(name) {
-  const T = TOURS[name]; if (!T || !seen().has('intro50') || !idle()) return;
+export function maybeTabTour(name, tries = 0) {
+  const T = TOURS[name]; if (!T || !seen().has('intro50')) return;
+  if (!idle()) { if (!el && tries < 25 && currentScreen() === name) setTimeout(() => maybeTabTour(name, tries + 1), 700); return; } // (a pop-up is open: wait for it to close)
   const k = 'tab:' + name;
   if (!seen().has(k)) return startTutorial(T, k);
   const fresh = T.filter(s => s.added && !seen().has(s.id));
@@ -176,5 +183,5 @@ export function maybeTabTour(name) {
 export const tabTour = name => startTutorial(TOURS[name] || INTRO, TOURS[name] ? 'tab:' + name : 'intro50'); // ❓ Help on a tab
 // open a tab -> its tour (first time)
 export function initTabTours() {
-  document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) setTimeout(() => maybeTabTour(b.dataset.tab), 250); });
+  addEventListener('screenshow', e => setTimeout(() => maybeTabTour(e.detail), 250)); // any tab or sub-tab, opened for the first time
 }

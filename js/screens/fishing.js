@@ -3,6 +3,7 @@
 // and pick your fish pet. The rules and numbers are in fishing.js.
 import { $, fmt } from '../util.js';
 import { meta } from '../meta.js';
+import { save } from '../save.js';
 import { openModal, closeModal, updateTopBar } from '../ui/shell.js';
 import { FISH, FISH_BY_ID, RARITY_F, FISH_PETS, FISH_RUNS, fishRunsLeft, useFishRun, weeklyClear, nextClear, RANKS, rankOf, board,
   boardSize, rerollsLeft, rerollOrder, orderPay, canFill, fillOrder, LEGEND_ORDER, legendOpen, legendBack, demandOf, PEARL_GOLD, exchange,
@@ -39,6 +40,7 @@ export function renderFishing() {
   // set sail
   const sail = `<div class="fcard fishsail"><h2>🎣 Fishing River</h2>
     <p class="small">10 stages of fishing waters with docks, marinas and buoys. <b>Fish swim where coins would be</b>: sail into them to catch them (rarer fish glow brighter). No gold here: your pay is fish. Bosses at stages 5 and 10 as usual.</p>
+    ${save.design.some(b => b.t === 'helm' || b.t === 'autodrive') ? '' : `<p class="steertip">⚠️ <b>Steering recommended!</b> Fish are spread all over the river, so add a <b>Ship's Wheel</b> (or Auto Drive) in Build to steer into them.</p>`}
     <p>Runs left today: <b>${runs}</b> <small>(${FISH_RUNS} free a day${f.bonus ? `, ${f.bonus} bonus saved` : ''})</small></p>
     <button class="big" id="goFish" ${runs ? '' : 'disabled'}>${runs ? 'Cast off!' : 'Come back tomorrow'}</button>
     <p class="msg" id="fishMsg"></p></div>`;
