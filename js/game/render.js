@@ -153,8 +153,7 @@ export function render(run, dt) {
   for (const ps of run.world.pirates) if (ps.x > x0 - 450 && ps.x < x1 + 450) {
     if (!ps.kind || ps.kind === 'pirate' || ps.kind === 'ghost' || ps.kind === 'toy') drawPirateFlag(g, ps, run.t); else drawShipTop(g, ps, run.t);
   }
-  const ally = run.act && run.act.ally; // the Ghost Horn's ship: see-through, pale green glow, torn flag
-  if (ally) {
+  for (const ally of run.act?.allies || []) { // the Ghost Horn's fleet: see-through, pale green glow, torn flags (fading in as they rise)
     g.globalAlpha = (0.74 + Math.sin(run.t * 2.2 + ally.flag) * 0.1) * Math.min(1, ally.fade, ally.life * 1.5);
     drawBoat(ally, run.t, 0, GHOST_TINT); drawPirateFlag(g, ally, run.t); g.globalAlpha = 1;
   }

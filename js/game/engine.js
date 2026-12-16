@@ -444,7 +444,7 @@ function collide() {
   if (!run.over && boat.blocks.length && !flying) collideVessel(boat, true);
   for (const pc of run.pieces) collideVessel(pc, false);
   for (const ps of w.pirates) collideVessel(ps, false);
-  if (run.act && run.act.ally) collideVessel(run.act.ally, false); // the ghost ship hits rocks and logs too, and can be broken
+  // (the Ghost Horn's ships are ghosts: they phase through rocks and logs)
   collideShips();
   if (!run.over && !flying) collidePirates();
   if (!flying) bumpPieces();
@@ -744,6 +744,7 @@ function bumpPieces() {
 /* ---------- hooks for stage hazards ---------- */
 // Helpers monsters.js and stages-new.js use to hurt blocks and make effects
 const api = {
+  takeCoin: c => takeCoin(c), // (the Ghost Horn's crew grabs coins and fish for you)
   blockR: BLOCK_R,
   hit: (b, dmg, at, shake = true) => hit(b, dmg, at, shake),
   burn: (b, dmg, at, c) => burn(b, dmg, at, c),
@@ -829,7 +830,7 @@ function step(dt) {
 
 function frame(dt) {
   const boat = run.boat, w = run.world;
-  for (const v of [boat, ...run.pieces, ...w.pirates, ...(run.act && run.act.ally ? [run.act.ally] : [])]) for (const b of v.blocks) { if (b.flash > 0) b.flash -= dt; if (b.springCd > 0) b.springCd -= dt; }
+  for (const v of [boat, ...run.pieces, ...w.pirates, ...(run.act?.allies || [])]) for (const b of v.blocks) { if (b.flash > 0) b.flash -= dt; if (b.springCd > 0) b.springCd -= dt; }
   run.toasts.forEach(t => (t.life -= dt)); run.toasts = run.toasts.filter(t => t.life > 0);
   for (const f of run.fx) { f.life -= dt; f.x += (f.vx || 0) * dt; f.y += (f.vy || 0) * dt; if (f.k === 'ring') f.r += 70 * dt; }
   run.fx = run.fx.filter(f => f.life > 0);

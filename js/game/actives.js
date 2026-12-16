@@ -6,7 +6,7 @@
 //   booster  burst of speed downstream, plus sideways if you're steering; the thrust lasts 2 s and smashes rocks and logs
 //   bubble   nothing can hurt the boat for a moment (see engine.js hit/burn/touch)
 //   spring   the boat hops: no collisions while it's in the air, boarders fall off
-//   horn     (Ghost Horn) summons a ghost pirate ship beside you for 10 s that fires cannons (more horns = bigger ship, same recharge)
+//   horn     (Ghost Horn) summons a ghost pirate fleet for 15 s: phases through rocks, fires piercing ghost cannonballs (more horns = more ships, same recharge)
 //   repair   each bench patches up the blocks around it
 //   lumber   hurls 20 wood blocks downstream in a wide spread; they smash what they hit (see engine.js api.launch)
 import { PARTS, ACTIVES, S, HAZARDS } from '../config.js';
@@ -60,7 +60,7 @@ export function hideActives() {
 const blocksOf = (boat, t) => { const l = boat.blocks.filter(b => PARTS[b.t].active === t); if (t === 'cannon' && cur && funDeckCannon(cur)) { const c = boat.core(); if (c && !l.includes(c)) l.push(c); } return l; };
 // More copies of the same active block = a stronger block. Per extra copy (STACK):
 //   every button block recharges 20% faster (up to twice as fast); the cannon recharges 10% faster (each cannon also fires its own volley)
-//   booster +35% push, bubble +40% health and +20% time, tow magnet +30% reach, ghost horn +50 ghost ship blocks (3 max),
+//   booster +35% push, bubble +40% health and +20% time, tow magnet +30% reach, ghost horn +1 ghost ship (3 max),
 //   repair bench +5 blocks, lumber launcher +10 wood
 export const STACK = { cd: 0.2, cannonCd: 0.1, booster: 0.35, bubbleHp: 0.4, bubbleTime: 0.2, reach: 0.3,  repair: 5, lumber: 10 };
 const more = (n, per) => 1 + per * (n - 1);
@@ -69,7 +69,8 @@ const cdFor = (t, n) => ACTIVES[t].auto ? (t === 'cannon' && cur ? Math.max(1.2,
 export function updateActives(run, dt, api, input) {
   const A = run.act, boat = run.boat;
   if (!A) return;
-  if (A.ally) A.ally.fade = Math.min(1, A.ally.fade + dt * 2);
+  for (const s of A.allies || []) s.fade = Math.min(1, s.fade + dt * 0.8); // (rising out of the water)
+  if (A.fog > 0) A.fog -= dt;
   if (A.bubble > 0) A.bubble -= dt;
   if (A.thrust > 0) {
     A.thrust -= dt;
@@ -217,19 +218,27 @@ const USE = {
     sfx.magnet ? sfx.magnet(boat.x, boat.y) : sfx.coin(4);
     api.toast(n ? `🧲 Tow magnet! ${n} coin${n === 1 ? '' : 's'} incoming` : '🧲 Nothing to pull in yet');
   },
-  // Ghost Horn: summons a ghostly 50-block ironwood pirate ship that sails beside you and fires cannons (allyStep below)
+  // Ghost Horn: fog rolls in and a ghost fleet rises from the water: one 50-block ironwood ship per horn (up to 3),
+  // beside you on each side, then one leading the way. Ghosts phase through rocks and logs (allyStep below).
   horn(run, own, api) {
     const boat = run.boat, G = ACTIVES.horn;
-    if (run.act.ally) despawnAlly(run, api); // a fresh ship replaces the old one
-    const n = Math.min(GHOST.max, own.length), ship = new Vessel(ghostLayout(GHOST.perBlock * n).map(([c, r]) => ({ c, r, t: 'ironwood' })));
-    ship.balls = GHOST.balls + (n - 1); ship.size = n; ship.flagScale = 1.5 + 0.5 * (n - 1); ship.start = ship.blocks.length;
-    ship.kind = 'ghost'; ship.ally = true; ship.torn = true; ship.flag = Math.random() * 6;
-    ship.life = G.time; ship.lifeMax = ship.life; ship.cd = 0.8; ship.fade = 0;
-    ship.side = sideWithRoom(run, boat);
-    const t = allyTarget(run, ship); ship.x = t.x; ship.y = t.y; ship.a = Math.atan2(boat.vy, boat.vx || 1); ship.vx = boat.vx; ship.vy = boat.vy;
-    run.act.ally = ship;
-    api.burst(ship.x, ship.y, '#bff5e6', 30, true); api.ring(ship.x, ship.y); sfx.horn?.(boat.x, boat.y);
-    api.toast('👻 The ghost ship answers your call!');
+    for (const s of run.act.allies || []) despawnAlly(run, s, api); // a fresh fleet replaces the old one
+    run.act.allies = [];
+    const n = Math.min(GHOST.max, own.length), side = sideWithRoom(run, boat);
+    for (let i = 0; i < n; i++) {
+      const ship = new Vessel(ghostLayout(GHOST.perShip).map(([c, r]) => ({ c, r, t: 'ironwood' })));
+      ship.balls = GHOST.balls; ship.size = 1; ship.flagScale = 1.5; ship.start = ship.blocks.length;
+      ship.kind = 'ghost'; ship.ally = true; ship.torn = true; ship.flag = Math.random() * 6;
+      ship.life = G.time; ship.lifeMax = ship.life; ship.cd = 0.8 + i * 0.3; ship.bcd = 1.5 + i; ship.fade = 0; ship.wake = 0;
+      ship.slot = i === 2 ? 'ahead' : 'side'; ship.side = i === 1 ? -side : side;
+      const t = allyTarget(run, ship); ship.x = t.x; ship.y = t.y; ship.a = Math.atan2(boat.vy, boat.vx || 1); ship.vx = boat.vx; ship.vy = boat.vy;
+      run.act.allies.push(ship);
+      api.burst(ship.x, ship.y, '#bff5e6', 34, true); api.ring(ship.x, ship.y); api.ring(ship.x, ship.y);
+    }
+    run.act.fog = GHOST.fog; run.shake = Math.max(run.shake || 0, 0.35);
+    sfx.horn?.(boat.x, boat.y); setTimeout(() => sfx.horn?.(boat.x, boat.y), 260); // (a long, deep double blast)
+    const scared = shakeOffClingers(run, api, Infinity);
+    api.toast(`👻 ${n > 1 ? `A ghost fleet of ${n} ships rises` : 'A ghost ship rises'} from the deep!${scared ? ` (${scared} clinger${scared > 1 ? 's' : ''} fled in terror)` : ''}`);
   },
 
   // fully repairs n random damaged blocks anywhere on the boat (+more per extra bench)
@@ -252,12 +261,14 @@ function updateShots(run, dt, api) {
   for (const s of A.shots) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (s.life <= 0) { s.gone = true; api.burst(s.x, s.y, '#bfe6ff', 6); sfx.splash(s.x, s.y); continue; }
-    const o = all.find(o => (o.x - s.x) ** 2 + (o.y - s.y) ** 2 < (o.r + 6) ** 2);
+    const key = o => o.rock || o.log || o.block || o.mosa || o.flyer || o.bank || o.boss || o.minion || o;
+    const o = all.find(o => (o.x - s.x) ** 2 + (o.y - s.y) ** 2 < (o.r + 6) ** 2 && !(s.hit && s.hit.has(key(o))));
     if (!o) continue;
-    s.gone = true;
-    api.burst(s.x, s.y, '#ff9a2e', 10, true); api.burst(s.x, s.y, '#4a4a4a', 6); api.ring(s.x, s.y);
+    if (s.pierce > 1) { s.pierce--; s.hit.add(key(o)); } else s.gone = true; // (ghost cannonballs pass through a few targets)
+    if (s.ghost) { api.burst(s.x, s.y, '#8fffd8', 12, true); api.ring(s.x, s.y); }
+    else { api.burst(s.x, s.y, '#ff9a2e', 10, true); api.burst(s.x, s.y, '#4a4a4a', 6); api.ring(s.x, s.y); }
     sfx.boom(s.x, s.y);
-    hitTarget(run, o, api, 1, s.x, s.y);
+    hitTarget(run, o, api, s.power || 1, s.x, s.y);
     if (s.ghost) bumpStat('honked');
   }
   A.shots = A.shots.filter(s => !s.gone);
@@ -309,21 +320,32 @@ function bubbleHits(run, api, power, pop) {
     hitTarget(run, o, api, power, o.x, o.y);
     api.burst(o.x, o.y, '#bfefff', pop ? 8 : 4);
   }
-  for (const m of w.mega || []) {
-    if ((m.kind !== 'rust' && m.kind !== 'termite') || (m.state !== 'latch' && m.state !== 'hunt') || !near(m.x, m.y, 20)) continue;
-    const dx = m.x - boat.x, dy = m.y - boat.y, n = Math.hypot(dx, dy) || 1;
-    m.x = boat.x + dx / n * (R + 60); m.y = boat.y + dy / n * (R + 60);
-    m.state = 'leave'; m.target = null; // thrown off: it gives up and swims away for good
-    api.burst(m.x, m.y, '#bfefff', 10);
-  }
-  for (const v of w.boarders || []) {
-    if (v.gone) continue;
-    v.gone = true; api.burst(v.x, v.y, '#ffffff', 10); sfx.splash?.(v.x, v.y);
-  }
+  shakeOffClingers(run, api, R);
   if (pop) { api.ring(boat.x, boat.y); run.shake = Math.max(run.shake, 0.15); }
 }
 
-/* ---------- the Ghost Horn's ship ---------- */
+// Rust monsters and termites clinging to (or hunting) your boat are flung off and swim away for good; boarding vikings go overboard.
+// reach: how far from the boat's centre (the bubble's size, or Infinity for the Ghost Horn's terror). Returns how many fled.
+function shakeOffClingers(run, api, reach) {
+  const boat = run.boat, w = run.world;
+  const R = boat.blocks.reduce((m, b) => Math.max(m, Math.hypot(b.lx, b.ly)), 0) + S * 1.4;
+  let n = 0;
+  for (const m of w.mega || []) {
+    if ((m.kind !== 'rust' && m.kind !== 'termite') || (m.state !== 'latch' && m.state !== 'hunt')) continue;
+    if (reach !== Infinity && (m.x - boat.x) ** 2 + (m.y - boat.y) ** 2 >= (reach + 20) ** 2) continue;
+    const dx = m.x - boat.x, dy = m.y - boat.y, d = Math.hypot(dx, dy) || 1;
+    m.x = boat.x + dx / d * (R + 60); m.y = boat.y + dy / d * (R + 60);
+    m.state = 'leave'; m.target = null; // thrown off: it gives up and swims away for good
+    api.burst(m.x, m.y, '#bfefff', 10); n++;
+  }
+  for (const v of w.boarders || []) {
+    if (v.gone) continue;
+    v.gone = true; api.burst(v.x, v.y, '#ffffff', 10); sfx.splash?.(v.x, v.y); n++;
+  }
+  return n;
+}
+
+/* ---------- the Ghost Horn's fleet ---------- */
 // 50 ironwood blocks: a pointed bow (right, the way it sails), a square stern
 // 50 blocks per Ghost Horn on your boat (up to 3: 50, 100 or 150 blocks). Wider and longer as it grows.
 function ghostLayout(n) {
@@ -337,7 +359,10 @@ function ghostLayout(n) {
     }
   }
 }
-const GHOST = { gap: 15, follow: 4.5, lead: 0.3, maxRel: 700, range: 1100, every: 1.1, balls: 2, sinkFrac: 0.25, perBlock: 50, max: 3 };
+// perShip: blocks per ship (one ship per horn, max ships). Cannonballs: balls per volley every `every` s, `power` x a cannonball,
+// passing through up to `pierce` targets. A broadside (`broad` balls) every `broadEvery` s when a boss or enemy ship is in range.
+const GHOST = { gap: 15, follow: 4.5, lead: 0.3, maxRel: 700, range: 1200, every: 1.0, balls: 3, power: 1.5, pierce: 3, broad: 7, broadEvery: 4,
+  sinkFrac: 0.25, perShip: 50, max: 3, fog: 2.6, grab: 1.15 };
 
 // Which side of your boat (left or right of the way you're going) has more river
 function sideWithRoom(run, boat) {
@@ -352,23 +377,35 @@ function allyTarget(run, ship) {
   const rB = boat.blocks.reduce((m, b) => Math.max(m, Math.abs(b.ly)), 0) + S / 2, rS = (ship._r ??= ship.blocks.reduce((m, b) => Math.max(m, Math.abs(b.ly)), 0) + S);
   const d = rB + rS + GHOST.gap;
   const ax = boat.vx * GHOST.lead, ay = boat.vy * GHOST.lead; // aim where you're about to be, so it doesn't trail behind
+  if (ship.slot === 'ahead') { // the third ship leads the way, clear of your bow
+    const bow = boat.blocks.reduce((m, b) => Math.max(m, b.lx), 0) + S / 2, len = (ship._len ??= ship.blocks.reduce((m, b) => Math.max(m, Math.abs(b.lx)), 0) + S);
+    let x = boat.x + ux * (bow + len + GHOST.gap * 4) + ax, y = boat.y + uy * (bow + len + GHOST.gap * 4) + ay;
+    const hw = halfWidth(x) - rS, cy = centerY(x); y = Math.max(cy - hw, Math.min(cy + hw, y));
+    return { x, y };
+  }
   let x = boat.x - uy * ship.side * d + ax, y = boat.y + ux * ship.side * d + ay;
   const hw = halfWidth(x) - rS * 0.6, cy = centerY(x);
-  if (Math.abs(y - cy) > hw) { ship.side *= -1; x = boat.x - uy * ship.side * d + ax; y = boat.y + ux * ship.side * d + ay; } // no room: swap sides
+  if (Math.abs(y - cy) > hw) {
+    const fleet = (run.act.allies || []).some(o => o !== ship && o.slot === 'side');
+    if (!fleet) { ship.side *= -1; x = boat.x - uy * ship.side * d + ax; y = boat.y + ux * ship.side * d + ay; } // no room: swap sides
+    else y = Math.max(cy - hw, Math.min(cy + hw, y)); // (both sides taken: squeeze in)
+  }
   return { x, y };
 }
-function despawnAlly(run, api) {
-  const s = run.act.ally; if (!s) return;
+function despawnAlly(run, s, api) {
   for (const b of s.blocks) if (Math.random() < 0.3) { const p = s.pos(b); api.burst(p.x, p.y, '#bff5e6', 3); }
-  api.burst(s.x, s.y, '#dffff4', 24, true); run.act.ally = null;
+  api.burst(s.x, s.y, '#dffff4', 24, true);
+  run.act.allies = (run.act.allies || []).filter(o => o !== s);
 }
 // Physics step (engine.js step): glide beside the boat, face the way it's going, shed broken planks, fire cannons
 export function allyStep(run, dt, api) {
-  const s = run.act && run.act.ally; if (!s) return;
+  for (const s of [...(run.act?.allies || [])]) shipStep(run, s, dt, api);
+}
+function shipStep(run, s, dt, api) {
   const boat = run.boat;
   s.life -= dt;
   for (const b of [...s.blocks]) if (b.hp <= 0) { const p = s.pos(b); api.burst(p.x, p.y, '#bff5e6', 8, true); s.blocks = s.blocks.filter(x => x !== b); if (s.blocks.length) s.recalc(); }
-  if (s.life <= 0 || s.blocks.length <= s.start * GHOST.sinkFrac || run.over || !boat.blocks.length) { if (s.blocks.length <= s.start * GHOST.sinkFrac && s.life > 0) api.toast('👻 The ghost ship sank'); despawnAlly(run, api); return; }
+  if (s.life <= 0 || s.blocks.length <= s.start * GHOST.sinkFrac || run.over || !boat.blocks.length) { if (s.blocks.length <= s.start * GHOST.sinkFrac && s.life > 0) api.toast('👻 The ghost ship sank'); despawnAlly(run, s, api); return; }
   const t = allyTarget(run, s);
   let dvx = boat.vx + (t.x - s.x) * GHOST.follow, dvy = boat.vy + (t.y - s.y) * GHOST.follow;
   const rx = dvx - boat.vx, ry = dvy - boat.vy, n = Math.hypot(rx, ry);
@@ -378,29 +415,73 @@ export function allyStep(run, dt, api) {
   let da = want - s.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
   s.w += (da * 5 - s.w) * k; // swings back straight quickly after a knock
   s.integrate(dt, 2000);
+  // a glowing wake, and the ghost crew grabs any coins (or fish) the ship sails through
+  s.wake -= dt;
+  if (s.wake <= 0) { s.wake = 0.07; const p = s.toWorld(-(s._len ?? 120), (Math.random() - 0.5) * 40); api.burst(p.x, p.y, '#8fffd8', 2, true); }
+  const gr = ((s._r ?? 60) * GHOST.grab) ** 2;
+  for (const c of run.world.coins) if (!c.taken && (c.x - s.x) ** 2 + (c.y - s.y) ** 2 < gr) { api.takeCoin?.(c); api.burst(c.x, c.y, '#bff5e6', 4, true); }
+  // broadside: every few seconds, a wall of cannonballs at a boss or an enemy ship in range
+  s.bcd -= dt;
+  if (s.bcd <= 0) {
+    const big = targets(run, api).filter(o => (o.boss || o.minion || o.ship) && (o.x - s.x) ** 2 + (o.y - s.y) ** 2 < GHOST.range ** 2 && o.x > s.x - 300)
+      .sort((a, b) => ((a.x - s.x) ** 2 + (a.y - s.y) ** 2) - ((b.x - s.x) ** 2 + (b.y - s.y) ** 2))[0];
+    if (big) { fireGhost(run, s, big, GHOST.broad, 0.05, api); api.toast('👻 BROADSIDE!'); run.shake = Math.max(run.shake || 0, 0.2); s.bcd = GHOST.broadEvery; }
+    else s.bcd = 0.4;
+  }
   // cannons: a volley every GHOST.every s at the nearest obstacle or monster in range (not the river banks' scenery)
   s.cd -= dt;
   if (s.cd <= 0) {
     const all = targets(run, api);
     let best = null, bd = GHOST.range * GHOST.range;
     for (const o of all) { const d = (o.x - s.x) ** 2 + (o.y - s.y) ** 2; if (d < bd && o.x > s.x - 300) { bd = d; best = o; } }
-    if (best) {
-      const C = ACTIVES.cannon, a0 = Math.atan2(best.y - s.y, best.x - s.x);
-      for (let i = 0; i < s.balls; i++) {
-        const a = a0 + (i - (s.balls - 1) / 2) * 0.08, off = s.toWorld((i - (s.balls - 1) / 2) * 2.5 * S, 0);
-        run.act.shots.push({ x: off.x, y: off.y, vx: s.vx + Math.cos(a) * C.speed, vy: s.vy + Math.sin(a) * C.speed, life: C.range / C.speed, ghost: true });
-        api.burst(off.x, off.y, '#bff5e6', 6);
-      }
-      sfx.boom?.(s.x, s.y); s.cd = GHOST.every;
-    } else s.cd = 0.25;
+    if (best) { fireGhost(run, s, best, s.balls, 0.08, api); s.cd = GHOST.every; } else s.cd = 0.25;
   }
 }
+// ghost cannonballs: glowing green, hit harder, and pass through several targets
+function fireGhost(run, s, o, balls, spread, api) {
+  const C = ACTIVES.cannon, a0 = Math.atan2(o.y - s.y, o.x - s.x);
+  for (let i = 0; i < balls; i++) {
+    const a = a0 + (i - (balls - 1) / 2) * spread, off = s.toWorld((i - (balls - 1) / 2) * 2.2 * S, 0);
+    run.act.shots.push({ x: off.x, y: off.y, vx: s.vx + Math.cos(a) * C.speed, vy: s.vy + Math.sin(a) * C.speed, life: C.range * 1.2 / C.speed, ghost: true, power: GHOST.power, pierce: GHOST.pierce, hit: new Set() });
+    api.burst(off.x, off.y, '#8fffd8', 6, true);
+  }
+  sfx.boom?.(s.x, s.y);
+}
 
+// The Ghost Horn's fog: pale green clouds rolling around your boat for a couple of seconds
+function drawGhostFog(g, run, A) {
+  const boat = run.boat, k = Math.min(1, A.fog / 0.8) * Math.min(1, (GHOST.fog - A.fog) / 0.4);
+  g.save();
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.4 + run.t * 0.25, d = 260 + (i % 4) * 140, x = boat.x + Math.cos(a) * d + (GHOST.fog - A.fog) * 90, y = boat.y + Math.sin(a) * d * 0.7, r = 150 + (i % 3) * 60;
+    const gr = g.createRadialGradient(x, y, 10, x, y, r); gr.addColorStop(0, `rgba(200,255,235,${0.28 * k})`); gr.addColorStop(1, 'rgba(200,255,235,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  g.restore();
+}
+// see-through ghost sailors on deck, bobbing about
+function drawGhostCrew(g, run, s) {
+  const n = s.crew ??= [[-2, -1], [1, 1], [3, -1], [-4, 1]];
+  g.save(); g.globalAlpha = 0.55 * Math.min(1, s.fade, s.life * 1.5);
+  for (let i = 0; i < n.length; i++) {
+    const p = s.toWorld(n[i][0] * S, n[i][1] * S), bob = Math.sin(run.t * 3 + i * 1.7) * 3;
+    g.fillStyle = '#d8fff0'; g.beginPath(); g.arc(p.x, p.y - 10 + bob, 6, 0, 7); g.fill(); // head
+    g.beginPath(); g.moveTo(p.x - 7, p.y + 8 + bob); g.quadraticCurveTo(p.x, p.y - 8 + bob, p.x + 7, p.y + 8 + bob); g.closePath(); g.fill(); // wispy body
+    g.fillStyle = '#0e3a30'; g.fillRect(p.x - 3, p.y - 12 + bob, 2, 2); g.fillRect(p.x + 1, p.y - 12 + bob, 2, 2); // eyes
+  }
+  g.restore();
+}
 // Drawn on top of the boat: cannonballs, the bubble, the horn's rings
 export function drawActives(g, run) {
   const A = run.act, boat = run.boat;
   if (!A) return;
+  if (A.fog > 0) drawGhostFog(g, run, A);
+  for (const sh of A.allies || []) drawGhostCrew(g, run, sh);
   for (const s of A.shots) {
+    if (s.ghost) { // glowing green ghost cannonball
+      const gr = g.createRadialGradient(s.x, s.y, 1, s.x, s.y, 16); gr.addColorStop(0, 'rgba(200,255,235,.95)'); gr.addColorStop(0.4, 'rgba(90,255,190,.6)'); gr.addColorStop(1, 'rgba(90,255,190,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(s.x, s.y, 16, 0, 7); g.fill(); continue;
+    }
     g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(s.x + 4, s.y + 6, 6, 0, 7); g.fill();
     g.fillStyle = '#26282c'; g.beginPath(); g.arc(s.x, s.y, 6.5, 0, 7); g.fill();
     g.fillStyle = '#7a7f88'; g.beginPath(); g.arc(s.x - 2, s.y - 2, 2, 0, 7); g.fill();
