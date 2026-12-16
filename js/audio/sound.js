@@ -227,7 +227,7 @@ export const sfx = {
     const p = place(x, y); if (p.vol <= 0.02) return;
     const t = now(), o = out(p.vol, p.pan);
     if (hit) { noise(t, 0.5, o, { type: 'lowpass', freq: 900, to: 100, vol: 1.1 }); osc('sine', 60, t, 0.4, o, { to: 30, vol: 1 }); }
-    else this.splash(x, y);
+    else sfx.splash(x, y);
   },
   fireball(x, y) {
     if (!ready() || !sfxOn() || !allow('fire', 6)) return;
@@ -275,13 +275,13 @@ export const sfx = {
   yargh(x, y) { // pirate: "Yarrrgh!"
     if (!allow('yargh', 0.5)) return;
     const k = r(0.9, 1.15);
-    this.voice([[300, 2200, 0.08], [750, 1250, 0.25], [520, 1350, 0.3], [480, 1300, 0.12]], [130 * k, 95 * k], x, y, { growl: 22, vol: 1.2 });
+    sfx.voice([[300, 2200, 0.08], [750, 1250, 0.25], [520, 1350, 0.3], [480, 1300, 0.12]], [130 * k, 95 * k], x, y, { growl: 22, vol: 1.2 });
   },
   vikingCry(x, y) { // viking boarding: "Hah!" / "Ho!"
     if (!allow('viking', 2)) return;
     const k = r(0.85, 1.2);
-    if (Math.random() < 0.5) this.voice([[700, 1200, 0.18], [650, 1100, 0.1]], [170 * k, 130 * k], x, y, { vol: 1.5, rasp: 0.3 });
-    else this.voice([[450, 800, 0.22], [420, 750, 0.1]], [150 * k, 110 * k], x, y, { vol: 1.5, rasp: 0.25 });
+    if (Math.random() < 0.5) sfx.voice([[700, 1200, 0.18], [650, 1100, 0.1]], [170 * k, 130 * k], x, y, { vol: 1.5, rasp: 0.3 });
+    else sfx.voice([[450, 800, 0.22], [420, 750, 0.1]], [150 * k, 110 * k], x, y, { vol: 1.5, rasp: 0.25 });
   },
   // Aliens chattering: warbly gliding beeps through a ring modulator
   alien(x, y, n = 6) {
@@ -305,7 +305,7 @@ export const sfx = {
   // ---- newer stages ----
   hut(x, y) { // quarterback: "Hut!" and the whoosh of a spiral
     if (!allow('hut', 1.5)) return;
-    this.voice([[400, 1700, 0.07], [650, 1150, 0.12]], [150, 130], x, y, { vol: 1.1, rasp: 0.3 });
+    sfx.voice([[400, 1700, 0.07], [650, 1150, 0.12]], [150, 130], x, y, { vol: 1.1, rasp: 0.3 });
     if (ready() && sfxOn()) { const p = place(x, y); noise(now() + 0.1, 0.35, out(p.vol * 0.6, p.pan), { freq: 900, q: 2, to: 2500, vol: 0.5 }); }
   },
   footballHit(x, y) { // thump, and the crowd goes wild
@@ -324,18 +324,18 @@ export const sfx = {
   elf(x, y) { // elf: a squeaky "hee hee!"
     if (!allow('elf', 1.2)) return;
     const k = r(0.95, 1.15);
-    this.voice([[300, 2300, 0.09], [300, 2300, 0.05], [320, 2350, 0.1]], [420 * k, 520 * k], x, y, { vol: 0.8, rasp: 0.05 });
+    sfx.voice([[300, 2300, 0.09], [300, 2300, 0.05], [320, 2350, 0.1]], [420 * k, 520 * k], x, y, { vol: 0.8, rasp: 0.05 });
   },
   sleigh(x, y) { // sleigh bells and a jolly "ho ho ho"
     if (!ready() || !sfxOn() || !allow('sleigh', 0.5)) return;
     const p = place(x, y), t = now(), o = out(p.vol * 0.7, p.pan);
     for (let i = 0; i < 14; i++) for (const f of [2600, 3900, 5200]) osc('sine', f * r(0.98, 1.02), t + i * 0.09, 0.12, o, { vol: 0.1 });
-    for (let i = 0; i < 3; i++) setTimeout(() => this.voice([[500, 900, 0.16]], [110, 95], x, y, { vol: 1, rasp: 0.2 }), 400 + i * 260);
+    for (let i = 0; i < 3; i++) setTimeout(() => sfx.voice([[500, 900, 0.16]], [110, 95], x, y, { vol: 1, rasp: 0.2 }), 400 + i * 260);
   },
   laugh(x, y) { // villain: "Mwa-ha-ha-ha!"
     if (!allow('laugh', 0.25)) return;
-    this.voice([[300, 800, 0.12], [750, 1200, 0.18]], [120, 110], x, y, { vol: 1.1, rasp: 0.15 });
-    [0, 1, 2].forEach(i => setTimeout(() => this.voice([[300, 1700, 0.05], [750, 1200, 0.14]], [125 - i * 8, 115 - i * 8], x, y, { vol: 1, rasp: 0.2 }), 330 + i * 200));
+    sfx.voice([[300, 800, 0.12], [750, 1200, 0.18]], [120, 110], x, y, { vol: 1.1, rasp: 0.15 });
+    [0, 1, 2].forEach(i => setTimeout(() => sfx.voice([[300, 1700, 0.05], [750, 1200, 0.14]], [125 - i * 8, 115 - i * 8], x, y, { vol: 1, rasp: 0.2 }), 330 + i * 200));
   },
   missile(x, y) { // launch: a rising rocket roar
     if (!ready() || !sfxOn() || !allow('missile', 3)) return;
@@ -356,7 +356,7 @@ export const sfx = {
   meow(x, y) { // a cat: "mee-OW"
     if (!allow('meow', 1)) return;
     const k = r(0.9, 1.2);
-    this.voice([[350, 2000, 0.12], [800, 1600, 0.18], [500, 900, 0.12]], [480 * k, 380 * k], x, y, { vol: 0.9, rasp: 0.03 });
+    sfx.voice([[350, 2000, 0.12], [800, 1600, 0.18], [500, 900, 0.12]], [480 * k, 380 * k], x, y, { vol: 0.9, rasp: 0.03 });
   },
   purr() { // cuteness overload
     if (!ready() || !sfxOn() || !allow('purr', 0.6)) return;
@@ -384,7 +384,7 @@ export const sfx = {
   otter(x, y) { // a happy little squeak
     if (!allow('otter', 1)) return;
     const k = r(0.95, 1.2);
-    this.voice([[400, 2400, 0.06], [350, 2600, 0.08], [380, 2500, 0.06]], [700 * k, 900 * k], x, y, { vol: 0.6, rasp: 0.02 });
+    sfx.voice([[400, 2400, 0.06], [350, 2600, 0.08], [380, 2500, 0.06]], [700 * k, 900 * k], x, y, { vol: 0.6, rasp: 0.02 });
   },
   panda(x, y) { // munch munch (bamboo)
     if (!ready() || !sfxOn() || !allow('panda', 1)) return;
@@ -409,11 +409,11 @@ export const sfx = {
   },
   squawk(x, y) { // penguin throws a snowball
     if (!allow('squawk', 3)) return;
-    this.voice([[600, 1200, 0.07], [500, 1000, 0.09]], [500, 380], x, y, { vol: 0.7, rasp: 0.5 });
+    sfx.voice([[600, 1200, 0.07], [500, 1000, 0.09]], [500, 380], x, y, { vol: 0.7, rasp: 0.5 });
   },
   ook(x, y) { // monkey throws a coconut: "ook ook!"
     if (!allow('ook', 3)) return;
-    this.voice([[350, 800, 0.08], [0, 0, 0.05], [350, 800, 0.1]], [420, 520], x, y, { vol: 0.7, rasp: 0.2 });
+    sfx.voice([[350, 800, 0.08], [0, 0, 0.05], [350, 800, 0.1]], [420, 520], x, y, { vol: 0.7, rasp: 0.2 });
   },
   squeak(x, y) { // rubber duck
     if (!ready() || !sfxOn() || !allow('squeak', 1.5)) return;
@@ -422,11 +422,11 @@ export const sfx = {
   },
   hiyah(x, y) { // ninja throws a shuriken
     if (!allow('hiyah', 3)) return;
-    this.voice([[300, 2200, 0.05], [800, 1300, 0.14]], [520, 380], x, y, { vol: 0.75, rasp: 0.25 });
+    sfx.voice([[300, 2200, 0.05], [800, 1300, 0.14]], [520, 380], x, y, { vol: 0.75, rasp: 0.25 });
   },
   yeehaw(x, y) { // cowboy lights and throws dynamite
     if (!allow('yeehaw', 2)) return;
-    this.voice([[300, 2300, 0.12], [800, 1200, 0.08], [600, 1000, 0.16]], [260, 420, 360], x, y, { vol: 0.75, rasp: 0.2 });
+    sfx.voice([[300, 2300, 0.12], [800, 1200, 0.08], [600, 1000, 0.16]], [260, 420, 360], x, y, { vol: 0.75, rasp: 0.2 });
   },
   buzz(x, y) { // a giant bee flies in
     if (!ready() || !sfxOn() || !allow('buzz', 1)) return;

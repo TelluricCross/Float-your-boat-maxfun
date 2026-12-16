@@ -2,7 +2,7 @@
 //   daily quests (3 a day, same for everyone on that day), the login streak, the Daily River (a set course per day),
 //   River+ difficulty levels, cosmetics (wake trails, flags, paint), the collection book and saved boat blueprints.
 // Kept in its own save slot (KEY) next to the main save, and checked field by field when it loads.
-import { save, persist, addParts, owned, rollPack, packOpen } from './save.js';
+import { save, persist, addParts, owned, rollPack, packOpen, setPlusLevel } from './save.js';
 import { PARTS, THEMES, ACTIVE_SHOP, PACKS, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
 import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
 import { limitHard } from './game/mega-themes.js';
@@ -19,6 +19,10 @@ export const meta = {
   book: { seen: {}, bosses: {} },
   blueprints: [null, null, null, null, null],
   pets: { owned: [], sel: '' },
+  wheel: { spins: 0, day: '', fin: false, bosses: 0, total: 0 },
+  // 🎣 fishing (fishing.js): runs used today + bonus runs, the Fish Hold, pearls, the Harbor Board, fish pets
+  fish: { day: '', used: 0, bonus: 0, rerolls: 0, week: '', hold: {}, pearls: 0, pearlsEver: 0, orders: [], next: 0, filled: 0,
+    legendDone: 0, demand: {}, pets: [], pet: '', koiPity: 0, caught: 0, best: 0, boxes: 0 },
 };
 
 /* ---------- dates and a seeded random (so everyone gets the same quests and Daily River on a day) ---------- */
@@ -59,6 +63,19 @@ function load() {
     // the pixel editor's colours, one per build-grid square ("column,row": "#rrggbb")
     meta.cos.pix = {};
     if (plain(s.cos.pix)) for (const [k, v] of Object.entries(s.cos.pix).slice(0, 600)) if (/^\d{1,2},\d{1,2}$/.test(k) && /^#[0-9a-f]{6}$/i.test(v)) meta.cos.pix[k] = v;
+  }
+  if (plain(s.wheel)) { meta.wheel.spins = int(s.wheel.spins, 0, 999); meta.wheel.day = day(s.wheel.day); meta.wheel.fin = s.wheel.fin === true; meta.wheel.bosses = int(s.wheel.bosses, 0, 9); meta.wheel.total = int(s.wheel.total, 0, 1e6); }
+  if (plain(s.fish)) { // (checked field by field: it comes from this phone's storage)
+    const f = s.fish, m = meta.fish, num = (v, hi) => int(v, 0, hi);
+    m.day = day(f.day); m.used = num(f.used, 9); m.bonus = num(f.bonus, 999); m.rerolls = num(f.rerolls, 9); m.week = day(f.week);
+    m.pearls = num(f.pearls, 1e7); m.pearlsEver = num(f.pearlsEver, 1e8); m.next = num(f.next, 1e14); m.filled = num(f.filled, 1e6); m.legendDone = num(f.legendDone, 1e14);
+    m.koiPity = num(f.koiPity, 999); m.caught = num(f.caught, 1e8); m.best = num(f.best, 1e5); m.boxes = num(f.boxes, 1e6);
+    if (plain(f.hold)) for (const [k, v] of Object.entries(f.hold)) if (/^[a-z]{2,12}$/.test(k)) m.hold[k] = num(v, 1e6);
+    if (plain(f.demand)) for (const [k, v] of Object.entries(f.demand)) if (/^[a-z]{2,12}$/.test(k) && plain(v)) m.demand[k] = { v: Math.min(1, Math.max(0.6, Number(v.v) || 1)), t: num(v.t, 1e14) };
+    if (Array.isArray(f.pets)) m.pets = f.pets.filter(p => ['fp_puffer', 'fp_sword', 'fp_koi'].includes(p)).slice(0, 3);
+    m.pet = m.pets.includes(f.pet) ? f.pet : '';
+    if (Array.isArray(f.orders)) m.orders = f.orders.filter(o => plain(o) && plain(o.need) && ['small', 'medium', 'big'].includes(o.size)).slice(0, 5)
+      .map(o => ({ id: String(o.id).slice(0, 8), who: String(o.who).slice(0, 40), size: o.size, need: Object.fromEntries(Object.entries(o.need).filter(([k]) => /^[a-z]{2,12}$/.test(k)).map(([k, v]) => [k, int(v, 1, 99)])) }));
   }
   meta.plus = int(s.plus, 0, PLUS_MAX); meta.plusSel = Math.min(meta.plus, int(s.plusSel, 0, PLUS_MAX));
   if (Array.isArray(s.plusWins)) meta.plusWins = Array.from({ length: PLUS_MAX + 1 }, (_, i) => int(s.plusWins[i], 0, 1e6));
@@ -179,6 +196,7 @@ export function dailyDone(dist) {
 // Win the river to unlock River+1, win River+1 to unlock River+2, and so on. Each level: more and nastier hazards,
 // harder hits, and bigger rewards. Stars count your wins at each level.
 export const PLUS_MAX = 5;
+setPlusLevel(() => meta.plus || 0); // e.g. the Phantom Vault needs River+3
 export function plusMods(L = meta.plusSel) {
   return { L, haz: 1 + 0.2 * L, dmg: 1 + 0.15 * L, gold: 1 + 0.25 * L, finish: 1 + 0.5 * L, mobs: L };
 }
@@ -204,6 +222,14 @@ export const COSMETICS = {
     confetti:{ name: 'Confetti wake', cost: 10000 },
     lightning:{ name: 'Lightning wake', cost: 14000 },
     coinw:   { name: 'Gold coin wake', cost: 20000 },
+    // ✨ rare, glowing, Reward Wheel only (wheel: true = can't be bought)
+    aurora:  { name: 'Aurora wake', wheel: true },
+    phoenix: { name: 'Phoenix wake', wheel: true },
+    galaxy:  { name: 'Galaxy wake', wheel: true },
+    // 🎣 from Tackle Boxes only (fish: true)
+    schoolwake: { name: 'School of fish wake', fish: true },
+    jumpwake:   { name: 'Leaping fish wake', fish: true },
+    koiwake:    { name: '✨ Golden Koi wake', fish: true, glow: true },
   },
   flag: {
     jolly:   { name: 'Jolly Roger', cost: 2500 },
@@ -215,6 +241,12 @@ export const COSMETICS = {
     wavef:   { name: 'Ocean wave flag', cost: 7000 },
     boltf:   { name: 'Lightning flag', cost: 9000 },
     moonf:   { name: 'Moon and stars', cost: 11000 },
+    prismf:  { name: 'Prism flag', wheel: true },
+    glowf:   { name: 'Radiant banner', wheel: true },
+    fishbone: { name: 'Fish-bone flag', fish: true },
+    anchorf:  { name: 'Anchor flag', fish: true },
+    lanternf: { name: '✨ Lantern-fish flag', fish: true, glow: true },
+    harborf:  { name: 'Harbor Master flag', fish: true },
   },
   paint: {
     ocean:   { name: 'Ocean blue', cost: 2000, color: '#2a8fe8' },
@@ -228,11 +260,58 @@ export const COSMETICS = {
     lava:    { name: 'Lava red', cost: 7000, color: '#e8342a' },
     chrome:  { name: 'Chrome', cost: 18000, color: '#d8e0e8' },
     custom:  { name: 'Custom paint (pixel editor)', cost: 20000, custom: true },
+    holo:    { name: 'Holographic', wheel: true, anim: 'holo' },
+    pearl:   { name: 'Shimmering pearl', wheel: true, anim: 'pearl' },
+    neon:    { name: 'Neon glow', wheel: true, anim: 'neon' },
+    seaweed:      { name: 'Seaweed green', fish: true, color: '#3a8a52' },
+    scales:       { name: 'Fish scales', fish: true, anim: 'scales' },
+    shimmerscale: { name: '✨ Shimmering scales', fish: true, anim: 'shimmer', glow: true },
   },
 };
+
+/* ---------- 🎡 Reward Wheel ---------- */
+// Spins: reaching the end of the Daily River (once a day) and every boss beaten on the Daily River (up to 2 a day).
+// Slices: mostly gold; a shop cosmetic you don't own yet; a spin again; and the rare glowing wheel-only cosmetics.
+export const WHEEL_BOSS_MAX = 2;
+export const WHEEL = [
+  { id: 'g500',  label: '500', gold: 500,   w: 20, col: '#3a9aff' },
+  { id: 'cos',   label: 'Style', cos: true, w: 14, col: '#ff5fb0' },
+  { id: 'g1000', label: '1,000', gold: 1000, w: 16, col: '#4ade5a' },
+  { id: 'again', label: 'Again!', again: true, w: 10, col: '#ff9a2e' },
+  { id: 'g2500', label: '2,500', gold: 2500, w: 14, col: '#9a5aff' },
+  { id: 'rare',  label: 'RARE', rare: true,  w: 8,  col: '#ffd23a' },
+  { id: 'g5000', label: '5,000', gold: 5000, w: 6,  col: '#e8342a' },
+  { id: 'g750',  label: '750', gold: 750,   w: 4,  col: '#2ac8c8' },
+  { id: 'fishrun', label: '🎣 +1', fishrun: true, w: 8, col: '#1aa8a0' }, // a bonus Fishing River run (saved until used)
+];
+const wheelDay = () => { const t = today(); if (meta.wheel.day !== t) { meta.wheel.day = t; meta.wheel.fin = false; meta.wheel.bosses = 0; } };
+// kind 'finish' (reached the end of the Daily River) or 'boss' (beat a boss on it); true if a spin was earned
+export function earnSpin(kind) {
+  wheelDay();
+  if (kind === 'finish') { if (meta.wheel.fin) return false; meta.wheel.fin = true; }
+  else { if (meta.wheel.bosses >= WHEEL_BOSS_MAX) return false; meta.wheel.bosses++; }
+  meta.wheel.spins++; saveMeta(); return true;
+}
+export const spinsLeftToday = () => { wheelDay(); return (meta.wheel.fin ? 0 : 1) + (WHEEL_BOSS_MAX - meta.wheel.bosses); };
+const notOwned = rare => Object.entries(COSMETICS).flatMap(([k, list]) => Object.entries(list).filter(([id, c]) => !!c.wheel === rare && !c.custom && !c.fish && !meta.cos.owned.includes(id)).map(([id]) => [k, id]));
+// Uses a spin: picks a slice and gives its prize. Returns { i (slice index), text, kind, id } or null.
+export function spinWheel(rng = Math.random) {
+  if (meta.wheel.spins <= 0) return null;
+  meta.wheel.spins--; meta.wheel.total++;
+  let x = rng() * WHEEL.reduce((a, s) => a + s.w, 0), i = 0;
+  for (; i < WHEEL.length - 1; i++) { x -= WHEEL[i].w; if (x <= 0) break; }
+  const S = WHEEL[i], out = { i };
+  const giveCos = list => { const [k, id] = list[Math.floor(rng() * list.length)]; meta.cos.owned.push(id); out.kind = k; out.id = id; out.text = COSMETICS[k][id].name; };
+  if (S.gold) { save.coins += S.gold; out.text = S.gold.toLocaleString() + ' gold'; }
+  else if (S.again) { meta.wheel.spins++; out.text = 'a free spin'; }
+  else if (S.fishrun) { meta.fish.bonus++; out.text = 'a bonus Fishing River run (saved until you use it)'; }
+  else if (S.rare) { const l = notOwned(true); if (l.length) { giveCos(l); out.rare = true; } else { save.coins += 10000; out.text = '10,000 gold (you have every rare!)'; } }
+  else { const l = notOwned(false); if (l.length) giveCos(l); else { save.coins += 3000; out.text = '3,000 gold'; } }
+  persist(); saveMeta(); return out;
+}
 export function buyCos(kind, id) {
   const c = COSMETICS[kind]?.[id];
-  if (!c || meta.cos.owned.includes(id) || save.coins < c.cost) return false;
+  if (!c || c.wheel || c.fish || meta.cos.owned.includes(id) || save.coins < c.cost) return false; // (wheel-only and Tackle Box cosmetics can't be bought)
   save.coins -= c.cost; meta.cos.owned.push(id); meta.cos[kind] = id;
   persist(); saveMeta(); return true;
 }

@@ -57,11 +57,20 @@ const ART = {
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(12 + Math.cos(a) * 3, 12 + Math.sin(a) * 3); g.lineTo(12 + Math.cos(a) * 10, 12 + Math.sin(a) * 10); g.stroke(); }
     g.fillStyle = '#16323f'; g.fillRect(8.5, 8.5, 7, 7); g.fillStyle = '#5affd8'; g.fillRect(10, 10, 4, 4);
   },
-  horn(g) { // brass foghorn bell facing the front
-    base(g, '#5e3c1b', '#2e1a0b', '#8a5a32');
-    g.fillStyle = '#c8a24a'; g.beginPath(); g.moveTo(4, 10); g.lineTo(16, 4); g.lineTo(23, 2); g.lineTo(23, 22); g.lineTo(16, 20); g.lineTo(4, 14); g.closePath(); g.fill();
-    g.fillStyle = '#6b5014'; g.beginPath(); g.ellipse(22, 12, 2, 9, 0, 0, 7); g.fill();
-    g.fillStyle = '#f2d98a'; g.fillRect(6, 10, 9, 1.5);
+  horn(g) { // Ghost Horn: a pale, glowing spectral horn on a dark plank, with a wisp of ghost-fire
+    base(g, '#2e2a40', '#16131f', '#4a4466');
+    g.fillStyle = 'rgba(160,255,220,.25)'; g.beginPath(); g.arc(14, 12, 10, 0, 7); g.fill();
+    g.fillStyle = '#bff5e6'; g.beginPath(); g.moveTo(4, 10); g.lineTo(16, 4); g.lineTo(23, 2); g.lineTo(23, 22); g.lineTo(16, 20); g.lineTo(4, 14); g.closePath(); g.fill();
+    g.fillStyle = '#4fbf9a'; g.beginPath(); g.ellipse(22, 12, 2, 9, 0, 0, 7); g.fill();
+    g.fillStyle = '#ffffff'; g.fillRect(6, 10, 9, 1.5);
+    g.fillStyle = '#16131f'; g.beginPath(); g.arc(11, 7.5, 1.3, 0, 7); g.arc(14.5, 7, 1.3, 0, 7); g.fill(); // little ghost eyes in the glow
+  },
+  revive(g) { // a golden phoenix feather over a glowing plank
+    base(g, '#7a5a14', '#3e2c06', '#f0d24a');
+    g.fillStyle = 'rgba(255,230,120,.35)'; g.beginPath(); g.arc(12, 12, 9, 0, 7); g.fill();
+    g.fillStyle = '#ff8a3a'; g.beginPath(); g.moveTo(6, 19); g.quadraticCurveTo(8, 7, 18, 4); g.quadraticCurveTo(15, 13, 6, 19); g.fill();
+    g.fillStyle = '#ffd95a'; g.beginPath(); g.moveTo(7, 18); g.quadraticCurveTo(10, 9, 16, 6); g.quadraticCurveTo(13, 13, 7, 18); g.fill();
+    g.strokeStyle = '#fff6c8'; g.lineWidth = 1; g.beginPath(); g.moveTo(6.5, 19); g.lineTo(16, 6.5); g.stroke();
   },
   repair(g) { // workbench with a hammer and wrench
     base(g, '#4f9a4f', '#24522a', '#7cc37c');
@@ -118,10 +127,54 @@ const ART = {
     g.fillStyle = 'rgba(255,255,255,.35)';
     g.beginPath(); g.moveTo(4, 20); g.lineTo(12, 4); g.lineTo(16, 4); g.lineTo(8, 20); g.fill();
   },
+  alien(g) { // iridescent green-silver alloy with glowing circuit lines
+    base(g, '#5ac8a8', '#24604e', '#c8fff0');
+    g.fillStyle = 'rgba(180,120,255,.25)'; g.beginPath(); g.moveTo(0, 24); g.lineTo(24, 0); g.lineTo(24, 10); g.lineTo(10, 24); g.fill();
+    g.strokeStyle = '#d8fff4'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(4, 7); g.lineTo(10, 7); g.lineTo(13, 11); g.lineTo(20, 11); g.moveTo(5, 17); g.lineTo(11, 17); g.lineTo(14, 14); g.stroke();
+    g.fillStyle = '#ffffff'; [[10, 7], [20, 11], [14, 14]].forEach(([x, y]) => dot(g, x, y, 1.3));
+  },
+  yggdrasil(g) { // pale golden World Tree wood with green-glowing rune bands
+    base(g, '#8a6a3a', '#4a3618', '#c8a46a');
+    g.strokeStyle = 'rgba(60,40,10,.45)'; g.lineWidth = 1; for (const y of [4, 9, 15, 20]) { g.beginPath(); g.moveTo(1, y); g.quadraticCurveTo(12, y + 2, 23, y); g.stroke(); }
+    g.fillStyle = '#6ad86a'; g.fillRect(1, 11, 22, 2.2);
+    g.fillStyle = '#d8ffb0'; [[5, 12.1], [12, 12.1], [19, 12.1]].forEach(([x, y]) => dot(g, x, y, 1.1));
+  },
+  firebumper(g) { // dark red rubber with a flame badge
+    g.fillStyle = '#2a1210'; g.beginPath(); g.roundRect(0, 0, 24, 24, 7); g.fill();
+    g.fillStyle = '#4a1e18'; g.beginPath(); g.roundRect(2, 2, 20, 20, 6); g.fill();
+    g.strokeStyle = '#ff7a2a'; g.lineWidth = 2; g.beginPath(); g.roundRect(5, 5, 14, 14, 4); g.stroke();
+    g.fillStyle = '#ffb02a'; g.beginPath(); g.moveTo(12, 7); g.quadraticCurveTo(16, 12, 14, 16); g.quadraticCurveTo(12, 18, 10, 16); g.quadraticCurveTo(8, 12, 12, 7); g.fill();
+    g.fillStyle = '#ffe28a'; g.beginPath(); g.arc(12, 14.5, 1.6, 0, 7); g.fill();
+  },
+  ward2(g) { // enhanced warded plate: brighter violet plate with a glowing double rune ring
+    base(g, '#8a64d8', '#45288a', '#c8b0ff');
+    g.strokeStyle = '#f0e6ff'; g.lineWidth = 1.6; g.beginPath(); g.arc(12, 12, 7.5, 0, 7); g.stroke();
+    g.strokeStyle = '#ffe07a'; g.lineWidth = 1.2; g.beginPath(); g.arc(12, 12, 4.5, 0, 7); g.stroke();
+    g.fillStyle = '#ffffff'; for (let k = 0; k < 6; k++) dot(g, 12 + Math.cos(k * 1.047) * 7.5, 12 + Math.sin(k * 1.047) * 7.5, 1.1);
+  },
   bumper(g) {
     g.fillStyle = '#18181b'; g.beginPath(); g.roundRect(0, 0, 24, 24, 7); g.fill();
     g.fillStyle = '#2f2f35'; g.beginPath(); g.roundRect(2, 2, 20, 20, 6); g.fill();
     g.strokeStyle = '#f2c230'; g.lineWidth = 2; g.beginPath(); g.roundRect(5, 5, 14, 14, 4); g.stroke();
+  },
+  chill(g) { // map upgrade: a calm lagoon tile, a lily pad and a little sun
+    base(g, '#2e8a7c', '#17463f', '#6fd3c0');
+    g.fillStyle = '#ffd95a'; g.beginPath(); g.arc(17, 7, 3.5, 0, 7); g.fill();
+    g.fillStyle = '#3fae5a'; g.beginPath(); g.arc(10, 15, 6, 0.5, 6.0); g.lineTo(10, 15); g.fill();
+    g.fillStyle = '#ff9ac8'; g.beginPath(); g.arc(11, 14, 1.8, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(15, 19); g.quadraticCurveTo(18, 17.5, 21, 19); g.stroke();
+  },
+  treasure(g) { // map upgrade: a tiny gold-trimmed treasure chest with a map X
+    base(g, '#6a4416', '#3a2208', '#b07a2a');
+    g.fillStyle = '#8a5a22'; g.fillRect(5, 9, 14, 10); g.fillStyle = '#a8702c'; g.beginPath(); g.moveTo(5, 10); g.quadraticCurveTo(12, 3, 19, 10); g.fill();
+    g.fillStyle = '#f2c43a'; g.fillRect(5, 11, 14, 2); g.fillRect(11, 9, 2.5, 6);
+    g.fillStyle = '#fff2a0'; for (const [x, y] of [[7, 6], [17, 5.5], [20, 15]]) { g.beginPath(); g.arc(x, y, 1, 0, 7); g.fill(); }
+  },
+  regen(g) { // a green healing cross inside a circling arrow
+    base(g, '#2f7a46', '#163d22', '#5ad87a');
+    g.strokeStyle = '#c8ffd6'; g.lineWidth = 2; g.beginPath(); g.arc(12, 12, 7.5, 0.4, 5.6); g.stroke();
+    g.fillStyle = '#c8ffd6'; g.beginPath(); g.moveTo(19.5, 7); g.lineTo(20.5, 12.5); g.lineTo(15.5, 10.5); g.fill();
+    g.fillStyle = '#ffffff'; g.fillRect(10.5, 7.5, 3, 9); g.fillRect(7.5, 10.5, 9, 3);
   },
   magnet(g) { // a red horseshoe magnet with silver tips, coins tugging towards it
     base(g, '#9a1e24', '#5a0e12', '#d8343c');

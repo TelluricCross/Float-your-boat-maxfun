@@ -1,7 +1,7 @@
 // "How to play" tour: a spotlight walks through the screens, one card at a time.
 // Runs by itself the first time the game is opened (after any pop-up like the daily streak closes),
 // and any time from the ❓ Help button in the top bar or "How to play" in Settings.
-import { showScreen } from './shell.js';
+import { showScreen, currentScreen } from './shell.js';
 import { GOAL } from '../config.js';
 import { LATEST, showPatchNotes } from '../patchnotes.js';
 
@@ -19,35 +19,78 @@ const CONTROLS = `<div class="tut-mock">
   <div class="tm-acts"><i>💥</i><i>🚀</i><b>Active blocks</b></div>
   <div class="tm-btns"><i>❚❚</i><i>📷</i><b>Pause · Photo</b></div></div>`;
 
-const STEPS = [
-  { title: 'Welcome aboard! ⛵', text: `Build a boat, sail it down a dangerous river, and reach the <b>treasure</b> at the end of stage 10 (${GOAL.toLocaleString()} m).<br>This quick tour shows you everything. You can replay it any time from <b>❓ Help</b> at the top.` },
-  { screen: 'build', target: '#bc', title: 'Your boat', text: 'This is your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap or drag to place blocks. Every block must connect to the core, or it falls off.' },
-  { screen: 'build', target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. The <b>✨ Shiny</b> tab holds rare shiny blocks (10% tougher).<br>Put a <b>ship\'s wheel</b> on to steer, or leave it off for +25% coins.' },
-  { screen: 'build', target: '#stats', title: 'Boat stats and Launch', text: 'Check your boat\'s health and weight here. Metal is tough but heavy (slower); wood is weak but floats. When you\'re ready, press <b>Launch!</b>' },
-  { title: 'Sailing', html: CONTROLS, text: 'Your boat drifts down the river on its own. <b>Steer</b> with the stick (or the arrow keys) if you have a ship\'s wheel. <b>Active blocks</b> like cannons get round buttons. Left-handed? Put the stick on the right in <b>⚙ Settings</b>. <b>❚❚</b> pauses the run and <b>📷</b> saves a photo. Dodge rocks, grab coins, and keep your core safe!' },
-  { title: 'The river', text: '10 stages, picked at random every run (over 100 kinds!).<br>⚠️ <b>Stages 4 and 7</b> are always <b>HARD</b> stages, built to wreck certain blocks.<br>👹 <b>Stages 5 and 10</b> have a <b>boss</b>.<br>🎲 <b>Stage 9</b> is the <b>Crazy Stage</b>, mixed from random bits of other stages.<br>As each stage starts you pick 1 of 3 <b>upgrades</b> that last for that stage (8 seconds to choose).' },
-  { screen: 'shop', target: '.blockpack', title: 'Shop: block packs', text: 'Gold from your runs buys <b>block packs</b>, the <b>only</b> way to get new blocks. Better packs open when you first reach stages 3, 5, 7 and 10. Every block has a 3% chance to come out ✨ shiny. The Shop also sells extra active slots, bigger boats and the Mystery Pet Box.' },
-  { screen: 'pets', target: '#petbox', title: 'Pets', text: 'Pets swim ahead of your boat and smash obstacles for you. Win them from the <b>Mystery Pet Box</b> in the Shop (no repeats), then pick which one comes along here.' },
-  { screen: 'fun', target: '#funbox', title: 'Max Fun', text: 'Come back every day: <b>daily quests</b>, a <b>login streak</b> (day 7 gives a free block pack), the <b>Daily River</b> (the same course for everyone, with its own leaderboard), harder <b>River+</b> levels, boat cosmetics and a collection book.' },
-  { screen: 'fun', target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run, but it never stops at stage 10. Hard stages, bosses and Crazy Stages keep coming until your boat sinks. How far can you get? It has its own leaderboard.' },
-  { screen: 'parts', target: '#plist', title: 'Parts', text: 'Every block in the game, with its stats, strengths and weaknesses, and which pack it comes from.' },
-  { screen: 'build', target: '#tabs', title: 'And the rest', text: '<b>Achievements</b>: silly goals that pay gold. <b>Photos</b>: your snapshots, to save or share. <b>Ranks</b>: online leaderboards for the Daily River, this week, all time, most gold and the Endless River, each showing the River+ difficulty it was played on (pick a name and race your friends).' },
-  { id: 'core470', added: '4.70', screen: 'build', target: '.gbox', title: '🛡️ Protect your core', text: 'An <b>exposed</b> block is one with at least one open side (no block touching it there). Obstacles and attacks hit exposed blocks; the blocks inside only feel 25% splash.<br><b>Your core is now armoured:</b> with a block on all <b>4 sides</b> (front, back, left, right) it takes <b>no damage at all</b>, not even splash, boss slams, explosions or lava. Lose one of those blocks and the core is exposed and can be hurt again, so build thick walls round it.',
-    html: '<p class="tut-core"><span><span class="tgrid"><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc c">♥</i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i></span><b>Safe</b></span><span><span class="tgrid"><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc c">♥</i><i class="tc e"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i></span><b>Exposed</b></span></p>' },
-  { id: 'actives466', added: '4.66', screen: 'build', target: '#pal', title: '🔧 Active blocks got better', text: 'The <b>Spring</b> is now a <b>Tow magnet</b>: it pulls every coin and sponsor box within two screens to your boat. The <b>Bubble shield</b> is solid (obstacles bounce off) and soaks up damage until it pops. The <b>Repair bench</b> fully fixes 10 damaged blocks anywhere, and the <b>Booster</b> is much stronger. <b>Keels</b> now swing your boat round so they sit at the back (more keels, faster).' },
-  { id: 'autodrive466', added: '4.66', screen: 'shop', target: '.pack.special', title: '🤖 Auto Drive', text: 'Can\'t be bothered steering? The <b>Auto Drive</b> block (Shop, 250,000 gold) steers around rocks, logs, ships and hazards by itself. Put it anywhere on your boat. You can still steer whenever you want.' },
-  { id: 'style466', added: '4.66', screen: 'fun', target: '.fcard.style', title: '🎨 Paint your own boat', text: 'New in <b>Boat style</b>: <b>Custom paint</b> opens a pixel editor where you colour every block of your boat yourself, plus new wake trails (bigger now), flags and paint jobs. Also: the <b>🔥 Streak</b> meter (it used to be Viewers) fills as you smash obstacles, and a full streak drops a sponsor box.' },
-  { id: 'steerside', added: '4.64', screen: 'build', target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side you want the steering stick on. On the right, the run buttons (active blocks, End run, pause) move to the left. You can change it any time in <b>⚙ Settings</b>.',
-    html: '<p class="tut-side"><button class="tb tut-steer" data-side="left">◀ Left</button> <button class="tb tut-steer" data-side="right">Right ▶</button></p>' },
-  { id: 'patch', added: '4.58', screen: 'build', target: '[data-sndpanel]', title: '📜 Patch notes', text: () => `Every update comes with patch notes. Open <b>⚙ Settings</b> and tap <b>📜 Patch notes</b> to see what changed.<br>Latest (version ${LATEST.v}): ${LATEST.notes[0]}`,
-    html: '<p><button class="tb tut-patch">📜 Read the patch notes</button></p>' },
-  { screen: 'build', title: "You're ready! 🏆", text: 'Tip for your first boat: put <b>iron</b> on the front to smash rocks, wood to fill gaps, and keep the core in the middle. Then <b>Launch!</b><br>Good luck, Captain.' },
+const CORE_HTML = '<p class="tut-core"><span><span class="tgrid"><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc c">♥</i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i></span><b>Safe</b></span><span><span class="tgrid"><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc c">♥</i><i class="tc e"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i></span><b>Exposed</b></span></p>';
+const STEER_HTML = '<p class="tut-side"><button class="tb tut-steer" data-side="left">◀ Left</button> <button class="tb tut-steer" data-side="right">Right ▶</button></p>';
+const tab = t => `#tabs [data-tab="${t}"]`;
+
+// 1) The intro: shown once when the game is opened. One card per tab (the tab itself is spotlighted).
+const INTRO = [
+  { title: 'Welcome aboard! ⛵', text: `Build a boat from blocks, protect its <b>ship core</b>, and sail it down a dangerous river to the <b>treasure</b>.<br>Here's a quick look at each tab. Open a tab later and it shows you its own features the first time.` },
+  { target: tab('build'), title: '🔨 Build', text: 'Design your boat here: place blocks around your ship core, check its stats, and save designs as blueprints.' },
+  { target: tab('launch'), title: '🚀 Launch', text: 'Every way to set sail: the river at Normal or harder <b>River+</b> levels, the <b>Daily River</b>, the <b>Endless River</b> and <b>Build-as-You-Go</b>.' },
+  { target: tab('fun'), title: '★ Daily', text: 'Come back every day: login streak, daily quests, the <b>Reward Wheel</b>, boat cosmetics and your collection book.' },
+  { target: tab('fishing'), title: '🎣 Fishing', text: 'The Fishing River (2 runs a day), your Fish Hold, the Harbor Board where you fill fish orders for Pearls, Tackle Boxes and fish pets.' },
+  { target: tab('shop'), title: '🛒 Shop', text: 'Spend your gold: block packs (the only way to get new blocks), pets, active slots, a bigger boat and special blocks.' },
+  { target: tab('pets'), title: '🐾 Pets', text: 'Pick a pet to swim along and smash things for you.' },
+  { target: tab('parts'), title: '📦 Parts', text: 'Every block in the game: stats, strengths, weaknesses and where to find it.' },
+  { target: tab('ach'), title: '🏅 Achievements', text: 'Silly goals that pay gold.' },
+  { target: tab('photos'), title: '📷 Photos', text: 'Snapshots you take during runs, to save or share.' },
+  { target: tab('ranks'), title: '🏆 Ranks', text: 'Online leaderboards. Your name shows here; you can change it any time.' },
+  { title: "You're ready! 🏆", text: 'Start with <b>🚀 Launch</b>: it shows how to build your first boat and set sail. Tap <b>❓ Help</b> on any tab to see its tour again.' },
 ];
 
-let i = 0, el = null, onKey = null, list = STEPS;
-export function startTutorial(steps = STEPS) {
+// 2) Tab tours: shown the first time each tab is opened (and from ❓ Help while on that tab).
+// A page with `added` (a version) is shown on its own, once, to players who saw that tab's tour before it was added.
+const TOURS = {
+  build: [
+    { target: '#bc', title: 'Your boat', text: 'Your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap or drag to place blocks; drag from one to fill a line.' },
+    { target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. <b>✨ Shiny</b> blocks are rare, tougher versions. <b>Active</b> blocks get a button during a run and need an active slot.' },
+    { target: '#stats', title: 'Boat stats', text: 'Health, weight and more. Metal is tough but heavy (slower); wood is weak but floats. The <b>🌴 Chill</b> and <b>💰 Treasure</b> rows show how much your map-upgrade blocks boost those stages.' },
+    { target: '#bps', title: 'Blueprints', text: 'Save up to 5 boat designs and load them back any time.' },
+    { target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side for the steering stick. (You can change it later in ⚙ Settings, which also has the patch notes.)', html: STEER_HTML },
+  ],
+  launch: [
+    { title: '🔨 Building your first boat', text: 'Go to <b>Build</b> and place blocks around your <b>ship core</b>. Put tough blocks (iron, steel) on the <b>front</b> (right side) to smash rocks, and fill the gaps with wood, which floats. Bigger boats are tougher but heavier.' },
+    { title: '🛡️ Protect your core', text: 'An <b>exposed</b> block has at least one open side. Obstacles and attacks hit exposed blocks; the blocks inside only feel 25% splash.<br>Your core is <b>armoured</b>: with a block on all <b>4 sides</b> it takes <b>no damage at all</b>. Lose one of those blocks and it can be hurt, and if the core breaks, the run is over.', html: CORE_HTML },
+    { target: '.fcard.plus', title: '⛵ Sail the river', text: '<b>Normal</b>: 10 random stages to the treasure. Stages 4 and 7 are <b>HARD</b>; stages 5 and 10 have a <b>boss</b>.<br>Win to unlock <b>River+1 to +5</b>: one more stage each (River+5 = 15 stages, with a big boss at the end), harder hazards and bigger rewards.' },
+    { target: '.dailyr', title: '🌊 Daily River', text: 'The same course for everyone today, with its own leaderboard. Reach the end, or beat its bosses, to earn <b>Reward Wheel</b> spins.' },
+    { target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run that never ends: hard stages, bosses and Crazy Stages keep coming until your boat sinks.' },
+    { target: '.buildr', title: '🧱 Build-as-You-Go', text: 'Start with <b>just your core</b> and grab floating blocks as you go: they snap on where they touch. Better blocks float by the further you get, and it never ends.' },
+    { id: 'launch-fish6', added: '6.0', target: '.fishl', title: '🎣 Fishing River (new!)', text: 'Catch fish instead of coins, 2 runs a day. Fill fish orders on the Harbor Board for <b>Pearls</b>, then spend them on Tackle Boxes or swap them for gold. It all lives in the new <b>Fishing</b> tab.' },
+    { title: '🎮 Sailing', html: CONTROLS, text: 'Your boat drifts with the current. <b>Steer</b> with the stick (or arrow keys) if you have a ship\'s wheel or Auto Drive. <b>Active blocks</b> get round buttons. Collect coins, smash obstacles for combos, and pick an upgrade at the end of each stage.' },
+  ],
+  fun: [
+    { target: '.fcard.streak', title: '🔥 Login streak', text: 'Play every day for more gold. Day 7 also gives a free block pack.' },
+    { target: '.fcard.quests', title: '📜 Daily quests', text: 'Three new quests every day. Finish all three for a bonus.' },
+    { target: '.fcard.wheelc', title: '🎡 Reward Wheel', text: 'Spin it with spins earned on the <b>Daily River</b> (reach the end, and beat its bosses). Mostly gold, sometimes a cosmetic, and rarely a ✨ <b>glowing</b> cosmetic you can\'t get anywhere else.' },
+    { target: '.fcard.style', title: '🎨 Boat style', text: 'Wake trails, flags and paint jobs. <b>Custom paint</b> opens a pixel editor so you can colour every block yourself. ✨ Glowing items come from the Reward Wheel.' },
+    { target: '.fcard.bookc', title: '📖 Collection book', text: 'Every creature, boss and stage you\'ve met.' },
+  ],
+  fishing: [
+    { target: '.fishsail', title: '🎣 The Fishing River', text: '10 stages of fishing waters. <b>Fish swim where coins would be</b>: sail into them to catch them. Rarer fish glow brighter, and the <b>Golden Koi</b> is very rare. No gold here: your pay is fish. You get <b>2 runs a day</b> (bonus runs come from the Reward Wheel and Tackle Boxes). Breakable docks and marinas reach out from the banks.' },
+    { target: '.fishhold', title: '🧊 Fish Hold', text: 'Every fish you catch lands here. It\'s <b>cleared every Sunday at midnight</b>: leftovers sell for scraps, but a Golden Koi is kept. So fill orders through the week!' },
+    { target: '.harbor', title: '⚓ Harbor Board', text: 'Townsfolk post fish orders: fill one to earn <b>🐚 Pearls</b>. New orders turn up every 3 hours and you can swap one a day. Fish that lots of people just turned in pay less for a few days. The ⭐ <b>legendary order</b> pays big and comes back on Mondays and Thursdays. Fill orders to rise from Deckhand to Harbor Master.' },
+    { target: '.pearls', title: '🐚 Pearls and Tackle Boxes', text: 'Swap Pearls for gold (1 🐚 = 100 gold), or open <b>Tackle Boxes</b>: gold, fishing cosmetics (some glow), Reward Wheel spins, bonus runs, Phantom Vault blocks and fish pets.' },
+    { target: '.fishpet', title: '🐠 Fishing buddy', text: '<b>Fish pets only join the Fishing River</b>, and your regular pet joins every other run: you can have one of each equipped. Fish pets make rarer fish a little more common.' },
+  ],
+  shop: [
+    { target: '.blockpack', title: 'Block packs', text: 'Packs are the <b>only</b> way to get new blocks. Better packs open as you reach further stages; the <b>Phantom Vault</b> needs River+3 and holds the rarest blocks. Every block has a small chance to come out ✨ shiny.' },
+    { target: '.petboxcard', title: 'Mystery Pet Box', text: 'A random pet that swims ahead and bonks obstacles. Never the same one twice.' },
+    { target: '.pack.slot', title: 'Upgrades', text: '<b>Active slots</b> let you use more kinds of active block at once. A <b>bigger boat</b> raises your block limit (needs River+1, then River+2).' },
+    { target: '.pack.special', title: '🤖 Auto Drive', text: 'A block that steers around danger for you. Needs River+3.' },
+  ],
+  pets: [{ target: '#petbox', title: '🐾 Pets', text: 'Pick which pet comes along. Pets smash obstacles and pester attackers, can\'t be hurt, and never get in your way. Win more from the Mystery Pet Box in the Shop.' }],
+  parts: [{ target: '#plist', title: '📦 Parts', text: 'Every block in the game with its stats, what it\'s good and bad at, and which pack it comes from.' }],
+  ach: [{ target: '#achlist', title: '🏅 Achievements', text: 'Silly goals with gold rewards. Some are secret until you get them.' }],
+  photos: [{ target: '#photobox', title: '📷 Photos', text: 'Tap 📷 during a run to take a snapshot. The best moments (like a boss going down) are saved too. Save or share them from here.' }],
+  ranks: [{ target: '#rankbox', title: '🏆 Ranks', text: 'Leaderboards for the Daily River, this week, all time, most gold, the Endless River and Build-as-You-Go. Filter by River+ level, and change your name here.' }],
+};
+
+let i = 0, el = null, onKey = null, list = INTRO, tourKey = 'intro50', homeScreen = null;
+// steps: a list of cards; key: what to mark as seen when it's finished or skipped
+export function startTutorial(steps = INTRO, key = 'intro50') {
   stop();
-  i = 0; list = steps;
+  i = 0; list = steps; tourKey = key;
   el = document.createElement('div'); el.className = 'tut'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'How to play');
   el.innerHTML = '<div class="tut-hole"></div><div class="tut-card"></div>';
   document.body.appendChild(el);
@@ -57,16 +100,16 @@ export function startTutorial(steps = STEPS) {
   show();
 }
 function stop() { if (el) el.remove(); el = null; if (onKey) removeEventListener('keydown', onKey, true); removeEventListener('resize', place); onKey = null; }
-function finish() { markDone(); markSeen(list.filter(s => s.id).map(s => s.id)); stop(); showScreen('build'); }
+function finish() { markDone(); markSeen([tourKey, ...list.filter(s => s.id).map(s => s.id)]); stop(); if (tourKey === 'intro50') { showScreen('launch'); setTimeout(() => maybeTabTour('launch'), 400); } else setTimeout(() => maybeTabTour(currentScreen()), 300); }
 function go(d) { const n = i + d; if (n < 0) return; if (n >= list.length) return finish(); i = n; show(); }
 
 function show() {
   const s = list[i], card = el.querySelector('.tut-card');
   if (s.screen) showScreen(s.screen);
-  card.innerHTML = `<div class="tut-top"><span class="tut-n">${list === STEPS ? `${i + 1} / ${list.length}` : 'New in the tour'}</span><button class="tut-skip">${list === STEPS ? 'Skip tour' : 'Close'}</button></div>
+  card.innerHTML = `<div class="tut-top"><span class="tut-n">${list.length > 1 ? `${i + 1} / ${list.length}` : ''}</span><button class="tut-skip">${list.length > 1 ? 'Skip' : 'Close'}</button></div>
     <h3>${s.title}</h3><p>${typeof s.text === 'function' ? s.text() : s.text}</p>${s.html || ''}
     <div class="tut-dots">${list.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="tut-nav">${i ? '<button class="tb tut-back">&larr; Back</button>' : '<span></span>'}<button class="tb tut-next">${i === list.length - 1 ? "Let's go!" : 'Next &rarr;'}</button></div>`;
+    <div class="tut-nav">${i ? '<button class="tb tut-back">&larr; Back</button>' : '<span></span>'}<button class="tb tut-next">${i === list.length - 1 ? 'Got it!' : 'Next &rarr;'}</button></div>`;
   card.querySelector('.tut-skip').onclick = finish;
   card.querySelector('.tut-next').onclick = () => go(1);
   const b = card.querySelector('.tut-back'); if (b) b.onclick = () => go(-1);
@@ -82,7 +125,7 @@ function show() {
 
 function place() {
   if (!el) return;
-  const s = STEPS[i], card = el.querySelector('.tut-card'), hole = el.querySelector('.tut-hole');
+  const s = list[i], card = el.querySelector('.tut-card'), hole = el.querySelector('.tut-hole');
   const W = innerWidth, H = innerHeight, t = s.target && document.querySelector(s.target);
   card.style.left = card.style.top = ''; card.classList.remove('side');
   if (!t || !t.offsetParent) { hole.style.opacity = 0; el.classList.add('dim'); center(card); return; }
@@ -115,11 +158,23 @@ function center(card) {
   card.style.left = (innerWidth - cw) / 2 + 'px'; card.style.top = Math.max(8, (innerHeight - card.offsetHeight) / 2) + 'px';
 }
 
-// first time ever: wait until no pop-up (like the daily streak) is open, then start
+// When the game opens: the intro once (after any pop-up, like the daily streak or the name prompt, closes)
+const idle = () => !document.body.classList.contains('playing') && !el && document.getElementById('modal')?.hidden !== false;
 export function maybeStartTutorial() {
-  // never seen the tour: the whole thing. Seen it before: only pages added since (once).
-  const fresh = list => list.filter(s => s.added && !seen().has(s.id));
-  if (done() && !fresh(STEPS).length) return;
-  const tryIt = () => { if (document.body.classList.contains('playing')) return; const m = document.getElementById('modal'); if (m && !m.hidden) return setTimeout(tryIt, 700); startTutorial(done() ? fresh(STEPS) : STEPS); };
+  if (seen().has('intro50')) return;
+  const tryIt = () => { if (!idle()) return setTimeout(tryIt, 700); startTutorial(INTRO, 'intro50'); };
   setTimeout(tryIt, 900);
+}
+// A tab's tour: the whole tour the first time; afterwards just pages added since (once)
+export function maybeTabTour(name) {
+  const T = TOURS[name]; if (!T || !seen().has('intro50') || !idle()) return;
+  const k = 'tab:' + name;
+  if (!seen().has(k)) return startTutorial(T, k);
+  const fresh = T.filter(s => s.added && !seen().has(s.id));
+  if (fresh.length) startTutorial(fresh, k);
+}
+export const tabTour = name => startTutorial(TOURS[name] || INTRO, TOURS[name] ? 'tab:' + name : 'intro50'); // ❓ Help on a tab
+// open a tab -> its tour (first time)
+export function initTabTours() {
+  document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) setTimeout(() => maybeTabTour(b.dataset.tab), 250); });
 }

@@ -1,8 +1,8 @@
 // Shop screen: block packs (the only way to get blocks; better ones open as you reach further stages),
 // the Mystery Pet Box, active slots and bigger boats.
-import { PACKS, PARTS, ORDER, SPECIAL_SHOP, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount, SHINY_CHANCE } from '../config.js';
+import { SPECIAL_PLUS, PACKS, PARTS, ORDER, SPECIAL_SHOP, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount, SHINY_CHANCE } from '../config.js';
 import { $, fmt } from '../util.js';
-import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen } from '../save.js';
+import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen, plusUnlocked } from '../save.js';
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
 import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
 import { paintIcons } from '../art.js';
@@ -21,10 +21,10 @@ export function renderShop() {
       <div class="box ${p.cls}"></div>
       <h3>${p.name}</h3>
       <p>${packCount(p)[0][0]} to ${packCount(p).at(-1)[0]} blocks${p.legendary ? ', and one is always an <b>active block</b>' : ''}</p>
-      <div class="contents">${p.legendary ? '<span class="qm rare" title="One guaranteed active block (or a coin magnet)">★</span>' : ''}${icons}</div>
+      <div class="contents">${p.legendary ? '<span class="qm rare" title="One guaranteed active block (or a coin magnet)">★</span>' : ''}${Object.entries(p.ultra || {}).map(([t, c]) => `<span class="pk-odds ultra"><canvas class="ico" data-t="${t}" title="${PARTS[t].name} (ultra rare)"></canvas><i>${Math.round(c * 100)}%</i>${owned(t) ? '' : '<em>NEW</em>'}</span>`).join('')}${icons}</div>
       ${open
         ? `<button class="buy" data-i="${i}" ${save.coins < p.cost ? 'disabled' : ''}>${price(p.cost)}</button>`
-        : `<button class="buy" disabled>Reach ${stageOf(p)}</button>`}
+        : `<button class="buy" disabled>${p.plus && save.best >= packUnlockAt(p) ? `Unlock River+${p.plus}` : `Reach ${stageOf(p)}`}</button>`}
     </div>`;
   }).join('');
 
@@ -41,14 +41,14 @@ export function renderShop() {
       <div class="grid3">${BOAT_TIERS.map((t, i) => `<span class="${i <= bt ? 'on' : ''}" style="width:${t.w * 2.2}px;height:${t.h * 3.3}px" title="${t.max} blocks"></span>`).join('')}</div>
       <h3>Bigger boat: ${boatTier().max} blocks</h3>
       <p>${nextB ? `Raise your boat's block limit to ${nextB.max} and get a bigger build grid (${nextB.w} &times; ${nextB.h}).` : `Biggest boat: ${boatTier().max} blocks on a ${boatTier().w} &times; ${boatTier().h} grid.`}</p>
-      ${nextB ? `<button class="buy" data-boat="1" ${save.coins < nextB.cost ? 'disabled' : ''}>${price(nextB.cost)}</button>` : '<button class="buy" disabled>Maxed out</button>'}
+      ${!nextB ? '<button class="buy" disabled>Maxed out</button>' : plusUnlocked() < (nextB.plus || 0) ? `<button class="buy" disabled>Unlock River+${nextB.plus}</button>` : `<button class="buy" data-boat="1" ${save.coins < nextB.cost ? 'disabled' : ''}>${price(nextB.cost)}</button>`}
     </div>`;
   const adCost = SPECIAL_SHOP.autodrive, adOwned = owned('autodrive') > 0;
   const autoCard = `<div class="pack special">
       <canvas class="ico big" data-t="autodrive"></canvas>
       <h3>Auto Drive</h3>
       <p>${PARTS.autodrive.d}</p>
-      ${adOwned ? '<button class="buy" disabled>Owned: place it in Build</button>' : `<button class="buy" data-auto="1" ${save.coins < adCost ? 'disabled' : ''}>${price(adCost)}</button>`}
+      ${adOwned ? '<button class="buy" disabled>Owned: place it in Build</button>' : plusUnlocked() < SPECIAL_PLUS.autodrive ? `<button class="buy" disabled>Unlock River+${SPECIAL_PLUS.autodrive}</button>` : `<button class="buy" data-auto="1" ${save.coins < adCost ? 'disabled' : ''}>${price(adCost)}</button>`}
     </div>`;
   // block packs first: they're the main thing to buy
   $('packs').innerHTML = `<h2 class="shead" id="packHead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs. ✨ Every block has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out <b>shiny</b> (10% more health and ram damage).</p>${packs}
@@ -77,9 +77,10 @@ function openPack(p) {
   const rare = Object.keys(got).some(t => PARTS[t].active || PARTS[t].shiny || t === 'magnet');
   persist(); updateTopBar(); renderShop();
   const ks = Object.keys(got), shiny = ks.some(t => PARTS[t].shiny), act = ks.some(t => PARTS[t].active && !PARTS[t].shiny);
-  const hit = [shiny && '✨ a shiny block', act && 'an active block'].filter(Boolean).join(' and ');
+  const ultra = ks.find(t => p.ultra && p.ultra[t]);
+  const hit = [ultra && `👻 the ULTRA RARE ${PARTS[ultra].name}`, shiny && '✨ a shiny block', act && !ultra && 'an active block'].filter(Boolean).join(' and ');
   showGot(`${p.name} opened!`, got, hit ? `<p class="rarehit">★ Rare find: ${hit}! ★</p>` : '');
-  if (shiny) shinyMoment();
+  if (shiny || ultra) shinyMoment();
 }
 
 // ✨ a shiny block: trumpets, and the whole screen flashes shiny gold with sparkles for a moment
@@ -105,7 +106,7 @@ function buySlot() {
 
 function buyBoat() {
   const next = BOAT_TIERS[(save.boatTier || 0) + 1];
-  if (!next || save.coins < next.cost) return;
+  if (!next || save.coins < next.cost || plusUnlocked() < (next.plus || 0)) return;
   save.coins -= next.cost; upgradeBoat();
   peakStat('boatSize', next.max);
   const earned = takeEarned();
@@ -117,7 +118,7 @@ function buyBoat() {
 
 function buyAuto() {
   const cost = SPECIAL_SHOP.autodrive;
-  if (owned('autodrive') > 0 || save.coins < cost) return;
+  if (owned('autodrive') > 0 || save.coins < cost || plusUnlocked() < SPECIAL_PLUS.autodrive) return;
   save.coins -= cost; addParts('autodrive', 1);
   persist(); updateTopBar(); renderShop(); sfx.achievement?.();
   openModal(`<h2>Auto Drive!</h2><div class="got"><div class="gi rare"><canvas class="ico" data-t="autodrive"></canvas><b>+1</b><span>Auto Drive</span></div></div><p>Place it on your boat in the Build tab. It steers around obstacles by itself, and you can still steer too.</p><button class="big" id="mOk">Nice!</button>`);

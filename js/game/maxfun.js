@@ -6,10 +6,10 @@
 //   sponsors   smashing obstacles fills the streak meter; when it's full a sponsor box drops onto the river ahead
 //   bosses     at stages 5 and 10 (see bosses.js)
 //   ghost      a see-through replay of your best run to race against
-//   cosmetics  paint, a flag and a wake trail on your boat (bought in the Max Fun tab)
+//   cosmetics  paint, a flag and a wake trail on your boat (bought in the Daily tab)
 //   collection notes every creature you meet for the collection book
 import { PARTS, S, WORLD, GOAL, ACTIVES, CORE, THEMES, ENDLESS } from '../config.js';
-import { meta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, onNotice, today } from '../meta.js';
+import { meta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, onNotice, today, earnSpin } from '../meta.js';
 import { centerY, halfWidth, topBank, bottomBank, stageValue, course, currentAt, stageIndex } from '../world/river.js';
 import { save, addParts } from '../save.js';
 import { sfx } from '../audio/sound.js';
@@ -65,10 +65,11 @@ export function funStart(run, opts, theApi, theHooks) {
     daily: !!opts.daily, mods: plusMods(meta.plusSel), perks: {}, picks: 0,
     history: [], lootPicked: 0, combo: 0, mult: 1, bestMult: 1, keep: 0, rating: 0, boxes: [], boxesOpened: 0, loot: {}, bossGold: 0, bossKills: 0,
     stageHits: 0, cleanStages: 0, bubbleT: 15, rec: [], recT: 0, seenT: 0, queue: [], trail: [], trailT: 0,
-    ghost: loadGhost(!!opts.daily), dockDone: false,
+    ghost: opts.build || opts.fishing ? null : loadGhost(!!opts.daily), dockDone: false,
   };
   onNotice(t => { if (run && !run.over) api.toast(t); });
-  startPet(run, meta.pets.sel); // your pet swims along
+  startPet(run, opts.fishing ? meta.fish.pet : meta.pets.sel); // your pet swims along (fish pets only on the Fishing River; regular pets everywhere else)
+  if (opts.fishing && run.pet) setTimeout(() => api?.toast?.(`🐠 ${run.pet.def.name} joins the fishing trip!`), 900);
   if (run.fun.daily) questEvent('dailyRuns', 1);
 }
 
@@ -100,7 +101,7 @@ function resume(run) {
   if (run.fun.queue.length) run.fun.queue.shift()();
 }
 function choose(run, n = 3) {
-  const pool = Object.keys(PERKS).filter(k => P(run, k) < PERKS[k].max && (!PERKS[k].ok || PERKS[k].ok(run)));
+  const pool = Object.keys(PERKS).filter(k => P(run, k) < PERKS[k].max && (!PERKS[k].ok || PERKS[k].ok(run)) && !(run.fish && (k === 'golden' || k === 'loot'))); // (gold-only picks are useless on the Fishing River)
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   return pool.slice(0, n);
 }
@@ -125,7 +126,7 @@ function pickPerk(run, k) {
   sfx.coin(5);
   if (k === 'hull') {
     // repair 10 damaged blocks for good (the core first, if it's damaged), then +25% health for this stage
-    const hurt = boat.blocks.filter(b => b.hp < b.max);
+    const hurt = boat.blocks.filter(b => b.hp < b.max && !b.dormant);
     for (let i = hurt.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [hurt[i], hurt[j]] = [hurt[j], hurt[i]]; }
     const core = hurt.findIndex(b => b.t === CORE); if (core > 0) hurt.unshift(...hurt.splice(core, 1));
     const fixed = new Set(hurt.slice(0, 10));
@@ -302,7 +303,7 @@ export function funStageChange(run, si, prevSi) {
   const th = course()[si].theme;
   if (THEMES[th]?.hard) { F.hardFlash = { title: 'HARD STAGE!', name: THEMES[th].name + ': wrecks ' + THEMES[th].wrecks, sub: '' }; bumpStat('hardStages'); }
   if (THEMES[th]?.procedural) F.hardFlash = { title: 'CRAZY STAGE!', name: 'Anything can happen', sub: '', fireworks: true };
-  if ((run.endless ? (si + 1) % 5 === 0 : (si === 4 || si === 9)) && !THEMES[th]?.treasure) { // bosses: stages 5 and 10 (and every 5th on the Endless River)
+  if ((run.endless ? (si + 1) % 5 === 0 : (si === 4 || si === 9 || si === 14)) && !THEMES[th]?.treasure) { // (stage 15 only exists on River+5) // bosses: stages 5 and 10 (and every 5th on the Endless River)
     const kinds = Object.keys(BOSS_KINDS).filter(k => k !== F.lastBoss);
     F.lastBoss = kinds[Math.floor(Math.random() * kinds.length)];
     F.bossAt = { t: run.t + 3, si, kind: F.lastBoss };
@@ -348,7 +349,8 @@ export function funFrame(run, dt) {
       const g = gold; // a flat bonus (River+ only boosts coins you pick up)
       F.bossGold += g; F.bossKills++; bookBoss(B.kind); questEvent('boss', 1); bumpStat('bossKills'); rate(run, 40);
       api.coins(B.x - 200, B.y, 10, Math.max(2, Math.round(stageValue(B.x, 'coinValue'))));
-      hooks.flash('BOSS DEFEATED!', BOSS_KINDS[B.kind].name, '+' + fmt(g) + ' GOLD');
+      hooks.flash('BOSS DEFEATED!', BOSS_KINDS[B.kind].name, run.fish ? '🎣 Back to fishing!' : '+' + fmt(g) + ' GOLD');
+      if (F.daily && earnSpin('boss')) api.toast('🎡 +1 Reward Wheel spin!');
     },
   });
   if (!live) return;
@@ -398,7 +400,7 @@ export function funFrame(run, dt) {
     F.trailT -= dt;
     const sp = Math.hypot(boat.vx, boat.vy);
     if (F.trailT <= 0 && sp > 40) {
-      F.trailT = 0.022;
+      F.trailT = trail === 'schoolwake' || trail === 'jumpwake' || trail === 'koiwake' ? 0.09 : 0.022; // (the fish wakes are bigger: fewer of them)
       const back = boat.toWorld(Math.min(...boat.blocks.map(b => b.lx)) - S, rand(-1, 1) * 55);
       F.trail.push({ x: back.x + rand(-8, 8), y: back.y + rand(-8, 8), life: 1, k: trail, h: (run.t * 120) % 360, s: rand(1.3, 2.1), a: rand(0, 6) });
     }
@@ -466,6 +468,8 @@ export function funDrawUnder(g, run, drawBlock) {
     else if (p.k === 'fire') { g.fillStyle = `rgba(255,${120 + a * 120},40,${a * 0.85})`; g.beginPath(); g.arc(p.x, p.y, 4 + a * 10 * p.s, 0, 7); g.fill(); }
     else if (p.k === 'rainbow') { g.fillStyle = `hsla(${p.h},95%,62%,${a * 0.8})`; g.beginPath(); g.arc(p.x, p.y, (4 + (1 - a) * 8) * p.s, 0, 7); g.fill(); }
     else if (p.k === 'hearts') { g.fillStyle = `rgba(255,90,150,${a * 0.9})`; heart(g, p.x, p.y, 5 + p.s * 4); }
+    else if (p.k === 'aurora' || p.k === 'phoenix' || p.k === 'galaxy') rareTrail(g, p, a, run.t); // ✨ glowing wheel-only wakes
+    else if (p.k === 'schoolwake' || p.k === 'jumpwake' || p.k === 'koiwake') fishTrail(g, p, a, run.t); // 🎣 Tackle Box wakes
     else { g.fillStyle = `rgba(255,240,160,${a})`; star(g, p.x, p.y, 3 + p.s * 4 * a, run.t * 3 + p.h); }
   }
   // ghost boat
@@ -499,12 +503,43 @@ export function funDrawUnder(g, run, drawBlock) {
   }
   drawBossUnder(g, run);
 }
+// ✨ Reward Wheel wakes: drawn additively so they glow on the water
+function rareTrail(g, p, a, t) {
+  g.save(); if (p.k !== 'galaxy') g.globalCompositeOperation = 'lighter'; // (the galaxy keeps its deep violet on light water)
+  if (p.k === 'aurora') { // shifting green-cyan-violet ribbons of light
+    const h = 140 + 120 * (0.5 + 0.5 * Math.sin(t * 0.8 + p.a)), r = (8 + (1 - a) * 14) * p.s;
+    const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, `hsla(${h},100%,75%,${a * 0.7})`); gr.addColorStop(1, `hsla(${h + 40},100%,50%,0)`);
+    g.fillStyle = gr; g.beginPath(); g.ellipse(p.x, p.y, r * 1.6, r * 0.7, p.a, 0, 7); g.fill();
+  } else if (p.k === 'phoenix') { // glowing ember feathers
+    const r = (6 + a * 8) * p.s, gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 1.8);
+    gr.addColorStop(0, `rgba(255,220,140,${a * 0.7})`); gr.addColorStop(0.4, `rgba(255,120,30,${a * 0.6})`); gr.addColorStop(1, 'rgba(255,40,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r * 1.8, 0, 7); g.fill();
+    g.save(); g.translate(p.x, p.y); g.rotate(p.a + t); g.fillStyle = `rgba(255,220,120,${a * 0.9})`; g.beginPath(); g.ellipse(0, 0, r * 0.9, r * 0.28, 0, 0, 7); g.fill(); g.restore();
+  } else { // galaxy: a violet nebula with twinkling stars
+    const r = (9 + (1 - a) * 12) * p.s, gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    gr.addColorStop(0, `rgba(70,20,150,${a * 0.75})`); gr.addColorStop(0.6, `rgba(140,70,255,${a * 0.4})`); gr.addColorStop(1, 'rgba(40,20,120,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+    const tw = 0.5 + 0.5 * Math.sin(t * 9 + p.a * 5); g.fillStyle = `rgba(255,255,255,${a * tw})`; star(g, p.x + Math.cos(p.a) * r * 0.5, p.y + Math.sin(p.a) * r * 0.5, 2.5 + 2 * tw, p.a);
+  }
+  g.restore();
+}
+// 🎣 fishing wakes: a little school of fish, fish leaping out of the wake, or glowing golden koi
+function fishTrail(g, p, a, t) {
+  const fish = (x, y, ang, s, body, fin) => { g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s);
+    g.fillStyle = fin; g.beginPath(); g.moveTo(-7, 0); g.lineTo(-13, -5); g.lineTo(-13, 5); g.closePath(); g.fill();
+    g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, 9, 4.5, 0, 0, 7); g.fill(); g.restore(); };
+  if (p.k === 'schoolwake') { g.globalAlpha = a; for (let i = 0; i < 3; i++) fish(p.x + Math.cos(p.a + i * 2.1) * 9, p.y + Math.sin(p.a + i * 2.1) * 9, p.a + Math.sin(t * 6 + i) * 0.3, p.s * 0.9, '#c8d8e8', '#8aa0b8'); g.globalAlpha = 1; }
+  else if (p.k === 'jumpwake') { const h = Math.sin((1 - a) * Math.PI) * 18; g.fillStyle = `rgba(0,30,60,${0.25 * a})`; g.beginPath(); g.ellipse(p.x, p.y, 8, 3, 0, 0, 7); g.fill();
+    g.globalAlpha = a; fish(p.x, p.y - h, -0.6 + (1 - a) * 1.2, p.s, '#ff9a6a', '#c84a3a'); g.globalAlpha = 1; }
+  else { g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, 18 * p.s); gr.addColorStop(0, `rgba(255,210,80,${a * 0.6})`); gr.addColorStop(1, 'rgba(255,160,30,0)'); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, 18 * p.s, 0, 7); g.fill(); g.restore();
+    g.globalAlpha = a; fish(p.x, p.y, p.a + Math.sin(t * 5 + p.a) * 0.4, p.s * 1.1, '#ffd23a', '#ff8a1a'); g.globalAlpha = 1; }
+}
 function heart(g, x, y, r) { g.beginPath(); g.moveTo(x, y + r * 0.8); g.bezierCurveTo(x - r * 1.4, y - r * 0.2, x - r * 0.6, y - r * 1.2, x, y - r * 0.4); g.bezierCurveTo(x + r * 0.6, y - r * 1.2, x + r * 1.4, y - r * 0.2, x, y + r * 0.8); g.fill(); }
 function star(g, x, y, r, a) { g.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.45 : r, an = a + i * Math.PI / 5; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } g.fill(); }
 
 // paint colour for the player's boat (or none)
 // a paint job: one colour, or (Custom paint) a colour per build-grid square from the pixel editor
-export const funPaint = () => (!meta.cos.paint ? null : COSMETICS.paint[meta.cos.paint].custom ? { pix: meta.cos.pix || {} } : COSMETICS.paint[meta.cos.paint].color);
+export const funPaint = () => { const c = !meta.cos.paint ? null : COSMETICS.paint[meta.cos.paint]; return !c ? null : c.custom ? { pix: meta.cos.pix || {} } : c.anim ? { anim: c.anim } : c.color; };
 
 export function funDrawOver(g, run) {
   const F = run.fun, boat = run.boat;
@@ -520,8 +555,22 @@ export function funDrawOver(g, run) {
     const W2 = 46, H2 = 28;
     g.beginPath(); for (let i = 0; i <= 10; i++) { const x = W2 * i / 10, y = -H2 / 2 + Math.sin(run.t * 9 - i * 0.7) * 3 * i / 10; i ? g.lineTo(x, y) : g.moveTo(x, y); }
     for (let i = 10; i >= 0; i--) { const x = W2 * i / 10, y = H2 / 2 + Math.sin(run.t * 9 - i * 0.7) * 3 * i / 10; g.lineTo(x, y); }
-    g.closePath(); g.save(); g.clip();
-    if (flag === 'jolly') { g.fillStyle = '#111'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#eee'; g.beginPath(); g.arc(22, -2, 7, 0, 7); g.fill(); g.fillRect(18, 3, 8, 5); g.strokeStyle = '#eee'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, -10); g.lineTo(32, 8); g.moveTo(32, -10); g.lineTo(12, 8); g.stroke(); }
+    g.closePath();
+    if (flag === 'lanternf') { g.save(); g.shadowBlur = 14 + 6 * Math.sin(run.t * 3); g.shadowColor = '#7affd8'; g.fillStyle = '#0a2a3a'; g.fill(); g.restore(); } // ✨ glow
+    if (flag === 'glowf' || flag === 'prismf') { g.save(); g.shadowBlur = 16 + 6 * Math.sin(run.t * 4); g.shadowColor = flag === 'glowf' ? '#ffe066' : `hsl(${(run.t * 90) % 360},100%,70%)`; g.fillStyle = flag === 'glowf' ? '#ffd23a' : '#ffffff'; g.fill(); g.restore(); } // ✨ glow
+    g.save(); g.clip();
+    if (flag === 'fishbone') { g.fillStyle = '#1a2a3a'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#f2f2ea'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(10, 0); g.lineTo(40, 0); for (let i = 0; i < 4; i++) { g.moveTo(16 + i * 6, -8); g.lineTo(18 + i * 6, 0); g.lineTo(16 + i * 6, 8); } g.stroke(); g.fillStyle = '#f2f2ea'; g.beginPath(); g.arc(42, 0, 4, 0, 7); g.fill(); g.beginPath(); g.moveTo(10, 0); g.lineTo(4, -7); g.lineTo(4, 7); g.closePath(); g.fill(); }
+    else if (flag === 'anchorf') { g.fillStyle = '#1a4a8a'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.moveTo(24, -11); g.lineTo(24, 10); g.moveTo(17, -6); g.lineTo(31, -6); g.moveTo(14, 4); g.quadraticCurveTo(24, 16, 34, 4); g.stroke(); g.beginPath(); g.arc(24, -13, 3, 0, 7); g.stroke(); }
+    else if (flag === 'lanternf') { g.fillStyle = '#0a2a3a'; g.fillRect(0, -20, 50, 40); const pul = 0.5 + 0.5 * Math.sin(run.t * 4); g.fillStyle = '#3a5a6a'; g.beginPath(); g.ellipse(22, 3, 13, 8, 0, 0, 7); g.fill(); g.strokeStyle = '#3a5a6a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(30, -3); g.quadraticCurveTo(38, -16, 42, -10); g.stroke(); const gr = g.createRadialGradient(42, -10, 0, 42, -10, 9); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, `rgba(122,255,216,${0.6 + pul * 0.4})`); gr.addColorStop(1, 'rgba(122,255,216,0)'); g.fillStyle = gr; g.beginPath(); g.arc(42, -10, 9, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(28, 1, 1.8, 0, 7); g.fill(); }
+    else if (flag === 'harborf') { g.fillStyle = '#0a3a5a'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.fillRect(0, -20, 50, 5); g.fillRect(0, 15, 50, 5); g.font = '18px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('👑', 25, 0); }
+    else if (flag === 'prismf') { // ✨ holographic: rainbow bands sliding across, with a bright sheen
+      for (let i = -2; i < 10; i++) { g.fillStyle = `hsl(${(i * 40 + run.t * 120) % 360},95%,65%)`; g.fillRect(i * 7 + (run.t * 30) % 7, -20, 7.5, 40); }
+      const sx = ((run.t * 60) % 90) - 20; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(sx, -20); g.lineTo(sx + 8, -20); g.lineTo(sx - 4, 20); g.lineTo(sx - 12, 20); g.fill();
+    } else if (flag === 'glowf') { // ✨ radiant golden banner with a pulsing sun
+      g.fillStyle = '#c8901a'; g.fillRect(0, -20, 50, 40); const pul = 0.5 + 0.5 * Math.sin(run.t * 5);
+      const gr = g.createRadialGradient(24, 0, 0, 24, 0, 20); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.5, `rgba(255,220,90,${0.7 + pul * 0.3})`); gr.addColorStop(1, 'rgba(255,200,40,0)');
+      g.fillStyle = gr; g.fillRect(0, -20, 50, 40); g.fillStyle = '#fff6c8'; star(g, 24, 0, 7 + pul * 2, run.t);
+    } else if (flag === 'jolly') { g.fillStyle = '#111'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#eee'; g.beginPath(); g.arc(22, -2, 7, 0, 7); g.fill(); g.fillRect(18, 3, 8, 5); g.strokeStyle = '#eee'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, -10); g.lineTo(32, 8); g.moveTo(32, -10); g.lineTo(12, 8); g.stroke(); }
     else if (flag === 'checker') { for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(i * 6, -15 + j * 6, 6, 6); } }
     else if (flag === 'rainbowf') { ['#ff3b3b', '#ff9a2e', '#ffd23a', '#4ade5a', '#3a9aff', '#9a5aff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, -15 + i * 5, 50, 5); }); }
     else if (flag === 'heartf') { g.fillStyle = '#ff9ac8'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#e8323c'; heart(g, 24, 0, 9); }

@@ -10,8 +10,8 @@ export const MAX_BLOCKS = 100; // most blocks a boat can have at first, ship cor
 // shift = how many rows the boat moves down when you buy it, so it stays roughly centred in the taller grid.
 export const BOAT_TIERS = [
   { max: 100, w: 14, h: 9 },
-  { max: 150, w: 17, h: 11, cost: 20000, shift: 1 },
-  { max: 200, w: 20, h: 13, cost: 50000, shift: 1 },
+  { max: 150, w: 17, h: 11, cost: 20000, shift: 1, plus: 1 }, // plus: River+ level you must have unlocked to buy it
+  { max: 200, w: 20, h: 13, cost: 50000, shift: 1, plus: 2 },
 ];
 
 /*
@@ -47,6 +47,8 @@ export const PARTS = {
               d: 'Floats! Negative mass: each one makes your boat lighter, cancelling out heavy blocks. Cheap, breaks easily and burns fast.', tag: 'Floats' },
   hardwood: { name: 'Hardwood block', hp: 22, mass: 0.2,  ram: 1.3, bounce: 0.22, impact: 0.9,  heat: 2.4, acid: 1.6, drag: { along: 1, side: 1 }, unlock: 0, tier: 2,
               d: 'Three times as tough as wood and still fairly light. But it burns even faster than wood, and acid eats it quickly.', tag: 'Wood tier 2' },
+  yggdrasil: { name: 'Yggdrasil wood', hp: 58, mass: -0.35, ram: 2.3, bounce: 0.2, impact: 0.7, heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, tier: 4,
+              d: 'Wood from the World Tree: 15% better than ironwood (tougher, floats better, hits harder, takes hits better). Termites and jelly cubes still love it.', tag: 'Wood tier 4' },
   ironwood: { name: 'Ironwood block', hp: 50, mass: -0.3, ram: 2,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, tier: 3,
               d: 'The best wood: as tough as iron, and it still floats. Termites and jelly cubes still love it.', tag: 'Wood tier 3' },
   helm:     { name: "Ship's wheel",   hp: 28,  mass: 1.2, ram: 1,   bounce: 0.25, impact: 1,    heat: 1.4, drag: { along: 1, side: 1 }, unlock: 0,
@@ -58,16 +60,29 @@ export const PARTS = {
               d: 'Tougher than iron, but heavier: too much of it slows your boat down.', tag: 'Metal tier 2' },
   tungsten: { name: 'Tungsten block', hp: 95, mass: 4.6,  ram: 3.6, bounce: 0.12, impact: 0.7, heat: 0.2, zap: 1.6, drag: { along: 1, side: 1 }, unlock: 0, tier: 3,
               d: 'Nearly as tough as titanium, but very heavy (slow, and hard to steer), and lightning hits it extra hard.', tag: 'Metal tier 3' },
+  firebumper: { name: 'Fire resistant rubber', hp: 63, mass: -1, ram: 0.5, bounce: 0.02, impact: 0.25, heat: 0.9, choc: 0, slick: true, splash: 0.5, cushion: 0.4, drag: { along: 1, side: 1 }, unlock: 0,
+              d: 'A rubber bumper treated against fire: everything the normal bumper does (floats, soaks up hits, cushions the blocks next to it, slides through candy and chocolate), and it takes 25% less burn damage from lava, fire and lasers.', tag: 'Cushion' },
   bumper:   { name: 'Rubber bumper',  hp: 63,  mass: -1, ram: 0.5, bounce: 0.02, impact: 0.25, heat: 1.2, choc: 0, slick: true, splash: 0.5, cushion: 0.4, drag: { along: 1, side: 1 }, unlock: 2600,
               d: 'Floats even better than wood (negative mass: makes your boat lighter). Soaks up hits instead of bouncing: crashes barely hurt it, and blocks right next to it take 40% less crash damage. Also soaks up explosions and slides through sticky candy and chocolate.', tag: 'Cushion' },
   spike:    { name: 'Spiked ram',     hp: 35,  mass: 1.8, ram: 7,   bounce: 0.1,  impact: 0.6,  heat: 0.5, thorns: 45, drag: { along: 1, side: 1 }, unlock: 3200,
               d: 'Wrecks rocks, walls and enemy ships it rams. Anything that bites it gets hurt, and boarders can\'t stay on it long. Put it on the outside.', tag: 'Offense' },
   keel:     { name: 'Keel',           hp: 35,  mass: 1.4, ram: 1,   bounce: 0.25, impact: 1,    heat: 1.4, grav: 0.2, drag: { along: 0.7, side: 8 }, spinDamp: 0.25, unlock: 6000,
               d: 'Grips the water: your boat slides, spins and gets shoved around much less. Barely feels planets and black holes.', tag: 'Stability' },
+  ward2:    { name: 'Enhanced warded plate', hp: 97, mass: 1.7, ram: 2.3, bounce: 0.15, impact: 0.52, heat: 0.6, drop: 0.3, bite: 0.26, ship: 0.35, splash: 0.21, jam: 1.15, drag: { along: 1, side: 1 }, unlock: 0, ward: true,
+              d: 'A warded plate 15% better all round: tougher, lighter, harder-hitting, and boulders, shells, missiles, UFO beams and drops, bites, boarders, ship rams and fire all do even less. Like the warded plate, it can\'t be splashed and stops splash.', tag: 'Protection+' },
   ward:     { name: 'Warded plate',   hp: 84,  mass: 2,   ram: 2,   bounce: 0.15, impact: 0.6,  heat: 0.7, drop: 0.35, bite: 0.3, ship: 0.4, splash: 0.25, jam: 1, drag: { along: 1, side: 1 }, unlock: 8000,
               d: 'Protection from above and afar: boulders, shells, missiles, UFO beams and drops, bites, boarders and ship rams all do far less.', tag: 'Protection' },
+  // map upgrades (Phantom Vault): more of them on your boat = better odds for some random stages (river.js pickCourse)
+  chill:    { name: 'Chill block',    hp: 45,  mass: 0.8, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, stageLuck: 'chill',
+              d: 'A map upgrade: each one on your boat gives every random stage a 2% better chance to be a chill stage (up to 20% with 10). Not hard stages, boss stages or the Crazy Stage.', tag: 'Map' },
+  treasure: { name: 'Treasure block', hp: 45,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, stageLuck: 'treasure',
+              d: 'A map upgrade: each one on your boat gives every random stage a 1% better chance to be a treasure stage (up to 10% with 10). Not hard stages, boss stages or the Crazy Stage.', tag: 'Map' },
+  regen:    { name: 'Zombie block',   hp: 60,  mass: 1.0, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, regen: true,
+              d: 'Won\'t stay broken: when it breaks it goes dormant (still holding your boat together). If any block touching it is still there 15 seconds later it comes back and slowly heals: to full the first time, 50% the second, 25% after that. If every block touching it is lost first, it\'s gone for good.', tag: 'Special' },
   magnet:   { name: 'Coin magnet',    hp: 50,  mass: 1.8, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.6, drag: { along: 1, side: 1 }, unlock: 0, magnet: 280,
               d: 'Pulls in every coin within reach (about four boat-lengths around it) all by itself. More magnets spread around your boat pull from further.', tag: 'Coins' },
+  alien:    { name: 'Alien alloy',    hp: 137, mass: 1.4, ram: 3.45, bounce: 0.2, impact: 0.57, heat: 0,   drag: { along: 1, side: 1 }, unlock: 0,
+              d: 'Metal from another world: 15% better than titanium all round (tougher, lighter, harder-hitting, takes hits better), and fireproof.', tag: 'Top armor+' },
   titanium: { name: 'Titanium block', hp: 119, mass: 1.6, ram: 3,   bounce: 0.2,  impact: 0.65, heat: 0,   drag: { along: 1, side: 1 }, unlock: 13600,
               d: 'The best armor: very tough, light, and fireproof (lava, dragon fire and lasers can\'t burn it).', tag: 'Top armor' },
 
@@ -76,13 +91,15 @@ export const PARTS = {
   cannon:   { name: 'Cannon',         hp: 42,  mass: 2,   ram: 1.5, bounce: 0.15, impact: 0.5,  heat: 0.6, drag: { along: 1, side: 1 }, unlock: 0, active: 'cannon',
               d: 'Fires by itself every 5 seconds: a spread of 3 heavy cannonballs at the nearest obstacle in the direction you\'re moving. Smashes rocks, walls and logs, sinks ships, hurts monsters. Never harms friendly creatures. More cannons = bigger volley. Each extra cannon fires its own volley and recharges 10% faster.', tag: 'Active (automatic)' },
   booster:  { name: 'Booster',        hp: 35,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, active: 'booster',
-              d: 'A big burst of speed, in the direction you\'re steering. Dodge lunges, escape beams, blast past danger. Each extra copy: 35% more push and 20% faster recharge.', tag: 'Active' },
+              d: 'A big burst of speed, in the direction you\'re steering, that keeps pushing for 2 seconds. Rocks and logs you hit while it\'s pushing are smashed instantly and don\'t slow you down (creatures and bosses still do). Each extra copy: 35% more push and 20% faster recharge.', tag: 'Active' },
   bubble:   { name: 'Bubble shield',  hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, active: 'bubble',
-              d: 'A solid bubble around your boat for up to 6 seconds: obstacles bounce off it and it soaks up 160 damage before it pops. Each extra copy: 40% more health, 20% longer and 20% faster recharge.', tag: 'Active' },
+              d: 'A solid bubble around your boat for up to 6 seconds: it bursts out hitting everything nearby, knocks off anything clinging to your boat, damages whatever it runs into, and soaks up 160 damage before it pops. Each extra copy: 40% more health, 20% longer and 20% faster recharge.', tag: 'Active' },
   spring:   { name: 'Tow magnet',     hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'spring',
               d: 'Pulls every coin and sponsor box within about two screens straight to your boat. Each extra copy: 30% more reach and 20% faster recharge.', tag: 'Active' },
-  horn:     { name: 'Foghorn',        hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'horn',
-              d: 'A huge HONK. Scares off nearby monsters and boarders, makes ships veer away, and stuns bank shooters. Each extra copy: 25% more range, 1 s longer stun and 20% faster recharge.', tag: 'Active' },
+  horn:     { name: 'Ghost Horn',        hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'horn',
+              d: 'Summons a ghostly pirate ship (50 ironwood blocks) that sails beside you for 10 seconds, firing cannons at obstacles and monsters. It can be broken. Recharges in 35 seconds. Each extra copy (3 max on a boat): the ship is 50 blocks bigger and fires one more cannonball.', maxOnBoat: 3, tag: 'Active' },
+  revive:   { name: 'Revive block',   hp: 45,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, active: 'revive', maxOnBoat: 3,
+              d: 'Press to bring back a block your boat lost (destroyed, not broken off), good as new, in its old spot. Recharges in 60 seconds. Each extra copy (3 max on a boat) brings back one more block at a time.', tag: 'Active' },
   repair:   { name: 'Repair bench',   hp: 49,  mass: 1.6, ram: 1,   bounce: 0.2,  impact: 0.7,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'repair',
               d: 'Fully repairs 10 random damaged blocks anywhere on your boat. Each extra bench: 5 more blocks and 20% faster recharge.', tag: 'Active' },
   lumber:   { name: 'Lumber launcher', hp: 42, mass: 1.6, ram: 1,   bounce: 0.2,  impact: 0.7,  heat: 1.2, drag: { along: 1, side: 1 }, unlock: 0, active: 'lumber',
@@ -116,7 +133,7 @@ export const PARTS = {
 export const SHINY_CHANCE = 0.03;
 export const SHINY = {}; // normal id -> shiny id
 for (const [t, p] of Object.entries(PARTS)) {
-  if (p.hidden || t === 'core' || t === 'helm' || t === 'autodrive') continue;
+  if (p.hidden || t === 'core' || t === 'helm' || t === 'autodrive' || p.stageLuck || p.regen || p.active === 'revive') continue; // (no shiny map upgrades or regen blocks)
   const id = 'shiny_' + t;
   PARTS[id] = { ...p, name: 'Shiny ' + p.name.charAt(0).toLowerCase() + p.name.slice(1), hp: Math.round(p.hp * 11) / 10, ram: Math.round(p.ram * 110) / 100,
     magnet: p.magnet ? Math.round(p.magnet * 1.1) : undefined, shiny: true, base: t,
@@ -125,15 +142,15 @@ for (const [t, p] of Object.entries(PARTS)) {
 }
 export const baseOf = t => PARTS[t]?.base || t;
 // Display order: the wood ladder, then the metal ladder (up to titanium), then everything else
-const LADDERS = ['core', 'wood', 'hardwood', 'ironwood', 'iron', 'steel', 'tungsten', 'titanium'];
+const LADDERS = ['core', 'wood', 'hardwood', 'ironwood', 'yggdrasil', 'iron', 'steel', 'tungsten', 'titanium', 'alien'];
 export const ORDER = [...LADDERS, ...Object.keys(PARTS).filter(t => !LADDERS.includes(t))].filter(t => PARTS[t] && !PARTS[t].hidden && !PARTS[t].shiny);
 export const SHINY_ORDER = ORDER.filter(t => SHINY[t]).map(t => SHINY[t]);
 export const CORE = 'core';
 
 export const BLOCK_COLORS = {
   core: '#d62f2f', helm: '#8a5a2b', wood: '#b9793f', iron: '#a3adb7', bumper: '#2b2b2f', spike: '#9aa3ab', keel: '#3d6b8c',
-  ward: '#6d4fb3', titanium: '#8fb3cc', hardwood: '#7a4a22', ironwood: '#4a3a2e', steel: '#7a8590', tungsten: '#4a5058', plank: '#5b3a1e', longship: '#8a5a2b', hull: '#5d6770',
-  ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#c8a24a', repair: '#4f9a4f', autodrive: '#2f8fd4', lumber: '#a8743a', magnet: '#d8343c',
+  ward: '#6d4fb3', titanium: '#8fb3cc', ward2: '#8a64d8', alien: '#7af0c8', yggdrasil: '#5a7a3a', firebumper: '#3a1c18', hardwood: '#7a4a22', ironwood: '#4a3a2e', steel: '#7a8590', tungsten: '#4a5058', plank: '#5b3a1e', longship: '#8a5a2b', hull: '#5d6770',
+  ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#8fe8c8', repair: '#4f9a4f', autodrive: '#2f8fd4', lumber: '#a8743a', magnet: '#d8343c', chill: '#6fd3c0', treasure: '#e8b828', regen: '#5ad87a', revive: '#f0d24a',
 };
 for (const [t, id] of Object.entries(SHINY)) BLOCK_COLORS[id] = BLOCK_COLORS[t];
 
@@ -169,6 +186,17 @@ export const SLOTS = [
   { start: 38400, flow: 740, half: 600, bend: 0.85, jet: 530, eddy: 480, coinValue: 3, jets: 0.12, eddies: 0.045, coins: 0.05 },
 ];
 export const NORMAL_GOAL = 42800; // metres to the treasure
+// River+ runs are longer: River+N adds N stages after stage 10 (River+5 = 15 stages), and they keep getting harder.
+// Stage 14 (River+4 and up) is a hard stage; stage 15 (River+5) ends with a big boss guarding the treasure.
+export const EXTRA_SLOTS = [
+  { start: 42800, flow: 760, half: 600, bend: 0.85, jet: 540, eddy: 490, coinValue: 3, jets: 0.12, eddies: 0.05,  coins: 0.049 },
+  { start: 47200, flow: 780, half: 590, bend: 0.9,  jet: 550, eddy: 500, coinValue: 4, jets: 0.12, eddies: 0.05,  coins: 0.048 },
+  { start: 51600, flow: 800, half: 590, bend: 0.9,  jet: 560, eddy: 510, coinValue: 4, jets: 0.13, eddies: 0.05,  coins: 0.047 },
+  { start: 56000, flow: 820, half: 580, bend: 0.9,  jet: 570, eddy: 520, coinValue: 4, jets: 0.13, eddies: 0.055, coins: 0.046 },
+  { start: 60400, flow: 840, half: 580, bend: 0.95, jet: 580, eddy: 530, coinValue: 5, jets: 0.13, eddies: 0.055, coins: 0.045 },
+];
+export const PLUS_STAGE_LEN = 4400;
+export const goalFor = L => NORMAL_GOAL + PLUS_STAGE_LEN * (L || 0); // where the treasure is at River+L
 // GOAL is where the current run ends: the treasure normally, or far, far away on the Endless River. Changed only by setGoal.
 export let GOAL = NORMAL_GOAL;
 export const setGoal = v => { GOAL = v; };
@@ -289,16 +317,19 @@ import { MEGA_THEMES, MEGA_RANDOM, HARD_THEMES } from './game/mega-themes.js';
 Object.assign(THEMES, MEGA_THEMES);
 export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds'];
 export const TREASURE_CHANCE = 0.1; // chance a run gets one treasure stage (at most one)
+// Map upgrades: each Chill block on your boat = +2% (max 20%), each Treasure block = +1% (max 10%) per eligible random stage
+export const STAGE_LUCK = { chill: { per: 0.02, max: 0.2 }, treasure: { per: 0.01, max: 0.1 } };
 export const RANDOM_THEMES = ['pirate', 'candy', 'dragon', 'space', 'alien', 'prehistoric', 'viking', 'medieval', 'modern',
   'football', 'christmas', 'villain', 'cats', 'waterfall', 'scifi', 'castle', 'otters', 'flowers', 'pandas',
   'haunted', 'volcano', 'arctic', 'jungle', 'desert', 'sewer', 'neon', 'reef', 'ducks', 'storm',
   'kraken', 'ninja', 'toybox', 'mushroom', 'cave', 'honey', 'clockwork', 'goldrush', 'nile', 'digital', ...MEGA_RANDOM, ...HARD_THEMES];
 
 // A course from a list of 5 themes: each slot's river numbers plus the theme's look and hazards
-export function buildCourse(themes) {
+// extra = true: stages past 10 use EXTRA_SLOTS (River+ runs); otherwise stage 10's settings (the Endless River)
+export function buildCourse(themes, extra = false) {
   const last = SLOTS[SLOTS.length - 1];
   return themes.map((t, i) => {
-    const sl = SLOTS[i] || { ...last, start: last.start + (i - SLOTS.length + 1) * ENDLESS.len }, th = THEMES[t];
+    const sl = SLOTS[i] || (extra && EXTRA_SLOTS[i - SLOTS.length]) || { ...last, start: last.start + (i - SLOTS.length + 1) * ENDLESS.len }, th = THEMES[t];
     return { ...sl, ...th, theme: t, start: sl.start, flow: sl.flow * (th.flowMul || 1) };
   });
 }
@@ -319,22 +350,26 @@ export const PACKS = [
   { name: 'Tungsten Vault',  stage: 4, cost: 4000,  cls: 'h3', weights: { tungsten: 24, steel: 20, ward: 18, hardwood: 10, spike: 9, keel: 7 } },
   { name: 'Titanium Hoard',  stage: 6, cost: 9000,  cls: 'b4', weights: { ironwood: 32, titanium: 32, tungsten: 14, ward: 14, magnet: 4, cannon: 2, booster: 2 } },
   { name: 'Legendary Trove', stage: 9, cost: 25000, cls: 'b5', legendary: true, weights: { titanium: 40, ironwood: 40, ward: 20 } },
+  // the top tier (needs River+3 unlocked: `plus`): `ultra` = ultra-rare blocks and the chance (per pack) that one of them replaces a block
+  { name: 'Phantom Vault',   stage: 9, plus: 3, cost: 75000, cls: 'b6', ultra: { horn: 0.05 }, weights: { alien: 18, yggdrasil: 18, firebumper: 16, ward2: 14, chill: 11, regen: 8, treasure: 8, revive: 7 } },
 ];
-export const LEGENDARY = ['cannon', 'booster', 'bubble', 'spring', 'horn', 'repair', 'lumber', 'magnet'];
+export const LEGENDARY = ['cannon', 'booster', 'bubble', 'spring', 'repair', 'lumber', 'magnet']; // (Phantom Vault blocks, like the Ghost Horn and Revive block, never come from here)
 export const packUnlockAt = p => SLOTS[p.stage].start; // metres
 // Active blocks in the Shop, and the price of active slots 2 and 3 (everyone starts with 1)
 export const SPECIAL_SHOP = { autodrive: 250000 }; // only sold in the Shop
-export const ACTIVE_SHOP = { cannon: 20000, booster: 16000, bubble: 24000, spring: 16000, horn: 12000, repair: 28000, lumber: 18000 };
+export const SPECIAL_PLUS = { autodrive: 3 };    // River+ level you must have unlocked to buy it
+export const ACTIVE_SHOP = { cannon: 20000, booster: 16000, bubble: 24000, spring: 16000, repair: 28000, lumber: 18000 };
 export const SLOT_PRICES = [24000, 60000];
 // Special (passive) blocks sold one at a time in the Shop
 export const BLOCK_SHOP = {}; // (blocks only come from packs now)
 export const ACTIVES = {
   // the cannon fires by itself: a spread of `balls` from every cannon at the nearest obstacle ahead of where you're heading
   cannon:  { cd: 5,  dmg: 120, speed: 950, range: 1150, rock: 220, monster: 110, log: 200, balls: 3, spread: 0.13, auto: true },
-  booster: { cd: 6,  speed: 720, side: 560 },
+  booster: { cd: 6,  speed: 720, side: 560, time: 2 },
   bubble:  { cd: 22, time: 6, hp: 160 },   // a solid bubble: lasts up to `time` s, pops after soaking up `hp` damage
   spring:  { cd: 14, reach: 2200, speed: 1100 }, // Tow magnet (kept the id 'spring'): pulls coins and sponsor boxes within `reach` px
-  horn:    { cd: 15, range: 650, stun: 4 },
+  horn:    { cd: 35, time: 10, noStackCd: true }, // extra Ghost Horns only make the ship bigger, not the recharge faster
+  revive:  { cd: 60, noStackCd: true },  // brings back 1 destroyed block per Revive block on the boat (3 max)
   repair:  { cd: 20, n: 10, more: 5 },     // fully repairs n random damaged blocks (+more per extra bench)
   // lumber launcher: n wood blocks fanned out over `spread` radians (each side), flying for `fly` seconds before they land
   lumber:  { cd: 10, n: 20, speed: 820, spread: 0.5, fly: 0.85 },

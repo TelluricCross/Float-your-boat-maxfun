@@ -46,6 +46,7 @@ function sanitize(s) {
     gotHelm: true, imported: bool(s.imported), boatTier: int(s.boatTier, 0, BOAT_TIERS.length - 1, 0), inv: {}, design: [], achievements: [], achievedAt: {}, stats: {}, lineBags: {},
   };
   out.bestEndless = num(s.bestEndless, 0, 1e7); // furthest on the Endless River
+  out.bestBuild = num(s.bestBuild, 0, 1e6); // furthest in Build-as-You-Go
   if (plain(s.beaten)) { out.beaten = {}; for (const k of Object.keys(s.beaten)) if (word(k) && Object.prototype.hasOwnProperty.call(THEMES, k) && s.beaten[k] === true) out.beaten[k] = true; } // stages beaten at least once
   if (plain(s.seen)) { out.seen = { river: true }; for (const k of Object.keys(s.seen)) if (word(k) && Object.prototype.hasOwnProperty.call(THEMES, k) && s.seen[k] === true) out.seen[k] = true; }
   // (old saves name blocks that no longer exist; convertOld() turns them into today's blocks afterwards)
@@ -126,9 +127,13 @@ export const seenTheme = th => !!(save.seen && save.seen[th]);
 export const isActive = t => !!PARTS[t]?.active;
 // Blocks only come from packs: you can build with a block once you own one
 export const unlocked = t => owned(t) > 0;
-export const packFor = t => { t = PARTS[t]?.base || t; return PACKS.find(p => p.weights[t] || (p.legendary && LEGENDARY.includes(t))); };
-export const unlockText = t => { if (PARTS[t]?.autodrive) return 'Buy it in the Shop (250,000 gold)'; const p = packFor(t); return p ? `Find in the ${p.name}` : 'Not in any pack'; };
-export const packOpen = p => save.best >= packUnlockAt(p);
+export const packFor = t => { t = PARTS[t]?.base || t; return PACKS.find(p => p.weights[t] || (p.ultra && p.ultra[t]) || (p.legendary && LEGENDARY.includes(t))); };
+export const unlockText = t => { if (PARTS[t]?.autodrive) return 'Buy it in the Shop (250,000 gold, needs River+3)'; const p = packFor(t); return p ? `Find in the ${p.name}` : 'Not in any pack'; };
+// River+ level unlocked so far (meta.js plugs this in; save.js can't import meta.js, which imports it)
+let plusLevel = () => 0;
+export const setPlusLevel = f => { plusLevel = f; };
+export const plusUnlocked = () => plusLevel();
+export const packOpen = p => save.best >= packUnlockAt(p) && (!p.plus || plusLevel() >= p.plus);
 // Open a pack: 5 to 10 blocks (Driftwood Crate) or 5 to 7 (other packs), by the pack's weights. A Legendary Trove's first block is always legendary.
 export function rollPack(p) {
   const counts = packCount(p);
@@ -141,6 +146,11 @@ export function rollPack(p) {
     else { let x = Math.random() * total; for (const [k, w] of list) { x -= w; if (x <= 0) { t = k; break; } } t = t || list[0][0]; }
     if (SHINY[t] && Math.random() < SHINY_CHANCE) t = SHINY[t]; // ✨ rare shiny version
     got[t] = (got[t] || 0) + 1;
+  }
+  // ultra-rare drop: a small chance per pack that one block is swapped for it
+  for (const [u, chance] of Object.entries(p.ultra || {})) if (Math.random() < chance) {
+    const k = Object.keys(got)[0]; if (--got[k] <= 0) delete got[k];
+    got[u] = (got[u] || 0) + 1;
   }
   return got;
 }

@@ -308,3 +308,11 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 4.71: tour page core470 (exposed blocks + core armour, mini grid diagram .tut-core).
 - 4.72: .acts fits between HUD and End run (--n set in actives.js, container query sizing); kAI moved to Settings (vrow); End run + icon row at bottom:10px; sound.js only relabels .sndt[data-snd].
 - 4.73 (hidden, no patch note): Settings panel fits short screens (2-column buttons, scrolls).
+- 4.74: Parts cards (.pc): fixed 48px icon column, .tag sits in the text column, .lockt on its own line.
+- 4.75: bubbleHits() in actives.js: BUBBLE_POP=2 hits on spawn, BUBBLE_BUMP=1 on contact every 0.5 s; kicks rust/termite (rest) and vikings.
+- 4.76: booster thrust (ACTIVES.booster.time=2, run.act.thrust/thrustDir); collideVessel + shieldCollide smash rocks/logs while thrusting; bubble-kicked rust/termite go to 'leave'.
+- 4.77: api.damageLog (byPlayer) used by hitTarget; pieces count via run.pieces.includes(v) in collideVessel.
+- 5.0: Launch tab (renderLaunch in screens/fun.js), Daily tab; Build-as-You-Go (game/buildrun.js); Reward Wheel (meta.js WHEEL); River+ extra stages (config EXTRA_SLOTS, river.js courseSlots); Phantom Vault + new blocks; Ghost Horn; tutorial rewrite (INTRO + TOURS in ui/tutorial.js); name prompt (main.js askName). Firestore rules updated (build board, River+ score caps).
+- 5.0-r2 (hidden, no patch note): Build-as-You-Go floating blocks 2.5x size (BUILD.float), snap on at normal size. sw '-rN' tag = hidden update; Settings shows the part before it.
+- 5.0-r3 (hidden): Build-as-You-Go spawns by rarity (pack tier weights TIER_W, ACTIVE_CHANCE 0.05-1%), rarer blocks and actives more common deeper (depthOf).
+- 6.0: Fishing update. js/fishing.js (fish, orders, ranks, pearls, Tackle Boxes, weekly hold clear), js/game/fishrun.js (Fishing River: fish replace coins, docks/marinas, deco, net, zoom 0.85, FISHRUN.keep 0.13), js/screens/fishing.js (Fishing tab), fish pets (game/pets.js FISH_PET_DEFS), fish leaderboard + firestore rules, wheel fishrun slice. Boss minions spawn behind the boss. sound.js boulderLand crash fixed.

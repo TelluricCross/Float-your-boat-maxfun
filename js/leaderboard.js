@@ -7,7 +7,7 @@ export const LEVELS = 5; // River+1 to River+5
 // One entry per player per board, kept only if it beats their previous one.
 // Players sign in anonymously (Firebase Anonymous sign-in), so only you can change your own entries.
 import { FIREBASE } from './leaderboard-config.js';
-import { NORMAL_GOAL } from './config.js';
+import { NORMAL_GOAL, goalFor } from './config.js';
 export const lvBoard = (b, L) => (L > 0 ? `${b}_p${L}` : b);
 const ENDLESS_MAX = 5000000; // (well past anything reachable; the database rules use the same cap)
 
@@ -88,13 +88,20 @@ async function submitOne(board, e) {
 }
 
 // Called at the end of every run. Scores wait in a queue (kept on the phone) until there's a name and a connection.
-export function submitRun({ dist, stage, won, gold, daily, endless, plus }) {
+export function submitRun({ dist, stage, won, gold, daily, endless, build, fish, plus }) {
   if (!lbReady()) return;
-  const score = Math.max(0, Math.min(endless ? ENDLESS_MAX : NORMAL_GOAL, Math.round(dist))), g = Math.max(0, Math.min(1e6, Math.round(gold || 0)));
+  if (fish != null) { // 🎣 the Fishing River's board: most fish in one run
+    if (fish < 1) return;
+    const e = { score: Math.min(5000, fish | 0), stage: String(stage || '').slice(0, 40), won: !!won, gold: 0, plus: 0, dist: Math.max(0, Math.min(64800, Math.round(dist))), time: Date.now(), v: 1 };
+    st.pending = st.pending || []; const had = st.pending.find(p => p.board === 'fish'); if (had) { if (had.e.score < e.score) had.e = e; } else st.pending.push({ board: 'fish', e });
+    keep(); flushPending(); return;
+  }
+  const score = Math.max(0, Math.min(endless ? ENDLESS_MAX : goalFor(daily ? 0 : plus), Math.round(dist))), g = Math.max(0, Math.min(1e6, Math.round(gold || 0)));
   if (score < 50) return;
   const e = { score, stage: String(stage || '').slice(0, 40), won: !!won, gold: g, plus: Math.max(0, Math.min(LEVELS, plus | 0)), time: Date.now(), v: 1 };
   let entries;
-  if (endless) entries = [['endless', e]]; // the Endless River has its own board (its distances are far beyond the normal river)
+  if (build) entries = [['build', e]]; // Build-as-You-Go has its own board
+  else if (endless) entries = [['endless', e]]; // the Endless River has its own board (its distances are far beyond the normal river)
   else {
     const boards = ['alltime', weekBoard()]; if (daily) boards.push(dayBoard());
     entries = boards.map(b => [b, e]); if (g > 0) entries.push(['gold', { ...e, score: g, dist: score }]); // most gold in one (normal) run
@@ -121,7 +128,7 @@ export function flushPending() {
 // renaming: update your name on today's boards right away
 export async function renameEverywhere() {
   if (!lbReady() || !st.name || !st.uid) return;
-  for (const b of ['alltime', weekBoard(), dayBoard(), 'gold', 'endless'].flatMap(b => (st.levels || [0]).map(L => lvBoard(b, L)))) {
+  for (const b of ['alltime', weekBoard(), dayBoard(), 'gold', 'endless', 'build', 'fish'].flatMap(b => (st.levels || [0]).map(L => lvBoard(b, L)))) {
     try { const tk = await token(); const r = await fetch(`${base()}/${b}/${st.uid}?key=${FIREBASE.apiKey}`, { headers: { Authorization: 'Bearer ' + tk } });
       if (r.ok) { const o = fromDoc(await r.json()); delete o.id; await submitOne(b, { ...o, name: st.name }); } } catch {}
   }

@@ -1,5 +1,5 @@
 // Build screen: place blocks on the grid around the ship core.
-import { PARTS, ORDER, S, CORE, REWARDS, SHINY_ORDER, SHINY_CHANCE } from '../config.js';
+import { PARTS, ORDER, S, CORE, REWARDS, SHINY_ORDER, SHINY_CHANCE, STAGE_LUCK } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, persist, owned, unlocked, remaining, unlockText, activeTypes, slots, ensureWheels, gridW, gridH, maxBlocks } from '../save.js';
 import { boatStats, attached } from '../boat.js';
@@ -79,6 +79,8 @@ function renderStats() {
       ? `<div class="bonus off">Steering on board: no no-steering bonus</div>`
       : `<div class="bonus">No-steering bonus: +${Math.round(REWARDS.noWheelCoins * 100)}% coins</div>`}
     <div class="row"><span>Active slots</span><b>${activeTypes(list).length} / ${slots()}</b></div>
+    ${['chill', 'treasure'].map(k => { const n = list.filter(b => PARTS[b.t]?.stageLuck === k).length, L = STAGE_LUCK[k], pct = Math.round(Math.min(L.max, n * L.per) * 100);
+      return `<div class="row luck${n ? '' : ' none'}" title="Chance per random stage (not hard, boss or Crazy stages). ${n} ${PARTS[k].name.toLowerCase()}${n === 1 ? '' : 's'} on board, max ${Math.round(L.max * 100)}%"><span>${k === 'chill' ? '🌴 Chill stages' : '💰 Treasure stages'}</span><b>+${pct}%</b></div>`; }).join('')}
     <div class="course locked"><span>Stage 1 is River Run. Stages 2&ndash;10 are random every run (10 stages to the treasure).</span></div>
     <button class="big" id="launch" ${cls === 'bad' ? 'disabled' : ''}>Launch!</button>`;
   $('launch').onclick = () => onLaunch();
@@ -137,6 +139,8 @@ function paint(e, del) {
   if (act && !used.includes(act) && used.length >= slots()) {
     flash(`Active slots full (${used.length}/${slots()}). Remove an active block, or buy another slot in the Shop.`); return;
   }
+  const cap = PARTS[tool].maxOnBoat; // e.g. Ghost Horn: 3 per boat
+  if (cap && save.design.filter((b, k) => k !== i && (PARTS[b.t].base || b.t) === (PARTS[tool].base || tool)).length >= cap) { flash(`${PARTS[tool].name}: ${cap} per boat max.`); return; }
   if (tool === CORE) save.design = save.design.filter(b => b.t !== CORE);
   else if (remaining(tool) <= 0) { flash(`Out of ${PARTS[tool].name.toLowerCase()}s. Buy packs in the Shop.`); return; }
   const j = save.design.findIndex(b => b.c === c && b.r === r);

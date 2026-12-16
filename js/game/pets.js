@@ -126,7 +126,14 @@ export const PETS = [
   P('moonbunny', 'Moon Bunny', 3, 'tube', '#eef0ff', '#ffffff', '#9a8aff', 'long', 'cat', 'stars', ['moon', 'sparkle']),
   P('goldenduck', 'Golden Duck', 3, 'swim', '#ffcc2a', '#fff2a0', '#ff8a1a', 'none', 'bill', 'none', ['crown', 'sparkle']),
 ];
-export const PET_BY_ID = Object.fromEntries(PETS.map(p => [p.id, p]));
+// 🎣 Fish pets: from Tackle Boxes only, and they only come on the Fishing River (fishing.js FISH_PETS has their boosts).
+// Not in PETS, so they're never in the Mystery Pet Box or the Pets tab.
+export const FISH_PET_DEFS = [
+  P('fp_puffer', 'Puffer', 1, 'swim', '#ffd25a', '#fff2c0', '#c8a020', 'none', 'fish', 'spots', ['spikes', 'finears']),
+  P('fp_sword', 'Swordfish', 2, 'swim', '#4a6ad8', '#b8c8ff', '#2a3a8a', 'none', 'fish', 'stripes', ['fin', 'finears']),
+  P('fp_koi', 'Golden Koi', 3, 'swim', '#ffd23a', '#fff6c0', '#ff8a1a', 'none', 'fish', 'patches', ['fin', 'finears', 'sparkle']),
+];
+export const PET_BY_ID = Object.fromEntries([...PETS, ...FISH_PET_DEFS].map(p => [p.id, p]));
 
 /* ---------- drawing (front view, about otter-sized at k = 2.2) ---------- */
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
@@ -395,8 +402,9 @@ export function updatePet(run, dt, api) {
   if ((P.cd -= dt) > 0) return;
   // the nearest thing worth bonking, ahead of the boat
   let best = null, bd = 680;
+  const pref = P.def.id === 'fp_puffer' ? o => !!o.rock : P.def.id === 'fp_sword' ? o => !o.rock && !o.log : null; // fish pets' favourite targets
   for (const o of targets(run, api)) {
-    const d = Math.hypot(o.x - P.x, o.y - P.y);
+    const d = Math.hypot(o.x - P.x, o.y - P.y) * (pref && !pref(o) ? 1.6 : 1);
     if (d > bd) continue;
     if ((o.x - boat.x) * fx + (o.y - boat.y) * fy < -60) continue; // not behind the boat
     bd = d; best = o;

@@ -1,4 +1,6 @@
 // Draws the river, obstacles, currents, boat and HUD. Reads game state, never changes physics.
+import { drawFish, drawFishDeco, drawNet, FISHRUN } from './fishrun.js';
+import { drawBuild } from './buildrun.js';
 import { drawZShips, drawZTossers, drawZWalkers, drawRoadMarks } from './new-stages-art.js';
 import { drawActives } from './actives.js';
 import { drawForeman, drawChocSwirls } from './candy.js';
@@ -18,8 +20,8 @@ import { drawThrower, drawFootball, drawReindeer, drawVillain, drawMissile, draw
 const { H, PX, ZOOM } = WORLD;
 // The view is always 540 tall; its width follows the shape of the screen during a run (16:9 up to 3.2:1), so on wide
 // phones the river fills the screen edge to edge and you see more of it ahead and behind, instead of black bars.
-let W = WORLD.W, VW = W / ZOOM;
-const VH = H / ZOOM; // how much of the world the camera shows
+let W = WORLD.W, Z = ZOOM, VW = W / ZOOM;
+let VH = H / ZOOM; // how much of the world the camera shows (Z: the Fishing River pulls the camera back a little)
 const ASPECT = { min: 16 / 9, max: 3.2 }; // up to very wide (phones in landscape with the browser's bar showing)
 let sizedFor = '';
 // Phones with a notch or rounded corners: the game draws right to the screen edges, but the score panels keep clear
@@ -47,7 +49,7 @@ function fitView() {
       box.style.height = vh + 'px'; play.style.width = w + 'px'; play.style.height = h + 'px';
     } else { box.style.height = ''; play.style.width = ''; play.style.height = ''; }
   }
-  W = Math.round(H * a); VW = W / ZOOM; WORLD.W = W; // (the spawner reads WORLD.W to fill the river far enough ahead)
+  W = Math.round(H * a); VW = W / Z; WORLD.W = W; // (the spawner reads WORLD.W to fill the river far enough ahead)
   document.documentElement.style.setProperty('--ar', (W / H).toFixed(4));
   measureSafe(playing ? Math.min(vw, vh * W / H) : 0);
 }
@@ -55,7 +57,7 @@ const view = { x: 0, y: 0 };
 let canvas, g;
 
 // Where a world point is on screen, as fractions of the game picture (0..1)
-export const screenFrac = (x, y) => ({ x: (x - view.x) * ZOOM / W, y: (y - view.y) * ZOOM / H });
+export const screenFrac = (x, y) => ({ x: (x - view.x) * Z / W, y: (y - view.y) * Z / H });
 
 export function resetView(run) {
   fitView();
@@ -74,6 +76,7 @@ export function render(run, dt) {
   if (!canvas) { canvas = $('gc'); g = canvas.getContext('2d'); }
   const dpr = POWER.dpr(); // capped (lower in battery saver)
   fitView();
+  { const z = run.fish ? ZOOM * FISHRUN.zoom : ZOOM; if (z !== Z) { Z = z; VW = W / Z; VH = H / Z; } } // the Fishing River's wider view
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
   const boat = run.boat;
 
@@ -87,7 +90,7 @@ export function render(run, dt) {
   const sh = run.shake > 0 ? rand(-4, 4) : 0;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = color(m, 'land'); g.fillRect(0, 0, W, H);
-  g.save(); g.scale(ZOOM, ZOOM); g.translate(-view.x + sh, -view.y + sh * 0.6);
+  g.save(); g.scale(Z, Z); g.translate(-view.x + sh, -view.y + sh * 0.6);
 
   const x0 = view.x - 60, x1 = view.x + VW + 60;
   drawBanks(x0, x1, m);
@@ -136,10 +139,12 @@ export function render(run, dt) {
   for (const wl of run.world.walls) if (wl.x > x0 - 200 && wl.x < x1 + 200) drawWallTowers(g, wl, topBank, bottomBank, run.t);
   for (const c of run.world.critters) if (c.x > x0 - 250 && c.x < x1 + 250) drawCritter(g, c, run.t);
   drawZWalkers(g, run, x0, x1); drawZTossers(g, run, x0, x1);
-  for (const c of run.world.coins) if (!c.taken && c.x > x0 - 20 && c.x < x1 + 20) drawCoin(c, run.t);
+  for (const c of run.world.coins) if (!c.taken && c.x > x0 - 20 && c.x < x1 + 20) { if (c.fish) drawFish(g, c, run.t); else if (c.fish !== null) drawCoin(c, run.t); }
   for (const l of run.world.logs) if (l.x > x0 - 100 && l.x < x1 + 100) drawFloater(g, l, run.t);
   for (const l of run.world.lobs) drawLobMarker(g, l, run.t);
   for (const ms of run.world.mosasaurs) if (ms.state !== 'wait' && ms.x > x0 - 200 && ms.x < x1 + 200) drawMosasaur(g, ms, run.t);
+  drawBuild(g, run, x0, x1); // Build-as-You-Go: floating blocks
+  drawFishDeco(g, run, x0, x1); // Fishing River: buoys, trap floats, cork lines
   for (const pc of run.pieces) if (pc.x > x0 - 200 && pc.x < x1 + 200) drawBoat(pc, run.t, pc.fly > 0 ? Math.sin((1 - pc.fly / pc.flyMax) * Math.PI) * 0.8 : 0); // launched lumber arcs through the air
   for (const ps of run.world.pirates) if (ps.x > x0 - 450 && ps.x < x1 + 450) {
     if (ps.kind === 'ghost') g.globalAlpha = 0.72 + Math.sin(run.t * 2 + ps.flag) * 0.12; // ghost ships shimmer
@@ -148,8 +153,14 @@ export function render(run, dt) {
   for (const ps of run.world.pirates) if (ps.x > x0 - 450 && ps.x < x1 + 450) {
     if (!ps.kind || ps.kind === 'pirate' || ps.kind === 'ghost' || ps.kind === 'toy') drawPirateFlag(g, ps, run.t); else drawShipTop(g, ps, run.t);
   }
+  const ally = run.act && run.act.ally; // the Ghost Horn's ship: see-through, pale green glow, torn flag
+  if (ally) {
+    g.globalAlpha = (0.74 + Math.sin(run.t * 2.2 + ally.flag) * 0.1) * Math.min(1, ally.fade, ally.life * 1.5);
+    drawBoat(ally, run.t, 0, GHOST_TINT); drawPirateFlag(g, ally, run.t); g.globalAlpha = 1;
+  }
   for (const u of run.world.ufos) if (u.beam && u.state !== 'wait') drawBeam(g, u, boat, run.t);
   funDrawUnder(g, run, drawBlock);
+  drawNet(g, run); // Fishing River: the net trailing behind your boat
   drawBoat(boat, run.t, boat.lift ? boat.lift.h : boat.hop ? Math.sin(Math.min(1, boat.hop.t / boat.hop.dur) * Math.PI) * 0.7 : boat.fall ? -Math.sin(Math.min(1, boat.fall.t / 0.7) * Math.PI) : 0, funPaint());
   drawActives(g, run);
   funDrawOver(g, run);
@@ -285,6 +296,28 @@ function drawCoin(c, t) {
 
 // lift = 0..1 while a UFO carries the boat: it gets bigger and its shadow falls further away
 // lift > 0: carried up by a UFO. lift < 0: falling down a waterfall (shrinks a little, as it drops away)
+const GHOST_TINT = { tint: { c: '#bff5e6', a: 0.28 } };
+// ✨ Reward Wheel paints, animated per block: holographic colours rolling across the hull, a pearl sheen sweeping over it, or glowing neon edges
+function animPaint(kind, b, t) {
+  const H = S / 2, base = g.globalAlpha;
+  if (kind === 'scales' || kind === 'shimmer') { // 🎣 fish scales: blue-green with rows of scale arcs (the shimmering one has a sheen sweeping over)
+    g.globalAlpha = base * 0.42; g.fillStyle = kind === 'shimmer' ? `hsl(${170 + 30 * Math.sin(t * 1.5 + (b.c + b.r) * 0.5)},80%,60%)` : '#3a9aa8'; g.fillRect(-H, -H, S, S);
+    g.globalAlpha = base * 0.55; g.strokeStyle = '#d8fff8'; g.lineWidth = 1.2;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { g.beginPath(); g.arc(-H + (c + (r % 2) * 0.5) * S / 3 + S / 6, -H + r * S / 3 + S / 4, S / 6, 0, Math.PI); g.stroke(); }
+    if (kind === 'shimmer') { const sw = Math.sin(t * 2.4 - (b.c + b.r) * 0.5); if (sw > 0.55) { g.globalAlpha = base * (sw - 0.55) * 1.8; g.fillStyle = '#ffffff'; g.fillRect(-H, -H, S, S); } }
+    g.globalAlpha = base; return;
+  }
+  if (kind === 'holo') { g.globalAlpha = base * 0.45; g.fillStyle = `hsl(${(t * 70 + (b.c + b.r) * 22) % 360},95%,62%)`; g.fillRect(-H, -H, S, S); }
+  else if (kind === 'pearl') {
+    g.globalAlpha = base * 0.5; g.fillStyle = '#f6eefa'; g.fillRect(-H, -H, S, S);
+    const sw = Math.sin(t * 2.2 - (b.c + b.r) * 0.45); if (sw > 0.6) { g.globalAlpha = base * (sw - 0.6) * 1.6; g.fillStyle = '#ffd8f0'; g.fillRect(-H, -H, S, S); }
+  } else { // neon
+    const h = (t * 90 + b.c * 10) % 360; g.globalAlpha = base * 0.25; g.fillStyle = `hsl(${h},100%,55%)`; g.fillRect(-H, -H, S, S);
+    g.globalAlpha = base * 0.5; g.strokeStyle = `hsl(${h},100%,60%)`; g.lineWidth = 5; g.strokeRect(-H + 2.5, -H + 2.5, S - 5, S - 5);
+    g.globalAlpha = base; g.strokeStyle = `hsl(${h},100%,85%)`; g.lineWidth = 1.6; g.strokeRect(-H + 2.5, -H + 2.5, S - 5, S - 5);
+  }
+  g.globalAlpha = base;
+}
 function drawBoat(boat, t, lift = 0, paint = null) {
   if (!boat.blocks.length) return;
   const k = 1 + lift * 0.3, sx = 4 + Math.max(0, lift) * 40, sy = 6 + Math.max(0, lift) * 60;
@@ -296,9 +329,14 @@ function drawBoat(boat, t, lift = 0, paint = null) {
       if (!pass && lift > 0) g.globalAlpha = 1 - lift * 0.5;
       if (!pass) { g.fillStyle = 'rgba(0,20,40,.28)'; g.fillRect(-S / 2, -S / 2, S, S); }
       else {
-        drawBlock(g, b.t, -S / 2, -S / 2, S, b.hp / b.max, t);
+        if (b.dormant) { // a dormant Zombie block: faint, with a ring filling up until it comes back
+          g.globalAlpha *= 0.35; drawBlock(g, b.t, -S / 2, -S / 2, S, 0.05, t); g.globalAlpha /= 0.35;
+          g.strokeStyle = '#8dffa8'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, S * 0.32, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, (b.wake || 0) / 15)); g.stroke();
+        } else drawBlock(g, b.t, -S / 2, -S / 2, S, b.hp / b.max, t);
+        if (paint && paint.tint) { g.globalAlpha *= paint.tint.a; g.fillStyle = paint.tint.c; g.fillRect(-S / 2, -S / 2, S, S); g.globalAlpha /= paint.tint.a; }
         if (paint && paint.pix) { const c = paint.pix[b.c + ',' + b.r]; if (c) { g.globalAlpha = 0.72; g.fillStyle = c; g.fillRect(-S / 2, -S / 2, S, S); g.globalAlpha = 1; } } // custom paint (pixel editor)
-        else if (paint && !PARTS[b.t].active && b.t !== 'core') { g.globalAlpha = 0.38; g.fillStyle = paint; g.fillRect(-S / 2, -S / 2, S, S); g.globalAlpha = 1; } // Max Fun paint job
+        else if (paint && paint.anim && !PARTS[b.t].active && b.t !== 'core') animPaint(paint.anim, b, t); // ✨ wheel-only paints
+        else if (paint && typeof paint === 'string' && !PARTS[b.t].active && b.t !== 'core') { g.globalAlpha = 0.38; g.fillStyle = paint; g.fillRect(-S / 2, -S / 2, S, S); g.globalAlpha = 1; } // Max Fun paint job
         if (b.flash > 0) { g.fillStyle = 'rgba(255,255,255,.65)'; g.fillRect(-S / 2, -S / 2, S, S); }
       }
       g.restore();
@@ -326,8 +364,9 @@ function hud(run, m) {
   g.fillStyle = '#ffc83d'; g.font = '30px "Lilita One", sans-serif'; g.fillText(fmt(run.dist) + ' m', 24, 44);
   g.fillStyle = '#f6e3b8'; g.font = '800 14px Nunito, sans-serif';
   g.fillText(course()[stageIndex(run.dist)].name, 24, 64);
-  g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(186, 36, 8, 0, 7); g.fill();
-  g.fillStyle = '#ffe27a'; g.font = '800 16px Nunito, sans-serif'; g.fillText('+' + run.picked, 198, 42);
+  if (run.fish) { g.font = '18px sans-serif'; g.fillText('🐟', 172, 43); g.fillStyle = '#9ff5ff'; g.font = '800 16px Nunito, sans-serif'; g.fillText(String(run.fish.n), 196, 42); } // fish caught (no gold here)
+  else { g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(186, 36, 8, 0, 7); g.fill();
+  g.fillStyle = '#ffe27a'; g.font = '800 16px Nunito, sans-serif'; g.fillText('+' + run.picked, 198, 42); }
   g.restore();
 
   const px = 248 + L, pw = W - px - 214 - R;

@@ -1,10 +1,11 @@
-// The Max Fun tab: login streak, daily quests, the Daily River, the Endless River, River+, cosmetics and the collection book.
+// The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
+// The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
 import { THEMES, PARTS, CORE, buildCourse } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, maxBlocks } from '../save.js';
 import { attached } from '../boat.js';
 import { meta, saveMeta, refreshQuests, questDef, questReward, QUEST_BONUS, STREAK_GOLD, dailyThemes, dailyBest, PLUS_MAX, plusMods,
-  COSMETICS, buyCos, equipCos, CREATURES, BOSSES, bookCount } from '../meta.js';
+  COSMETICS, buyCos, equipCos, CREATURES, BOSSES, bookCount, WHEEL, WHEEL_BOSS_MAX, spinWheel, spinsLeftToday } from '../meta.js';
 import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
 import { peakStat, takeEarned } from '../game/narrator.js';
 
@@ -25,6 +26,39 @@ export function renderFun() {
       return `<div class="quest${q.done ? ' done' : ''}"><div class="qt"><b>${def.text(q.need)}</b><span>${q.done ? '&#10003; Done' : price(questReward(q))}</span></div>
         <div class="qbar"><i style="width:${f * 100}%"></i></div><small>${fmt(Math.min(q.prog, q.need))} / ${fmt(q.need)}</small></div>`; }).join('')}
     <p class="qbonus${Q.bonus ? ' done' : ''}">${Q.bonus ? '&#10003; All three done! Bonus collected.' : `Finish all three for a ${fmt(QUEST_BONUS)} gold bonus.`} New quests every day.</p></div>`;
+  // 🎡 reward wheel
+  const wheel = `<div class="fcard wheelc"><h2>&#127905; Reward Wheel</h2>
+    <p class="small">Earn spins on the <b>Daily River</b>: reach the end for 1 spin, and beat its bosses for 1 more each (up to ${WHEEL_BOSS_MAX} a day). Rare <b>glowing</b> cosmetics can only be won here.</p>
+    <div class="wheelmini" style="background:${wheelGradient()}"></div>
+    <p>Spins: <b>${meta.wheel.spins}</b> &middot; still to earn today: ${spinsLeftToday()}</p>
+    <button class="big" id="spinBtn" ${meta.wheel.spins ? '' : 'disabled'}>${meta.wheel.spins ? 'Spin the wheel!' : 'No spins yet'}</button></div>`;
+  // cosmetics
+  const groups = { trail: 'Wake trails', flag: 'Flags', paint: 'Paint jobs' };
+  const style = `<div class="fcard style"><h2>&#127912; Boat style</h2><p class="small">Show off. Cosmetics change how your boat looks, nothing else.</p>
+    ${Object.entries(groups).map(([k, title]) => `<h3>${title}</h3><div class="cos">${Object.entries(COSMETICS[k]).map(([id, c]) => {
+      const own = meta.cos.owned.includes(id), on = meta.cos[k] === id;
+      return `<div class="ci${on ? ' on' : ''}${c.wheel || c.glow ? ' rare' : ''}${c.fish && !c.glow ? ' fishc' : ''}"><span class="sw sw-${k} sw-${id}" style="${c.color ? 'background:' + c.color : ''}"></span><b>${c.wheel ? '✨ ' : ''}${c.name}</b>
+        ${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.fish ? `<button class="cb" disabled>${id === 'harborf' ? '👑 Harbor Master' : '🎣 Tackle Boxes'}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}</div>`;
+    }).join('')}</div>`).join('')}
+    ${meta.cos.owned.includes('custom') ? '<button class="tb" id="pxOpen">🎨 Open the pixel editor</button>' : '<p class="small">Buy <b>Custom paint</b> to design your own paint job in the pixel editor.</p>'}</div>`;
+  // collection book
+  const bc = bookCount();
+  const page = (title, items) => `<h3>${title}</h3><div class="book">${items.map(([seen, name, extra]) => `<span class="bk${seen ? '' : ' no'}">${seen ? name : '???'}${seen && extra ? `<i>${extra}</i>` : ''}</span>`).join('')}</div>`;
+  const book = `<div class="fcard bookc"><h2>&#128214; Collection book: ${bc.have} / ${bc.total}</h2>
+    <div class="qbar"><i style="width:${bc.have / bc.total * 100}%"></i></div>
+    <p class="small">Every new stage, creature or boss you meet goes in the book (+50 gold for each new creature).</p>
+    ${page('Bosses', Object.entries(BOSSES).map(([k, n]) => [meta.book.bosses[k], n, meta.book.bosses[k] ? 'beaten x' + meta.book.bosses[k] : '']))}
+    ${page('Creatures', Object.entries(CREATURES).map(([k, n]) => [meta.book.seen[k], n]))}
+    ${page('Stages', Object.keys(THEMES).map(t => [save.seen?.[t], THEMES[t].name, THEMES[t].treasure ? '&#10024; treasure' : '']))}</div>`;
+
+  $('funbox').innerHTML = `<div class="fgrid">${streak}${quests}${wheel}</div>${style}${book}`;
+  funDot();
+}
+
+/* ---------- 🚀 the Launch tab: every way to set sail ---------- */
+export const boatOk = () => { const set = attached(save.design); return save.design.some(b => b.t === CORE) && save.design.length <= maxBlocks() && set.size > 0; };
+export const FIX = () => 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).';
+export function renderLaunch() {
   // daily river
   const C = buildCourse(dailyThemes());
   const daily = `<div class="fcard dailyr"><h2>&#127754; Daily River</h2>
@@ -39,57 +73,46 @@ export function renderFun() {
     <p>Your best: <b>${fmt(Math.round(save.bestEndless || 0))} m</b></p>
     <button class="big" id="playEndless">Sail the Endless River</button>
     <div class="msg" id="endlessMsg"></div></div>`;
+  // Build-as-You-Go
+  const buildr = `<div class="fcard buildr"><h2>&#129521; Build-as-You-Go</h2>
+    <p class="small">Start with <b>just your ship core</b>. Loose blocks float down the river: touch one and it snaps onto your boat. Better blocks float by the further you get, and it never ends: keep going until your boat sinks. Plays at your River+ level. Has its own leaderboard in Ranks.</p>
+    <p>Your best: <b>${fmt(Math.round(save.bestBuild || 0))} m</b></p>
+    <button class="big" id="playBuild">Start with just a core</button></div>`;
   // river+
   const lv = Array.from({ length: PLUS_MAX + 1 }, (_, L) => {
     const open = L <= meta.plus, m = plusMods(L), stars = meta.plusWins[L] || 0;
     return `<button class="plv${meta.plusSel === L ? ' on' : ''}" data-plus="${L}" ${open ? '' : 'disabled'}>
       <b>${L ? 'River+' + L : 'Normal'}</b><span class="stars">${stars ? '&#9733;'.repeat(Math.min(5, stars)) + (stars > 5 ? ' ' + stars : '') : open ? 'no wins yet' : '&#128274; locked'}</span>
-      <small>${L ? `+${Math.round((m.haz - 1) * 100)}% hazards &middot; hits +${Math.round((m.dmg - 1) * 100)}% &middot; coins picked up +${Math.round((m.gold - 1) * 100)}%` : 'The river as usual'}</small></button>`;
+      <small>${L ? `${10 + L} stages &middot; +${Math.round((m.haz - 1) * 100)}% hazards &middot; hits +${Math.round((m.dmg - 1) * 100)}% &middot; coins picked up +${Math.round((m.gold - 1) * 100)}%` : 'The river as usual'}</small></button>`;
   }).join('');
-  const plus = `<div class="fcard plus"><h2>&#9760; River+ difficulty</h2>
-    <p class="small">Finish the river to unlock the next level. Harder hazards, more attackers, bigger rewards. Stars count your wins at each level.</p>
-    <div class="plvs">${lv}</div></div>`;
-  // cosmetics
-  const groups = { trail: 'Wake trails', flag: 'Flags', paint: 'Paint jobs' };
-  const style = `<div class="fcard style"><h2>&#127912; Boat style</h2><p class="small">Show off. Cosmetics change how your boat looks, nothing else.</p>
-    ${Object.entries(groups).map(([k, title]) => `<h3>${title}</h3><div class="cos">${Object.entries(COSMETICS[k]).map(([id, c]) => {
-      const own = meta.cos.owned.includes(id), on = meta.cos[k] === id;
-      return `<div class="ci${on ? ' on' : ''}"><span class="sw sw-${k} sw-${id}" style="${c.color ? 'background:' + c.color : ''}"></span><b>${c.name}</b>
-        ${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}</div>`;
-    }).join('')}</div>`).join('')}
-    ${meta.cos.owned.includes('custom') ? '<button class="tb" id="pxOpen">🎨 Open the pixel editor</button>' : '<p class="small">Buy <b>Custom paint</b> to design your own paint job in the pixel editor.</p>'}</div>`;
-  // collection book
-  const bc = bookCount();
-  const page = (title, items) => `<h3>${title}</h3><div class="book">${items.map(([seen, name, extra]) => `<span class="bk${seen ? '' : ' no'}">${seen ? name : '???'}${seen && extra ? `<i>${extra}</i>` : ''}</span>`).join('')}</div>`;
-  const book = `<div class="fcard bookc"><h2>&#128214; Collection book: ${bc.have} / ${bc.total}</h2>
-    <div class="qbar"><i style="width:${bc.have / bc.total * 100}%"></i></div>
-    <p class="small">Every new stage, creature or boss you meet goes in the book (+50 gold for each new creature).</p>
-    ${page('Bosses', Object.entries(BOSSES).map(([k, n]) => [meta.book.bosses[k], n, meta.book.bosses[k] ? 'beaten x' + meta.book.bosses[k] : '']))}
-    ${page('Creatures', Object.entries(CREATURES).map(([k, n]) => [meta.book.seen[k], n]))}
-    ${page('Stages', Object.keys(THEMES).map(t => [save.seen?.[t], THEMES[t].name, THEMES[t].treasure ? '&#10024; treasure' : '']))}</div>`;
-
-  $('funbox').innerHTML = `<div class="fgrid">${streak}${quests}${daily}${endless}${plus}</div>${style}${book}`;
-  $('playDaily').onclick = () => {
-    const set = attached(save.design);
-    if (!save.design.some(b => b.t === CORE) || save.design.length > maxBlocks() || !set.size) { $('dailyMsg').textContent = 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).'; return; }
-    launch({ daily: true });
-  };
-  $('playEndless').onclick = () => {
-    const set = attached(save.design);
-    if (!save.design.some(b => b.t === CORE) || save.design.length > maxBlocks() || !set.size) { $('endlessMsg').textContent = 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).'; return; }
-    launch({ endless: true });
-  };
-  funDot();
+  const plus = `<div class="fcard plus"><h2>&#9973; Sail the river</h2>
+    <p class="small">Tap a level to set sail. <b>Normal</b> is the regular river (10 stages). Finish a level to unlock the next <b>River+</b>: more stages, harder hazards, more attackers, bigger rewards. Stars count your wins. The level you sail last is also used for the Daily River, the Endless River and Build-as-You-Go.</p>
+    <div class="plvs">${lv}</div><div class="msg" id="plusMsg"></div></div>`;
+  // the Fishing River lives in its own tab
+  const fishr = `<div class="fcard fishl"><h2>&#127907; Fishing River</h2>
+    <p class="small">Catch fish instead of coins, then fill orders on the Harbor Board for Pearls. 2 runs a day. Everything fishing is in the <b>Fishing</b> tab.</p>
+    <button class="big" id="goFishTab">Go fishing</button></div>`;
+  $('launchbox').innerHTML = `<div class="fgrid">${plus}${daily}${endless}${buildr}${fishr}</div>`;
+  $('goFishTab').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click();
+  $('playDaily').onclick = () => { if (!boatOk()) { $('dailyMsg').textContent = FIX(); return; } launch({ daily: true }); };
+  $('playBuild').onclick = () => launch({ build: true, endless: true }); // endless, like the Endless River (no boat needed: you start with a core)
+  $('playEndless').onclick = () => { if (!boatOk()) { $('endlessMsg').textContent = FIX(); return; } launch({ endless: true }); };
 }
 
 export function funDot() { const dot = $('funDot'); if (dot) dot.hidden = meta.quests.list.every(q => q.done); }
 
 export function initFun(startRun) {
   launch = startRun;
-  $('funbox').addEventListener('click', e => {
+  $('launchbox').addEventListener('click', e => {
     const p = e.target.closest('[data-plus]');
-    if (p && !p.disabled) { meta.plusSel = +p.dataset.plus; saveMeta(); renderFun(); return; }
+    if (!p || p.disabled) return;
+    meta.plusSel = +p.dataset.plus; saveMeta();
+    if (!boatOk()) { renderLaunch(); $('plusMsg').textContent = FIX(); return; }
+    launch({});
+  });
+  $('funbox').addEventListener('click', e => {
     if (e.target.closest('#pxOpen')) { openPixelEditor(); return; }
+    if (e.target.closest('#spinBtn')) { openWheel(); return; }
     const b = e.target.closest('.cb');
     if (b && !b.disabled) {
       const { k, id } = b.dataset;
@@ -126,7 +149,54 @@ function openPixelEditor() {
   $('pxDone').onclick = () => { meta.cos.pix = pix; if (meta.cos.paint !== 'custom') meta.cos.paint = 'custom'; saveMeta(); closeModal(); renderFun(); };
 }
 
-function showEarned(earned) {
+/* ---------- 🎡 the Reward Wheel ---------- */
+const wheelTotal = () => WHEEL.reduce((a, s) => a + s.w, 0);
+// slices drawn equal-sized (the odds are by weight, not by size)
+function wheelGradient() { const n = WHEEL.length; return `conic-gradient(${WHEEL.map((s, i) => `${s.col} ${i / n * 360}deg ${(i + 1) / n * 360}deg`).join(',')})`; }
+let wheelTurn = 0;
+// the wheel face: equal slices, labels reading outwards, the RARE slice in shimmering gold
+function drawWheel(cv) {
+  const g = cv.getContext('2d'), R = cv.width / 2, n = WHEEL.length;
+  g.translate(R, R);
+  WHEEL.forEach((s, i) => {
+    const a0 = -Math.PI / 2 + i / n * Math.PI * 2, a1 = a0 + Math.PI * 2 / n;
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R - 4, a0, a1); g.closePath();
+    if (s.rare) { const gr = g.createRadialGradient(0, 0, R * 0.2, 0, 0, R); gr.addColorStop(0, '#fff6c8'); gr.addColorStop(0.6, '#ffd23a'); gr.addColorStop(1, '#c8901a'); g.fillStyle = gr; } else g.fillStyle = s.col;
+    g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3; g.stroke();
+    g.save(); g.rotate((a0 + a1) / 2); g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.font = `${s.rare ? 40 : 36}px "Lilita One", sans-serif`; g.lineWidth = 7; g.strokeStyle = s.rare ? '#7a4a00' : 'rgba(0,0,0,.55)';
+    const txt = s.rare ? '✨RARE' : s.label; g.strokeText(txt, R - 26, 0); g.fillStyle = s.rare ? '#fffbe8' : '#ffffff'; g.fillText(txt, R - 26, 0);
+    if (s.gold) { g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(R * 0.3, 0, 12, 0, 7); g.fill(); g.strokeStyle = '#a87a10'; g.lineWidth = 3; g.stroke(); }
+    g.restore();
+  });
+  g.fillStyle = '#5a3a00'; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(0, 0, 24, 0, 7); g.fill();
+}
+function openWheel() {
+  const n = WHEEL.length;
+  openModal(`<div class="wheelbox"><div class="wheelwrap"><div class="wpointer">▼</div><canvas class="wheel" id="wheel" width="520" height="520" style="transform:rotate(${wheelTurn}deg)"></canvas></div>
+    <div class="wside"><h2>🎡 Reward Wheel</h2><p id="wheelMsg" class="wmsg">Spins: <b>${meta.wheel.spins}</b></p>
+    <button class="big" id="wSpin" ${meta.wheel.spins ? '' : 'disabled'}>Spin!</button><button class="big" id="wClose">Close</button></div></div>`);
+  drawWheel($('wheel'));
+  $('wClose').onclick = () => { closeModal(); renderFun(); };
+  $('wSpin').onclick = () => {
+    const r = spinWheel(); if (!r) return;
+    $('wSpin').disabled = true; $('wClose').disabled = true;
+    // land the middle of slice i under the pointer (top), after several full turns
+    const target = 360 - (r.i + 0.5) / n * 360 + (Math.random() - 0.5) * (300 / n);
+    wheelTurn += 360 * 5 + ((target - wheelTurn) % 360 + 360) % 360;
+    const w = $('wheel'); w.style.transition = 'transform 4s cubic-bezier(.15,.85,.2,1)'; w.style.transform = `rotate(${wheelTurn}deg)`;
+    setTimeout(() => {
+      if (r.id) peakStat('cosmetics', meta.cos.owned.length);
+      $('wheelMsg').innerHTML = r.rare ? `<span class="wrare">✨ RARE! You won <b>${r.text}</b>! ✨</span><br><small>Equip it in Boat style below.</small>`
+        : `You won <b>${r.text}</b>!${r.id ? ' <small>(equip it in Boat style)</small>' : ''}<br><small>Spins left: ${meta.wheel.spins}</small>`;
+      if (r.rare) document.querySelector('.wheelwrap')?.classList.add('rarewin');
+      $('wSpin').disabled = !meta.wheel.spins; $('wClose').disabled = false; updateTopBar();
+      const earned = takeEarned(); if (earned.length) setTimeout(() => showEarned(earned), 1200);
+    }, 4100);
+  };
+}
+
+export function showEarned(earned) {
   openModal(`<h2>Looking sharp!</h2>${earned.map(a => `<div class="achl"><div><b>Achievement: ${a.title}</b> <span>${a.desc} +${a.gold || 0} gold</span></div></div>`).join('')}<button class="big" id="mOk">Nice!</button>`);
   $('mOk').onclick = closeModal;
 }
@@ -138,7 +208,7 @@ export function showStreak(r) {
   openModal(`<h2>&#128293; Day ${r.streak} streak!</h2>
     <p>${r.streak > 1 ? 'You came back! ' : 'Welcome aboard! '}Here's <b>${fmt(r.gold)} gold</b>${r.pack ? ` and a free <b>${r.pack.name}</b>: ${Object.entries(r.got).map(([t, n]) => `${n} ${PARTS[t].name.toLowerCase()}`).join(', ')}` : ''}. Come back tomorrow for more.</p>
     <div class="days">${days}</div>
-    <p class="small">Today's 3 daily quests are waiting in the Max Fun tab.</p>
+    <p class="small">Today's 3 daily quests are waiting in the Daily tab.</p>
     <button class="big" id="mOk">Let's go!</button>`);
   $('mOk').onclick = closeModal;
   updateTopBar();

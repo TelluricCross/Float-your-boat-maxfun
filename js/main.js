@@ -1,6 +1,7 @@
 // App entry point: wires the screens, the shell and the game together.
+import { renderFishing, initFishing, fishDotUpdate } from './screens/fishing.js';
 import { showPatchNotes } from './patchnotes.js';
-import { initShell, registerScreen, showScreen } from './ui/shell.js';
+import { initShell, registerScreen, showScreen, openModal, closeModal, currentScreen } from './ui/shell.js';
 import { initBuild, renderBuild } from './screens/build.js';
 import { initShop, renderShop } from './screens/shop.js';
 import { renderParts } from './screens/parts.js';
@@ -12,11 +13,12 @@ import { dockLine, setNarratorVisible } from './game/narrator.js';
 import { save, resetProgress, persist } from './save.js';
 import { unlock, setMusic, setSfx, musicOn, sfxOn, refreshButtons, setMusicVol, setSfxVol, sfx } from './audio/sound.js';
 import { setMusicStyle } from './audio/music.js';
-import { renderFun, initFun, showStreak, funDot } from './screens/fun.js';
+import { renderFun, renderLaunch, initFun, showStreak, funDot } from './screens/fun.js';
 import { renderPets, initPets } from './screens/pets.js';
 import { renderPhotos } from './screens/photos.js';
 import { renderRanks } from './screens/ranks.js';
-import { startTutorial, maybeStartTutorial } from './ui/tutorial.js';
+import { startTutorial, maybeStartTutorial, tabTour, initTabTours } from './ui/tutorial.js';
+import { lbReady, lbName, setLbName, cleanName } from './leaderboard.js';
 import { flushPending } from './leaderboard.js';
 import { takeSnapshot } from './snapshots.js';
 import { runInfo, runActive } from './game/engine.js';
@@ -27,6 +29,8 @@ import { peakStat } from './game/narrator.js';
 initShell();
 registerScreen('build', { show: () => { leaveFull(); renderBuild(); $('dockq').textContent = dockLine(); setMusicStyle('dock'); funDot(); } });
 registerScreen('fun', { show: renderFun });
+registerScreen('launch', { show: renderLaunch });
+registerScreen('fishing', { show: renderFishing });
 registerScreen('pets', { show: renderPets });
 registerScreen('shop', { show: renderShop });
 registerScreen('parts', { show: renderParts });
@@ -34,11 +38,13 @@ registerScreen('ach', { show: renderAchievements });
 registerScreen('photos', { show: renderPhotos });
 registerScreen('ranks', { show: renderRanks });
 flushPending(); // scores saved while offline go up now
-$('helpBtn').onclick = () => startTutorial();
+$('helpBtn').onclick = () => tabTour(currentScreen()); // this tab's tour
 $('nameAgain').onclick = () => { $('sndpanel').hidden = true; showScreen('ranks'); setTimeout(() => document.getElementById('lbRename')?.click(), 50); };
 $('tutAgain').onclick = () => { $('sndpanel').hidden = true; startTutorial(); };
 $('patchBtn').onclick = () => { $('sndpanel').hidden = true; showPatchNotes(); };
-maybeStartTutorial(); // the first time the game is opened
+askName(); // no leaderboard name yet: ask for one first
+initTabTours(); // the first time each tab is opened: its tour
+maybeStartTutorial(); // the first time the game is opened (waits for the name prompt and any other pop-up)
 registerScreen('play', {});
 
 // Phones go fullscreen (no browser address bar) where the browser allows it: Android Chrome, after your first tap
@@ -76,6 +82,7 @@ const launchRun = opts => { goFull(); return startRun(opts); };
 initBuild(launchRun);
 initShop();
 initFun(launchRun);
+initFishing(launchRun); fishDotUpdate();
 initPets();
 initInput(() => askQuit());
 $('kQuit').onclick = e => { e.preventDefault(); e.stopPropagation(); askQuit(); };
@@ -193,7 +200,27 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // Settings: which version is running (the name of the saved copy on this phone)
 async function showVersion() {
   const el = $('verLine'); if (!el) return;
-  try { const k = (await caches.keys()).find(n => n.startsWith('float-your-boat-max-fun-')); el.textContent = k ? 'Version 4.' + k.split('-').pop() : 'Version: not installed (playing online)'; }
+  try { const k = (await caches.keys()).find(n => n.startsWith('float-your-boat-max-fun-')); const v = k ? k.replace('float-your-boat-max-fun-', '').split('-r')[0] : ''; el.textContent = k ? 'Version ' + (v.includes('.') ? v : '4.' + v) : 'Version: not installed (playing online)'; }
   catch { el.textContent = ''; }
 }
 showVersion(); navigator.serviceWorker?.addEventListener('controllerchange', showVersion);
+
+// When the game opens without a leaderboard name: ask for one, and put it on the Ranks boards
+function askName() {
+  if (!lbReady() || lbName()) return;
+  const tryIt = () => {
+    const m = document.getElementById('modal'); if (m && !m.hidden) return setTimeout(tryIt, 600); // after the daily streak pop-up
+    openModal(`<h2>🏆 What's your name, Captain?</h2><p>It goes on the online leaderboards in <b>Ranks</b>. You can change it any time.</p>
+      <form id="nameAsk"><input id="nameAskIn" maxlength="16" placeholder="Your name" autocomplete="off" style="font-size:20px;padding:8px;width:100%;box-sizing:border-box"><p class="msg" id="nameAskMsg"></p>
+      <button class="big">Save</button> <button type="button" class="big" id="nameLater">Not now</button></form>`);
+    setTimeout(() => document.getElementById('nameAskIn')?.focus(), 50);
+    document.getElementById('nameLater').onclick = closeModal;
+    document.getElementById('nameAsk').onsubmit = e => {
+      e.preventDefault();
+      const n = cleanName(document.getElementById('nameAskIn').value);
+      if (n.length < 2) { document.getElementById('nameAskMsg').textContent = 'At least 2 letters or numbers, please.'; return; }
+      setLbName(n); closeModal();
+    };
+  };
+  setTimeout(tryIt, 700);
+}

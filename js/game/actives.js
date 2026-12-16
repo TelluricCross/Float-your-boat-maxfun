@@ -3,13 +3,15 @@
 // off, its button goes dark. Automatic ones (the cannon) fire by themselves and show an AUTO dial instead.
 //   cannon   AUTOMATIC: every 5 s, a spread from every cannon at the nearest obstacle ahead of where you're heading
 //            (rocks, walls, logs, ships, monsters, bank shooters; never otters, pandas, ducks or kitties)
-//   booster  burst of speed downstream, plus sideways if you're steering
+//   booster  burst of speed downstream, plus sideways if you're steering; the thrust lasts 2 s and smashes rocks and logs
 //   bubble   nothing can hurt the boat for a moment (see engine.js hit/burn/touch)
 //   spring   the boat hops: no collisions while it's in the air, boarders fall off
-//   horn     scares off monsters and boarders nearby, pushes ships away, stuns bank shooters
+//   horn     (Ghost Horn) summons a ghost pirate ship beside you for 10 s that fires cannons (more horns = bigger ship, same recharge)
 //   repair   each bench patches up the blocks around it
 //   lumber   hurls 20 wood blocks downstream in a wide spread; they smash what they hit (see engine.js api.launch)
 import { PARTS, ACTIVES, S, HAZARDS } from '../config.js';
+import { Vessel } from './vessel.js';
+import { centerY, halfWidth } from '../world/river.js';
 import { $ } from '../util.js';
 import { currentAt, stageValue } from '../world/river.js';
 import { sfx } from '../audio/sound.js';
@@ -58,16 +60,23 @@ export function hideActives() {
 const blocksOf = (boat, t) => { const l = boat.blocks.filter(b => PARTS[b.t].active === t); if (t === 'cannon' && cur && funDeckCannon(cur)) { const c = boat.core(); if (c && !l.includes(c)) l.push(c); } return l; };
 // More copies of the same active block = a stronger block. Per extra copy (STACK):
 //   every button block recharges 20% faster (up to twice as fast); the cannon recharges 10% faster (each cannon also fires its own volley)
-//   booster +35% push, bubble +40% health and +20% time, tow magnet +30% reach, foghorn +25% range and +1 s stun,
+//   booster +35% push, bubble +40% health and +20% time, tow magnet +30% reach, ghost horn +50 ghost ship blocks (3 max),
 //   repair bench +5 blocks, lumber launcher +10 wood
-export const STACK = { cd: 0.2, cannonCd: 0.1, booster: 0.35, bubbleHp: 0.4, bubbleTime: 0.2, reach: 0.3, horn: 0.25, stun: 1, repair: 5, lumber: 10 };
+export const STACK = { cd: 0.2, cannonCd: 0.1, booster: 0.35, bubbleHp: 0.4, bubbleTime: 0.2, reach: 0.3,  repair: 5, lumber: 10 };
 const more = (n, per) => 1 + per * (n - 1);
-const cdFor = (t, n) => ACTIVES[t].auto ? (t === 'cannon' && cur ? Math.max(1.2, funCannonCd(cur) / more(n, STACK.cannonCd)) : ACTIVES[t].cd) : ACTIVES[t].cd / Math.min(2, more(n, STACK.cd)); // more copies = a little faster (the cannon instead fires a bigger volley)
+const cdFor = (t, n) => ACTIVES[t].auto ? (t === 'cannon' && cur ? Math.max(1.2, funCannonCd(cur) / more(n, STACK.cannonCd)) : ACTIVES[t].cd) : ACTIVES[t].noStackCd ? ACTIVES[t].cd : ACTIVES[t].cd / Math.min(2, more(n, STACK.cd)); // more copies = a little faster (the cannon instead fires a bigger volley)
 
 export function updateActives(run, dt, api, input) {
   const A = run.act, boat = run.boat;
   if (!A) return;
+  if (A.ally) A.ally.fade = Math.min(1, A.ally.fade + dt * 2);
   if (A.bubble > 0) A.bubble -= dt;
+  if (A.thrust > 0) {
+    A.thrust -= dt;
+    const d = A.thrustDir, along = boat.vx * d.x + boat.vy * d.y;
+    if (along < d.keep) { boat.vx += d.x * (d.keep - along); boat.vy += d.y * (d.keep - along); }
+    if (Math.random() < dt * 30) for (const b of blocksOf(boat, 'booster')) { const p = boat.pos(b); api.burst(p.x - d.x * 18, p.y - d.y * 18, '#ff9a2e', 2); }
+  }
   if (!(A.bubble > 0)) A.shieldHp = null; // the Bubble shield's health pool only lives as long as its bubble
   if (boat.hop) { boat.hop.t += dt; if (boat.hop.t >= boat.hop.dur) { boat.hop = null; api.burst(boat.x, boat.y, '#ffffff', 10); sfx.splash(boat.x, boat.y); } }
   for (const t of A.types) if (A.cd[t] > 0) A.cd[t] -= dt;
@@ -88,6 +97,7 @@ export function updateActives(run, dt, api, input) {
     if (own.length && USE[t](run, own, api, input) !== false) A.cd[t] = cdFor(t, own.length);
   }
   updateShots(run, dt, api);
+  if (A.bubble > 0 && live) bubbleHits(run, api, BUBBLE_BUMP, false);
   // buttons: cooldown sweep, and dark when that block type has broken off
   const box = $('acts');
   if (box && !box.hidden) A.types.forEach((t, i) => {
@@ -164,13 +174,36 @@ const USE = {
     const c = currentAt(boat.x, boat.y, run.world.active), cs = Math.hypot(c.x, c.y) || 1;
     const ux = c.x / cs, uy = c.y / cs, steer = (input.down ? 1 : 0) - (input.up ? 1 : 0);
     boat.vx += (ux * B.speed - uy * steer * B.side) * k; boat.vy += (uy * B.speed + ux * steer * B.side) * k;
+    // the thrust keeps going for B.time seconds: speed held along the push, and rocks and logs in the way are smashed
+    // without slowing the boat (engine.js collideVessel); creatures, ships and bosses still collide as normal
+    const sp = Math.hypot(boat.vx, boat.vy) || 1;
+    run.act.thrust = B.time; run.act.thrustDir = { x: boat.vx / sp, y: boat.vy / sp, keep: sp };
     for (const b of own) { const p = boat.pos(b); api.burst(p.x - ux * 16, p.y - uy * 16, '#ff9a2e', 10, true); }
     sfx.boost(boat.x, boat.y);
     for (const u of run.world.ufos) if (u.lock) u.lock = 0; // shoot out of a tractor beam's lock
   },
+  // Revive: puts back the most recently destroyed blocks (one per Revive block, 3 max) that can attach to the boat again
+  revive(run, own, api) {
+    const boat = run.boat, lost = run.lost || [], n = Math.min(3, own.length);
+    const taken = new Set(boat.blocks.map(b => b.c + ',' + b.r));
+    let back = 0;
+    for (let i = lost.length - 1; i >= 0 && back < n; i--) {
+      const L = lost[i], key = L.c + ',' + L.r;
+      if (taken.has(key)) { lost.splice(i, 1); continue; } // something else is there now
+      if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => taken.has((L.c + dc) + ',' + (L.r + dr)))) continue; // nothing to attach to (yet)
+      const hp = PARTS[L.t].hp;
+      boat.blocks.push({ t: L.t, c: L.c, r: L.r, gx: L.c * S + S / 2, gy: L.r * S + S / 2, hp, max: hp, lx: 0, ly: 0, flash: 0.3 });
+      boat.recalc(); taken.add(key); lost.splice(i, 1); back++;
+      const p = boat.pos(boat.blocks.at(-1)); api.burst(p.x, p.y, '#f0d24a', 14, true); api.ring(p.x, p.y);
+      i = lost.length; // a block coming back can make room for older ones to attach: look again from the newest
+    }
+    if (!back) { api.toast('Nothing to revive yet'); return false; } // no recharge spent
+    sfx.repair?.(boat.x, boat.y); api.toast(back > 1 ? `✨ ${back} blocks revived!` : '✨ Block revived!');
+  },
   // a solid bubble: obstacles bounce off it (engine.js shieldCollide) and it soaks up damage until it pops or runs out of time
-  bubble(run, own) {
+  bubble(run, own, api) {
     run.act.bubble = ACTIVES.bubble.time * more(own.length, STACK.bubbleTime); run.act.shieldHp = ACTIVES.bubble.hp * more(own.length, STACK.bubbleHp); run.act.shieldMax = run.act.shieldHp;
+    bubbleHits(run, api, BUBBLE_POP, true); // it bursts out: everything inside takes a hit and clingers are thrown off
     sfx.bubble(run.boat.x, run.boat.y);
   },
   // Tow magnet (it took the old spring's slot): every coin and sponsor box within reach flies to the boat
@@ -184,32 +217,25 @@ const USE = {
     sfx.magnet ? sfx.magnet(boat.x, boat.y) : sfx.coin(4);
     api.toast(n ? `🧲 Tow magnet! ${n} coin${n === 1 ? '' : 's'} incoming` : '🧲 Nothing to pull in yet');
   },
+  // Ghost Horn: summons a ghostly 50-block ironwood pirate ship that sails beside you and fires cannons (allyStep below)
   horn(run, own, api) {
-    const boat = run.boat, H = { ...ACTIVES.horn, stun: ACTIVES.horn.stun + STACK.stun * (own.length - 1) }, R = H.range * more(own.length, STACK.horn), w = run.world;
-    const near = o => (o.x - boat.x) ** 2 + (o.y - boat.y) ** 2 < R * R;
-    let scared = 0;
-    for (const m of w.mosasaurs) if (near(m) && m.state !== 'wait' && m.state !== 'dive') { m.state = 'retreat'; m.timer = H.stun; scared++; }
-    for (const v of w.boarders) { v.gone = true; api.burst(v.x, v.y, '#f2e3c0', 6); scared++; }
-    for (const ps of w.pirates) if (near(ps)) {
-      const dx = ps.x - boat.x, dy = ps.y - boat.y, d = Math.hypot(dx, dy) || 1;
-      ps.vx += dx / d * 220; ps.vy += dy / d * 220; scared++;
-    }
-    for (const c of [...w.catapults, ...w.throwers, ...w.lasercats]) if (near(c)) { c.cool = Math.max(c.cool || 0, H.stun); if (c.state === 'charge' || c.state === 'fire') c.state = 'idle'; scared++; }
-    for (const f of w.foremen) if (near(f) && f.state === 'walk') { f.cool += H.stun; f.arm = 0; scared++; }
-    for (const r of w.robots) if (near(r) && r.state === 'hunt') { r.stomp += H.stun; r.laser += H.stun; r.beam = null; scared++; }
-    for (const v of w.villains) if (near(v) && v.state === 'hunt') { v.cool += H.stun; scared++; }
-    for (const u of w.ufos) if (near(u) && u.state === 'hunt') { u.lock = 0; u.rest = H.stun; scared++; }
-    for (const d of w.dragons) if (near(d) && d.state === 'hunt') { d.cool += H.stun; scared++; }
-    for (const k of w.critters) if (near(k)) k.wave = 2; // the otters and pandas wave back
-    for (let i = 0; i < 3; i++) setTimeout(() => api.ring(boat.x, boat.y), i * 120);
-    run.fx.push({ k: 'honk', x: boat.x, y: boat.y, r: 30, max: R, life: 0.7 });
-    sfx.horn(boat.x, boat.y);
-    if (scared) bumpStat('honked', scared);
+    const boat = run.boat, G = ACTIVES.horn;
+    if (run.act.ally) despawnAlly(run, api); // a fresh ship replaces the old one
+    const n = Math.min(GHOST.max, own.length), ship = new Vessel(ghostLayout(GHOST.perBlock * n).map(([c, r]) => ({ c, r, t: 'ironwood' })));
+    ship.balls = GHOST.balls + (n - 1); ship.size = n; ship.flagScale = 1.5 + 0.5 * (n - 1); ship.start = ship.blocks.length;
+    ship.kind = 'ghost'; ship.ally = true; ship.torn = true; ship.flag = Math.random() * 6;
+    ship.life = G.time; ship.lifeMax = ship.life; ship.cd = 0.8; ship.fade = 0;
+    ship.side = sideWithRoom(run, boat);
+    const t = allyTarget(run, ship); ship.x = t.x; ship.y = t.y; ship.a = Math.atan2(boat.vy, boat.vx || 1); ship.vx = boat.vx; ship.vy = boat.vy;
+    run.act.ally = ship;
+    api.burst(ship.x, ship.y, '#bff5e6', 30, true); api.ring(ship.x, ship.y); sfx.horn?.(boat.x, boat.y);
+    api.toast('👻 The ghost ship answers your call!');
   },
+
   // fully repairs n random damaged blocks anywhere on the boat (+more per extra bench)
   repair(run, own, api) {
     const boat = run.boat, P = ACTIVES.repair, n = P.n + STACK.repair * (own.length - 1);
-    const hurt = boat.blocks.filter(b => b.hp < b.max);
+    const hurt = boat.blocks.filter(b => b.hp < b.max && !b.dormant); // (a dormant Zombie block comes back by itself)
     for (let i = hurt.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [hurt[i], hurt[j]] = [hurt[j], hurt[i]]; }
     let healed = 0;
     for (const b of hurt.slice(0, n)) { b.hp = b.max; healed++; const p = boat.pos(b); api.burst(p.x, p.y, '#6fe36f', 5); }
@@ -232,6 +258,7 @@ function updateShots(run, dt, api) {
     api.burst(s.x, s.y, '#ff9a2e', 10, true); api.burst(s.x, s.y, '#4a4a4a', 6); api.ring(s.x, s.y);
     sfx.boom(s.x, s.y);
     hitTarget(run, o, api, 1, s.x, s.y);
+    if (s.ghost) bumpStat('honked');
   }
   A.shots = A.shots.filter(s => !s.gone);
 }
@@ -243,7 +270,7 @@ export function hitTarget(run, o, api, power, x, y) {
   const C = ACTIVES.cannon, coinV = Math.max(1, Math.round(stageValue(x, 'coinValue')));
   if (o.boss || o.minion) { if (o.minion || Math.random() < power) shootBoss(run, o, api); }
   else if (o.rock) api.damageRock(o.rock, C.rock * power);
-  else if (o.log) { o.log.hp -= C.log * power; if (o.log.hp <= 0 && !o.log.dead) { o.log.dead = true; api.burst(o.x, o.y, '#8a5a2b', 14, true); sfx.crumble('wood', o.x, o.y); } }
+  else if (o.log) api.damageLog(o.log, C.log * power); // counts toward the logs-and-barrels mission and achievements
   else if (o.ship) { for (const b of o.ship.blocks) { const p = o.ship.pos(b); if ((p.x - x) ** 2 + (p.y - y) ** 2 < (S * 1.6) ** 2) api.hit(b, C.dmg * power, p, false); } }
   else if (o.mosa) { o.mosa.hp -= C.monster * power; o.mosa.flash = 0.2; }
   else if (o.flyer) {
@@ -261,6 +288,110 @@ export function hitTarget(run, o, api, power, x, y) {
     if (o.bank.hits < 1) return;
     o.bank.dead = true; run.world[o.list] = run.world[o.list].filter(c => !c.dead);
     api.burst(o.x, o.y, '#8a5a2b', 14, true); api.coins(o.x, o.y, 3, coinV); bumpStat('shotDown');
+  }
+}
+
+// The Bubble shield hurts what it touches. When it appears, everything inside it takes BUBBLE_POP hits (1 = a cannonball);
+// while it's up, anything it runs into takes BUBBLE_BUMP hits, each thing at most every BUBBLE_EVERY seconds.
+// Anything clinging to the boat is knocked off: rust monsters and termites are flung away and leave for good (they can't be hurt), boarding vikings are thrown overboard.
+const BUBBLE_POP = 2, BUBBLE_BUMP = 1, BUBBLE_EVERY = 0.5;
+function bubbleHits(run, api, power, pop) {
+  const boat = run.boat, w = run.world, A = run.act;
+  if (!boat.blocks.length) return;
+  const R = boat.blocks.reduce((m, b) => Math.max(m, Math.hypot(b.lx, b.ly)), 0) + S * 1.4;
+  const near = (x, y, r) => (x - boat.x) ** 2 + (y - boat.y) ** 2 < (R + r) ** 2;
+  A.bubHit = A.bubHit || new WeakMap();
+  for (const o of targets(run, api)) {
+    const key = o.rock || o.log || o.block || o.mosa || o.flyer || o.bank || o.boss || o.minion;
+    if (!key || !near(o.x, o.y, o.r)) continue;
+    if (!pop && run.t - (A.bubHit.get(key) ?? -9) < BUBBLE_EVERY) continue;
+    A.bubHit.set(key, run.t);
+    hitTarget(run, o, api, power, o.x, o.y);
+    api.burst(o.x, o.y, '#bfefff', pop ? 8 : 4);
+  }
+  for (const m of w.mega || []) {
+    if ((m.kind !== 'rust' && m.kind !== 'termite') || (m.state !== 'latch' && m.state !== 'hunt') || !near(m.x, m.y, 20)) continue;
+    const dx = m.x - boat.x, dy = m.y - boat.y, n = Math.hypot(dx, dy) || 1;
+    m.x = boat.x + dx / n * (R + 60); m.y = boat.y + dy / n * (R + 60);
+    m.state = 'leave'; m.target = null; // thrown off: it gives up and swims away for good
+    api.burst(m.x, m.y, '#bfefff', 10);
+  }
+  for (const v of w.boarders || []) {
+    if (v.gone) continue;
+    v.gone = true; api.burst(v.x, v.y, '#ffffff', 10); sfx.splash?.(v.x, v.y);
+  }
+  if (pop) { api.ring(boat.x, boat.y); run.shake = Math.max(run.shake, 0.15); }
+}
+
+/* ---------- the Ghost Horn's ship ---------- */
+// 50 ironwood blocks: a pointed bow (right, the way it sails), a square stern
+// 50 blocks per Ghost Horn on your boat (up to 3: 50, 100 or 150 blocks). Wider and longer as it grows.
+function ghostLayout(n) {
+  const rows = n <= 50 ? 5 : n <= 100 ? 7 : 9, mid = (rows - 1) / 2;
+  for (let L = 6; L < 60; L++) {
+    const out = [];
+    for (let r = 0; r < rows; r++) { const m = Math.abs(r - mid), c0 = m === 0 ? 0 : m === mid ? m + 1 : m; for (let c = c0; c < L - Math.ceil(m * 1.2); c++) out.push([c, r]); }
+    if (out.length >= n) { // trim the extra from the stern corners, outer rows first
+      out.sort((a, b) => Math.abs(b[1] - mid) - Math.abs(a[1] - mid) || a[0] - b[0]);
+      return out.slice(out.length - n > 0 ? out.length - n : 0);
+    }
+  }
+}
+const GHOST = { gap: 50, follow: 4.5, lead: 0.3, maxRel: 700, range: 1100, every: 1.1, balls: 2, sinkFrac: 0.25, perBlock: 50, max: 3 };
+
+// Which side of your boat (left or right of the way you're going) has more river
+function sideWithRoom(run, boat) {
+  const sp = Math.hypot(boat.vx, boat.vy), ux = sp > 30 ? boat.vx / sp : 1, uy = sp > 30 ? boat.vy / sp : 0;
+  const room = sgn => { const x = boat.x - uy * sgn * 260, y = boat.y + ux * sgn * 260; return halfWidth(x) - Math.abs(y - centerY(x)); };
+  return room(1) >= room(-1) ? 1 : -1;
+}
+// Where the ship wants to be: alongside you, just clear of your hull, a little ahead
+function allyTarget(run, ship) {
+  const boat = run.boat, sp = Math.hypot(boat.vx, boat.vy), ux = sp > 30 ? boat.vx / sp : 1, uy = sp > 30 ? boat.vy / sp : 0;
+  const rB = boat.blocks.reduce((m, b) => Math.max(m, Math.hypot(b.lx, b.ly)), 0), rS = (ship._r ??= ship.blocks.reduce((m, b) => Math.max(m, Math.abs(b.ly)), 0) + S);
+  const d = rB + rS + GHOST.gap;
+  const ax = boat.vx * GHOST.lead, ay = boat.vy * GHOST.lead; // aim where you're about to be, so it doesn't trail behind
+  let x = boat.x - uy * ship.side * d + ax, y = boat.y + ux * ship.side * d + ay;
+  const hw = halfWidth(x) - rS * 0.6, cy = centerY(x);
+  if (Math.abs(y - cy) > hw) { ship.side *= -1; x = boat.x - uy * ship.side * d + ax; y = boat.y + ux * ship.side * d + ay; } // no room: swap sides
+  return { x, y };
+}
+function despawnAlly(run, api) {
+  const s = run.act.ally; if (!s) return;
+  for (const b of s.blocks) if (Math.random() < 0.3) { const p = s.pos(b); api.burst(p.x, p.y, '#bff5e6', 3); }
+  api.burst(s.x, s.y, '#dffff4', 24, true); run.act.ally = null;
+}
+// Physics step (engine.js step): glide beside the boat, face the way it's going, shed broken planks, fire cannons
+export function allyStep(run, dt, api) {
+  const s = run.act && run.act.ally; if (!s) return;
+  const boat = run.boat;
+  s.life -= dt;
+  for (const b of [...s.blocks]) if (b.hp <= 0) { const p = s.pos(b); api.burst(p.x, p.y, '#bff5e6', 8, true); s.blocks = s.blocks.filter(x => x !== b); if (s.blocks.length) s.recalc(); }
+  if (s.life <= 0 || s.blocks.length <= s.start * GHOST.sinkFrac || run.over || !boat.blocks.length) { if (s.blocks.length <= s.start * GHOST.sinkFrac && s.life > 0) api.toast('👻 The ghost ship sank'); despawnAlly(run, api); return; }
+  const t = allyTarget(run, s);
+  let dvx = boat.vx + (t.x - s.x) * GHOST.follow, dvy = boat.vy + (t.y - s.y) * GHOST.follow;
+  const rx = dvx - boat.vx, ry = dvy - boat.vy, n = Math.hypot(rx, ry);
+  if (n > GHOST.maxRel) { dvx = boat.vx + rx / n * GHOST.maxRel; dvy = boat.vy + ry / n * GHOST.maxRel; }
+  const k = Math.min(1, dt * 6); s.vx += (dvx - s.vx) * k; s.vy += (dvy - s.vy) * k;
+  const want = Math.hypot(boat.vx, boat.vy) > 30 ? Math.atan2(boat.vy, boat.vx) : s.a;
+  let da = want - s.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+  s.w += (da * 5 - s.w) * k; // swings back straight quickly after a knock
+  s.integrate(dt, 2000);
+  // cannons: a volley every GHOST.every s at the nearest obstacle or monster in range (not the river banks' scenery)
+  s.cd -= dt;
+  if (s.cd <= 0) {
+    const all = targets(run, api);
+    let best = null, bd = GHOST.range * GHOST.range;
+    for (const o of all) { const d = (o.x - s.x) ** 2 + (o.y - s.y) ** 2; if (d < bd && o.x > s.x - 300) { bd = d; best = o; } }
+    if (best) {
+      const C = ACTIVES.cannon, a0 = Math.atan2(best.y - s.y, best.x - s.x);
+      for (let i = 0; i < s.balls; i++) {
+        const a = a0 + (i - (s.balls - 1) / 2) * 0.08, off = s.toWorld((i - (s.balls - 1) / 2) * 2.5 * S, 0);
+        run.act.shots.push({ x: off.x, y: off.y, vx: s.vx + Math.cos(a) * C.speed, vy: s.vy + Math.sin(a) * C.speed, life: C.range / C.speed, ghost: true });
+        api.burst(off.x, off.y, '#bff5e6', 6);
+      }
+      sfx.boom?.(s.x, s.y); s.cd = GHOST.every;
+    } else s.cd = 0.25;
   }
 }
 

@@ -13,7 +13,10 @@ import { currentAt, centerY, topBank, bottomBank, slopeOf, stageIndex, setCourse
 import { updateMonsters, liftStep, shipOf } from './monsters.js';
 import { updateNewStages } from './stages-new.js';
 import { fenceMobs } from './fence.js';
-import { initActives, updateActives, hideActives } from './actives.js';
+import { initActives, updateActives, hideActives, allyStep } from './actives.js';
+import { BUILD, buildStart, buildStep } from './buildrun.js';
+import { FISHRUN, fishStart, fishStep, catchFish } from './fishrun.js';
+import { fishThemes, landCatch, FISH_BY_ID, holdCount } from '../fishing.js';
 import { POWER } from '../power.js';
 import { sfx, setListener } from '../audio/sound.js';
 import { setMusicStyle } from '../audio/music.js';
@@ -24,7 +27,7 @@ import { showScreen, openModal, closeModal, updateTopBar } from '../ui/shell.js'
 import { $, fmt, rand } from '../util.js';
 import { startNarrator, stopNarrator, narrate, tickNarrator, narratorWrapUp, bumpStat, onStat, peakStat as peakStatX } from './narrator.js';
 import { funStart, funFrame, funStep, funEvent, funHurt, funStageChange, funSecondWind, funEnd, funSaveGhost, funDmgMul, funRamMul, funSmash, funCoinMul } from './maxfun.js';
-import { meta, plusMods, plusWin, dailyThemes, dailyDone, dailyBest, questEvent } from '../meta.js';
+import { meta, plusMods, plusWin, dailyThemes, dailyDone, earnSpin, dailyBest, questEvent } from '../meta.js';
 import { buildCourse } from '../config.js';
 onStat((stat, n) => { if (stat === 'activesUsed') questEvent('activesUsed', n); });
 
@@ -40,11 +43,11 @@ const BASE_MOBS = WORLD.MOBS_PER_STAGE;
 export function startRun(opts = {}) {
   if (opts instanceof Event) opts = {};
   halt.user = false;
-  const set = attached(save.design);
+  const set = opts.build ? new Set([{ ...BUILD.core }]) : attached(save.design); // Build-as-You-Go: just the ship core
   if (!set.size) return false;
-  const mods = plusMods(meta.plusSel);
-  let C = opts.endless ? pickEndlessCourse() : opts.daily ? buildCourse(dailyThemes()) : pickCourse();
-  setGoal(opts.endless ? C[C.length - 1].start + ENDLESS.len : NORMAL_GOAL); // the Endless River has no treasure to reach // River Run + 9 random stages (the Daily River: the same for everyone today)
+  const mods = plusMods(opts.fishing ? 0 : meta.plusSel); // (the Fishing River is always at Normal: its pay is fish)
+  let C = opts.fishing ? buildCourse(fishThemes()) : opts.endless ? pickEndlessCourse() : opts.daily ? buildCourse(dailyThemes()) : pickCourse(opts.build ? {} : stageLuckOf(save.design), mods.L); // River+N: N extra stages (not the Daily River: it's the same 10 for everyone)
+  setGoal(C[C.length - 1].start + ENDLESS.len); // the end of the last stage (the Endless River's is far, far away) // the Endless River has no treasure to reach // River Run + 9 random stages (the Daily River: the same for everyone today)
   if (mods.L) C = C.map(st => { const o = { ...st }; for (const k of HAZARD_KEYS) if (typeof o[k] === 'number') o[k] *= mods.haz; return o; });
   WORLD.MOBS_PER_STAGE = BASE_MOBS + mods.mobs;
   setCourse(C);
@@ -55,16 +58,19 @@ export function startRun(opts = {}) {
     boat, world: createWorld(), t: 0, acc: 0, dist: 0, progX: 0, progT: 0, stage: 0,
     toasts: [], fx: [], pieces: [], streaks: [], over: false, picked: 0, told: {}, shake: 0,
     prevBest: save.best, unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [], firstBeat: [],
-    noWheel: !boat.blocks.some(b => b.t === 'helm' || b.t === 'autodrive'), // no-steering bonus, decided at launch (Auto Drive counts as steering)
+    noWheel: !opts.build && !boat.blocks.some(b => b.t === 'helm' || b.t === 'autodrive'), // no-steering bonus, decided at launch (Auto Drive counts as steering)
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
+    buildMode: !!opts.build,
   };
+  if (opts.build) buildStart(run);
+  if (opts.fishing) fishStart(run); // 🎣 the Fishing River
   funStart(run, opts, api, { flash: (a, b, c, size) => bigFlash(a, b, c, size === 'half' ? 'half' : false), refreshActives: () => initActives(run), damageRock: (r, n) => damageRock(r, n) });
-  const loose = save.design.length - set.size;
+  const loose = opts.build ? 0 : save.design.length - set.size;
   if (loose) toast(`${loose} loose block${loose > 1 ? 's' : ''} fell off at launch`);
   toast(`Stage 1: ${course()[0].name}`);
   toast(`Next up: ${course().length - 1} random stages`);
-  showTouchControls(inputsNeeded(boat.blocks, PARTS));
+  showTouchControls(opts.build ? ['up', 'down'] : inputsNeeded(boat.blocks, PARTS)); // (Build-as-You-Go: you can always steer)
   initActives(run);
   setControlsActive(true);
   showScreen('play');
@@ -82,6 +88,8 @@ export const runActive = () => !!run && !run.over && !run.won && !run.paused; //
 export function runToast(text) { if (run) toast(text); }
 export function quitRun() { if (run && !run.over) { if (run.won) endRun('You reached the treasure!', true); else endRun('You ended the run.'); } }
 
+// how many map-upgrade blocks (Chill, Treasure) the boat carries
+const stageLuckOf = design => { const n = {}; for (const b of design) { const k = PARTS[b.t]?.stageLuck; if (k) n[k] = (n[k] || 0) + 1; } return n; };
 function toast(text) { run.toasts.push({ text, life: 3 }); }
 
 function loop(now) {
@@ -132,7 +140,8 @@ function vesselForces(boat, dt, player) {
     boat.applyForceAt(at.x, at.y,
       k * (ra * p.drag.along * fwd.x + rs * p.drag.side * side.x),
       k * (ra * p.drag.along * fwd.y + rs * p.drag.side * side.y));
-    if (player && !boat.lift) for (const ab of p.abilities || []) {
+    const abl = player && run.buildMode && b.t === CORE ? PARTS.helm.abilities : p.abilities; // Build-as-You-Go: the core steers like a ship's wheel
+    if (player && !boat.lift) for (const ab of abl || []) {
       ABILITIES[ab.type]?.update({ body: boat, block: b, at, fwd, side, water, input: steerInput(boat), params: ab, dt, current: c, wheels: wheelCount(boat) });
     }
   }
@@ -309,6 +318,7 @@ function shieldCollide(boat) {
     if (r.dead || Math.abs(r.x - boat.x) > R + 120) continue;
     const c = circles(boat.x, boat.y, R, r.x, r.y, r.R * 0.95);
     if (!c) continue;
+    if (run.act.thrust > 0 && !r.planet) { r.solid = false; damageRock(r, 99999); ring(c.px, c.py); continue; } // Booster thrust smashes through
     const sp = resolve(boat, STATIC, c.px, c.py, c.nx, c.ny, c.pen, 0.55, PHYSICS.FRICTION);
     soak(impactDamage(sp, 1, PARTS.core) * 0.35); if (sp > 40) ring(c.px, c.py); // bumps wear the bubble less than attacks
     damageRock(r, obstacleDamage(sp, PARTS.core) * funRamMul(run));
@@ -318,6 +328,7 @@ function shieldCollide(boat) {
     for (const lc of log.circles) {
       const l = log.toWorld(lc, 0), c = circles(boat.x, boat.y, R, l.x, l.y, log.rad);
       if (!c) continue;
+      if (run.act.thrust > 0) { damageLog(log, 99999, true); ring(c.px, c.py); break; }
       const sp = resolve(boat, log, c.px, c.py, c.nx, c.ny, c.pen, 0.55, PHYSICS.FRICTION);
       soak(impactDamage(sp, 0.6, PARTS.core) * 0.35);
     }
@@ -326,16 +337,19 @@ function shieldCollide(boat) {
 
 // Your core can only be damaged while it has an open side; fully covered by other blocks it takes nothing
 const coreSafe = block => block.t === CORE && run.boat && !run.boat.exposed().has(block) && run.boat.blocks.includes(block);
+// Build-as-You-Go: while the boat is still small (under BUILD_EARLY blocks) the core takes 15% of the damage
+const BUILD_EARLY = 10, coreEarly = block => (run.buildMode && block.t === CORE && run.boat.blocks.length < BUILD_EARLY ? 0.15 : 1);
 
 function touch(block, hardness, part) {
   if (block.hp <= 0 || shielded(block) || coreSafe(block)) return;
-  block.hp -= PHYSICS.CONTACT_DAMAGE * hardness * part.impact * PHYSICS.STEP * (block.mine ? funDmgMul(run) : 1);
+  block.hp -= PHYSICS.CONTACT_DAMAGE * hardness * part.impact * PHYSICS.STEP * (block.mine ? funDmgMul(run) : 1) * coreEarly(block);
   block.flash = Math.max(block.flash, 0.06);
 }
 
 // Damage over time (chocolate, lava, black holes): small flash and the odd particle
 function burn(block, dmg, at, color) {
   if (dmg <= 0 || block.hp <= 0 || coreSafe(block)) return;
+  dmg *= coreEarly(block);
   if (shielded(block)) { soak(dmg * funDmgMul(run)); return; }
   if (block.mine) dmg *= funDmgMul(run);
   block.hp -= dmg; block.flash = Math.max(block.flash, 0.05);
@@ -345,6 +359,7 @@ function burn(block, dmg, at, color) {
 function hit(block, dmg, at, shake = true) {
   if (dmg <= 0 || block.hp <= 0) return;
   if (coreSafe(block)) { if (Math.random() < 0.3) burst(at.x, at.y, '#ffe9a8', 3); return; }
+  dmg *= coreEarly(block);
   if (shielded(block)) { if (Math.random() < 0.3) burst(at.x, at.y, '#bfefff', 3); soak(dmg * funDmgMul(run)); return; }
   if (block.mine) { dmg *= funDmgMul(run); if (!run.over) funHurt(run, block, dmg); }
   if (block.mine && !run.over) noteHit(block, dmg);
@@ -358,7 +373,7 @@ function hit(block, dmg, at, shake = true) {
 // list = the exposed blocks the projectile hits, each with its full damage. Every block touching a hit block (edge to edge)
 // takes 25% of that hit as splash (the biggest one if it touches several). Warded plates take no splash, and a Warded plate
 // that is hit passes no splash on to the blocks behind it.
-const SPLASH = 0.25, isWard = t => t === 'ward' || t === 'shiny_ward';
+const SPLASH = 0.25, isWard = t => t === 'ward' || !!PARTS[t]?.ward || PARTS[t]?.base === 'ward'; // warded plates (and enhanced ones, and shinies) can't be splashed
 function blast(list) {
   const boat = run.boat, hitSet = new Set(list.map(h => h.b)), splash = new Map();
   for (const h of list) {
@@ -376,12 +391,14 @@ function blast(list) {
 // Same rules for both: blocks take damage, obstacles take damage.
 function collideVessel(v, player) {
   const w = run.world, F = PHYSICS.FRICTION;
+  const ram = player && run.act && run.act.thrust > 0; // Booster thrust: rocks and logs are destroyed on contact and don't slow you
   for (const b of v.blocks) {
     const p = PARTS[b.t];
     for (const r of w.rocks) {
       if (r.dead || Math.abs(r.x - v.x) > 420) continue;
       const at = v.pos(b), c = circles(at.x, at.y, BLOCK_R, r.x, r.y, r.R * 0.95);
       if (!c) continue;
+      if (ram && !r.planet) { r.solid = false; damageRock(r, 99999); ring(c.px, c.py); continue; }
       const sp = resolve(v, STATIC, c.px, c.py, c.nx, c.ny, c.pen, p.bounce, F);
       hit(b, impactDamage(sp, 1, p) * cushionOf(v, b), { x: c.px, y: c.py }, player);
       touch(b, 1, p);
@@ -395,12 +412,13 @@ function collideVessel(v, player) {
       for (const lc of log.circles) {
         const at = v.pos(b), l = log.toWorld(lc, 0), c = circles(at.x, at.y, BLOCK_R, l.x, l.y, log.rad);
         if (!c) continue;
+        if (ram) { damageLog(log, 99999, true); ring(c.px, c.py); break; }
         const sp = resolve(v, log, c.px, c.py, c.nx, c.ny, c.pen, Math.max(p.bounce, 0.2), F);
         const hard = 0.6;
         hit(b, impactDamage(sp, hard, p) * cushionOf(v, b), { x: c.px, y: c.py }, player);
         touch(b, hard, p);
         spring(v, b, p, c, sp);
-        damageLog(log, player && funSmash(run) ? 9999 : obstacleDamage(sp, p) * 1.3 * (player ? funRamMul(run) : 1), player);
+        damageLog(log, player && funSmash(run) ? 9999 : obstacleDamage(sp, p) * 1.3 * (player ? funRamMul(run) : 1), player || run.pieces.includes(v)); // your loose pieces and launched lumber count too
       }
     }
     const at = v.pos(b), c = bankContact(at.x, at.y, BLOCK_R);
@@ -418,6 +436,7 @@ function collide() {
   if (!run.over && boat.blocks.length && !flying) collideVessel(boat, true);
   for (const pc of run.pieces) collideVessel(pc, false);
   for (const ps of w.pirates) collideVessel(ps, false);
+  if (run.act && run.act.ally) collideVessel(run.act.ally, false); // the ghost ship hits rocks and logs too, and can be broken
   collideShips();
   if (!run.over && !flying) collidePirates();
   if (!flying) bumpPieces();
@@ -461,7 +480,8 @@ function collide() {
     }
   }
   // Remove broken blocks after all contacts are done
-  if (!run.over) for (const b of [...boat.blocks]) if (b.hp <= 0) breakBlock(b);
+  if (!run.over && boat.blocks.length) regenStep(PHYSICS.STEP);
+  if (!run.over) for (const b of [...boat.blocks]) if (b.hp <= 0 && !b.dormant) { if (PARTS[b.t].regen && livingNeighbour(boat, b)) goDormant(b); else breakBlock(b); }
   for (const pc of [...run.pieces]) for (const b of [...pc.blocks]) if (b.hp <= 0) shatterPieceBlock(pc, b);
   run.pieces = run.pieces.filter(pc => pc.blocks.length);
   for (const ps of [...w.pirates]) for (const b of [...ps.blocks]) if (b.hp <= 0 && ps.blocks.includes(b)) breakPirateBlock(ps, b);
@@ -495,6 +515,34 @@ function damageLog(log, n, byPlayer = true) {
 
 // A broken block shatters. Anything that was only attached to the boat through it
 // separates as its own chunk and drifts away (it isn't flung off).
+/* ---------- Zombie block (id 'regen') ---------- */
+// At 0 health it goes dormant instead of breaking: it stays in place (holding the boat together) and can't be hurt.
+// After REGEN.wait s, if a block touching it is still there, it comes back and heals to REGEN.caps[n] of full
+// (n = how many times it has come back before). If every block touching it goes first, it breaks for good.
+const REGEN = { wait: 15, caps: [1, 0.5, 0.25], healRate: 0.15 }; // healRate: share of full health per second
+const livingNeighbour = (boat, b) => boat.blocks.some(o => o !== b && o.hp > 0 && !o.dormant && Math.abs(o.c - b.c) + Math.abs(o.r - b.r) === 1);
+function goDormant(b) {
+  const at = run.boat.pos(b);
+  b.dormant = true; b.hp = 0; b.wake = 0; b.healTo = 0;
+  burst(at.x, at.y, '#5ad87a', 10, true); ring(at.x, at.y); sfx.crumble(b.t, at.x, at.y);
+}
+function regenStep(dt) {
+  const boat = run.boat;
+  for (const b of [...boat.blocks]) {
+    if (!PARTS[b.t].regen) continue;
+    if (b.dormant) {
+      if (!livingNeighbour(boat, b)) { b.dormant = false; breakBlock(b); continue; } // nothing left to hold on to
+      b.wake += dt;
+      if (b.wake >= REGEN.wait) {
+        b.dormant = false; b.cap = REGEN.caps[Math.min(b.back || 0, REGEN.caps.length - 1)]; b.back = (b.back || 0) + 1;
+        b.hp = b.max * 0.05; b.healTo = b.max * b.cap;
+        const at = boat.pos(b); burst(at.x, at.y, '#8dffa8', 14, true); ring(at.x, at.y);
+      }
+    } else if (b.healTo && b.hp < b.healTo) b.hp = Math.min(b.healTo, b.hp + b.max * REGEN.healRate * dt);
+    else if (b.healTo) b.healTo = 0;
+  }
+}
+
 function breakBlock(b) {
   const boat = run.boat, at = boat.pos(b);
   burst(at.x, at.y, BLOCK_COLORS[b.t], 12, true); ring(at.x, at.y); sfx.crumble(b.t, at.x, at.y);
@@ -509,6 +557,7 @@ function breakBlock(b) {
     endRun('Your ship core was destroyed!');
     return;
   }
+  (run.lost ||= []).push({ c: b.c, r: b.r, t: b.t }); // for the Revive block
   const loose = boat.remove(b);
   narrate('blockLost', { n: boat.blocks.length });
   breakOff(loose, snap); // cut-off chunks float on as separate pieces
@@ -693,10 +742,12 @@ const api = {
   blast: list => blast(list),
   burst: (x, y, c, n, big) => burst(x, y, c, n, big),
   ring: (x, y) => ring(x, y),
+  refreshActives: () => initActives(run), // a new kind of active block joined the boat (Build-as-You-Go)
   toast: t => toast(t),
   shake: s => { run.shake = Math.max(run.shake, s); },
   narrate: (e, d) => narrate(e, d),
   damageRock: (r, n) => damageRock(r, n),
+  damageLog: (log, n) => damageLog(log, n, true), // cannonballs, pets, the bubble: count for missions like your own hits
   coins: (x, y, n, v = 1) => coinGroup(run.world, x, y, v, n),
   // a single block thrown into the river as its own piece (lumber launcher): it smashes obstacles like any loose piece
   launch: (t, x, y, vx, vy, a, fly) => {
@@ -736,6 +787,7 @@ function pickUpCoins() {
   }
 }
 function takeCoin(c) {
+  if (run.fish) { c.taken = true; if (c.fish) { catchFish(run, c, api); sfx.coin(1 + FISH_BY_ID[c.fish].r); } return; } // Fishing River: a fish, never gold
   const v = Math.max(1, Math.round(c.v * funCoinMul(run))); // combo and Golden Touch make coins worth more
   c.taken = true; run.picked += v; narrate('coin', { n: run.picked, v: c.v }); sfx.coin(c.v); funEvent(run, 'coin', { v: c.v, got: v });
   burst(c.x, c.y, '#ffe27a', 6);
@@ -757,6 +809,9 @@ function step(dt) {
     if (!run.over) pirateControl(ps, boat, run.world);
     ps.integrate(dt, PHYSICS.MAX_SPEED);
   }
+  allyStep(run, dt, api); // the Ghost Horn's ship (actives.js)
+  buildStep(run, dt, api); // Build-as-You-Go: floating blocks to pick up (buildrun.js)
+  if (run.fish) fishStep(run, dt, api); // Fishing River: fish, docks, floating scenery (fishrun.js)
   updateFireballs(run, dt, BLOCK_R, (list, at) => {
     blast(list); run.shake = Math.max(run.shake, 0.2);
     burst(at.x, at.y, '#ff9a2e', 12, true); ring(at.x, at.y); narrate('fireball'); sfx.fireball(at.x, at.y);
@@ -766,7 +821,7 @@ function step(dt) {
 
 function frame(dt) {
   const boat = run.boat, w = run.world;
-  for (const v of [boat, ...run.pieces, ...w.pirates]) for (const b of v.blocks) { if (b.flash > 0) b.flash -= dt; if (b.springCd > 0) b.springCd -= dt; }
+  for (const v of [boat, ...run.pieces, ...w.pirates, ...(run.act && run.act.ally ? [run.act.ally] : [])]) for (const b of v.blocks) { if (b.flash > 0) b.flash -= dt; if (b.springCd > 0) b.springCd -= dt; }
   run.toasts.forEach(t => (t.life -= dt)); run.toasts = run.toasts.filter(t => t.life > 0);
   for (const f of run.fx) { f.life -= dt; f.x += (f.vx || 0) * dt; f.y += (f.vy || 0) * dt; if (f.k === 'ring') f.r += 70 * dt; }
   run.fx = run.fx.filter(f => f.life > 0);
@@ -798,7 +853,7 @@ function frame(dt) {
     toast("Ship's wheel destroyed! No more steering.");
   }
   if (!run.over) pickUpCoins();
-  updateWorld(w, boat.x - 900, boat.x + WORLD.W / WORLD.ZOOM + 500);
+  updateWorld(w, boat.x - 900, boat.x + WORLD.W / (WORLD.ZOOM * (run.fish ? FISHRUN.zoom : 1)) + 500);
   if (run.over) return;
 
   run.dist = Math.max(run.dist, (boat.x - WORLD.START_X) / WORLD.PX);
@@ -857,7 +912,7 @@ function bigFlash(a, b, c, winner = false) { // winner === 'half': same as the b
 function firstBeat(th) {
   save.beaten = save.beaten || {};
   th = THEMES[th]?.crazyOf || th; // every Crazy Stage counts as the same stage
-  if (!th || save.beaten[th]) return;
+  if (!th || save.beaten[th] || run.fish) return; // (no gold on the Fishing River)
   save.beaten[th] = true; save.coins += REWARDS.firstBeat; run.firstBeat.push(th);
   persist(); updateTopBar(); toast(`First time beating ${THEMES[th]?.name || 'this stage'}! +${REWARDS.firstBeat} gold`);
 }
@@ -868,12 +923,13 @@ function startVictory() {
   firstBeat(course()[course().length - 1].theme);
   run.won = true; run.wonAt = run.t; run.party = [];
   run.dist = GOAL;
-  bigFlash('WINNER!', 'You conquered all 10 stages', '+' + fmt(REWARDS.finish) + ' GOLD', true);
+  bigFlash('WINNER!', `You conquered all ${course().length} stages`, run.fish ? `🎣 ${run.fish.n} fish caught` : '+' + fmt(REWARDS.finish) + ' GOLD', true);
   setControlsActive(false); hideActives();
   for (let i = 0; i < 4; i++) setTimeout(() => { if (run && run.won) sfx.achievement(); }, 1200 + i * 2000);
 }
 
 function treasureStage(th) {
+  if (run.fish) { bigFlash('TREASURE WATERS!', THEMES[th].name, '🎣 Fish galore!'); return; } // the Fishing River pays in fish only
   const gold = REWARDS.treasureStage;
   save.coins += gold; run.treasureGold = (run.treasureGold || 0) + gold; persist(); updateTopBar();
   bumpStat('treasureStages');
@@ -895,11 +951,15 @@ function endRun(why, win = false) {
   const C = course();
   const dist = win ? GOAL : Math.floor(run.dist), si = stageIndex(dist);
   const firstTreasure = !save.treasures;
-  const treasure = !win ? 0 : firstTreasure ? REWARDS.treasureFirst : REWARDS.treasureRepeat;
-  if (win) save.treasures = (save.treasures || 0) + 1;
+  const fishing = !!run.fish; // 🎣 the Fishing River pays in fish only: every gold amount below is zero
+  const treasure = !win || fishing ? 0 : firstTreasure ? REWARDS.treasureFirst : REWARDS.treasureRepeat;
+  if (win && !fishing) save.treasures = (save.treasures || 0) + 1;
   const F = run.fun, mods = F ? F.mods : plusMods(0);
-  const finish = win ? REWARDS.finish : 0; // reaching the end of all 10 stages pays out automatically
+  const finish = win && !fishing ? REWARDS.finish : 0; // reaching the end of all 10 stages pays out automatically
   const fe = funEnd(run, win, dist);
+  if (fishing) { run.picked = 0; fe.gold = 0; fe.lines = []; fe.lootMul = 1; }
+  const caught = fishing ? landCatch(run.fish.catch, run.fish.koi) : 0; // into the Fish Hold
+  if (fishing) { bumpStat('fishCaught', caught); if (run.fish.koi) bumpStat('koiCaught'); peakStatX('holdPeak', holdCount()); }
   // Endless River: gold earned past stage 10 is tapered (ENDLESS.taper) so long runs can't farm gold
   let taperCut = 0;
   if (run.endless) {
@@ -908,24 +968,25 @@ function endRun(why, win = false) {
     taperCut = (run.picked - picked) + (fe.gold - boss);
     run.picked = picked; fe.gold = boss;
   }
-  const wheelBonus = run.noWheel ? Math.round(run.picked * REWARDS.noWheelCoins) : 0; // (after the Endless taper)
+  const wheelBonus = run.noWheel && !fishing ? Math.round(run.picked * REWARDS.noWheelCoins) : 0; // (after the Endless taper)
   // River+ and Treasure Nose boost only the coins you picked up (they add together); the finish, treasure and boss bonuses are flat
   const pickedBoost = (mods.gold - 1) + (fe.lootMul - 1), boosted = Math.round(run.picked * (1 + pickedBoost));
   const total = boosted + wheelBonus + treasure + finish + fe.gold;
-  const ghostNew = funSaveGhost(run, dist, run.design);
-  const daily = F?.daily ? { better: dailyDone(dist), best: dailyBest() } : null;
+  const ghostNew = run.buildMode || fishing ? false : funSaveGhost(run, dist, run.design); // (no ghost for Build-as-You-Go: the boat changes all run)
+  const daily = F?.daily ? { better: dailyDone(dist), best: dailyBest(), spin: win && earnSpin('finish') } : null; // 🎡 a wheel spin for reaching the end (once a day)
   const plusOpened = win && F ? plusWin(mods.L) : false;
   if (plusOpened) peakStatX('plusLevel', meta.plus);
-  const prevBest = run.endless ? (save.bestEndless || 0) : save.best;
+  const prevBest = run.buildMode ? (save.bestBuild || 0) : run.endless ? (save.bestEndless || 0) : save.best;
   save.best = Math.max(save.best, Math.min(dist, NORMAL_GOAL)); // (opens packs; the Endless River counts up to the treasure line)
-  if (run.endless) save.bestEndless = Math.max(save.bestEndless || 0, dist);
+  if (run.endless && !run.buildMode) save.bestEndless = Math.max(save.bestEndless || 0, dist);
+  if (run.buildMode) save.bestBuild = Math.max(save.bestBuild || 0, dist); // Build-as-You-Go best
   // parts unlocked this run: by distance, or by reaching a stage theme for the first time
   // runs don't give blocks any more (packs are the only source); they can open new packs in the Shop
   const unlocks = [], free = [], blockMult = 1;
   const newPacks = PACKS.filter(p => packUnlockAt(p) > prevBest && dist >= packUnlockAt(p));
   save.coins += total;
   persist(); updateTopBar();
-  submitRun({ dist, stage: run.endless ? `Stage ${si + 1}: ${C[si]?.name}` : C[si]?.name, won: win, gold: total, daily: !!F?.daily, endless: !!run.endless, plus: mods.L || 0 }); // online leaderboards (queued if offline)
+  submitRun({ dist, stage: run.endless ? `Stage ${si + 1}: ${C[si]?.name}` : C[si]?.name, won: win, gold: total, daily: !!F?.daily, endless: !!run.endless, build: !!run.buildMode, fish: fishing ? caught : null, plus: mods.L || 0 }); // online leaderboards (queued if offline)
 
   const kind = win ? 'win' : why.includes('core') ? 'core' : why.includes('stuck') ? 'stuck' : 'quit';
   const wrap = narratorWrapUp(kind, dist > prevBest, dist, { unlocks });
@@ -939,24 +1000,25 @@ function endRun(why, win = false) {
       ${snapsHtml()}
       ${line('Distance', fmt(dist) + ' m' + (dist > prevBest ? ' (new best!)' : ''))}
       ${line('Course', C.slice(0, si + 1).map(s => s.name).join(' &rarr; '))}
-      ${line('Coins picked up', '+' + run.picked)}
+      ${fishing ? `<div class="hardopen catchrow"><b>🎣 Today's catch: ${caught} fish</b> <span>${Object.entries(run.fish.catch).sort((a, b) => FISH_BY_ID[b[0]].r - FISH_BY_ID[a[0]].r).map(([id, n]) => `${FISH_BY_ID[id].name} ×${n}`).join(' · ') || 'nothing this time'}</span><br><small>Added to your Fish Hold. Fill orders on the Harbor Board in the Fishing tab.</small></div>` : line('Coins picked up', '+' + run.picked)}
       ${taperCut > 0 ? line('Endless River: gold past stage 10 pays less (70% / 50% / 35%)', '&minus;' + fmt(taperCut) + ' (already taken off)') : ''}
       ${run.treasureGold ? line('Treasure stage', '+' + fmt(run.treasureGold) + ' gold') : ''}
       ${wheelBonus ? line('No-steering bonus (+' + Math.round(REWARDS.noWheelCoins * 100) + '%)', '+' + wheelBonus) : ''}
       ${treasure ? line(firstTreasure ? 'Treasure (first time!)' : 'Treasure', '+' + treasure) : ''}
-      ${finish ? line('Finished all 10 stages', '+' + fmt(finish)) : ''}
+      ${finish ? line(`Finished all ${course().length} stages`, '+' + fmt(finish)) : ''}
       ${fe.lines.map(([a, b]) => line(a, b)).join('')}
       ${pickedBoost > 0 ? line([mods.L ? 'River+' + mods.L : '', fe.lootMul > 1 ? 'Treasure Nose' : ''].filter(Boolean).join(' + ') + ' (+' + Math.round(pickedBoost * 100) + '% on coins picked up)', '+' + fmt(boosted - run.picked)) : ''}
       ${total !== run.picked ? line('Total', '+' + fmt(total) + ' coins') : ''}
       ${run.firstBeat.length ? line(`First time beating ${run.firstBeat.map(t => THEMES[t]?.name || t).join(', ')} (never boosted)`, '+' + fmt(run.firstBeat.length * REWARDS.firstBeat) + ' gold') : ''}
       ${daily ? `<div class="hardopen"><b>Daily River:</b> ${fmt(dist)} m${daily.better ? ' (your best today!)' : ''} &middot; today's best ${fmt(daily.best)} m</div>` : ''}
+      ${daily && (daily.spin || F.bossKills) && meta.wheel.spins ? `<div class="hardopen"><b>🎡 Reward Wheel:</b> you have ${meta.wheel.spins} spin${meta.wheel.spins > 1 ? 's' : ''} waiting in the Daily tab!</div>` : ''}
       ${ghostNew ? `<div class="hardopen"><b>New ghost!</b> Next time you'll race this run${F?.daily ? ' on today\'s Daily River' : ''}.</div>` : ''}
-      ${plusOpened ? `<div class="hardopen"><b>River+${mods.L + 1} unlocked!</b> Harder hazards, bigger rewards. Pick it in the Max Fun tab.</div>` : ''}
+      ${plusOpened ? `<div class="hardopen"><b>River+${mods.L + 1} unlocked!</b> Harder hazards, bigger rewards. Pick it in the Launch tab.</div>` : ''}
       ${free.length ? `<h3 class="lil" style="color:var(--sand)">Run rewards: ${STAGE_REWARDS.count * blockMult} free block${STAGE_REWARDS.count * blockMult === 1 ? '' : 's'} for each stage you reached${blockMult > 1 ? ' (doubled: no steering!)' : ''}</h3>
         ${free.map((r, k) => `<div class="rw"><span class="rwn">${C[r.stage].name}</span><div class="rwi">${Object.entries(r.got).map(([t, n]) =>
           `<span class="rwb" style="animation-delay:${k * 0.2}s"><canvas class="ico" data-t="${t}"></canvas>+${n} ${PARTS[t].name.toLowerCase()}</span>`).join('')}</div></div>`).join('')}` : ''}
       ${newPacks.length ? `<div class="hardopen"><b>New block pack${newPacks.length > 1 ? 's' : ''} in the Shop:</b> ${newPacks.map(p => p.name).join(', ')}</div>` : ''}
       <button class="big" id="mOk">Back to the dock</button>`);
-    $('mOk').onclick = () => { closeModal(); run = null; showScreen('build'); };
+    $('mOk').onclick = () => { const fishOver = !!run?.fish; closeModal(); run = null; showScreen(fishOver ? 'fishing' : 'build'); };
   }, 1100);
 }

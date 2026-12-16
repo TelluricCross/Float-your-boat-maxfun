@@ -1,6 +1,44 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '6.0', date: 'Dec 15, 2026', notes: [
+    '🎣 New Fishing tab with the Fishing River: 10 stages of fishing waters where fish swim instead of coins. Sail into them to catch them (rarer fish glow brighter). 2 runs a day, plus bonus runs from the Reward Wheel and Tackle Boxes.',
+    'The Fishing River has breakable docks and marinas full of moored boats, buoys and net floats, a fishing net that trails behind your boat, and a wider camera view. Your pay is fish, not gold. Bosses are still at stages 5 and 10.',
+    '8 fish to catch: Minnow, Perch, Bluegill, Trout, Catfish, Salmon (cold waters), Swordfish (sea waters) and the very rare Golden Koi.',
+    '🧊 Fish Hold: your catch is kept until Sunday at midnight, then leftovers sell for scraps (a Golden Koi is kept).',
+    '⚓ Harbor Board: fill fish orders for 🐚 Pearls. New orders arrive every 3 hours, you can swap one a day, and fish that lots of people just turned in pay less for a few days. The ⭐ legendary order pays big and returns on Mondays and Thursdays. Rise from Deckhand to Harbor Master.',
+    '🐚 Spend Pearls on Tackle Boxes (gold, fishing cosmetics, wheel spins, bonus runs, Phantom Vault blocks and fish pets) or swap them for gold (1 Pearl = 100 gold).',
+    '🐠 Fish pets (Puffer, Swordfish, Golden Koi) join only the Fishing River and make rarer fish a bit more common. Your regular pet still joins every other run, and you can have one of each equipped.',
+    'New: a 🎣 Fishing leaderboard (most fish in one run), fishing achievements, and a +1 Fishing run slice on the Reward Wheel.',
+    'Boss minions now appear behind the boss, giving you a moment to hit them before they reach your boat.',
+    'Fixed a crash when a thrown boulder missed your boat.',
+  ] },
+  { v: '5.0', date: 'Dec 15, 2026', notes: [
+    '🚀 New Launch tab: every way to set sail in one place (the river at Normal or River+1 to +5, the Daily River, the Endless River and Build-as-You-Go). The Max Fun tab is now the ★ Daily tab.',
+    '🧱 New mode, Build-as-You-Go: start with just your ship core and steer into floating blocks to grab them. Better blocks float by the further you get, the core moves to the middle of your boat at the end of a stage every 10 blocks, and once your boat is full, better blocks swap in for weaker ones. Endless, with its own leaderboard.',
+    '🎡 Reward Wheel: earn spins on the Daily River (reach the end, and beat its bosses: up to 3 a day). Win gold, cosmetics, and 8 rare glowing cosmetics you can only get from the wheel.',
+    '☠ River+ runs are longer: River+1 has 11 stages, up to 15 on River+5. Stage 14 is a hard stage and stage 15 has a big boss guarding the treasure.',
+    '👻 Phantom Vault: a new top-tier block pack (75,000 gold, needs River+3) with Alien alloy, Yggdrasil wood, Fire resistant rubber, Enhanced warded plate, Chill blocks, Treasure blocks, Zombie blocks, Revive blocks, and a 5% chance of the ultra rare Ghost Horn.',
+    'The Foghorn is now the Ghost Horn: it summons a ghostly ironwood pirate ship that sails beside you for 10 seconds firing cannons (50 blocks bigger for each extra horn, 3 max).',
+    'New blocks: Chill and Treasure blocks raise your odds of chill and treasure stages; the Zombie block comes back after it breaks; the Revive block brings back destroyed blocks.',
+    'Bigger boat upgrades need River+1 and River+2; Auto Drive needs River+3.',
+    'Bubble shield: thrown-off rust monsters and termites now leave. Logs and barrels broken by cannons, pets, the bubble and launched lumber count toward missions.',
+    'New tutorial: a short tour of every tab when you first open the game, and a tour of each tab the first time you open it (❓ Help replays the tab you\'re on). The game also asks for your leaderboard name if you haven\'t picked one.',
+  ] },
+  { v: '4.77', date: 'Dec 15, 2026', notes: [
+    'Logs and barrels broken by cannonballs, the Bubble shield, pets, launched lumber and loose pieces of your boat now count toward the "Break logs or barrels" mission and the Lumberjack achievement.',
+  ] },
+  { v: '4.76', date: 'Dec 15, 2026', notes: [
+    'Booster: the thrust now keeps pushing for 2 seconds. Rocks and logs you hit while it is pushing are smashed instantly and don\'t slow you down (creatures, ships and bosses still collide as normal).',
+    'Bubble shield: rust monsters and termites thrown off by the bubble now give up and leave for good.',
+  ] },
+  { v: '4.75', date: 'Dec 15, 2026', notes: [
+    'Bubble shield fights back: when it appears it bursts out and hits everything inside it (as hard as two cannonballs), and while it is up it damages anything it runs into.',
+    'The bubble also knocks off anything clinging to your boat: rust monsters and termites are flung away (they still cannot be hurt, and may come back after the bubble ends) and boarding vikings are thrown overboard.',
+  ] },
+  { v: '4.74', date: 'Dec 15, 2026', notes: [
+    'Fixed: on the Parts screen, the text on blocks you don\'t own yet (like Auto Drive) was squeezed into a thin strip. It now uses the full width of the card.',
+  ] },
   { v: '4.72', date: 'Dec 15, 2026', notes: [
     'Active block buttons no longer cover End run: they fit between the top bar and the bottom buttons, and shrink a little when you have lots of them.',
     'The Commentator on/off switch moved to ⚙ Settings. End run now sits in its old spot in the bottom corner, level with the pause, camera and sound buttons.',

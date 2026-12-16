@@ -8,6 +8,7 @@ import { HAZARDS } from '../config.js';
 import { candyDecor, drawGumdrop } from './candy.js';
 import { installMegaDecor } from './mega-art.js';
 import { MEGA_ROCKS } from './mega-hazards.js';
+import { FISH_ROCKS } from './fishrun.js';
 
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
@@ -242,7 +243,7 @@ Object.assign(DECOR, {
 });
 
 Object.assign(DECOR, DECOR_X);
-installMegaDecor(DECOR); Object.assign(ROCK_X, MEGA_ROCKS);
+installMegaDecor(DECOR); Object.assign(ROCK_X, MEGA_ROCKS, FISH_ROCKS);
 DECOR.candy = candyDecor; // Candy Factory: lollipop trees, gumdrop bushes, candy-cane smokestacks, the Gingerbread Crew
 export function drawDecor(g, x0, x1, tree, t) {
   for (let i = Math.floor(x0 / 70); i <= x1 / 70; i++) {
@@ -474,7 +475,7 @@ export function drawFloater(g, l, t) {
 /* ---------- pirate flag (just for looks: nothing collides with it) ---------- */
 export function drawPirateFlag(g, ship, t) {
   const m = ship.toWorld(0, 0), wave = t * 6 + ship.flag;
-  g.save(); g.translate(m.x, m.y);
+  g.save(); g.translate(m.x, m.y); if (ship.flagScale) g.scale(ship.flagScale, ship.flagScale);
   g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(14, 18, 26, 9, 0, 0, 7); g.fill(); // shadow
   g.fillStyle = '#3b2412'; g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill();                    // mast
   // flag streams back from the mast, rippling
@@ -483,7 +484,16 @@ export function drawPirateFlag(g, ship, t) {
   for (let i = 0; i <= 8; i++) g.lineTo(-L * i / 8, -H / 2 + Math.sin(wave - i * 0.8) * 3.5 * i / 8);
   for (let i = 8; i >= 0; i--) g.lineTo(-L * i / 8, H / 2 + Math.sin(wave - i * 0.8) * 3.5 * i / 8);
   const ghost = ship.kind === 'ghost'; // ghost ships fly a tattered, glowing pale flag
-  g.closePath(); g.fillStyle = ghost ? 'rgba(190,255,225,.6)' : '#111114'; g.fill();
+  if (ship.torn) { // ragged: the end is ripped into tatters
+    g.closePath(); g.save(); g.clip(); g.fillStyle = 'rgba(190,255,225,.6)'; g.fill();
+    g.globalCompositeOperation = 'destination-out';
+    for (const [x, y, r] of [[-L, -9, 9], [-L, 6, 10], [-L + 6, -H / 2, 7], [-L + 4, H / 2, 8], [-16, H / 2 - 2, 5], [-8, -H / 2 + 1, 4], [-38, 1, 3.5]]) { g.beginPath(); g.moveTo(x + r, y); for (let k = 1; k <= 6; k++) g.lineTo(x + Math.cos(k * 1.05) * r * (k % 2 ? 0.55 : 1), y + Math.sin(k * 1.05) * r * (k % 2 ? 0.55 : 1)); g.fill(); }
+    g.restore();
+    g.beginPath(); g.moveTo(0, -H / 2);
+    for (let i = 0; i <= 8; i++) g.lineTo(-L * i / 8, -H / 2 + Math.sin(wave - i * 0.8) * 3.5 * i / 8);
+    for (let i = 8; i >= 0; i--) g.lineTo(-L * i / 8, H / 2 + Math.sin(wave - i * 0.8) * 3.5 * i / 8);
+  }
+  g.closePath(); if (!ship.torn) { g.fillStyle = ghost ? 'rgba(190,255,225,.6)' : '#111114'; g.fill(); }
   g.strokeStyle = ghost ? 'rgba(220,255,240,.8)' : '#2a2a30'; g.lineWidth = 1.5; g.stroke();
   // skull and crossbones
   const sy = Math.sin(wave - 3.2) * 1.5;

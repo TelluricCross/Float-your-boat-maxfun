@@ -4,11 +4,13 @@ import { $, fmt } from '../util.js';
 import { LEVELS, lbReady, lbName, lbUid, lbStatus, setLbName, cleanName, topOf, dayBoard, weekBoard, flushPending, renameEverywhere } from '../leaderboard.js';
 
 const BOARDS = [
-  { id: 'daily', label: 'Daily River', key: dayBoard, note: "Today's Daily River: the same course for everyone. Start it from the Max Fun tab." },
+  { id: 'daily', label: 'Daily River', key: dayBoard, note: "Today's Daily River: the same course for everyone. Start it from the Launch tab." },
   { id: 'weekly', label: 'This week', key: weekBoard, note: 'Your best run of any kind this week. Resets every Monday.' },
   { id: 'alltime', label: 'All time', key: () => 'alltime', note: 'The furthest anyone has ever sailed.' },
   { id: 'gold', label: 'Most gold', key: () => 'gold', note: 'The most gold earned in a single run on the normal river (everything the end-of-run total adds up).', unit: 'gold' },
-  { id: 'endless', label: '♾ Endless', key: () => 'endless', note: 'The furthest anyone has sailed on the Endless River (start it from the Max Fun tab).' },
+  { id: 'endless', label: '♾ Endless', key: () => 'endless', note: 'The furthest anyone has sailed on the Endless River (start it from the Launch tab).' },
+  { id: 'fish', label: '🎣 Fishing', key: () => 'fish', note: 'The most fish caught in one Fishing River run (start it from the Fishing tab).', unit: 'fish' },
+  { id: 'build', label: '🧱 Build-as-You-Go', key: () => 'build', note: 'The furthest anyone has sailed on the endless Build-as-You-Go river, starting with just a ship core (start it from the Launch tab).' },
 ];
 let tab = 'daily', level = 'all', loading = 0; // level: 'all' or a River+ level (0 = normal)
 let renamed = '';
@@ -44,7 +46,7 @@ export function renderRanks() {
   const status = () => { const s = lbStatus(), el = $('lbStatus'); if (!el) return;
     el.innerHTML = s.waiting ? `<p class="small">${s.waiting} score${s.waiting > 1 ? 's' : ''} waiting to upload${s.error ? `: <b class="lberr">${esc(s.error)}</b>` : lbName() ? '…' : ' (pick a name first)'}</p>` : ''; };
   status();
-  flushPending().then(() => { status(); return topOf(B.key(), 50, level); }).then(list => {
+  flushPending().then(() => { status(); return topOf(B.key(), 50, B.id === 'fish' ? 0 : level); }).then(list => {
     if (my !== loading) return;
     const me = lbUid();
     $('lbList').innerHTML = list.length ? `<ol>${list.map((e, i) => `<li class="${me && (e.id === me) ? 'me' : ''}${i < 3 ? ' top' + (i + 1) : ''}">

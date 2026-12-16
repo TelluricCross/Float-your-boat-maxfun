@@ -1,7 +1,9 @@
 import { placeProcedural } from '../game/procedural.js';
 import { limitHard } from '../game/mega-themes.js';
 // The river: its shape (banks), stages, and the current (flow) at any point.
-import { STAGES, WORLD, PHYSICS, RANDOM_THEMES, buildCourse, SLOTS, TREASURE_THEMES, TREASURE_CHANCE, THEMES, ENDLESS } from '../config.js';
+import { STAGES, WORLD, PHYSICS, RANDOM_THEMES, buildCourse, SLOTS, TREASURE_THEMES, TREASURE_CHANCE, THEMES, ENDLESS, STAGE_LUCK } from '../config.js';
+import { HARD_RULES } from '../game/mega-themes.js';
+import { PROC_SLOT } from '../game/procedural.js';
 import { HARD_THEMES } from '../game/mega-themes.js';
 import { rollProcedural } from '../game/procedural.js';
 import { clamp } from '../util.js';
@@ -10,13 +12,44 @@ import { clamp } from '../util.js';
 let COURSE = STAGES;
 export const course = () => COURSE;
 export const setCourse = c => { COURSE = c; };
-export function pickCourse() {
-  const pool = [...RANDOM_THEMES];
+// luck = { chill: n, treasure: n } map-upgrade blocks on the boat (engine.js startRun)
+// extra = River+ level: that many more stages after stage 10 (stage 14 is hard, stage 15 has a big boss)
+export const courseSlots = (extra = 0) => {
+  const n = SLOTS.length + extra;
+  return { hard: [...HARD_RULES.slots, ...(n >= 14 ? [13] : [])], boss: [4, 9, ...(n >= 15 ? [14] : [])] };
+};
+export function pickCourse(luck = {}, extra = 0) {
+  const pool = [...RANDOM_THEMES], CS = courseSlots(extra);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const picks = pool.slice(0, SLOTS.length - 1);
+  const picks = pool.slice(0, SLOTS.length - 1 + extra);
   // rare: about 1 run in TREASURE_CHANCE gets a treasure stage in place of one random stage (never more than one)
   if (Math.random() < TREASURE_CHANCE) picks[Math.floor(Math.random() * picks.length)] = TREASURE_THEMES[Math.floor(Math.random() * TREASURE_THEMES.length)];
-  return buildCourse(placeProcedural(limitHard(['river', ...picks], RANDOM_THEMES)));
+  let out = stageLuck(placeProcedural(limitHard(['river', ...picks], RANDOM_THEMES, Math.random, CS.hard)), luck, Math.random, CS);
+  // final check: every hard slot holds a hard stage, and no treasure stage sits on a hard or boss stage
+  // (the boss would skip it); a displaced treasure stage swaps onto an ordinary stage
+  const ordinary = () => out.map((k, j) => j).filter(j => j > 0 && !CS.hard.includes(j) && !CS.boss.includes(j) && j !== PROC_SLOT && !THEMES[out[j]]?.treasure);
+  for (const i of [...CS.hard, ...CS.boss]) if (i < out.length && THEMES[out[i]]?.treasure) { const ok = ordinary(), j = ok[Math.floor(Math.random() * ok.length)]; if (j !== undefined) [out[i], out[j]] = [out[j], out[i]]; }
+  for (const i of CS.hard) if (i < out.length && !THEMES[out[i]]?.hard) { const spare = HARD_THEMES.filter(k => !out.includes(k)); if (spare.length) out[i] = spare[Math.floor(Math.random() * spare.length)]; }
+  return buildCourse(out, extra > 0);
+}
+
+// Map upgrades: each ordinary random stage (not River Run, the hard stages, the boss stages 5 and 10, or the Crazy Stage)
+// gets a chance to become a treasure stage, else a chill stage. Never the same one twice in a run.
+export const BOSS_SLOTS = [4, 9];
+export function stageLuck(themes, luck, rng = Math.random, CS = courseSlots(themes.length - SLOTS.length)) {
+  const pT = Math.min(STAGE_LUCK.treasure.max, (luck.treasure || 0) * STAGE_LUCK.treasure.per);
+  const pC = Math.min(STAGE_LUCK.chill.max, (luck.chill || 0) * STAGE_LUCK.chill.per);
+  if (!pT && !pC) return themes;
+  const out = themes.slice(), unused = list => list.filter(k => !out.includes(k));
+  const chills = Object.keys(THEMES).filter(k => THEMES[k].chill && RANDOM_THEMES.includes(k));
+  for (let i = 1; i < out.length; i++) {
+    if (CS.hard.includes(i) || CS.boss.includes(i) || i === PROC_SLOT) continue;
+    const k = out[i]; if (THEMES[k]?.treasure || THEMES[k]?.hard || THEMES[k]?.procedural) continue;
+    let pool = null;
+    if (rng() < pT) pool = unused(TREASURE_THEMES); else if (rng() < pC && !THEMES[k]?.chill) pool = unused(chills);
+    if (pool && pool.length) out[i] = pool[Math.floor(rng() * pool.length)];
+  }
+  return out;
 }
 
 // The Endless River: exactly like a normal run but it never stops: every block of 10 stages has hard stages at 4 and 7,

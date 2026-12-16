@@ -133,17 +133,17 @@ export const HARD_THEMES = Object.keys(MEGA_THEMES).filter(k => MEGA_THEMES[k].h
 export const HARD_RULES = { slots: [3, 6] }; // stages 4 and 7 of every run are always hard stages (index 0 = stage 1, River Run)
 // themes = the full course (index 0 = River Run). Puts a different random hard stage in each hard slot and
 // swaps any other hard stage for an unused normal one. A treasure stage that landed on a hard slot moves to another stage.
-export function limitHard(themes, pool, rng = Math.random) {
+export function limitHard(themes, pool, rng = Math.random, slots = HARD_RULES.slots) {
   const isHard = k => !!MEGA_THEMES[k]?.hard, used = new Set(themes);
   const spare = pool.filter(k => !used.has(k) && !isHard(k));
   const take = list => list.length ? list.splice(Math.floor(rng() * list.length), 1)[0] : 'river';
-  const out = themes.map((k, i) => (i === 0 || HARD_RULES.slots.includes(i) || !isHard(k)) ? k : take(spare));
+  const out = themes.map((k, i) => (i === 0 || slots.includes(i) || !isHard(k)) ? k : take(spare));
   const hardPool = HARD_THEMES.slice();
-  for (const i of HARD_RULES.slots) {
+  for (const i of slots) {
     if (i >= out.length) continue;
     const old = out[i];
     if (!isHard(old) && !pool.includes(old)) { // a treasure stage: move it to another normal stage
-      const others = out.map((k, j) => j).filter(j => j > 0 && !HARD_RULES.slots.includes(j));
+      const others = out.map((k, j) => j).filter(j => j > 0 && !slots.includes(j));
       out[others[Math.floor(rng() * others.length)]] = old;
     }
     if (isHard(old) && hardPool.includes(old)) hardPool.splice(hardPool.indexOf(old), 1);

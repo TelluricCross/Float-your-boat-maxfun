@@ -26,7 +26,7 @@ const BOSS = {
 };
 
 export function startBoss(run, si, kind, plusL = 0) {
-  const big = si % 10 === 9 ? 1 : 0, b = run.boat; // the big boss at stage 10 (and 20, 30... on the Endless River)
+  const big = si % 10 === 9 || (!run.endless && si === 14) ? 1 : 0, b = run.boat; // (stage 15 on River+5: a big boss guards the treasure) // the big boss at stage 10 (and 20, 30... on the Endless River)
   const max = BOSS.hp[big] + Math.floor(plusL / 2);
   run.boss = { kind, si, big, x: b.x + 1300, y: centerY(b.x + 1300), hp: max, max, t: 0, cd: 2.5, n: 0, minions: [], marks: [], booms: [], flash: 0, dead: false, cdMul: Math.max(0.6, 1 - 0.08 * plusL) };
 }
@@ -89,10 +89,10 @@ export function updateBoss(run, dt, api, hooks) {
       if (B.big) spots.push([px + rand(-120, 120), py + rand(-120, 120)]);
       for (const [x, y] of spots) B.marks.push({ x, y: Math.max(topBank(x) + 30, Math.min(bottomBank(x) - 30, y)), t: 0 });
       sfx.horn?.(B.x, B.y);
-    } else { // summon minions ahead of the boat
-      const n = 2 + B.big;
+    } else { // summon minions: they come out from behind the boss (further downriver than it), so you have time to hit them
+      const n = 2 + B.big, nose = boat.blocks.reduce((m, b) => Math.max(m, boat.pos(b).x), boat.x); // the front of the boat (big boats reach far)
       for (let i = 0; i < n; i++) {
-        const x = boat.x + rand(320, 560), hw = halfWidth(x);
+        const x = Math.max(B.x, nose + 450) + rand(80, 320), hw = halfWidth(x);
         B.minions.push({ kind: BOSS_KINDS[B.kind].minion, x, y: centerY(x) + rand(-0.7, 0.7) * hw, hp: BOSS.minionHp, t: 0, cd: 0, ph: rand(0, 6), dead: false });
       }
       api.toast(`${BOSS_KINDS[B.kind].name} sends ${B.kind === 'kraken' ? 'tentacles' : B.kind === 'flagship' ? 'powder kegs' : 'drones'}!`);
