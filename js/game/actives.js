@@ -93,9 +93,9 @@ export function updateActives(run, dt, api, input) {
   }
   // automatic actives fire as soon as they're ready and have something to shoot at
   if (live && !boat.lift && !boat.fall) for (const t of A.types) {
-    if (!ACTIVES[t].auto || A.cd[t] > 0) continue;
+    if (!(ACTIVES[t].auto || run.cons?.autoclick) || A.cd[t] > 0) continue; // (the Auto Clicker consumable fires every active by itself)
     const own = blocksOf(boat, t);
-    if (own.length && USE[t](run, own, api, input) !== false) A.cd[t] = cdFor(t, own.length);
+    if (own.length && USE[t](run, own, api, input) !== false) { A.cd[t] = cdFor(t, own.length); if (!ACTIVES[t].auto) { A.used++; bumpStat('activesUsed'); } } // (Auto Clicker presses count like yours)
   }
   updateShots(run, dt, api);
   if (A.bubble > 0 && live) bubbleHits(run, api, BUBBLE_BUMP, false);

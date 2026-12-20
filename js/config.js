@@ -40,7 +40,7 @@ export const BOAT_TIERS = [
   splash   multiplier on catapult boulder and battleship shell damage. Default 1.
   abilities  list of { type, ...params } handled by js/game/abilities.js (steering hooks)
 */
-export const PARTS = {
+export const PARTS = synthProxy({ // (a Proxy: synthesized blocks are built from their ids on demand: see synth-data.js)
   core:     { name: 'Ship core',      hp: 35,  mass: 1.2, ram: 1,   bounce: 0.25, impact: 1,    heat: 1,   drag: { along: 1, side: 1 }, unlock: 0,
               d: 'The heart of your ship. If it breaks, you lose. Surround it with armor.' },
   wood:     { name: 'Wood block',     hp: 7,  mass: -0.5,   ram: 1,   bounce: 0.25, impact: 1,    heat: 1.6, drag: { along: 1, side: 1 }, unlock: 0,
@@ -126,7 +126,7 @@ export const PARTS = {
   //             abilities: [{ type: 'rudder', power: 1.5 }], d: 'Steer with left and right.' },
   // thruster: { name: 'Thruster', hp: 35, mass: 1.5, ram: 1, bounce: .25, impact: 1, drag: { along: 1, side: 1 }, unlock: 1200,
   //             abilities: [{ type: 'thruster', force: 140, input: 'up' }], d: 'Push forward with up.' },
-};
+});
 // ✨ Shiny blocks: a rare version of every block you can get from packs (not the core or the ship's wheel).
 // 10% more health and 10% more ram damage; everything else (weight, weaknesses, what an active block does) is the same.
 // Each block in a pack has a SHINY_CHANCE chance to come out shiny. Shiny ids are 'shiny_' + the normal id.
@@ -141,6 +141,21 @@ for (const [t, p] of Object.entries(PARTS)) {
   SHINY[t] = id;
 }
 export const baseOf = t => PARTS[t]?.base || t;
+
+// ⚗️ Synthesized blocks (synth-data.js): any valid synthesis id becomes a real block the first time anything looks it up
+function synthProxy(defs) {
+  const make = (T, k) => {
+    if (typeof k !== 'string' || k.charCodeAt(0) !== 115 || k in T || !isSynth(k)) return;
+    const R = parseSynth(k); if (!R) return;
+    const base = T[R.base]; if (!base) return;
+    T[k] = buildSynth(R, base);
+  };
+  return new Proxy(defs, {
+    get(T, k) { make(T, k); return T[k]; },
+    has(T, k) { make(T, k); return k in T; },
+    getOwnPropertyDescriptor(T, k) { make(T, k); return Object.getOwnPropertyDescriptor(T, k); },
+  });
+}
 // Display order: the wood ladder, then the metal ladder (up to titanium), then everything else
 const LADDERS = ['core', 'wood', 'hardwood', 'ironwood', 'yggdrasil', 'iron', 'steel', 'tungsten', 'titanium', 'alien'];
 export const ORDER = [...LADDERS, ...Object.keys(PARTS).filter(t => !LADDERS.includes(t))].filter(t => PARTS[t] && !PARTS[t].hidden && !PARTS[t].shiny);
@@ -153,6 +168,8 @@ export const BLOCK_COLORS = {
   ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#8fe8c8', repair: '#4f9a4f', autodrive: '#2f8fd4', lumber: '#a8743a', magnet: '#d8343c', chill: '#6fd3c0', treasure: '#e8b828', regen: '#5ad87a', revive: '#f0d24a',
 };
 for (const [t, id] of Object.entries(SHINY)) BLOCK_COLORS[id] = BLOCK_COLORS[t];
+// (synthesized blocks use their base block's colour)
+export const BLOCK_COLOR = t => BLOCK_COLORS[t] || BLOCK_COLORS[parseSynth(t)?.base] || '#b9793f';
 
 /*
   Stages, by distance in metres. theme picks the look and hazards.
@@ -313,6 +330,7 @@ export const THEMES = {
               land: '#0a0f14', bank: '#14303a', water: '#0f2a3a', deep: '#0a1f2c', tree: '#3dff9a' },
 };
 // Max Fun: 50 more random stages and 10 hard ones (mega-themes.js)
+import { isSynth, parseSynth, buildSynth } from './synth-data.js';
 import { MEGA_THEMES, MEGA_RANDOM, HARD_THEMES } from './game/mega-themes.js';
 Object.assign(THEMES, MEGA_THEMES);
 export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds'];

@@ -1,3 +1,4 @@
+import { parseSynth, isSynth, TRAITS, legendOf } from './synth-data.js';
 // Block drawings, seen from above. Each part is drawn on a 24×24 square, front facing right.
 
 function base(g, fill, edge, light) {
@@ -343,7 +344,49 @@ function shinyArt(baseType) {
     g.fillStyle = '#fffbe0'; star(g, 5.5, 5.5, 3.2); star(g, 18.5, 15, 2.4); star(g, 9, 19, 1.8);
   };
 }
-const artFor = type => ART[type] || (/^shiny_/.test(type) ? (ART[type] = shinyArt(type.slice(6))) : ART.wood);
+// ⚗️ synthesized blocks: the base block's drawing, a little emblem for each trait, and a teal "synth" corner
+// (rare ones with 3 traits get a gold-teal border; shiny ones get the shiny rim and sparkles)
+const EMBLEM = {
+  grain(g, c) { g.strokeStyle = c; g.lineWidth = 1.1; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-3, -2 + i * 2); g.quadraticCurveTo(0, -3 + i * 2, 3, -2 + i * 2); g.stroke(); } },
+  leaf(g, c) { g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 3.4, 2, -0.6, 0, 7); g.fill(); g.strokeStyle = '#2a4a1a'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-2.4, 1.6); g.lineTo(2.4, -1.6); g.stroke(); },
+  rivet(g, c) { g.fillStyle = c; for (const [x, y] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { g.beginPath(); g.arc(x, y, 1.1, 0, 7); g.fill(); } },
+  shield(g, c) { g.fillStyle = c; g.beginPath(); g.moveTo(-3, -3); g.lineTo(3, -3); g.lineTo(3, 0); g.quadraticCurveTo(0, 4, 0, 4); g.quadraticCurveTo(-3, 1, -3, 0); g.closePath(); g.fill(); },
+  star(g, c) { g.fillStyle = c; star(g, 0, 0, 3.4); },
+  pad(g, c) { g.fillStyle = c; g.beginPath(); g.roundRect(-3.2, -3.2, 6.4, 6.4, 2.4); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-2, -2, 2, 2); },
+  flame(g, c) { g.fillStyle = c; g.beginPath(); g.moveTo(0, -3.6); g.quadraticCurveTo(3.2, 0, 1.6, 3.2); g.lineTo(-1.6, 3.2); g.quadraticCurveTo(-3.2, 0, 0, -3.6); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(0, 1.6, 1.1, 0, 7); g.fill(); },
+  spike(g, c) { g.fillStyle = c; g.beginPath(); g.moveTo(-3.4, 3); g.lineTo(-1.7, -3.4); g.lineTo(0, 3); g.lineTo(1.7, -3.4); g.lineTo(3.4, 3); g.closePath(); g.fill(); },
+  fin(g, c) { g.fillStyle = c; g.beginPath(); g.moveTo(-3.4, 2.6); g.lineTo(3.4, 2.6); g.lineTo(-1, -3.4); g.closePath(); g.fill(); },
+  rune(g, c) { g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 3, 0, 7); g.stroke(); g.beginPath(); g.moveTo(0, -2.4); g.lineTo(0, 2.4); g.moveTo(-1.6, -0.6); g.lineTo(1.6, 0.8); g.stroke(); },
+  snow(g, c) { g.strokeStyle = c; g.lineWidth = 0.9; for (let i = 0; i < 3; i++) { g.beginPath(); const a = i * Math.PI / 3; g.moveTo(Math.cos(a) * -3.4, Math.sin(a) * -3.4); g.lineTo(Math.cos(a) * 3.4, Math.sin(a) * 3.4); g.stroke(); } },
+  coin(g, c) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, 3.2, 0, 7); g.fill(); g.fillStyle = '#fff2a0'; g.beginPath(); g.arc(-0.8, -0.8, 1.2, 0, 7); g.fill(); },
+  stitch(g, c) { g.strokeStyle = c; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-3.4, -1); g.lineTo(3.4, 1); g.stroke(); for (let i = -2; i <= 2; i += 2) { g.beginPath(); g.moveTo(i - 0.6, -2.4 + i * 0.3); g.lineTo(i + 0.6, 2 + i * 0.3); g.stroke(); } },
+  magnet(g, c) { g.strokeStyle = c; g.lineWidth = 1.8; g.beginPath(); g.arc(0, -0.4, 2.4, Math.PI, 0); g.stroke(); g.beginPath(); g.moveTo(-2.4, -0.4); g.lineTo(-2.4, 2.6); g.moveTo(2.4, -0.4); g.lineTo(2.4, 2.6); g.stroke(); g.fillStyle = '#e8e8e8'; g.fillRect(-3.3, 2.2, 1.8, 1.2); g.fillRect(1.5, 2.2, 1.8, 1.2); },
+};
+const SLOTS = [[5.5, 5.5], [18.5, 5.5], [18.5, 18.5]];
+function synthArt(type) {
+  const R = parseSynth(type); if (!R) return ART.wood;
+  const baseArt = R.shiny ? shinyArt(R.base) : (ART[R.base] || ART.wood);
+  return (g, t) => {
+    baseArt(g, t);
+    if (R.reinforced) { g.strokeStyle = '#c8d0d8'; g.lineWidth = 1.4; g.strokeRect(2.5, 2.5, 19, 19); g.fillStyle = '#e8eef4'; for (const [x, y] of [[4, 4], [20, 4], [4, 20], [20, 20]]) { g.beginPath(); g.arc(x, y, 1.3, 0, 7); g.fill(); } }
+    R.traits.forEach((tr, i) => {
+      const T = TRAITS[tr], [x, y] = SLOTS[i];
+      g.save(); g.translate(x, y);
+      g.fillStyle = 'rgba(10,20,30,.55)'; g.beginPath(); g.arc(0, 0, 4.8, 0, 7); g.fill(); // a dark disc so every emblem reads on any block
+      (EMBLEM[T.icon] || EMBLEM.star)(g, T.col === '#2b2b2f' ? '#9aa0a8' : T.col);
+      g.restore();
+    });
+    g.fillStyle = '#3affd0'; g.beginPath(); g.moveTo(0, 24); g.lineTo(0, 17); g.lineTo(7, 24); g.closePath(); g.fill(); // the teal synth corner
+    if (legendOf(R)) { // 👑 legendary: a gold-and-rainbow border and a little crown
+      const gr = g.createLinearGradient(0, 0, 24, 24); ['#ffd23a', '#ff5ad8', '#5affff', '#7aff5a', '#ffd23a'].forEach((c, i) => gr.addColorStop(i / 4, c));
+      g.strokeStyle = gr; g.lineWidth = 2; g.strokeRect(1, 1, 22, 22);
+      g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(8, 3.6); g.lineTo(9.5, 0.6); g.lineTo(11, 2.6); g.lineTo(12, 0); g.lineTo(13, 2.6); g.lineTo(14.5, 0.6); g.lineTo(16, 3.6); g.closePath(); g.fill();
+      return;
+    }
+    if (R.traits.length === 3 || (R.gen === 1 && R.traits.length === 2)) { g.strokeStyle = '#3affd0'; g.lineWidth = 1.2; g.strokeRect(0.6, 0.6, 22.8, 22.8); g.strokeStyle = '#ffd84a'; g.lineWidth = 0.6; g.strokeRect(1.8, 1.8, 20.4, 20.4); }
+  };
+}
+const artFor = type => ART[type] || (/^shiny_/.test(type) ? (ART[type] = shinyArt(type.slice(6))) : isSynth(type) ? (ART[type] = synthArt(type)) : ART.wood);
 function sprite(type) {
   if (!sprites[type] && typeof document !== 'undefined') {
     const c = document.createElement('canvas'); c.width = c.height = 108;
@@ -360,7 +403,7 @@ export function drawBlock(g, type, x, y, size, frac = 1, tm = 0) {
   const sp = !ANIMATED.has(type) && sprite(type);
   if (sp) g.drawImage(sp, -6, -6, 36, 36);
   else artFor(type)(g, tm);
-  if (type.charCodeAt(0) === 115 && type.startsWith('shiny_')) { // a glint that sweeps across every few seconds
+  if (type.charCodeAt(0) === 115 && (type.startsWith('shiny_') || /^syn\ds/.test(type))) { // a glint that sweeps across every few seconds
     const k = ((tm || 0) * 0.5 + x * 0.003 + y * 0.002) % 2.2;
     if (k < 1) { g.save(); g.beginPath(); g.rect(0, 0, 24, 24); g.clip(); g.fillStyle = 'rgba(255,255,255,.5)'; const p = -10 + k * 44; g.beginPath(); g.moveTo(p, 0); g.lineTo(p + 5, 0); g.lineTo(p - 7, 24); g.lineTo(p - 12, 24); g.fill(); g.restore(); }
   }

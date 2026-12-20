@@ -145,8 +145,12 @@ export const TOSSERS = {
   pitcher:  { name: 'pitcher', shot: 'baseball', dmg: 26, rad: 26, every: 2.6 },
   striker:  { name: 'striker', shot: 'soccerball', dmg: 26, rad: 32, every: 2.8 },
   hooper:   { name: 'basketball player', shot: 'basketball', dmg: 28, rad: 32, every: 3 },
+  // 🎣 Fishing River stages
+  crabber:  { name: 'crabber', shot: 'crab', dmg: 22, rad: 28, every: 2.8 },
+  bear:     { name: 'grizzly bear', shot: 'salmonfish', dmg: 30, rad: 34, every: 3, big: 1.3 },
+  docker:   { name: 'dockworker', shot: 'crate', dmg: 28, rad: 32, every: 3.2 },
 };
-export const Z_SHOTS = new Set(['rockball', 'gem', 'firework', 'acorn', 'golfball', 'tennisball', 'baseball', 'soccerball', 'basketball']);
+export const Z_SHOTS = new Set(['rockball', 'gem', 'firework', 'acorn', 'golfball', 'tennisball', 'baseball', 'soccerball', 'basketball', 'crab', 'salmonfish', 'crate']);
 
 // Flyers: name and laser colour
 export const SHIPS = {

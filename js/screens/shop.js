@@ -1,5 +1,6 @@
 // Shop screen: block packs (the only way to get blocks; better ones open as you reach further stages),
 // the Mystery Pet Box, active slots and bigger boats.
+import { CONSUMABLES, ownedCons, buyLeft, buyCons, MAX_PER_RUN, MAX_OWNED } from '../consumables.js';
 import { SPECIAL_PLUS, PACKS, PARTS, ORDER, SPECIAL_SHOP, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount, SHINY_CHANCE } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen, plusUnlocked } from '../save.js';
@@ -54,6 +55,10 @@ export function renderShop() {
   $('packs').innerHTML = `<h2 class="shead" id="packHead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs. ✨ Every block has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out <b>shiny</b> (10% more health and ram damage).</p>${packs}
     <h2 class="shead">Pets</h2>${boxCard()}
     <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
+    <h2 class="shead" id="consHead">🎒 Consumables</h2><p class="note consnote">One-run boosts. Pick up to ${MAX_PER_RUN} on the 🚀 Launch tab before you sail; they're used up when the run starts. Runs with consumables don't count on the Endless leaderboards.</p>
+    <div class="consgrid">${CONSUMABLES.map(c => { const own = ownedCons(c.id), left = buyLeft(c.id);
+      return `<div class="cons${c.price ? '' : ' wheelonly'}"><div class="ci">${c.icon}</div><b>${c.name}</b><small>${c.desc}</small><span class="cown">You have ${own}${own >= MAX_OWNED ? ' (max)' : ''}</span>
+        ${c.price ? `<button class="buy" data-cons="${c.id}" ${left && save.coins >= c.price && own < MAX_OWNED ? '' : 'disabled'}>${left ? `🪙 ${fmt(c.price)}` : 'Sold out today'}</button><span class="cleft">${left} of ${c.daily} left today</span>` : '<span class="cleft">🎡 Reward Wheel only</span>'}</div>`; }).join('')}</div>
     <h2 class="shead">Special</h2>${autoCard}`;
   paintIcons($('packs'));
 }
@@ -127,6 +132,7 @@ function buyAuto() {
 
 export function initShop() {
   $('packs').addEventListener('click', e => {
+    const cb = e.target.closest('[data-cons]'); if (cb) { if (!cb.disabled && buyCons(cb.dataset.cons)) { updateTopBar(); renderShop(); } return; }
     const b = e.target.closest('.buy');
     if (!b || b.disabled) return;
     if (b.classList.contains('petbuy')) openPetBox(renderShop);

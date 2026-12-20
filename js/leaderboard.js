@@ -88,7 +88,8 @@ async function submitOne(board, e) {
 }
 
 // Called at the end of every run. Scores wait in a queue (kept on the phone) until there's a name and a connection.
-export function submitRun({ dist, stage, won, gold, daily, endless, build, fish, plus }) {
+export function submitRun({ dist, stage, won, gold, daily, endless, build, fish, plus, boosted }) {
+  if (boosted && (endless || build)) return; // 🎒 runs that used consumables don't go on the Endless leaderboards
   if (!lbReady()) return;
   if (fish != null) { // 🎣 the Fishing River's board: most fish in one run
     if (fish < 1) return;

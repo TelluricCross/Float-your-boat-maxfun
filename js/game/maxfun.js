@@ -50,11 +50,11 @@ const P = (run, k) => run.fun?.perks[k] || 0;
 // numbers other modules ask for
 // Every hit on your boat: x1.25 in Max Fun (BOAT_DAMAGE), then Padded Hull and River+
 export const BOAT_DAMAGE = 1.25;
-export const funDmgMul = run => BOAT_DAMAGE * (run.fun ? Math.max(0.4, 0.75 ** P(run, 'padding')) * run.fun.mods.dmg : 1);
+export const funDmgMul = run => BOAT_DAMAGE * (run.fun ? Math.max(0.4, 0.75 ** P(run, 'padding')) * run.fun.mods.dmg : 1) * (run.cons?.polish ? 0.9 : 1); // (Hull Polish consumable: -10%)
 export const funRamMul = run => 1 + 0.6 * P(run, 'ram');
 export const funBalls = run => ACTIVES.cannon.balls + 2 * P(run, 'volley');
 export const funCannonCd = run => Math.max(1.5, ACTIVES.cannon.cd * 0.7 ** P(run, 'rapid'));
-export const funDeckCannon = run => !!P(run, 'deck');
+export const funDeckCannon = run => !!P(run, 'deck') || !!run.cons?.crew; // (or the Extra Crew consumable)
 export const funSmash = run => !!P(run, 'smash');
 // Bonuses add up rather than multiply: a x3 combo with one Golden Touch is x3.5, not x4.5.
 // (River+ and Treasure Nose boost the coins you pick up, at the end of the run.)
@@ -314,6 +314,7 @@ export function funStageChange(run, si, prevSi) {
     F.lastBoss = kinds[Math.floor(Math.random() * kinds.length)];
     F.bossAt = { t: run.t + 3, si, kind: F.lastBoss };
   }
+  if (si === 5 && run.cons?.pit && !F.pitDone) { F.pitDone = true; for (const b of run.boat.blocks) { b.hp = b.max; b.dormant = false; } api.toast('🔧 PIT STOP! Every block fully repaired.'); } // (Pit Stop consumable)
   // (no Halfway Dock on the Fishing River: it costs coins, and fishing pays in fish)
   if (si === 5 && !F.dockDone && !run.fish) { F.dockDone = true; F.queue.push(() => showPerks(run, `Stage ${si + 1}: ${course()[si].name}`)); showDock(run); }
   else showPerks(run, `Stage ${si + 1}: ${course()[si].name}`);

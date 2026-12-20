@@ -6,7 +6,7 @@
 import { meta } from '../meta.js';
 import { rollFish, FISH_BY_ID, RARITY_F, FISH_PETS } from '../fishing.js';
 import { centerY, halfWidth, topBank, bottomBank, stageIndex, course } from '../world/river.js';
-import { WORLD } from '../config.js';
+import { WORLD, THEMES } from '../config.js';
 
 export const FISHRUN = {
   keep: 0.10,           // share of coin spots that hold a fish (tuned so a full run nets about 60-80 fish)
@@ -28,7 +28,7 @@ export function fishStep(run, dt, api) {
   const w = run.world, boat = run.boat;
   for (const c of w.coins) {
     if (c.fish !== undefined || c.taken) continue;
-    if (!c.sure && Math.random() > FISHRUN.keep) { c.taken = true; c.fish = null; continue; } // (an empty spot)
+    if (!c.sure && Math.random() > FISHRUN.keep * (run.cons?.chum ? 1.25 : 1)) { c.taken = true; c.fish = null; continue; } // (an empty spot; the Chum Bucket consumable makes 25% more fish)
     c.fish = rollFish(themeAt(c.x), meta.fish.pet, meta.fish.koiPity);
   }
   // docks and marinas, alternating banks
@@ -61,8 +61,17 @@ function addDock(w, x, side, marina) {
   }
 }
 // floating bits out on the water (scenery only: nothing collides with them)
+// what floats out on the water: each fishing stage lists its own (fdeco in fish-stages.js)
 function addDeco(F, x) {
-  const cy = centerY(x), hw = halfWidth(x), r = Math.random();
+  const cy = centerY(x), hw = halfWidth(x), list = THEMES[themeAt(x)]?.fdeco;
+  const k = list ? list[Math.floor(Math.random() * list.length)] : ['buoy', 'trap', 'cork'][Math.random() < 0.4 ? 0 : Math.random() < 0.58 ? 1 : 2];
+  const rnd = (n, spread = 0.8) => { for (let i = 0; i < n; i++) F.deco.push({ k, x: x + Math.random() * 360, y: cy + (Math.random() * 2 - 1) * hw * spread, hue: Math.floor(Math.random() * 4), t: Math.random() * 6, a: Math.random() * 6, s: 0.8 + Math.random() * 0.5 }); };
+  if (k === 'lobster') return rnd(3 + Math.floor(Math.random() * 3)); // a cluster of striped lobster buoys
+  if (k === 'lily') return rnd(4 + Math.floor(Math.random() * 4), 0.85); // lily pads, some with a flower
+  if (k === 'lantern') return rnd(3 + Math.floor(Math.random() * 3), 0.7); // glowing paper lanterns drifting along
+  if (k === 'crate') return rnd(1 + Math.floor(Math.random() * 3), 0.7); // floating crates and barrels
+  if (k === 'icefloe') return rnd(2 + Math.floor(Math.random() * 3), 0.85); // flat ice floes
+  const r = k === 'buoy' ? 0 : k === 'trap' ? 0.5 : 0.9;
   if (r < 0.4) { F.deco.push({ k: 'buoy', x, y: cy - hw * 0.55, red: true, t: Math.random() * 6 }, { k: 'buoy', x: x + 30, y: cy + hw * 0.55, red: false, t: Math.random() * 6 }); }
   else if (r < 0.75) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) F.deco.push({ k: 'trap', x: x + Math.random() * 300, y: cy + (Math.random() * 2 - 1) * hw * 0.8, hue: Math.floor(Math.random() * 4), t: Math.random() * 6 }); }
   else { const side = Math.random() < 0.5 ? -1 : 1, y0 = cy + side * hw * 0.9; F.deco.push({ k: 'cork', x, y0, y1: y0 - side * hw * 0.35, t: Math.random() * 6 }); }
@@ -114,6 +123,37 @@ export function drawFishDeco(g, run, x0, x1) {
       g.strokeStyle = 'rgba(60,40,20,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(d.x, d.y + bob); g.lineTo(d.x + 10, d.y + 12); g.stroke();
       g.fillStyle = cols[d.hue]; g.beginPath(); g.ellipse(d.x, d.y + bob, 8, 6, 0, 0, 7); g.fill();
       g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(d.x - 8, d.y - 1 + bob, 16, 2);
+    } else if (d.k === 'lobster') { // a lobster-pot buoy: each harbor family paints its own stripes
+      const S = [['#e8323c', '#ffffff'], ['#ffd23a', '#2a5aa8'], ['#2aa84a', '#ffd23a'], ['#ff8a1a', '#1a1a2a']][d.hue];
+      g.fillStyle = 'rgba(0,20,40,.25)'; g.beginPath(); g.ellipse(d.x + 3, d.y + 5, 9, 5, 0, 0, 7); g.fill();
+      g.save(); g.translate(d.x, d.y + bob); g.rotate(Math.sin(run.t * 1.5 + d.t) * 0.3); g.scale(1.6, 1.6);
+      g.fillStyle = S[0]; g.beginPath(); g.ellipse(0, 0, 6, 11, 0, 0, 7); g.fill(); g.fillStyle = S[1]; g.fillRect(-6, -2, 12, 4);
+      g.fillStyle = '#e8e0d0'; g.fillRect(-1, -16, 2, 6); g.restore();
+    } else if (d.k === 'lily') { // a lily pad (with a notch), some with a pink flower
+      g.save(); g.translate(d.x, d.y); g.rotate(d.a); g.scale(d.s, d.s);
+      g.fillStyle = '#3a8a3a'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 14, 0.35, Math.PI * 2 - 0.05); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(20,60,20,.35)'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { const a = 0.8 + i * 1.1; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 12, Math.sin(a) * 12); g.stroke(); }
+      if (d.hue < 2) { g.fillStyle = '#ffb7d0'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(Math.cos(i) * 4, Math.sin(i) * 4, 4, 2, i, 0, 7); g.fill(); } g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(0, 0, 2, 0, 7); g.fill(); }
+      g.restore();
+    } else if (d.k === 'lantern') { // a floating paper lantern, glowing
+      const fl = 0.8 + Math.sin(run.t * 5 + d.t) * 0.2, col = ['#ff5a3a', '#ffb83a', '#ff7ac8', '#ffe27a'][d.hue];
+      const gr = g.createRadialGradient(d.x, d.y + bob, 2, d.x, d.y + bob, 34); gr.addColorStop(0, `rgba(255,220,140,${0.45 * fl})`); gr.addColorStop(1, 'rgba(255,220,140,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(d.x, d.y + bob, 34, 0, 7); g.fill();
+      g.fillStyle = col; g.beginPath(); g.roundRect(d.x - 8, d.y - 9 + bob, 16, 18, 5); g.fill();
+      g.fillStyle = `rgba(255,250,210,${0.6 * fl})`; g.beginPath(); g.roundRect(d.x - 4, d.y - 5 + bob, 8, 10, 3); g.fill();
+      g.fillStyle = '#3a2a1a'; g.fillRect(d.x - 6, d.y - 10 + bob, 12, 2); g.fillRect(d.x - 6, d.y + 8 + bob, 12, 2);
+    } else if (d.k === 'crate') { // a crate or barrel bobbing along
+      g.save(); g.translate(d.x, d.y + bob); g.rotate(d.a + Math.sin(run.t + d.t) * 0.15); g.scale(1.6, 1.6);
+      g.fillStyle = 'rgba(0,20,40,.25)'; g.fillRect(-11, -7, 24, 20);
+      if (d.hue < 2) { g.fillStyle = '#a8804a'; g.fillRect(-12, -12, 24, 24); g.strokeStyle = '#6a4a2a'; g.lineWidth = 2; g.strokeRect(-12, -12, 24, 24); g.beginPath(); g.moveTo(-12, -12); g.lineTo(12, 12); g.stroke(); }
+      else { g.fillStyle = '#7a4a2a'; g.beginPath(); g.ellipse(0, 0, 14, 10, 0, 0, 7); g.fill(); g.fillStyle = '#4a4a4a'; g.fillRect(-6, -10, 3, 20); g.fillRect(4, -10, 3, 20); }
+      g.restore();
+    } else if (d.k === 'icefloe') { // a flat, cracked ice floe
+      g.save(); g.translate(d.x, d.y); g.rotate(d.a); g.scale(d.s * 1.4, d.s);
+      g.fillStyle = 'rgba(0,40,80,.2)'; g.beginPath(); g.ellipse(4, 5, 30, 18, 0, 0, 7); g.fill();
+      g.fillStyle = '#eaf6ff'; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * 7, q = 0.8 + ((i * 37 + d.hue * 11) % 7) / 20; g.lineTo(Math.cos(a) * 28 * q, Math.sin(a) * 17 * q); } g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(120,170,210,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-14, -6); g.lineTo(0, 1); g.lineTo(12, -3); g.moveTo(0, 1); g.lineTo(4, 10); g.stroke();
+      g.restore();
     } else { // a line of cork floats holding up a net
       const n = 9;
       g.strokeStyle = 'rgba(240,230,200,.55)'; g.lineWidth = 1.5; g.beginPath();

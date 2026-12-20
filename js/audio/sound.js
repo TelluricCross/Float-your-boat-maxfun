@@ -1,6 +1,7 @@
 // Sound: one shared Web Audio graph, the music/sound on-off settings, and every sound effect.
 // Everything is synthesized on the fly, so there are no audio files to download.
 // Browsers only allow audio after the player taps or presses a key, so unlock() is called on the first one.
+import { parseSynth } from '../synth-data.js';
 import { save, persist } from '../save.js';
 
 export const A = { ctx: null, master: null, music: null, sfx: null, verb: null, noise: null, lx: 0, ly: 0 };
@@ -116,7 +117,7 @@ const MATERIAL = {
   // (old names, still used for sound previews)
   stone: 'stone', metal: 'metal',
 };
-export const materialOf = t => MATERIAL[t] || MATERIAL[String(t).replace(/^shiny_/, '')] || 'wood';
+export const materialOf = t => MATERIAL[t] || MATERIAL[String(t).replace(/^shiny_/, '')] || MATERIAL[parseSynth(String(t))?.base] || 'wood'; // (synthesized blocks sound like their base)
 
 function hitMat(mat, k, t, o) {
   switch (mat) {

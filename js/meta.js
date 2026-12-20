@@ -2,6 +2,7 @@
 //   daily quests (3 a day, same for everyone on that day), the login streak, the Daily River (a set course per day),
 //   River+ difficulty levels, cosmetics (wake trails, flags, paint), the collection book and saved boat blueprints.
 // Kept in its own save slot (KEY) next to the main save, and checked field by field when it loads.
+import { wheelCons } from './consumables.js';
 import { save, persist, addParts, owned, rollPack, packOpen, setPlusLevel } from './save.js';
 import { PARTS, THEMES, ACTIVE_SHOP, PACKS, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
 import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
@@ -274,15 +275,16 @@ export const COSMETICS = {
 // Slices: mostly gold; a shop cosmetic you don't own yet; a spin again; and the rare glowing wheel-only cosmetics.
 export const WHEEL_BOSS_MAX = 2;
 export const WHEEL = [
-  { id: 'g500',  label: '500', gold: 500,   w: 20, col: '#3a9aff' },
+  { id: 'g500',  label: '500', gold: 500,   w: 14, col: '#3a9aff' },
   { id: 'cos',   label: 'Style', cos: true, w: 14, col: '#ff5fb0' },
-  { id: 'g1000', label: '1,000', gold: 1000, w: 16, col: '#4ade5a' },
+  { id: 'g1000', label: '1,000', gold: 1000, w: 12, col: '#4ade5a' },
   { id: 'again', label: 'Again!', again: true, w: 10, col: '#ff9a2e' },
   { id: 'g2500', label: '2,500', gold: 2500, w: 14, col: '#9a5aff' },
   { id: 'rare',  label: 'RARE', rare: true,  w: 8,  col: '#ffd23a' },
   { id: 'g5000', label: '5,000', gold: 5000, w: 6,  col: '#e8342a' },
   { id: 'g750',  label: '750', gold: 750,   w: 4,  col: '#2ac8c8' },
   { id: 'fishrun', label: '🎣 +1', fishrun: true, w: 8, col: '#1aa8a0' }, // a bonus Fishing River run (saved until used)
+  { id: 'cons',  label: '🎁', cons: true, w: 10, col: '#c85aff' }, // a random consumable (consumables.js); the Lucky Doubloon comes most often
 ];
 const wheelDay = () => { const t = today(); if (meta.wheel.day !== t) { meta.wheel.day = t; meta.wheel.fin = false; meta.wheel.bosses = 0; } };
 // kind 'finish' (reached the end of the Daily River) or 'boss' (beat a boss on it); true if a spin was earned
@@ -305,6 +307,7 @@ export function spinWheel(rng = Math.random) {
   if (S.gold) { save.coins += S.gold; out.text = S.gold.toLocaleString() + ' gold'; }
   else if (S.again) { meta.wheel.spins++; out.text = 'a free spin'; }
   else if (S.fishrun) { meta.fish.bonus++; out.text = 'a bonus Fishing River run (saved until you use it)'; }
+  else if (S.cons) { const c = wheelCons(); out.text = `a ${c.icon} ${c.name} (a one-run boost: pick it on the Launch tab)`; }
   else if (S.rare) { const l = notOwned(true); if (l.length) { giveCos(l); out.rare = true; } else { save.coins += 10000; out.text = '10,000 gold (you have every rare!)'; } }
   else { const l = notOwned(false); if (l.length) giveCos(l); else { save.coins += 3000; out.text = '3,000 gold'; } }
   persist(); saveMeta(); return out;

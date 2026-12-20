@@ -1,5 +1,6 @@
 // Player progress: coins, best distance, block inventory and the boat design.
 // Kept in this browser only.
+import { parseSynth } from './synth-data.js';
 import { PARTS, STARTER, THEMES, BOAT_TIERS, PACKS, packCount, LEGENDARY, packUnlockAt, SHINY, SHINY_CHANCE } from './config.js';
 
 const KEY = 'fyb-max-fun-v1';              // Max Fun's own save...
@@ -47,6 +48,11 @@ function sanitize(s) {
   };
   out.bestEndless = num(s.bestEndless, 0, 1e7); // furthest on the Endless River
   out.bestBuild = num(s.bestBuild, 0, 1e6); // furthest in Build-as-You-Go
+  // ⚗️ the Synthesizer (synth.js): the running job, and every result discovered (only real recipes are kept)
+  const sy = plain(s.synth) ? s.synth : {}, ids = a => Array.isArray(a) ? [...new Set(a.filter(t => word(t) && parseSynth(t)))].slice(0, 20000) : [];
+  out.synth = { job: null, found: ids(sy.found), deep: ids(sy.deep) };
+  const j = sy.job;
+  if (plain(j) && word(j.out) && parseSynth(j.out) && word(j.base) && word(j.trait)) out.synth.job = { out: j.out, base: j.base, trait: j.trait, start: num(j.start, 0, 1e14), end: num(j.end, 0, 1e14), rare: bool(j.rare) };
   if (plain(s.beaten)) { out.beaten = {}; for (const k of Object.keys(s.beaten)) if (word(k) && Object.prototype.hasOwnProperty.call(THEMES, k) && s.beaten[k] === true) out.beaten[k] = true; } // stages beaten at least once
   if (plain(s.seen)) { out.seen = { river: true }; for (const k of Object.keys(s.seen)) if (word(k) && Object.prototype.hasOwnProperty.call(THEMES, k) && s.seen[k] === true) out.seen[k] = true; }
   // (old saves name blocks that no longer exist; convertOld() turns them into today's blocks afterwards)

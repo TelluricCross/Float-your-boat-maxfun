@@ -1,3 +1,4 @@
+import { isSynth } from '../synth-data.js';
 // Build screen: place blocks on the grid around the ship core.
 import { PARTS, ORDER, S, CORE, REWARDS, SHINY_ORDER, SHINY_CHANCE, STAGE_LUCK } from '../config.js';
 import { $, fmt } from '../util.js';
@@ -22,9 +23,10 @@ let palTab = 'blocks'; // 'blocks' or 'shiny'
 function renderPalette() {
   const used = activeTypes(save.design);
   const shinyOwned = SHINY_ORDER.filter(t => owned(t) > 0);
-  const tabs = `<div class="paltabs"><button class="paltab${palTab === 'blocks' ? ' on' : ''}" data-ptab="blocks">Blocks</button><button class="paltab shinyt${palTab === 'shiny' ? ' on' : ''}" data-ptab="shiny">✨ Shiny <b>${shinyOwned.length}</b></button></div>`;
-  const list = palTab === 'shiny' ? shinyOwned : ORDER;
-  const empty = palTab === 'shiny' && !list.length ? `<p class="note">No shiny blocks yet. Every block from a pack has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out shiny: 10% more health and ram damage.</p>` : '';
+  const synthOwned = Object.keys(save.inv).filter(t => isSynth(t) && owned(t) > 0).sort((a, b) => PARTS[b].hp - PARTS[a].hp); // ⚗️ synthesized blocks you own
+  const tabs = `<div class="paltabs"><button class="paltab${palTab === 'blocks' ? ' on' : ''}" data-ptab="blocks">Blocks</button><button class="paltab shinyt${palTab === 'shiny' ? ' on' : ''}" data-ptab="shiny">✨ Shiny <b>${shinyOwned.length}</b></button><button class="paltab synt${palTab === 'synth' ? ' on' : ''}" data-ptab="synth">⚗️ Synth <b>${synthOwned.length}</b></button></div>`;
+  const list = palTab === 'shiny' ? shinyOwned : palTab === 'synth' ? synthOwned : ORDER;
+  const empty = palTab === 'synth' && !list.length ? `<p class="note">No synthesized blocks yet. Make them on the ⚗️ Synth page (top of the Build tab): a base block + a trait block = a brand-new block.</p>` : palTab === 'shiny' && !list.length ? `<p class="note">No shiny blocks yet. Every block from a pack has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out shiny: 10% more health and ram damage.</p>` : '';
   $('pal').innerHTML = `<h3>Your parts</h3>${tabs}<div class="slotline">Active slots: <b>${used.length} / ${slots()}</b></div>${empty}` + list.map(t => {
     const u = unlocked(t), r = remaining(t);
     const count = !u ? unlockText(t) : t === CORE ? (r ? '1 ready' : 'Placed') : r + ' left';

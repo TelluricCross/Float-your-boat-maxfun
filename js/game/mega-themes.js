@@ -8,6 +8,7 @@
 //   hard        a HARD stage, built to wreck particular kinds of block (at most 2 per run, never before stage 4)
 //   gelCount, rustCount, termiteCount, pylonCount, wallRows, acid, bolts, spikedBanks: the hard-stage hazards (mega-hazards.js)
 import { NEW_THEMES, NEW_LINES } from './new-themes.js';
+import { FISH_STAGES, FISH_STAGE_LINES } from './fish-stages.js';
 const T = (name, rockStyle, decor, decor2, colors, hz = {}) => ({ name, rockStyle, decor, decor2, ...colors, ...hz });
 const C = (land, bank, water, deep, tree) => ({ land, bank, water, deep, tree });
 
@@ -127,9 +128,10 @@ Object.assign(MEGA_THEMES, {
   sweetlair:  T('Sugar Rush Lab', 'candy', 'cupcake', '#7ad8ff', C('#ffe6f0', '#fff6fa', '#c88ae0', '#a870c8', '#ff7ab8'), { rocks: 0.1, villainCount: 3, villainSkin: 'sweet' }),
 });
 Object.assign(MEGA_THEMES, NEW_THEMES); // 97 more stages (new-themes.js)
+Object.assign(MEGA_THEMES, FISH_STAGES); // the Fishing River's 10 stages (fish-stages.js): never in the random, hard or daily pools
 for (let k = 1; k <= 15; k++) MEGA_THEMES['procedural' + k] = { ...MEGA_THEMES.procedural, crazyOf: 'procedural' };
-export const MEGA_RANDOM = Object.keys(MEGA_THEMES).filter(k => !MEGA_THEMES[k].hard && !MEGA_THEMES[k].procedural);
-export const HARD_THEMES = Object.keys(MEGA_THEMES).filter(k => MEGA_THEMES[k].hard);
+export const MEGA_RANDOM = Object.keys(MEGA_THEMES).filter(k => !MEGA_THEMES[k].hard && !MEGA_THEMES[k].procedural && !MEGA_THEMES[k].fishing);
+export const HARD_THEMES = Object.keys(MEGA_THEMES).filter(k => MEGA_THEMES[k].hard && !MEGA_THEMES[k].fishing);
 export const HARD_RULES = { slots: [3, 6] }; // stages 4 and 7 of every run are always hard stages (index 0 = stage 1, River Run)
 // themes = the full course (index 0 = River Run). Puts a different random hard stage in each hard slot and
 // swaps any other hard stage for an unused normal one. A treasure stage that landed on a hard slot moves to another stage.
@@ -250,6 +252,7 @@ export const MEGA_LINES = {
   thunderdome: ["HARD STAGE: Lightning Ladder. The lightning hunts for metal. Every iron block is a lightning rod.", "Count the seconds between the flash and the boom. Don't bother. It's zero."],
   gauntlet: ["HARD STAGE: Spike Gauntlet. The banks are lined with spikes and the currents shove you sideways.", "Stay in the middle. The middle is very small. Good luck."],
   bumperbash: ["HARD STAGE: Bumper Bash. A river-sized pinball machine and you're the ball.", "Tilt! Tilt! Oh, you can't tilt a river. Just survive."],
+  ...FISH_STAGE_LINES,
 };
 Object.assign(MEGA_LINES, NEW_LINES);
 Object.assign(MEGA_LINES, {

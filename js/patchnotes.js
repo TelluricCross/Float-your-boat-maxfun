@@ -1,6 +1,24 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '7.1', date: 'Dec 20, 2026', notes: [
+    '🎒 NEW: Consumables, one-run boosts! Buy them in the 🛒 Shop (each has a daily limit) or win them on the Reward Wheel, then pick up to 3 on the 🚀 Launch tab before you sail.',
+    '⚡ Auto Clicker (fires your active blocks for you), 🧭 Auto Pilot (steers around obstacles), 🛡️ Hull Polish (10% less damage), 💥 Ram Grease (10% more ram damage), 🔫 Extra Crew (a free cannon fires from your core).',
+    '🛟 Life Ring (your core survives being destroyed once), 🔧 Pit Stop (full repair at stage 6), 🗺️ Treasure Map (a guaranteed treasure stage) and 🪣 Chum Bucket (25% more fish on the Fishing River).',
+    '💰 Lucky Doubloon: coins you pick up are worth double for one run. Only from the Reward Wheel, which has a new 🎁 slice for consumables.',
+    'Consumables are only used up in modes where they work. Runs that use them don\'t count on the Endless River or Build-as-You-Go leaderboards.',
+  ] },
+  { v: '7.0', date: 'Dec 20, 2026', notes: [
+    '⚗️ NEW: Block Synthesizing! A new ⚗️ Synth page in the Build tab: put in a base block (shape and main stats) and a trait block (adds its special power), and get a brand-new block. Over 9,000 to discover.',
+    '⚗️ Traits include Bouncy (rubber), Thorned (spikes), Warded, Fireproof, Frosty, Lucky, Undying (zombie), Magnetic, Steady (keel) and more. Active blocks work too: a steel trait on a cannon makes a Steel-clad Cannon.',
+    '✨ Sometimes a random third block joins in for a rare two-trait block. The same block twice makes a Reinforced block, and shiny blocks make shiny results.',
+    '🧬 Synthesized blocks can go back in as the base, up to Gen III with up to 3 traits.',
+    '👑 30 secret legendary recipes, with every trait at full strength. Find them all in the 📖 Synth Codex.',
+    '⏳ Synthesizing takes a few minutes to a couple of hours (a dot on the Build tab shows when it\'s ready), or finish it right away with 🐚 Pearls. Both blocks are used up.',
+    '🎣 The Fishing River has its own 10 stages: Trout Creek, Mangrove Bay, Lobster Harbor, Stormy Trawler Banks, Bayou Backwater, Koi Garden, Salmon Run, Old Wharf, Frozen Fjord and Coral Lagoon. Each has its own scenery and things on the water, and its own fish (3x Golden Koi in the Koi Garden, 3x salmon on Salmon Run).',
+    '🐻 New bank throwers: crabbers in Lobster Harbor, grizzly bears flinging salmon on Salmon Run, and dockworkers hurling crates at the Old Wharf.',
+    '🏆 7 new synthesizing achievements.',
+  ] },
   { v: '6.1', date: 'Dec 16, 2026', notes: [
     '🗂️ Tidier tabs: 10 tabs are now 6. 📦 Parts and 🐾 Pets are pages inside 🔨 Build, 🏅 Achievements and 🏆 Ranks are together in the new 🏆 Captain\'s Log, and 📷 Photos is in ⚙ Settings. The tutorial is updated to match.',
     '🐾 The Build screen shows your 2 pet spots: your pet (every run but fishing) and your fishing buddy (Fishing River only). Tap one to change it.',

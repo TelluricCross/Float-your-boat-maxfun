@@ -1,6 +1,7 @@
 // 🎣 The Fishing tab: everything fishing. Set sail on the Fishing River (2 runs a day, plus bonus runs), see your
 // Fish Hold, fill orders on the Harbor Board for Pearls, swap Pearls for gold at the Pearl Exchange, open Tackle Boxes,
 // and pick your fish pet. The rules and numbers are in fishing.js.
+import { selected as selectedConsF, CONS_BY_ID } from '../consumables.js';
 import { $, fmt } from '../util.js';
 import { meta } from '../meta.js';
 import { save } from '../save.js';
@@ -41,6 +42,7 @@ export function renderFishing() {
   const sail = `<div class="fcard fishsail"><h2>🎣 Fishing River</h2>
     <p class="small">10 stages of fishing waters with docks, marinas and buoys. <b>Fish swim where coins would be</b>: sail into them to catch them (rarer fish glow brighter). No gold here: your pay is fish. Bosses at stages 5 and 10 as usual.</p>
     ${save.design.some(b => b.t === 'helm' || b.t === 'autodrive') ? '' : `<p class="steertip">⚠️ <b>Steering recommended!</b> Fish are spread all over the river, so add a <b>Ship's Wheel</b> (or Auto Drive) in Build to steer into them.</p>`}
+    ${selectedConsF().length ? `<p class="small">🎒 Bringing: <b>${selectedConsF().map(id => CONS_BY_ID[id].icon + ' ' + CONS_BY_ID[id].name).join(', ')}</b> (change on the Launch tab)</p>` : ''}
     <p>Runs left today: <b>${runs}</b> <small>(${FISH_RUNS} free a day${f.bonus ? `, ${f.bonus} bonus saved` : ''})</small></p>
     <button class="big" id="goFish" ${runs ? '' : 'disabled'}>${runs ? 'Cast off!' : 'Come back tomorrow'}</button>
     <p class="msg" id="fishMsg"></p></div>`;

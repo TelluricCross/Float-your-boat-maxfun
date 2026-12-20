@@ -1,5 +1,6 @@
 // App entry point: wires the screens, the shell and the game together.
 import { renderFishing, initFishing, fishDotUpdate } from './screens/fishing.js';
+import { renderSynth, initSynth } from './screens/synth.js';
 import { showPatchNotes } from './patchnotes.js';
 import { initShell, registerScreen, showScreen, openModal, closeModal, currentScreen } from './ui/shell.js';
 import { initBuild, renderBuild } from './screens/build.js';
@@ -31,6 +32,7 @@ registerScreen('build', { show: () => { leaveFull(); renderBuild(); $('dockq').t
 registerScreen('fun', { show: renderFun });
 registerScreen('launch', { show: renderLaunch });
 registerScreen('fishing', { show: renderFishing });
+registerScreen('synth', { show: renderSynth });
 registerScreen('pets', { show: renderPets });
 registerScreen('shop', { show: renderShop });
 registerScreen('parts', { show: renderParts });
@@ -84,6 +86,7 @@ initBuild(launchRun);
 initShop();
 initFun(launchRun);
 initFishing(launchRun); fishDotUpdate();
+initSynth();
 initPets();
 initInput(() => askQuit());
 $('kQuit').onclick = e => { e.preventDefault(); e.stopPropagation(); askQuit(); };

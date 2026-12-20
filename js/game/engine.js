@@ -1,7 +1,8 @@
 // The run: physics steps, collisions, damage, progress and the end-of-run results.
+import { takeForRun, CONS_BY_ID } from '../consumables.js';
 import { submitRun } from '../leaderboard.js';
 import { setGoal, NORMAL_GOAL, ENDLESS, endlessTaper, ACTIVES } from '../config.js';
-import { PARTS, PHYSICS, WORLD, GOAL, ORDER, REWARDS, HAZARDS, STAGE_REWARDS, S, CORE, BLOCK_COLORS, THEMES, PACKS, packUnlockAt } from '../config.js';
+import { PARTS, PHYSICS, WORLD, GOAL, ORDER, REWARDS, HAZARDS, STAGE_REWARDS, S, CORE, BLOCK_COLORS, BLOCK_COLOR, THEMES, PACKS, packUnlockAt } from '../config.js';
 import { save, persist, addParts, unlocked, skipReward } from '../save.js';
 import { attached } from '../boat.js';
 import { Vessel } from './vessel.js';
@@ -9,7 +10,7 @@ import { STATIC } from '../physics/body.js';
 import { resolve, circles } from '../physics/contact.js';
 import { createWorld, updateWorld, coinGroup } from '../world/spawner.js';
 import { zonesAt, gravityAt, pirateControl, updateDragons, updateFireballs, heatOf, chocOf, gravOf } from './hazards.js';
-import { currentAt, centerY, topBank, bottomBank, slopeOf, stageIndex, setCourse, course, pickCourse, pickEndlessCourse } from '../world/river.js';
+import { currentAt, centerY, topBank, bottomBank, slopeOf, stageIndex, setCourse, course, pickCourse, pickEndlessCourse, courseSlots } from '../world/river.js';
 import { updateMonsters, liftStep, shipOf } from './monsters.js';
 import { updateNewStages } from './stages-new.js';
 import { fenceMobs } from './fence.js';
@@ -47,6 +48,12 @@ export function startRun(opts = {}) {
   if (!set.size) return false;
   const mods = plusMods(opts.fishing ? 0 : meta.plusSel); // (the Fishing River is always at Normal: its pay is fish)
   let C = opts.fishing ? buildCourse(fishThemes()) : opts.endless ? pickEndlessCourse() : opts.daily ? buildCourse(dailyThemes()) : pickCourse(opts.build ? {} : stageLuckOf(save.design), mods.L); // River+N: N extra stages (not the Daily River: it's the same 10 for everyone)
+  const cons = takeForRun(opts); // 🎒 the consumables picked on the Launch tab that work in this mode (used up now)
+  if (cons.map && !C.some(st => THEMES[st.theme]?.treasure)) { // 🗺️ Treasure Map: one ordinary stage becomes a treasure stage
+    const CS = courseSlots(mods.L), ok = C.map((st, i) => i).filter(i => i > 0 && !CS.hard.includes(i) && !CS.boss.includes(i) && !THEMES[C[i].theme]?.procedural);
+    const tre = Object.keys(THEMES).filter(k => THEMES[k].treasure && !THEMES[k].fishing);
+    if (ok.length && tre.length) { const th = C.map(st => st.theme); th[ok[Math.floor(Math.random() * ok.length)]] = tre[Math.floor(Math.random() * tre.length)]; C = buildCourse(th, mods.L > 0); }
+  }
   setGoal(C[C.length - 1].start + ENDLESS.len); // the end of the last stage (the Endless River's is far, far away) // the Endless River has no treasure to reach // River Run + 9 random stages (the Daily River: the same for everyone today)
   if (mods.L) C = C.map(st => { const o = { ...st }; for (const k of HAZARD_KEYS) if (typeof o[k] === 'number') o[k] *= mods.haz; return o; });
   WORLD.MOBS_PER_STAGE = BASE_MOBS + mods.mobs;
@@ -54,11 +61,12 @@ export function startRun(opts = {}) {
   const boat = new Vessel([...set]);
   boat.x = WORLD.START_X; boat.y = centerY(WORLD.START_X); boat.vx = 60;
   run = {
+    cons,
     endless: !!opts.endless, pickedAt: [0], bossGoldAt: [0],
     boat, world: createWorld(), t: 0, acc: 0, dist: 0, progX: 0, progT: 0, stage: 0,
     toasts: [], fx: [], pieces: [], streaks: [], over: false, picked: 0, told: {}, shake: 0,
     prevBest: save.best, unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [], firstBeat: [],
-    noWheel: !opts.build && !boat.blocks.some(b => b.t === 'helm' || b.t === 'autodrive'), // no-steering bonus, decided at launch (Auto Drive counts as steering)
+    noWheel: !opts.build && !cons.autopilot && !boat.blocks.some(b => b.t === 'helm' || b.t === 'autodrive'), // no-steering bonus, decided at launch (Auto Drive counts as steering)
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
     buildMode: !!opts.build,
@@ -69,6 +77,7 @@ export function startRun(opts = {}) {
   const loose = opts.build ? 0 : save.design.length - set.size;
   if (loose) toast(`${loose} loose block${loose > 1 ? 's' : ''} fell off at launch`);
   if (opts.fishing && run.noWheel) toast('🎣 Tip: add a Ship\'s Wheel to steer into fish!');
+  if (Object.keys(run.cons).length) toast('🎒 Boosts this run: ' + Object.keys(run.cons).map(id => CONS_BY_ID[id].icon + ' ' + CONS_BY_ID[id].name).join(', '));
   toast(`Stage 1: ${course()[0].name}`);
   toast(`Next up: ${course().length - 1} random stages`);
   showTouchControls(opts.build ? ['up', 'down'] : inputsNeeded(boat.blocks, PARTS)); // (Build-as-You-Go: you can always steer)
@@ -171,7 +180,7 @@ function keelTurn(boat, dt) {
 
 // Auto Drive: when you're not steering, it looks ahead and slides the boat around obstacles and away from the banks
 function steerInput(boat) {
-  if (input.up || input.down || !boat.blocks.some(b => b.t === 'autodrive')) return input;
+  if (input.up || input.down || !(run.cons?.autopilot || boat.blocks.some(b => b.t === 'autodrive'))) return input; // (or the Auto Pilot consumable)
   const A = boat._auto || (boat._auto = { t: 0, dy: 0, out: { up: false, down: false } });
   A.t -= 1 / 120;
   if (A.t <= 0) {
@@ -374,7 +383,7 @@ function hit(block, dmg, at, shake = true) {
   block.hp -= dmg; block.flash = 0.15;
   sfx.hit(block.t, dmg, at.x, at.y);
   if (shake) { run.shake = Math.max(run.shake, Math.min(0.3, dmg / 60)); if (dmg > 40) narrate('bigHit'); }
-  burst(at.x, at.y, BLOCK_COLORS[block.t], Math.min(8, 2 + dmg / 6));
+  burst(at.x, at.y, BLOCK_COLOR(block.t), Math.min(8, 2 + dmg / 6));
 }
 
 // Enemy projectiles (fireballs, catapult and thrower lobs, missiles, battleship shells, thrown balls):
@@ -499,7 +508,7 @@ function collide() {
 // Obstacles take damage from hits and from being pushed against (grinding),
 // so a boat pinned on something always breaks free eventually.
 const obstacleDamage = (speed, part) =>
-  (speed > 12 ? speed * PHYSICS.OBSTACLE_HIT : 0) * part.ram + PHYSICS.GRIND * part.ram * PHYSICS.STEP;
+  ((speed > 12 ? speed * PHYSICS.OBSTACLE_HIT : 0) * part.ram + PHYSICS.GRIND * part.ram * PHYSICS.STEP) * (run.cons?.grease ? 1.1 : 1); // (Ram Grease consumable: +10%)
 
 function damageRock(r, n) {
   if (r.solid) { r.ping = 0.35; return; } // pinball posts only break on your boat's 3rd bump (postKick)
@@ -553,12 +562,13 @@ function regenStep(dt) {
 
 function breakBlock(b) {
   const boat = run.boat, at = boat.pos(b);
-  burst(at.x, at.y, BLOCK_COLORS[b.t], 12, true); ring(at.x, at.y); sfx.crumble(b.t, at.x, at.y);
+  burst(at.x, at.y, BLOCK_COLOR(b.t), 12, true); ring(at.x, at.y); sfx.crumble(b.t, at.x, at.y);
   const snap = snapshot(boat);
   if (b.t === CORE && funSecondWind(run, b)) return; // Max Fun upgrade: the core holds on once
+  if (b.t === CORE && run.cons?.ring && !run.ringUsed) { run.ringUsed = true; b.hp = b.max * 0.5; if (run.act) run.act.bubble = 3; toast('🛟 LIFE RING! Your core survives!'); sfx.achievement?.(); run.shake = 0.4; return; } // (Life Ring consumable)
   if (b.t === CORE) {
     // the core shatters; the rest of the boat drifts away in pieces
-    burst(at.x, at.y, BLOCK_COLORS[b.t], 14, true);
+    burst(at.x, at.y, BLOCK_COLOR(b.t), 14, true);
     breakOff(boat.blocks.filter(x => x !== b), snap);
     boat.blocks = [];
     run.snapKill = true; run.killAt = at; // picture of the next frame: the core shattering
@@ -574,7 +584,7 @@ function breakBlock(b) {
 // A block on a floating piece that runs out of health shatters for good
 function shatterPieceBlock(pc, b) {
   const at = pc.pos(b);
-  burst(at.x, at.y, BLOCK_COLORS[b.t], 10, true); ring(at.x, at.y); sfx.crumble(b.t, at.x, at.y);
+  burst(at.x, at.y, BLOCK_COLOR(b.t), 10, true); ring(at.x, at.y); sfx.crumble(b.t, at.x, at.y);
   const snap = snapshot(pc);
   const rest = pc.blocks.filter(x => x !== b);
   pc.blocks = [];
@@ -701,7 +711,7 @@ function boatRadius(boat) {
 function breakPirateBlock(ps, b) {
   const at = ps.pos(b), kind = ps.kind || 'pirate', P = HAZARDS[kind];
   if (kind === 'battleship') narrate('hullBroken');
-  burst(at.x, at.y, BLOCK_COLORS[b.t], 10, true); ring(at.x, at.y); sfx.crumble(b.t, at.x, at.y);
+  burst(at.x, at.y, BLOCK_COLOR(b.t), 10, true); ring(at.x, at.y); sfx.crumble(b.t, at.x, at.y);
   const snap = snapshot(ps), rest = ps.blocks.filter(x => x !== b);
   ps.blocks = [];
   const parts = makeVessels(rest, snap).sort((m, n) => n.blocks.length - m.blocks.length);
@@ -797,7 +807,7 @@ function pickUpCoins() {
 }
 function takeCoin(c) {
   if (run.fish) { c.taken = true; if (c.fish) { catchFish(run, c, api); sfx.coin(1 + FISH_BY_ID[c.fish].r); } return; } // Fishing River: a fish, never gold
-  const v = Math.max(1, Math.round(c.v * funCoinMul(run))); // combo and Golden Touch make coins worth more
+  const v = Math.max(1, Math.round(c.v * funCoinMul(run) * (run.cons?.coin ? 2 : 1))); // combo and Golden Touch make coins worth more (the Lucky Doubloon doubles them)
   c.taken = true; run.picked += v; narrate('coin', { n: run.picked, v: c.v }); sfx.coin(c.v); funEvent(run, 'coin', { v: c.v, got: v });
   burst(c.x, c.y, '#ffe27a', 6);
   run.fx.push({ k: 'txt', x: c.x, y: c.y - 10, vy: -50, text: '+' + v, life: 0.9 });
@@ -995,7 +1005,7 @@ function endRun(why, win = false) {
   const newPacks = PACKS.filter(p => packUnlockAt(p) > prevBest && dist >= packUnlockAt(p));
   save.coins += total;
   persist(); updateTopBar();
-  submitRun({ dist, stage: run.endless ? `Stage ${si + 1}: ${C[si]?.name}` : C[si]?.name, won: win, gold: total, daily: !!F?.daily, endless: !!run.endless, build: !!run.buildMode, fish: fishing ? caught : null, plus: mods.L || 0 }); // online leaderboards (queued if offline)
+  submitRun({ dist, stage: run.endless ? `Stage ${si + 1}: ${C[si]?.name}` : C[si]?.name, won: win, gold: total, daily: !!F?.daily, endless: !!run.endless, build: !!run.buildMode, fish: fishing ? caught : null, plus: mods.L || 0, boosted: Object.keys(run.cons || {}).length > 0 }); // online leaderboards (queued if offline)
 
   const kind = win ? 'win' : why.includes('core') ? 'core' : why.includes('stuck') ? 'stuck' : 'quit';
   const wrap = narratorWrapUp(kind, dist > prevBest, dist, { unlocks });

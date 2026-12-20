@@ -26,7 +26,7 @@
   <div class="sndset"><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835; Music</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266; Sound</button><button class="sndb" data-sndpanel aria-label="Settings">&#9881; Settings</button><button class="sndb" id="helpBtn" aria-label="How to play">&#10067; Help</button></div>
 </header>
 <nav class="tabs" id="tabs">
-  <button data-tab="build" class="on">&#128296; Build</button>
+  <button data-tab="build" class="on buildtab">&#128296; Build<i class="dot" id="synthDot" hidden></i></button>
   <button data-tab="launch" class="launchtab">&#128640; Launch</button>
   <button data-tab="fun" class="funtab">&#9733; Daily<i class="dot" id="funDot" hidden></i></button>
   <button data-tab="fishing" class="fishtab">&#127907; Fishing<i class="dot" id="fishDot" hidden></i></button>
@@ -65,6 +65,10 @@
 
 <section class="housing" id="v-fun" hidden>
   <div class="inner fun" id="funbox"></div>
+</section>
+
+<section class="housing" id="v-synth" hidden>
+  <div class="inner fun" id="synthbox"></div>
 </section>
 
 <section class="housing" id="v-pets" hidden>

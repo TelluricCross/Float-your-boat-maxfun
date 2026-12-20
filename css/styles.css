@@ -774,3 +774,44 @@ body.playing .subtabs{display:none}
 .lvchip.plus{background:linear-gradient(90deg,#ff8a1a,#e8323c);color:#fff}
 .lvinfo{font-size:13px;margin:6px 0 0;opacity:.9}
 .diffc .plv{min-height:0;padding:6px 8px}.diffc .plv small{display:none}
+/* ⚗️ Synth page */
+.tabs .buildtab{position:relative}
+.synrow{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0;flex-wrap:wrap}
+.synrow .op{font:900 26px Nunito,sans-serif;color:#3affd0}
+.synslot{display:flex;flex-direction:column;align-items:center;gap:2px;width:150px;min-height:120px;padding:8px;border-radius:14px;border:2px dashed rgba(58,255,208,.55);background:rgba(58,255,208,.07);color:inherit;font:inherit;cursor:pointer}
+.synslot b{font-size:14px;text-align:center;line-height:1.1}.synslot small{font-size:11px;opacity:.75;text-align:center}
+.synq{width:48px;height:48px;border-radius:10px;display:grid;place-items:center;font:900 30px Nunito,sans-serif;color:#3affd0;background:rgba(0,0,0,.25)}
+.synm canvas.ico,.synslot canvas.ico,.synpick canvas.ico,.syntile canvas.ico{width:48px;height:48px}
+canvas.ico.icobig{width:72px;height:72px;flex:none}
+.synprev{display:flex;gap:10px;background:rgba(58,255,208,.08);border-radius:12px;padding:8px;margin:6px 0}
+.synprev ul{margin:4px 0;padding-left:18px;font-size:13px}.synprev small{opacity:.8}
+.synstats{border-collapse:collapse;font-size:12px;margin:4px 0}.synstats td,.synstats th{padding:1px 8px;text-align:right}.synstats td:first-child{text-align:left;opacity:.8}
+.synstats .up{color:#7aff8a;font-weight:800}.synstats .dn{color:#ff8a7a;font-weight:800}
+.syndrop{background:rgba(255,200,60,.1);border-radius:10px;padding:6px;margin:6px 0}.syndrop .tb.on{box-shadow:0 0 0 2px #ffd23a}
+.synbar,.synbarc{height:12px;border-radius:6px;background:rgba(0,0,0,.3);overflow:hidden;margin:6px 0}.synbar i,.synbarc i{display:block;height:100%;background:linear-gradient(90deg,#3affd0,#8a64d8)}
+.synm.busy .synq{animation:synpulse 1.2s ease-in-out infinite}@keyframes synpulse{50%{transform:scale(1.12);box-shadow:0 0 14px #3affd0}}
+.synm.done{box-shadow:0 0 0 2px #3affd0,0 0 18px rgba(58,255,208,.35)}
+.synout{text-align:center;margin:4px 0}.syntime{margin:4px 0}
+.syntiles{display:flex;flex-wrap:wrap;gap:4px;max-height:260px;overflow:auto}
+.syntile{padding:2px;border:0;border-radius:8px;background:rgba(255,255,255,.07);cursor:pointer}
+.synpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:55vh;overflow:auto;margin:6px 0}
+.syninfo{display:flex;gap:10px;align-items:center}.syninfo small{opacity:.8}
+.synreveal{display:grid;place-items:center;margin:4px auto 0;width:96px;height:96px;border-radius:20px;background:radial-gradient(circle,rgba(58,255,208,.45),rgba(58,255,208,0) 70%);animation:synpulse 1.4s ease-in-out infinite}
+.rare{color:#ffd23a;font-weight:800}
+.paltab.synt.on{background:linear-gradient(90deg,#1aa890,#6a4ab8);color:#fff}
+#synthbox .small{display:block}
+.synprev small{display:block;margin-bottom:2px}.synd{font-size:13px;opacity:.85;margin:4px 0}
+.synlegs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.leg{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.07)}.leg small{opacity:.7}
+.leg.got{background:linear-gradient(90deg,rgba(255,210,58,.35),rgba(255,90,216,.3));font-weight:800}
+.synreveal.leg{background:radial-gradient(circle,rgba(255,210,58,.6),rgba(255,90,216,0) 70%)}
+/* 🎒 consumables */
+.consgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:10px}
+.cons{background:rgba(255,255,255,.07);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.cons .ci{font-size:30px}.cons small{font-size:12px;opacity:.85;flex:1}.cons .cown{font-size:12px}.cons .cleft{font-size:11px;opacity:.7}
+.cons.wheelonly{box-shadow:inset 0 0 0 2px #c85aff}
+.conspick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.consb{display:flex;flex-direction:column;align-items:center;min-width:86px;padding:5px 6px;border-radius:10px;border:2px solid transparent;background:rgba(255,255,255,.08);color:inherit;font:inherit;cursor:pointer}
+.consb span{font-size:22px}.consb b{font-size:12px}.consb small{font-size:11px;opacity:.75}
+.consb.on{border-color:#ffd23a;background:rgba(255,210,58,.18)}
+#launchbox .consl .small{display:block}
+#packs .consgrid,#packs .consnote{grid-column:1/-1}

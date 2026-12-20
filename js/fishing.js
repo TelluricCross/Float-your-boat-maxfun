@@ -1,7 +1,8 @@
 // 🎣 Fishing: the Fishing River (2 runs a day), the Fish Hold, the Harbor Board (fill fish orders for Pearls),
 // the Pearl Exchange, Tackle Boxes and fish pets. All of it lives in the Fishing tab (screens/fishing.js);
 // the run itself is game/fishrun.js. Saved in meta.fish (meta.js).
-import { PARTS } from './config.js';
+import { PARTS, THEMES } from './config.js';
+import { FISH_STAGE_ORDER } from './game/fish-stages.js';
 import { meta, saveMeta } from './meta.js';
 import { save, persist, addParts } from './save.js';
 import { COSMETICS } from './meta.js';
@@ -36,10 +37,11 @@ export const FISH_PETS = {
 
 // Which fish a coin spot becomes on this stage (theme), with the fish pet's boost
 export function rollFish(theme, petId, koiPity = 0) {
-  const P = FISH_PETS[petId];
-  if (Math.random() < KOI.chance * (1 + KOI.pity * koiPity) * (P?.koi || 1)) return 'koi';
-  const list = FISH.filter(f => f.w && (!f.only || f.only.includes(theme)));
-  const w = list.map(f => f.w * (P?.boost?.[f.r] || 1));
+  const P = FISH_PETS[petId], TH = THEMES[theme] || {};
+  if (Math.random() < KOI.chance * (1 + KOI.pity * koiPity) * (P?.koi || 1) * (TH.koiX || 1)) return 'koi';
+  const ok = f => !f.only || f.only.includes(theme) || (f.only === COLD && TH.cold) || (f.only === SEA && TH.sea); // (each fishing stage says if it's cold or sea water)
+  const list = FISH.filter(f => f.w && ok(f));
+  const w = list.map(f => f.w * (P?.boost?.[f.r] || 1) * (TH.fishBoost?.[f.id] || 1));
   let x = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < list.length; i++) { x -= w[i]; if (x <= 0) return list[i].id; }
   return list[0].id;
@@ -51,13 +53,7 @@ export const FISH_THEMES = ['pirate', 'viking', 'waterfall', 'otters', 'flowers'
   'swamp', 'smugglers', 'beachbash', 'rainforest', 'thundergorge', 'emeraldfjord', 'frostfjord', 'mistyfjord', 'serpentcanyon', 'echocanyon',
   'enchantedlake', 'picnicpond', 'oasis', 'samurai', 'atlantis', 'cyclopscove', 'fleecebay', 'lanternfest', 'glowregatta'];
 export const FISH_HARD = ['sharkfin', 'krakengauntlet', 'beaverdam', 'glacierwall', 'boulderbarrage', 'banshee'];
-export function fishThemes() {
-  const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const easy = shuf(FISH_THEMES), hard = shuf(FISH_HARD);
-  const out = ['river', ...easy.slice(0, 9)];
-  out[3] = hard[0]; out[6] = hard[1]; // stages 4 and 7 are hard, as usual (bosses at 5 and 10)
-  return out;
-}
+export function fishThemes() { return [...FISH_STAGE_ORDER]; } // the Fishing River's own 10 stages, always in this order (game/fish-stages.js)
 
 /* ---------- dates ---------- */
 const pad = n => String(n).padStart(2, '0');

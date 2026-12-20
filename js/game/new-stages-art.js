@@ -79,6 +79,13 @@ const TOSS_ART = {
   tennis(g, t, a) { g.fillStyle = '#2a5a8a'; rr(g, -14, -14, 28, 26, 4); g.fillStyle = '#d8ff3a'; circle(g, -6, -18, 4); circle(g, 3, -19, 4); circle(g, -1, -22, 4); g.fillStyle = '#1a1a1e'; g.save(); g.rotate(-0.3 - a * 0.4); g.fillRect(8, -8, 14, 7); g.restore(); },
   pitcher(g, t, a) { person(g, t, a, { body: '#f2f2ea', head: g => { g.fillStyle = '#2f6fd4'; g.beginPath(); g.arc(0, -17, 8, Math.PI, 0); g.fill(); g.fillRect(0, -18, 10, 3); }, item: g => { g.fillStyle = '#8a5a2a'; circle(g, 0, 12, 4); } }); },
   striker(g, t, a) { person(g, t, a, { body: '#e8323c', head: g => { g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(0, -17, 8, Math.PI, 0); g.fill(); } }); g.fillStyle = '#ffffff'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.fillText('10', 0, 8); g.textAlign = 'left'; },
+  crabber(g, t, a) { person(g, t, a, { body: '#ffd23a', head: g => { g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(0, -16, 9.5, Math.PI * 0.9, Math.PI * 2.1); g.fill(); g.fillStyle = '#e8e0d0'; g.beginPath(); g.arc(0, -9, 6, 0, Math.PI); g.fill(); }, item: g => { g.fillStyle = '#e8503a'; circle(g, 0, 13, 4); } }); }, // yellow oilskins, sou'wester hat, white beard
+  bear(g, t, a) { // a grizzly standing up, swiping a salmon out of the water
+    g.save(); g.scale(1.5, 1.5); g.fillStyle = '#6a4226'; ell(g, 0, 4, 12, 13); circle(g, 0, -12, 9); circle(g, -7, -19, 3.5); circle(g, 7, -19, 3.5);
+    g.fillStyle = '#8a5a36'; ell(g, 0, -9, 4.5, 3.5); g.fillStyle = '#1a1424'; circle(g, 0, -10, 1.6); circle(g, -3.5, -14, 1.2); circle(g, 3.5, -14, 1.2);
+    g.save(); g.translate(10, -2); g.rotate(-0.5 - a * 2.4); g.fillStyle = '#6a4226'; g.fillRect(-3, -2, 6, 12); if (a < 0.5) { g.fillStyle = '#ff8a6a'; ell(g, 0, 14, 3, 6); } g.restore(); g.restore();
+  },
+  docker(g, t, a) { person(g, t, a, { body: '#3a5a8a', s: 1.2, head: g => { g.fillStyle = '#c83a3a'; g.beginPath(); g.arc(0, -17, 8.5, Math.PI, 0); g.fill(); }, item: g => { g.fillStyle = '#a8804a'; g.fillRect(-5, 9, 10, 9); } }); }, // blue overalls, red knit cap, a crate on the shoulder
   hooper(g, t, a) { person(g, t, a, { body: '#ff8a1a', s: 1.25, head: g => { g.fillStyle = '#1a1424'; g.beginPath(); g.arc(0, -17, 8, Math.PI, 0); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-8, -18, 16, 2); } }); },
 };
 
@@ -96,12 +103,15 @@ export function drawZShot(g, l, t) {
     case 'tennisball': g.fillStyle = '#d8ff3a'; circle(g, 0, 0, 7); g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.beginPath(); g.arc(-7, 0, 6, -1, 1); g.stroke(); g.beginPath(); g.arc(7, 0, 6, Math.PI - 1, Math.PI + 1); g.stroke(); break;
     case 'baseball': g.fillStyle = '#f6f2e6'; circle(g, 0, 0, 7); g.strokeStyle = '#e8323c'; g.lineWidth = 1.2; g.beginPath(); g.arc(-8, 0, 6, -0.9, 0.9); g.stroke(); g.beginPath(); g.arc(8, 0, 6, Math.PI - 0.9, Math.PI + 0.9); g.stroke(); break;
     case 'soccerball': g.fillStyle = '#ffffff'; circle(g, 0, 0, 10); g.fillStyle = '#1a1a1e'; circle(g, 0, 0, 3.6); for (let i = 0; i < 5; i++) { const a = i / 5 * 7; circle(g, Math.cos(a) * 7.5, Math.sin(a) * 7.5, 2.2); } break;
+    case 'crab': g.fillStyle = '#e8503a'; ell(g, 0, 0, 8, 6); circle(g, -9, -4, 3); circle(g, 9, -4, 3); g.strokeStyle = '#c83a2a'; g.lineWidth = 1.5; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(s * 6, i * 2.5 - 1); g.lineTo(s * 11, i * 3 + 2); g.stroke(); } g.fillStyle = '#1a1424'; circle(g, -2, -4, 1); circle(g, 2, -4, 1); break;
+    case 'salmonfish': g.fillStyle = '#c84a3a'; g.beginPath(); g.moveTo(-10, 0); g.lineTo(-17, -6); g.lineTo(-17, 6); g.closePath(); g.fill(); g.fillStyle = '#ff8a6a'; ell(g, 0, 0, 12, 5.5); g.fillStyle = '#ffffff'; circle(g, 7, -1.5, 1.6); break;
+    case 'crate': g.fillStyle = '#a8804a'; g.fillRect(-10, -10, 20, 20); g.strokeStyle = '#6a4a2a'; g.lineWidth = 2; g.strokeRect(-10, -10, 20, 20); g.beginPath(); g.moveTo(-10, -10); g.lineTo(10, 10); g.moveTo(10, -10); g.lineTo(-10, 10); g.stroke(); break;
     case 'basketball': g.fillStyle = '#ff8a1a'; circle(g, 0, 0, 10); g.strokeStyle = '#3a1a0a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.moveTo(0, -10); g.lineTo(0, 10); g.stroke(); g.beginPath(); g.arc(-12, 0, 8, -0.9, 0.9); g.stroke(); g.beginPath(); g.arc(12, 0, 8, Math.PI - 0.9, Math.PI + 0.9); g.stroke(); break;
   }
   g.restore();
 }
 export const Z_SHOT_FX = { rockball: ['#8a8478', '#dff3ff'], gem: ['#ff5ad8', '#ffffff'], firework: ['#ffd23a', '#ff5ad8', '#5affff', '#7aff5a'], acorn: ['#a8742a', '#6a4a2a'],
-  golfball: ['#ffffff', '#dff3ff'], tennisball: ['#d8ff3a', '#ffffff'], baseball: ['#f6f2e6', '#e8323c'], soccerball: ['#ffffff', '#1a1a1e'], basketball: ['#ff8a1a', '#3a1a0a'] };
+  golfball: ['#ffffff', '#dff3ff'], crab: ['#e8503a', '#ffffff'], salmonfish: ['#ff8a6a', '#bfefff'], crate: ['#a8804a', '#6a4a2a'], tennisball: ['#d8ff3a', '#ffffff'], baseball: ['#f6f2e6', '#e8323c'], soccerball: ['#ffffff', '#1a1a1e'], basketball: ['#ff8a1a', '#3a1a0a'] };
 
 /* ---------- walkers ---------- */
 export function drawZWalkers(g, run, x0, x1) {

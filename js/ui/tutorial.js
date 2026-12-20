@@ -26,7 +26,7 @@ const tab = t => `#tabs [data-tab="${t}"]`;
 // 1) The intro: shown once when the game is opened. One card per tab (the tab itself is spotlighted).
 const INTRO = [
   { title: 'Welcome aboard! ⛵', text: `Build a boat from blocks, protect its <b>ship core</b>, and sail it down a dangerous river to the <b>treasure</b>.<br>Here's a quick look at each tab. Open a tab later and it shows you its own tour.` },
-  { target: tab('build'), title: '🔨 Build', text: 'Design your boat here: place blocks around your ship core, check its stats, and save designs as blueprints. It also has <b>📦 Parts</b> (every block in the game) and <b>🐾 Pets</b> (pick a pet to swim along and smash things for you). Your 2 pet spots (your pet and your fishing buddy) show next to your boat.' },
+  { target: tab('build'), title: '🔨 Build', text: 'Design your boat here: place blocks around your ship core, check its stats, and save designs as blueprints. It also has <b>📦 Parts</b> (every block in the game), <b>🐾 Pets</b> (pick a pet to swim along and smash things for you) and <b>⚗️ Synth</b> (combine two blocks into a brand-new one). Your 2 pet spots (your pet and your fishing buddy) show next to your boat.' },
   { target: tab('launch'), title: '🚀 Launch', text: 'Every way to set sail: the river at Normal or harder <b>River+</b> levels, the <b>Daily River</b>, the <b>Endless River</b>, <b>Build-as-You-Go</b> and the <b>Fishing River</b>.' },
   { target: tab('fun'), title: '★ Daily', text: 'Come back every day: login streak, daily quests, the <b>Reward Wheel</b>, boat cosmetics and your collection book.' },
   { target: tab('fishing'), title: '🎣 Fishing', text: 'The Fishing River (2 runs a day), your Fish Hold, the Harbor Board where you fill fish orders for Pearls, Tackle Boxes and fish pets.' },
@@ -50,6 +50,7 @@ const TOURS = {
     { target: '#bc', title: 'Your boat', text: 'Your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap or drag to place blocks; drag from one to fill a line.' },
     { target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. <b>✨ Shiny</b> blocks are rare, tougher versions. <b>Active</b> blocks get a button during a run and need an active slot.' },
     { target: '#stats', title: 'Boat stats', text: 'Health, weight and more. Metal is tough but heavy (slower); wood is weak but floats. The <b>🌴 Chill</b> and <b>💰 Treasure</b> rows show how much your map-upgrade blocks boost those stages.' },
+    { id: 'build-synth7', added: '7.0', news: true, target: '#subtabs [data-sub="synth"]', title: '⚗️ New: Block Synthesizing!', text: 'Combine two blocks into a brand-new one: a <b>base</b> block plus a <b>trait</b> block. There are thousands to discover, and sometimes a rare third block joins in. Tap <b>⚗️ Synth</b> to try it.' },
     { id: 'build-pets6', added: '6.0', target: '.bpets', title: '🐾 Your 2 pet spots', text: 'Your <b>pet</b> joins every run except the Fishing River; your <b>fishing buddy</b> joins only the Fishing River. Tap a spot to change it.' },
     { target: '#bps', title: 'Blueprints', text: 'Save up to 5 boat designs and load them back any time.' },
     { target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side for the steering stick. (You can change it later in ⚙ Settings, which also has the patch notes.)', html: STEER_HTML },
@@ -59,6 +60,7 @@ const TOURS = {
     { title: '🛡️ Protect your core', text: 'An <b>exposed</b> block has at least one open side. Obstacles and attacks hit exposed blocks; the blocks inside only feel 25% splash.<br>Your core is <b>armoured</b>: with a block on all <b>4 sides</b> it takes <b>no damage at all</b>. Lose one of those blocks and it can be hurt, and if the core breaks, the run is over.', html: CORE_HTML },
     { target: '.diffc', title: '⚙ River difficulty', text: 'Tap a level to <b>choose</b> it (it doesn\'t launch). Every launch plays at it: the River, Daily, Endless and Build-as-You-Go (fishing is always Normal). Win the River at a level to unlock the next <b>River+</b>: more stages, tougher hazards, bigger rewards.' },
     { target: '.riverl', title: '⛵ River', text: '<b>Normal</b>: 10 random stages to the treasure. Stages 4 and 7 are <b>HARD</b>; stages 5 and 10 have a <b>boss</b>. Each River+ adds a stage. Tap <b>Sail the river</b> to launch.' },
+    { id: 'launch-cons', added: '7.1', target: '.consl', title: '🎒 Bring consumables', text: 'Pick up to <b>3 one-run boosts</b> here before you sail. They\'re used up when the run starts, but only the ones that work in that mode (the Chum Bucket only on the Fishing River). Buy them in the 🛒 Shop or win them on the Reward Wheel. Runs with consumables don\'t count on the Endless leaderboards.' },
     { id: 'launch-diff', added: '6.1', news: true, target: '.diffc', title: '⚙ Difficulty is now a choice', text: 'Tapping a difficulty now just <b>selects</b> it, and it applies to every launch (fishing is always Normal). Use the new <b>Sail the river</b> button to launch the regular river.' },
     { target: '.dailyr', title: '🌊 Daily River', text: 'The same course for everyone today, with its own leaderboard. Reach the end, or beat its bosses, to earn <b>Reward Wheel</b> spins.' },
     { target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run that never ends: hard stages, bosses and Crazy Stages keep coming until your boat sinks.' },
@@ -73,6 +75,12 @@ const TOURS = {
     { target: '.fcard.style', title: '🎨 Boat style', text: 'Wake trails, flags and paint jobs. <b>Custom paint</b> opens a pixel editor so you can colour every block yourself. ✨ Glowing items come from the Reward Wheel.' },
     { target: '.fcard.bookc', title: '📖 Collection book', text: 'Every creature, boss and stage you\'ve met.' },
   ],
+  synth: [
+    { target: '.synm', title: '⚗️ The Synthesizer', text: 'Put a <b>base</b> block in the first slot: it sets the shape, look and main stats. Put a <b>trait</b> block in the second: it adds its special power (bouncy rubber, thorns, wards, frost, undying...). <b>Both blocks are used up</b> and you get a brand-new block.' },
+    { target: '.synm', title: '⏳ It takes time', text: 'Synthesizing takes a few minutes to a couple of hours (tougher blocks take longer). You can leave: a dot on the <b>Build</b> tab shows when it\'s ready. In a hurry? Finish it now with <b>🐚 Pearls</b>.' },
+    { target: '.synm', title: '✨ Rare finds', text: 'Sometimes a <b>random third block joins in</b>, giving a rare block with two traits. The same block twice makes a <b>Reinforced</b> block. Shiny blocks make shiny results.' },
+    { target: '.syncodex', title: '📖 Synth Codex', text: 'Every block you discover goes here. There are <b>thousands</b> of Gen I blocks to find. A synthesized block can go back in as the base for <b>Gen II</b> and <b>Gen III</b> (up to 3 traits).' },
+  ],
   fishing: [
     { target: '.fishsail', title: '🎣 The Fishing River', text: '10 stages of fishing waters. <b>Fish swim where coins would be</b>: sail into them to catch them. Rarer fish glow brighter, and the <b>Golden Koi</b> is very rare. No gold here: your pay is fish. <b>Steering is recommended</b> (a Ship\'s Wheel or Auto Drive) so you can chase fish. You get <b>2 runs a day</b> (bonus runs come from the Reward Wheel and Tackle Boxes). Breakable docks and marinas reach out from the banks.' },
     { target: '.fishhold', title: '🧊 Fish Hold', text: 'Every fish you catch lands here. It\'s <b>cleared every Sunday at midnight</b>: leftovers sell for scraps, but a Golden Koi is kept. So fill orders through the week!' },
@@ -82,6 +90,7 @@ const TOURS = {
   ],
   shop: [
     { target: '.blockpack', title: 'Block packs', text: 'Packs are the <b>only</b> way to get new blocks. Better packs open as you reach further stages; the <b>Phantom Vault</b> needs River+3 and holds the rarest blocks. Every block has a small chance to come out ✨ shiny.' },
+    { id: 'shop-cons', added: '7.1', target: '#consHead', title: '🎒 Consumables', text: 'One-run boosts: an <b>Auto Clicker</b> that fires your active blocks for you, <b>Auto Pilot</b>, <b>Hull Polish</b> (10% less damage), <b>Ram Grease</b>, an <b>Extra Crew</b> cannon, a <b>Life Ring</b>, a <b>Pit Stop</b> repair, a <b>Treasure Map</b> and a <b>Chum Bucket</b> for fishing. Each has a daily limit. The <b>💰 Lucky Doubloon</b> (double coins) only comes from the Reward Wheel.' },
     { target: '.petboxcard', title: 'Mystery Pet Box', text: 'A random pet that swims ahead and bonks obstacles. Never the same one twice.' },
     { target: '.pack.slot', title: 'Upgrades', text: '<b>Active slots</b> let you use more kinds of active block at once. A <b>bigger boat</b> raises your block limit (needs River+1, then River+2).' },
     { target: '.pack.special', title: '🤖 Auto Drive', text: 'A block that steers around danger for you. Needs River+3.' },

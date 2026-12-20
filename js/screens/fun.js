@@ -1,5 +1,6 @@
 // The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
 // The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
+import { CONSUMABLES, CONS_BY_ID, ownedCons, selected as selectedCons, toggleSel, MAX_PER_RUN } from '../consumables.js';
 import { THEMES, PARTS, CORE, buildCourse } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, maxBlocks } from '../save.js';
@@ -96,10 +97,19 @@ export function renderLaunch() {
     <p>Your best: <b>${fmt(Math.round(save.bestBuild || 0))} m</b></p>
     <button class="big" id="playBuild">Start with just a core</button></div>`;
   // the Fishing River lives in its own tab
+  // 🎒 consumables to bring on the next run (consumables.js)
+  const sel = selectedCons(), mine = CONSUMABLES.filter(c => ownedCons(c.id) > 0);
+  const consc = `<div class="fcard consl"><h2>🎒 Consumables</h2>
+    <p class="small">Pick up to ${MAX_PER_RUN} one-run boosts to bring on your next run (any mode). They're used up when the run starts, but only the ones that work there (🪣 Chum Bucket on the Fishing River, 🗺️ Treasure Map and 💰 Lucky Doubloon everywhere else). Get them in the 🛒 Shop or on the Reward Wheel.</p>
+    ${mine.length ? `<div class="conspick">${mine.map(c => `<button class="consb${sel.includes(c.id) ? ' on' : ''}" data-csel="${c.id}" title="${c.desc}"><span>${c.icon}</span><b>${c.name}</b><small>×${ownedCons(c.id)}</small></button>`).join('')}</div>
+      <p class="small">${sel.length ? `Bringing: <b>${sel.map(id => CONS_BY_ID[id].icon + ' ' + CONS_BY_ID[id].name).join(', ')}</b>` : 'Nothing picked: tap to pick.'} (${sel.length} / ${MAX_PER_RUN})</p>`
+      : '<p class="small">You don\'t have any yet: buy some in the 🛒 Shop.</p>'}
+    <p class="small">Runs with consumables don't count on the Endless leaderboards.</p></div>`;
   const fishr = `<div class="fcard fishl"><h2>&#127907; Fishing River</h2><span class="lvchip">&#9973; Always Normal</span>
     <p class="small">Catch fish instead of coins, then fill orders on the Harbor Board for Pearls. 2 runs a day. Everything fishing is in the <b>Fishing</b> tab.</p>
     <button class="big" id="goFishTab">Go fishing</button></div>`;
-  $('launchbox').innerHTML = `<div class="fgrid">${diff}${river}${daily}${endless}${buildr}${fishr}</div>`;
+  $('launchbox').innerHTML = `<div class="fgrid">${diff}${consc}${river}${daily}${endless}${buildr}${fishr}</div>`;
+  $('launchbox').querySelectorAll('[data-csel]').forEach(b => b.onclick = () => { toggleSel(b.dataset.csel); renderLaunch(); });
   $('goFishTab').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click();
   $('playRiver').onclick = () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({}); };
   $('playDaily').onclick = () => { if (!boatOk()) { $('dailyMsg').textContent = FIX(); return; } launch({ daily: true }); };
