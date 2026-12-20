@@ -297,6 +297,14 @@ function drawCoin(c, t) {
 // lift > 0: carried up by a UFO. lift < 0: falling down a waterfall (shrinks a little, as it drops away)
 const GHOST_TINT = { tint: { c: '#bff5e6', a: 0.28 } };
 // ✨ Reward Wheel paints, animated per block: holographic colours rolling across the hull, a pearl sheen sweeping over it, or glowing neon edges
+const neonHue = (b, t) => (t * 40 + b.c * 6) % 360;
+// Neon glow paint: a soft coloured glow spilling out around the whole boat onto the water (drawn under the hull)
+function neonHalo(b, t) {
+  const h = neonHue(b, t), op = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+  g.fillStyle = `hsla(${h},100%,55%,.07)`; g.fillRect(-S * 1.2, -S * 1.2, S * 2.4, S * 2.4);
+  g.fillStyle = `hsla(${h},100%,60%,.10)`; g.fillRect(-S * 0.85, -S * 0.85, S * 1.7, S * 1.7);
+  g.globalCompositeOperation = op;
+}
 function animPaint(kind, b, t) {
   const H = S / 2, base = g.globalAlpha;
   if (kind === 'scales' || kind === 'shimmer') { // 🎣 fish scales: blue-green with rows of scale arcs (the shimmering one has a sheen sweeping over)
@@ -310,16 +318,20 @@ function animPaint(kind, b, t) {
   else if (kind === 'pearl') {
     g.globalAlpha = base * 0.5; g.fillStyle = '#f6eefa'; g.fillRect(-H, -H, S, S);
     const sw = Math.sin(t * 2.2 - (b.c + b.r) * 0.45); if (sw > 0.6) { g.globalAlpha = base * (sw - 0.6) * 1.6; g.fillStyle = '#ffd8f0'; g.fillRect(-H, -H, S, S); }
-  } else { // neon
-    const h = (t * 90 + b.c * 10) % 360; g.globalAlpha = base * 0.25; g.fillStyle = `hsl(${h},100%,55%)`; g.fillRect(-H, -H, S, S);
-    g.globalAlpha = base * 0.5; g.strokeStyle = `hsl(${h},100%,60%)`; g.lineWidth = 5; g.strokeRect(-H + 2.5, -H + 2.5, S - 5, S - 5);
-    g.globalAlpha = base; g.strokeStyle = `hsl(${h},100%,85%)`; g.lineWidth = 1.6; g.strokeRect(-H + 2.5, -H + 2.5, S - 5, S - 5);
+  } else { // neon: a dark hull with glowing light-tube edges, pulsing, all slowly cycling colour together
+    const h = neonHue(b, t), pulse = 0.8 + 0.2 * Math.sin(t * 4 + b.c * 0.6);
+    g.globalAlpha = base * 0.55; g.fillStyle = '#0a0618'; g.fillRect(-H, -H, S, S); // dark hull so the tubes pop
+    g.globalAlpha = base * 0.35 * pulse; g.fillStyle = `hsl(${h},100%,50%)`; g.fillRect(-H, -H, S, S);
+    g.globalAlpha = base * 0.45 * pulse; g.strokeStyle = `hsl(${h},100%,60%)`; g.lineWidth = 7; g.strokeRect(-H + 3.5, -H + 3.5, S - 7, S - 7); // tube glow
+    g.globalAlpha = base * pulse; g.strokeStyle = `hsl(${h},100%,68%)`; g.lineWidth = 3; g.strokeRect(-H + 3.5, -H + 3.5, S - 7, S - 7); // the tube
+    g.globalAlpha = base; g.strokeStyle = `hsl(${h},100%,92%)`; g.lineWidth = 1.2; g.strokeRect(-H + 3.5, -H + 3.5, S - 7, S - 7); // hot white core
   }
   g.globalAlpha = base;
 }
 function drawBoat(boat, t, lift = 0, paint = null) {
   if (!boat.blocks.length) return;
   const k = 1 + lift * 0.3, sx = 4 + Math.max(0, lift) * 40, sy = 6 + Math.max(0, lift) * 60;
+  if (paint && paint.anim === 'neon' && !lift) for (const b of boat.blocks) { const p = boat.pos(b); g.save(); g.translate(p.x, p.y); g.rotate(boat.a); neonHalo(b, t); g.restore(); } // glow on the water under the boat
   for (const pass of [0, 1]) {
     for (const b of boat.blocks) {
       const p = boat.pos(b);

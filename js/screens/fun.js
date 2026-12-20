@@ -59,41 +59,49 @@ export function renderFun() {
 export const boatOk = () => { const set = attached(save.design); return save.design.some(b => b.t === CORE) && save.design.length <= maxBlocks() && set.size > 0; };
 export const FIX = () => 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).';
 export function renderLaunch() {
+  const L = meta.plusSel, lvName = L ? 'River+' + L : 'Normal', m = plusMods(L);
+  const chip = `<span class="lvchip${L ? ' plus' : ''}">&#9973; ${lvName}</span>`;
+  // river difficulty: tap to choose (it doesn't launch); every launch below plays at it
+  const lv = Array.from({ length: PLUS_MAX + 1 }, (_, l) => {
+    const open = l <= meta.plus, stars = meta.plusWins[l] || 0;
+    return `<button class="plv${L === l ? ' on' : ''}" data-plus="${l}" ${open ? '' : 'disabled'}>
+      <b>${l ? 'River+' + l : 'Normal'}</b><span class="stars">${stars ? '&#9733;'.repeat(Math.min(5, stars)) + (stars > 5 ? ' ' + stars : '') : open ? 'no wins yet' : '&#128274; locked'}</span></button>`;
+  }).join('');
+  const diff = `<div class="fcard plus diffc"><h2>&#9881; River difficulty</h2>
+    <p class="small">Tap to choose a difficulty: every launch below plays at it. Win the river at a level to unlock the next <b>River+</b>. Stars count your wins.</p>
+    <div class="plvs">${lv}</div>
+    <p class="lvinfo">${L ? `<b>${lvName}</b>: ${10 + L} stages &middot; +${Math.round((m.haz - 1) * 100)}% hazards &middot; hits +${Math.round((m.dmg - 1) * 100)}% &middot; coins picked up +${Math.round((m.gold - 1) * 100)}%` : '<b>Normal</b>: the river as usual (10 stages)'}</p></div>`;
+  // the regular river
+  const river = `<div class="fcard riverl"><h2>&#9973; River</h2>${chip}
+    <p class="small">The regular river: ${10 + L} stages${L ? '' : ''} from the start to the treasure, with bosses along the way. Win it to earn a star${L < PLUS_MAX ? ' and unlock the next difficulty' : ''}.</p>
+    <button class="big" id="playRiver">Sail the river</button>
+    <div class="msg" id="plusMsg"></div></div>`;
   // daily river
   const C = buildCourse(dailyThemes());
-  const daily = `<div class="fcard dailyr"><h2>&#127754; Daily River</h2>
+  const daily = `<div class="fcard dailyr"><h2>&#127754; Daily River</h2>${chip}
     <p class="small">Today's course is the same for everyone. Race your own ghost from today's best run.</p>
     <div class="course">${C.map((s, i) => `<span class="${THEMES[s.theme]?.treasure ? 'tre' : ''}">${i + 1}. ${save.seen?.[s.theme] ? s.name : i === 0 ? s.name : '???'}</span>`).join('')}</div>
     <p>Today's best: <b>${fmt(dailyBest())} m</b></p>
     <button class="big" id="playDaily">Sail the Daily River</button>
     <div class="msg" id="dailyMsg"></div></div>`;
   // endless river
-  const endless = `<div class="fcard endlessr"><h2>&#9854; Endless River</h2>
-    <p class="small">Just like a normal run, but it doesn't stop at stage 10: hard stages, bosses and Crazy Stages keep coming until your boat sinks. Plays at your River+ level${meta.plusSel ? ` (now <b>River+${meta.plusSel}</b>)` : ''}. Has its own leaderboard in Ranks.</p>
+  const endless = `<div class="fcard endlessr"><h2>&#9854; Endless River</h2>${chip}
+    <p class="small">Just like a normal run, but it doesn't stop at stage 10: hard stages, bosses and Crazy Stages keep coming until your boat sinks. Has its own leaderboard.</p>
     <p>Your best: <b>${fmt(Math.round(save.bestEndless || 0))} m</b></p>
     <button class="big" id="playEndless">Sail the Endless River</button>
     <div class="msg" id="endlessMsg"></div></div>`;
   // Build-as-You-Go
-  const buildr = `<div class="fcard buildr"><h2>&#129521; Build-as-You-Go</h2>
-    <p class="small">Start with <b>just your ship core</b>. Loose blocks float down the river: touch one and it snaps onto your boat. Better blocks float by the further you get, and it never ends: keep going until your boat sinks. Plays at your River+ level. Has its own leaderboard in Ranks.</p>
+  const buildr = `<div class="fcard buildr"><h2>&#129521; Build-as-You-Go</h2>${chip}
+    <p class="small">Start with <b>just your ship core</b>. Loose blocks float down the river: touch one and it snaps onto your boat. Better blocks float by the further you get, and it never ends: keep going until your boat sinks.</p>
     <p>Your best: <b>${fmt(Math.round(save.bestBuild || 0))} m</b></p>
     <button class="big" id="playBuild">Start with just a core</button></div>`;
-  // river+
-  const lv = Array.from({ length: PLUS_MAX + 1 }, (_, L) => {
-    const open = L <= meta.plus, m = plusMods(L), stars = meta.plusWins[L] || 0;
-    return `<button class="plv${meta.plusSel === L ? ' on' : ''}" data-plus="${L}" ${open ? '' : 'disabled'}>
-      <b>${L ? 'River+' + L : 'Normal'}</b><span class="stars">${stars ? '&#9733;'.repeat(Math.min(5, stars)) + (stars > 5 ? ' ' + stars : '') : open ? 'no wins yet' : '&#128274; locked'}</span>
-      <small>${L ? `${10 + L} stages &middot; +${Math.round((m.haz - 1) * 100)}% hazards &middot; hits +${Math.round((m.dmg - 1) * 100)}% &middot; coins picked up +${Math.round((m.gold - 1) * 100)}%` : 'The river as usual'}</small></button>`;
-  }).join('');
-  const plus = `<div class="fcard plus"><h2>&#9973; Sail the river</h2>
-    <p class="small">Tap a level to set sail. <b>Normal</b> is the regular river (10 stages). Finish a level to unlock the next <b>River+</b>: more stages, harder hazards, more attackers, bigger rewards. Stars count your wins. The level you sail last is also used for the Daily River, the Endless River and Build-as-You-Go.</p>
-    <div class="plvs">${lv}</div><div class="msg" id="plusMsg"></div></div>`;
   // the Fishing River lives in its own tab
-  const fishr = `<div class="fcard fishl"><h2>&#127907; Fishing River</h2>
+  const fishr = `<div class="fcard fishl"><h2>&#127907; Fishing River</h2><span class="lvchip">&#9973; Always Normal</span>
     <p class="small">Catch fish instead of coins, then fill orders on the Harbor Board for Pearls. 2 runs a day. Everything fishing is in the <b>Fishing</b> tab.</p>
     <button class="big" id="goFishTab">Go fishing</button></div>`;
-  $('launchbox').innerHTML = `<div class="fgrid">${plus}${daily}${endless}${buildr}${fishr}</div>`;
+  $('launchbox').innerHTML = `<div class="fgrid">${diff}${river}${daily}${endless}${buildr}${fishr}</div>`;
   $('goFishTab').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click();
+  $('playRiver').onclick = () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({}); };
   $('playDaily').onclick = () => { if (!boatOk()) { $('dailyMsg').textContent = FIX(); return; } launch({ daily: true }); };
   $('playBuild').onclick = () => launch({ build: true, endless: true }); // endless, like the Endless River (no boat needed: you start with a core)
   $('playEndless').onclick = () => { if (!boatOk()) { $('endlessMsg').textContent = FIX(); return; } launch({ endless: true }); };
@@ -106,9 +114,7 @@ export function initFun(startRun) {
   $('launchbox').addEventListener('click', e => {
     const p = e.target.closest('[data-plus]');
     if (!p || p.disabled) return;
-    meta.plusSel = +p.dataset.plus; saveMeta();
-    if (!boatOk()) { renderLaunch(); $('plusMsg').textContent = FIX(); return; }
-    launch({});
+    meta.plusSel = +p.dataset.plus; saveMeta(); renderLaunch(); // (choosing a difficulty doesn't launch: the launch buttons do)
   });
   $('funbox').addEventListener('click', e => {
     if (e.target.closest('#pxOpen')) { openPixelEditor(); return; }

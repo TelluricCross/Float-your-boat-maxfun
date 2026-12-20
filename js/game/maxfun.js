@@ -65,7 +65,7 @@ let api = null, hooks = null;
 export function funStart(run, opts, theApi, theHooks) {
   api = theApi; hooks = theHooks;
   run.fun = {
-    daily: !!opts.daily, mods: plusMods(meta.plusSel), perks: {}, picks: 0,
+    daily: !!opts.daily, mods: plusMods(opts.fishing ? 0 : meta.plusSel), perks: {}, picks: 0,
     history: [], lootPicked: 0, combo: 0, mult: 1, bestMult: 1, keep: 0, rating: 0, boxes: [], boxesOpened: 0, loot: {}, bossGold: 0, bossKills: 0,
     stageHits: 0, cleanStages: 0, bubbleT: 15, rec: [], recT: 0, seenT: 0, queue: [], trail: [], trailT: 0,
     ghost: opts.build || opts.fishing ? null : loadGhost(!!opts.daily), dockDone: false,

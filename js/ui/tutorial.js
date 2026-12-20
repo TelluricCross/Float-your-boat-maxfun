@@ -57,7 +57,9 @@ const TOURS = {
   launch: [
     { title: '🔨 Building your first boat', text: 'Go to <b>Build</b> and place blocks around your <b>ship core</b>. Put tough blocks (iron, steel) on the <b>front</b> (right side) to smash rocks, and fill the gaps with wood, which floats. Bigger boats are tougher but heavier.' },
     { title: '🛡️ Protect your core', text: 'An <b>exposed</b> block has at least one open side. Obstacles and attacks hit exposed blocks; the blocks inside only feel 25% splash.<br>Your core is <b>armoured</b>: with a block on all <b>4 sides</b> it takes <b>no damage at all</b>. Lose one of those blocks and it can be hurt, and if the core breaks, the run is over.', html: CORE_HTML },
-    { target: '.fcard.plus', title: '⛵ Sail the river', text: '<b>Normal</b>: 10 random stages to the treasure. Stages 4 and 7 are <b>HARD</b>; stages 5 and 10 have a <b>boss</b>.<br>Win to unlock <b>River+1 to +5</b>: one more stage each (River+5 = 15 stages, with a big boss at the end), harder hazards and bigger rewards.' },
+    { target: '.diffc', title: '⚙ River difficulty', text: 'Tap a level to <b>choose</b> it (it doesn\'t launch). Every launch plays at it: the River, Daily, Endless and Build-as-You-Go (fishing is always Normal). Win the River at a level to unlock the next <b>River+</b>: more stages, tougher hazards, bigger rewards.' },
+    { target: '.riverl', title: '⛵ River', text: '<b>Normal</b>: 10 random stages to the treasure. Stages 4 and 7 are <b>HARD</b>; stages 5 and 10 have a <b>boss</b>. Each River+ adds a stage. Tap <b>Sail the river</b> to launch.' },
+    { id: 'launch-diff', added: '6.1', news: true, target: '.diffc', title: '⚙ Difficulty is now a choice', text: 'Tapping a difficulty now just <b>selects</b> it, and it applies to every launch (fishing is always Normal). Use the new <b>Sail the river</b> button to launch the regular river.' },
     { target: '.dailyr', title: '🌊 Daily River', text: 'The same course for everyone today, with its own leaderboard. Reach the end, or beat its bosses, to earn <b>Reward Wheel</b> spins.' },
     { target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run that never ends: hard stages, bosses and Crazy Stages keep coming until your boat sinks.' },
     { target: '.buildr', title: '🧱 Build-as-You-Go', text: 'Start with <b>just your core</b> and grab floating blocks as you go: they snap on where they touch. Better blocks float by the further you get, and it never ends.' },
@@ -105,7 +107,7 @@ export function startTutorial(steps = INTRO, key = 'intro50') {
   show();
 }
 function stop() { if (el) el.remove(); el = null; if (onKey) removeEventListener('keydown', onKey, true); removeEventListener('resize', place); onKey = null; }
-function finish() { markDone(); markSeen([tourKey, ...(tourKey === 'intro50' ? ['tabs60'] : []), ...list.filter(s => s.id).map(s => s.id)]); stop(); if (tourKey === 'intro50') { showScreen('launch'); setTimeout(() => maybeTabTour('launch'), 400); } else setTimeout(() => maybeTabTour(currentScreen()), 300); }
+function finish() { markDone(); markSeen([tourKey, ...(tourKey === 'intro50' ? ['tabs60'] : []), ...(TOURS[tourKey.replace('tab:', '')] || list).filter(s => s.id).map(s => s.id)]); stop(); if (tourKey === 'intro50') { showScreen('launch'); setTimeout(() => maybeTabTour('launch'), 400); } else setTimeout(() => maybeTabTour(currentScreen()), 300); }
 function go(d) { const n = i + d; if (n < 0) return; if (n >= list.length) return finish(); i = n; show(); }
 
 function show() {
@@ -176,11 +178,11 @@ export function maybeTabTour(name, tries = 0) {
   const T = TOURS[name]; if (!T || !seen().has('intro50')) return;
   if (!idle()) { if (!el && tries < 25 && currentScreen() === name) setTimeout(() => maybeTabTour(name, tries + 1), 700); return; } // (a pop-up is open: wait for it to close)
   const k = 'tab:' + name;
-  if (!seen().has(k)) return startTutorial(T, k);
+  if (!seen().has(k)) return startTutorial(T.filter(s => !s.news), k); // ("what changed" pages are only for players who saw the old version)
   const fresh = T.filter(s => s.added && !seen().has(s.id));
   if (fresh.length) startTutorial(fresh, k);
 }
-export const tabTour = name => startTutorial(TOURS[name] || INTRO, TOURS[name] ? 'tab:' + name : 'intro50'); // ❓ Help on a tab
+export const tabTour = name => startTutorial(TOURS[name] ? TOURS[name].filter(s => !s.news) : INTRO, TOURS[name] ? 'tab:' + name : 'intro50'); // ❓ Help on a tab
 // open a tab -> its tour (first time)
 export function initTabTours() {
   addEventListener('screenshow', e => setTimeout(() => maybeTabTour(e.detail), 250)); // any tab or sub-tab, opened for the first time
