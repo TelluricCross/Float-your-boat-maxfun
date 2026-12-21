@@ -435,7 +435,7 @@ export function funFrame(run, dt) {
 function lookAround(run) {
   const w = run.world, b = run.boat, near = o => Math.abs(o.x - b.x) < 900 && Math.abs(o.y - b.y) < 600;
   for (const c of w.critters) if (near(c)) bookSee(c.kind === 'otter' && c.gold ? 'goldotter' : c.kind);
-  const lists = { kitty: w.kitties, dragon: w.dragons, mosasaur: w.mosasaurs, ufo: w.ufos, robot: w.robots, villain: w.villains, reindeer: w.reindeer, foreman: w.foremen, catapult: w.catapults, lasercat: w.lasercats, thrower: w.throwers };
+  const lists = { kitty: w.kitties, dragon: w.dragons, mosasaur: w.mosasaurs, ufo: w.ufos, robot: w.robots, villain: w.villains, reindeer: w.reindeer, foreman: w.foremen, catapult: w.catapults, lasercat: w.lasercats, thrower: w.throwers, yacht: w.yachts || [] };
   for (const [id, list] of Object.entries(lists)) if (list.some(o => o.state !== 'wait' && near(o))) bookSee(id);
   for (const ps of w.pirates) if (near(ps)) bookSee(ps.kind || 'pirate');
   for (const m of w.mega) if (m.state !== 'wait' && near(m) && ['bison', 'gel', 'rust', 'termite', 'pylon'].includes(m.kind)) bookSee(m.kind === 'gel' ? 'gelcube' : m.kind === 'bison' ? (m.skin || 'bison') : m.kind);
@@ -637,7 +637,12 @@ export function funHud(g, run, W, H) {
   if (F.daily) tags.push('Daily River');
   const gp = ghostAt(run);
   if (gp && F.ghost && run.boat.blocks.length) { const d = Math.round((run.boat.x - gp.x) / WORLD.PX); tags.push(gp.done ? `Ghost finished at ${fmt(F.ghost.dist)} m` : d >= 0 ? `Ghost: ${fmt(d)} m behind you` : `Ghost: ${fmt(-d)} m ahead`); }
-  if (tags.length) { g.font = '800 12px Nunito, sans-serif'; const t = tags.join(' · '), w = g.measureText(t).width + 16; panel(12, y, w, 22); g.fillStyle = '#bfe6ff'; g.fillText(t, 20, y + 15); }
+  let tagW = 0;
+  if (tags.length) { g.font = '800 12px Nunito, sans-serif'; const t = tags.join(' · '); tagW = g.measureText(t).width + 16; panel(12, y, tagW, 22); g.fillStyle = '#bfe6ff'; g.fillText(t, 20, y + 15); }
+  // the 🎒 boost icons (an HTML row) sit on that line, just right of the River+/Ghost tag, so they never cover it (or the steering stick)
+  const bx = document.getElementById('buffs');
+  if (bx) { const m = g.getTransform(), cv = g.canvas, k = cv.clientWidth / (cv.width / (m.a || 1)) || 1; // game pixels -> page pixels
+    const top = Math.round((y - 4) * k) + 'px', left = Math.round((m.e / (m.a || 1) + 12 + tagW + (tagW ? 8 : 0)) * k) + 'px'; if (bx.style.top !== top) bx.style.top = top; if (bx.style.left !== left) bx.style.left = left; }
   drawBossBar(g, run, W);
 }
 

@@ -48,6 +48,7 @@ function sanitize(s) {
   };
   out.bestEndless = num(s.bestEndless, 0, 1e7); // furthest on the Endless River
   out.bestBuild = num(s.bestBuild, 0, 1e6); // furthest in Build-as-You-Go
+  out.bestPlus = {}; if (s.bestPlus && typeof s.bestPlus === 'object') for (let L = 1; L <= 20; L++) if (s.bestPlus[L]) out.bestPlus[L] = num(s.bestPlus[L], 0, 1e6); // furthest on each River+ level
   // ⚗️ the Synthesizer (synth.js): the running job, and every result discovered (only real recipes are kept)
   const sy = plain(s.synth) ? s.synth : {}, ids = a => Array.isArray(a) ? [...new Set(a.filter(t => word(t) && parseSynth(t)))].slice(0, 20000) : [];
   out.synth = { job: null, found: ids(sy.found), deep: ids(sy.deep) };

@@ -3,20 +3,23 @@
 // end of the run; Endless, Build-as-You-Go and Fishing don't count), so it grows as you go farther and play harder
 // River+ levels. Until you've finished a run since it arrived, it goes by your best distance instead.
 // It holds 8 hours' worth. Moving the phone's clock back pays nothing.
-import { meta, saveMeta } from './meta.js';
+import { meta, saveMeta, plusMods } from './meta.js';
 import { save, persist } from './save.js';
 
 export const IDLE = {
   share: 0.10,    // of your best run's payout, every hour
-  perKm: 10.8,    // gold an hour per km of your best distance (the whole river, 42.8 km, is ~460 an hour)
-  plusBonus: 0.1, // +10% for each River+ level unlocked
+  estKm: 400,     // until a real payout is on record: a run's gold is estimated at 400 per km of your all-time best distance
+                  // x your hardest River+ level's gold boost (the whole river at River+5 = about 38,500, so 3,850 an hour)
   minRate: 40,    // even a brand-new boat makes a little
   capHours: 8,    // it fills up to this many hours of pay, then waits for you
 };
 
 const st = () => meta.idle || (meta.idle = { last: Date.now(), bank: 0, best: 0 });
 // gold an hour: 10% of your best run's payout (or, before that's known, the distance-based rate)
-export const rate = () => Math.max(IDLE.minRate, Math.round(IDLE.share * (st().best || 0)), Math.round(IDLE.perKm * (save.best || 0) / 1000 * (1 + IDLE.plusBonus * (meta.plus || 0))));
+// your all-time best: the most gold a Regular or Daily River run has paid, or (for runs from before the idle boat) an
+// estimate from your furthest distance ever and your hardest River+ level; whichever is higher. It never goes down.
+export const estimate = () => Math.round(IDLE.estKm * (save.best || 0) / 1000 * plusMods(meta.plus || 0).gold);
+export const rate = () => Math.max(IDLE.minRate, Math.round(IDLE.share * Math.max(st().best || 0, estimate())));
 // a Regular or Daily River run just paid out `gold`: remember it if it's your best (what's already earned keeps its old rate)
 export function noteBest(gold) { tick(); const S = st(); if (gold > (S.best || 0)) { S.best = Math.round(gold); saveMeta(); } }
 export const bestRun = () => st().best || 0;

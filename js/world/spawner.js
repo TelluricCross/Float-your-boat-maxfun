@@ -10,6 +10,7 @@ import { spawnNew } from '../game/stages-new.js';
 // along the stage with a little jitter (kept clear of the tunnels at each end)
 const COUNTED = { ufo: 'ufoCount', villain: 'villainCount', kitty: 'kittyCount', waterfall: 'waterfallCount', reindeer: 'reindeerCount',
   robot: 'robotCount', wall: 'wallCount', otter: 'otterCount', panda: 'pandaCount', duck: 'duckCount', goldcat: 'goldcatCount', foreman: 'foremanCount', crew: 'crewCount',
+  gnometube: 'gnomeTubeCount', gnometan: 'gnomeTanCount', gnomecyber: 'gnomeCyberCount', yacht: 'yachtCount',
   starship: 'shipCount', tosser: 'tosserCount', bison: 'bisonCount', gel: 'gelCount', rust: 'rustCount', termite: 'termiteCount', pylon: 'pylonCount', wallrow: 'wallRows' };
 function plans() {
   const C = course(), out = {};
@@ -36,7 +37,7 @@ export function createWorld() {
     rocks: [], logs: [], pirates: [], coins: [], features: [], zones: [], wells: [], dragons: [], fireballs: [],
     ufos: [], mosasaurs: [], catapults: [], lobs: [], boarders: [],
     throwers: [], balls: [], reindeer: [], villains: [], missiles: [], lasercats: [], kitties: [], falls: [],
-    robots: [], waves: [], walls: [], critters: [], lilies: [], foremen: [], mega: [], zships: [], zbolts: [], ztossers: [], zwalkers: [],
+    robots: [], waves: [], walls: [], critters: [], lilies: [], foremen: [], mega: [], zships: [], zbolts: [], ztossers: [], zwalkers: [], yachts: [], goldtoss: [],
     active: [], activeZones: [], activeWells: [], nextX: WORLD.START_X + 420,
     mobsIn: {}, // random mobs spawned so far, per stage index
   };
@@ -217,6 +218,7 @@ export function updateWorld(w, back, front) {
   w.throwers = w.throwers.filter(c => c.x > back - 400);
   w.lasercats = w.lasercats.filter(c => c.x > back - 400);
   w.ztossers = w.ztossers.filter(c => c.x > back - 400);
+  w.yachts = w.yachts.filter(y => y.state !== 'wait' || y.x > back - 400);
   w.falls = w.falls.filter(f => f.x > back - 600);
   w.walls = w.walls.filter(f => f.x > back - 600);
   w.lilies = w.lilies.filter(l => l.x > back - 200);

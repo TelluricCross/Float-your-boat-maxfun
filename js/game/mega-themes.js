@@ -9,6 +9,7 @@
 //   gelCount, rustCount, termiteCount, pylonCount, wallRows, acid, bolts, spikedBanks: the hard-stage hazards (mega-hazards.js)
 import { NEW_THEMES, NEW_LINES } from './new-themes.js';
 import { FISH_STAGES, FISH_STAGE_LINES } from './fish-stages.js';
+import { GNOME_THEMES, GNOME_TREASURE, GNOME_LINES } from './gnome-themes.js';
 const T = (name, rockStyle, decor, decor2, colors, hz = {}) => ({ name, rockStyle, decor, decor2, ...colors, ...hz });
 const C = (land, bank, water, deep, tree) => ({ land, bank, water, deep, tree });
 
@@ -128,9 +129,10 @@ Object.assign(MEGA_THEMES, {
   sweetlair:  T('Sugar Rush Lab', 'candy', 'cupcake', '#7ad8ff', C('#ffe6f0', '#fff6fa', '#c88ae0', '#a870c8', '#ff7ab8'), { rocks: 0.1, villainCount: 3, villainSkin: 'sweet' }),
 });
 Object.assign(MEGA_THEMES, NEW_THEMES); // 97 more stages (new-themes.js)
+Object.assign(MEGA_THEMES, GNOME_THEMES, GNOME_TREASURE); // 🎉 party gnome stages (gnome-themes.js): 2 chill, 3 treasure
 Object.assign(MEGA_THEMES, FISH_STAGES); // the Fishing River's 10 stages (fish-stages.js): never in the random, hard or daily pools
 for (let k = 1; k <= 15; k++) MEGA_THEMES['procedural' + k] = { ...MEGA_THEMES.procedural, crazyOf: 'procedural' };
-export const MEGA_RANDOM = Object.keys(MEGA_THEMES).filter(k => !MEGA_THEMES[k].hard && !MEGA_THEMES[k].procedural && !MEGA_THEMES[k].fishing);
+export const MEGA_RANDOM = Object.keys(MEGA_THEMES).filter(k => !MEGA_THEMES[k].hard && !MEGA_THEMES[k].procedural && !MEGA_THEMES[k].fishing && !MEGA_THEMES[k].treasure);
 export const HARD_THEMES = Object.keys(MEGA_THEMES).filter(k => MEGA_THEMES[k].hard && !MEGA_THEMES[k].fishing);
 export const HARD_RULES = { slots: [3, 6] }; // stages 4 and 7 of every run are always hard stages (index 0 = stage 1, River Run)
 // themes = the full course (index 0 = River Run). Puts a different random hard stage in each hard slot and
@@ -254,7 +256,7 @@ export const MEGA_LINES = {
   bumperbash: ["HARD STAGE: Bumper Bash. A river-sized pinball machine and you're the ball.", "Tilt! Tilt! Oh, you can't tilt a river. Just survive."],
   ...FISH_STAGE_LINES,
 };
-Object.assign(MEGA_LINES, NEW_LINES);
+Object.assign(MEGA_LINES, NEW_LINES, GNOME_LINES);
 Object.assign(MEGA_LINES, {
   magnetlair: ["Magnet Foundry. Baron Von Magnet finds your metal irresistible. Literally.", "Everything here sticks to everything else. Including bad decisions."],
   frostlair: ["Frostbyte Fortress. Doctor Frostbyte wants to put your boat on ice.", "Ice shards incoming. Dress warmly. Steer warmer."],

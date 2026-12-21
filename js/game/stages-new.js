@@ -15,6 +15,7 @@ import { SUPERVILLAINS } from './villain-data.js';
 import { spawnForeman, updateForemen } from './candy.js';
 import { spawnMega, updateMega, MEGA_KINDS } from './mega-hazards.js';
 import { spawnZ, updateZ, Z_KINDS } from './new-stages.js';
+import { spawnGnome, updateGnomes, GNOME_KINDS } from './gnome-stages.js';
 
 const H = HAZARDS;
 const PRESENT_COLORS = ['#c8342c', '#1f8a4c', '#2f6fd4', '#d4a52a', '#9b3fd4'];
@@ -23,6 +24,7 @@ const PRESENT_COLORS = ['#c8342c', '#1f8a4c', '#2f6fd4', '#d4a52a', '#9b3fd4'];
 export function spawnNew(w, kind, x) {
   if (MEGA_KINDS.includes(kind)) return spawnMega(w, kind, x);
   if (Z_KINDS.includes(kind)) return spawnZ(w, kind, x);
+  if (GNOME_KINDS.includes(kind)) return spawnGnome(w, kind, x);
   switch (kind) {
     case 'thrower': case 'elf': case 'lasercat': case 'penguin': case 'monkey': case 'turret': case 'ninja': case 'cowboy': {
       const side = Math.random() < 0.5 ? -1 : 1, list = kind === 'lasercat' || kind === 'turret' ? w.lasercats : w.throwers;
@@ -97,6 +99,7 @@ export function updateNewStages(run, dt, api) {
   updateForemen(run, dt, api);
   updateMega(run, dt, api);
   updateZ(run, dt, api);
+  updateGnomes(run, dt, api);
   updateWaves(run, dt, api);
   updateCritters(run, dt);
   updateWalls(run, api);
@@ -169,7 +172,7 @@ function updateCritters(run, dt) {
   for (const c of w.critters) {
     c.bob += dt; c.a += c.spin * dt;
     c.x += stageValue(c.x, 'flow') * 0.35 * dt;
-    if (!c.met && Math.abs(c.x - run.boat.x) < 300 && Math.abs(c.y - run.boat.y) < 300) { c.met = true; if (c.kind === 'otter') sfx.otter(c.x, c.y); else if (c.kind === 'duck') sfx.squeak(c.x, c.y); else if (c.kind === 'goldcat') sfx.meow(c.x, c.y); else if (c.kind === 'crew') sfx.squeak(c.x, c.y); else sfx.panda(c.x, c.y); }
+    if (!c.met && Math.abs(c.x - run.boat.x) < 300 && Math.abs(c.y - run.boat.y) < 300) { c.met = true; if (c.kind === 'otter') sfx.otter(c.x, c.y); else if (c.kind === 'duck') sfx.squeak(c.x, c.y); else if (c.kind === 'goldcat') sfx.meow(c.x, c.y); else if (c.kind === 'crew') sfx.squeak(c.x, c.y); else if (c.kind === 'gnometube' || c.kind === 'gnometan') sfx.elf(c.x, c.y); else if (c.kind === 'gnomecyber') sfx.robot(c.x, c.y); else sfx.panda(c.x, c.y); }
   }
 }
 

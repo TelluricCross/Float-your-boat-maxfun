@@ -3,6 +3,7 @@ import { drawFish, drawFishDeco, drawNet, FISHRUN } from './fishrun.js';
 import { drawBuild } from './buildrun.js';
 import { drawZShips, drawZTossers, drawZWalkers, drawRoadMarks } from './new-stages-art.js';
 import { drawActives } from './actives.js';
+import { drawYachts, drawGoldToss } from './gnome-art.js';
 import { drawForeman, drawChocSwirls } from './candy.js';
 import { drawMega, drawSpikedBanks, drawGround } from './mega-hazards.js';
 import { funDrawUnder, funDrawOver, funHud, funPaint } from './maxfun.js';
@@ -140,7 +141,7 @@ export function render(run, dt) {
   for (const r of run.world.rocks) if (!r.dead && r.x + r.R * 1.7 > x0 && r.x - r.R * 1.7 < x1) drawRock(g, r, run.t);
   for (const wl of run.world.walls) if (wl.x > x0 - 200 && wl.x < x1 + 200) drawWallTowers(g, wl, topBank, bottomBank, run.t);
   for (const c of run.world.critters) if (c.x > x0 - 250 && c.x < x1 + 250) drawCritter(g, c, run.t);
-  drawZWalkers(g, run, x0, x1); drawZTossers(g, run, x0, x1);
+  drawZWalkers(g, run, x0, x1); drawZTossers(g, run, x0, x1); drawYachts(g, run, x0, x1);
   for (const c of run.world.coins) if (!c.taken && c.x > x0 - 20 && c.x < x1 + 20) { if (c.fish) drawFish(g, c, run.t); else if (c.fish !== null) drawCoin(c, run.t); }
   for (const l of run.world.logs) if (l.x > x0 - 100 && l.x < x1 + 100) drawFloater(g, l, run.t);
   for (const l of run.world.lobs) drawLobMarker(g, l, run.t);
@@ -169,7 +170,7 @@ export function render(run, dt) {
   for (const r of run.world.robots) if (r.state !== 'wait' && r.x > x0 - 400 && r.x < x1 + 400) drawRobot(g, r, run.t);
   for (const f of run.world.foremen) if (f.x > x0 - 300 && f.x < x1 + 300) drawForeman(g, f, run.t);
   drawMega(g, run, x0, x1);
-  drawZShips(g, run, x0, x1);
+  drawZShips(g, run, x0, x1); drawGoldToss(g, run);
   for (const r of run.world.robots) if (r.beam) drawLaser(g, r.beam, run.t, '61,240,255');
   for (const v of run.world.boarders) drawViking(g, v, run.t);
   for (const f of run.world.fireballs) drawFireball(g, f);
@@ -393,7 +394,7 @@ function hud(run, m) {
   const CC = course(), blk = run.endless ? Math.floor(stageIndex(run.dist) / 10) * 10 : 0;
   const a0 = CC[blk].start, a1 = run.endless ? (CC[blk + 10] ? CC[blk + 10].start : GOAL) : GOAL, fr = m => Math.max(0, Math.min(1, (m - a0) / (a1 - a0)));
   CC.forEach(s => { if (s.start >= a0 && s.start < a1) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(px + 8 + (pw - 16) * fr(s.start), 24, 2, 14); } });
-  g.fillStyle = 'rgba(255,200,61,.45)'; g.fillRect(px + 8, 28, (pw - 16) * fr(run.prevBest), 6);
+  g.fillStyle = 'rgba(255,200,61,.45)'; g.fillRect(px + 8, 28, (pw - 16) * fr(run.barBest ?? run.prevBest), 6);
   g.fillStyle = '#ffc83d'; g.fillRect(px + pw - 14, 25, 12, 12);
   g.fillStyle = '#fff'; g.beginPath(); g.arc(px + 8 + (pw - 16) * fr(run.dist), 31, 7, 0, 7); g.fill();
   if (run.endless) { g.fillStyle = '#ffe9b0'; g.font = '800 12px Nunito, sans-serif'; g.textAlign = 'right'; g.fillText(`♾ Endless · stage ${stageIndex(run.dist) + 1}`, px + pw - 18, 54); g.textAlign = 'left'; }

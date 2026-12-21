@@ -4,6 +4,7 @@ import { Z_DECOR } from './new-stages-art.js';
 import { LAIR_DECOR } from './villain-art.js';
 import { MEGA_THEMES } from './mega-themes.js';
 import { FISH_DECOR } from './fish-stage-art.js';
+import { GNOME_DECOR } from './gnome-art.js';
 
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 const ell = (g, x, y, rx, ry, a = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); };
@@ -57,7 +58,7 @@ const KIND = {
   skull(g, x, y, r, c, h) { g.fillStyle = 'rgba(0,0,0,.15)'; ell(g, x + 4, y + 5, r * 0.5, r * 0.3); if (h > 0.5) { g.fillStyle = c; circle(g, x, y - r * 0.1, r * 0.4); g.fillRect(x - r * 0.25, y + r * 0.1, r * 0.5, r * 0.25); g.fillStyle = '#1a1a1a'; circle(g, x - r * 0.15, y - r * 0.12, r * 0.1); circle(g, x + r * 0.15, y - r * 0.12, r * 0.1); g.fillRect(x - 1, y + r * 0.02, 2, 4); return; } g.strokeStyle = c; g.lineWidth = 3; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x - r * 0.5 + i * r * 0.5, y + r * 0.4); g.lineTo(x - r * 0.4 + i * r * 0.5, y - r * 0.5); g.stroke(); g.fillStyle = c; g.beginPath(); g.moveTo(x - r * 0.48 + i * r * 0.5, y - r * 0.5); g.lineTo(x - r * 0.4 + i * r * 0.5, y - r * 0.8); g.lineTo(x - r * 0.32 + i * r * 0.5, y - r * 0.5); g.fill(); } },
 };
 
-Object.assign(KIND, LAIR_DECOR, Z_DECOR, FISH_DECOR); // villain lair scenery (villain-art.js), Fishing River scenery (fish-stage-art.js)
+Object.assign(KIND, LAIR_DECOR, Z_DECOR, FISH_DECOR, GNOME_DECOR); // villain lair scenery (villain-art.js), Fishing River scenery (fish-stage-art.js)
 
 // Adds a scenery drawer for every mega stage to theme-art.js's DECOR table
 export function installMegaDecor(DECOR) {

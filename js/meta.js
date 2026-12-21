@@ -327,7 +327,7 @@ export function equipCos(kind, id) {
 
 /* ---------- collection book ---------- */
 export const CREATURES = {
-  otter: 'Otter', panda: 'Panda', duck: 'Rubber duck', goldcat: 'Golden cat', goldotter: 'Golden otter', kitty: 'Kitten',
+  otter: 'Otter', panda: 'Panda', gnometube: 'Floatie gnome', gnometan: 'Sunbathing gnome', gnomecyber: 'Cybergnome', yacht: 'Gnome party yacht', duck: 'Rubber duck', goldcat: 'Golden cat', goldotter: 'Golden otter', kitty: 'Kitten',
   dragon: 'Dragon', mosasaur: 'Sea monster', ufo: 'UFO', robot: 'Giant robot', villain: 'Supervillain', reindeer: 'Flying reindeer',
   pirate: 'Pirate ship', viking: 'Viking longship', battleship: 'Battleship', ghost: 'Ghost ship', toy: 'Toy ship',
   catapult: 'Catapult', thrower: 'Bank thrower', lasercat: 'Laser cat', foreman: 'Gingerbread Foreman', crew: 'Gingerbread crew',

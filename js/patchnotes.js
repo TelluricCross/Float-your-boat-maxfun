@@ -1,6 +1,16 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '8.1', date: 'Dec 21, 2026', notes: [
+    '🎉 6 new party gnome stages! Giant garden gnomes have taken the river off.',
+    '🛟 Gnome Float Lagoon (chill): gnomes lounging on inner tubes in swimsuits, sipping drinks with little umbrellas.',
+    '😎 Gnome Tanning Cove (chill): gnomes sunbathing on rowboats, pedal boats, lilos and dinghies. Not one of them wore sunscreen.',
+    '🤖 Best Beta Tester (chill, double coins): cybergnomes on cyber inner tubes and cyber boats, testing gadgets and finding bugs.',
+    '🛥️ 3 new treasure stages: Gnome Yacht Club, Bling Gnome Regatta and Tiki Gnome Luau. Party yachts cruise alongside and the gnomes throw coins, money bags and gold bars at your boat.',
+    '⛵ The idle boat now pays 10% of your best run\'s gold every hour (Regular or Daily River). Runs from before the idle boat count too: until you beat it, it goes by your farthest run ever and your hardest River+ level. It never goes down.',
+    '🐛 Fixed: on River+ runs, the gold "your best" bar on the distance tracker stopped at stage 10. Each River+ level now keeps its own best, all the way to the end.',
+    '🐛 Fixed: the 🎒 boost icons on the run screen covered the River+ and Ghost line. They now sit beside it.',
+  ] },
   { v: '7.5.1', date: 'Dec 21, 2026', notes: [
     '🐛 Fixed: swiping across the Build grid could drop blocks on your boat by accident. Now a tap places one block; to paint a line, hold your finger still for a moment, then drag.',
     '🐛 Fixed: Undo in the Build tab could bring back blocks you had already used up in the Synthesizer.',

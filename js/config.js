@@ -340,7 +340,7 @@ export const THEMES = {
 import { isSynth, parseSynth, buildSynth } from './synth-data.js';
 import { MEGA_THEMES, MEGA_RANDOM, HARD_THEMES } from './game/mega-themes.js';
 Object.assign(THEMES, MEGA_THEMES);
-export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds'];
+export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds', 'gnomeyachts', 'gnomebling', 'gnomeluau'];
 export const TREASURE_CHANCE = 0.1; // chance a run gets one treasure stage (at most one)
 // Map upgrades: each Chill block on your boat = +2% (max 20%), each Treasure block = +1% (max 10%) per eligible random stage
 export const STAGE_LUCK = { chill: { per: 0.02, max: 0.2 }, treasure: { per: 0.01, max: 0.1 } };

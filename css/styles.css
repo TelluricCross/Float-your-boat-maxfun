@@ -832,7 +832,7 @@ html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-
 input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
 /* this run's boosts: tiny icons under the score panel; tap one for what it does */
-.buffs{position:absolute;left:10px;top:clamp(90px,27.6vh,150px);display:flex;flex-wrap:wrap;gap:4px;max-width:190px;z-index:6}
+.buffs{position:absolute;left:10px;top:clamp(90px,27.6vh,150px);display:flex;flex-wrap:nowrap;align-items:center;gap:4px;z-index:6}
 .buff{width:28px;height:28px;min-height:0;padding:0;border:1.5px solid rgba(255,233,176,.55);border-radius:8px;background:rgba(10,31,46,.72);font-size:15px;line-height:1;cursor:pointer}
 .buff.used{opacity:.35;filter:grayscale(1)}
 .bufftip{position:absolute;left:0;top:34px;width:230px;background:rgba(10,31,46,.94);color:#eaf6ff;border:1.5px solid #ffe9b0;border-radius:10px;padding:7px 9px;font-size:12.5px;line-height:1.35;pointer-events:none}

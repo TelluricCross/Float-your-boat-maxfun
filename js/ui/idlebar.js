@@ -27,7 +27,7 @@ function text() {
   const n = banked(), c = cap(), isFull = n >= c;
   $('idnum') && ($('idnum').innerHTML = `🪙 <b>${fmt(n)}</b> / ${fmt(c)}`);
   $('idfill') && ($('idfill').style.width = Math.min(100, n / c * 100) + '%');
-  $('idsub') && ($('idsub').textContent = isFull ? 'Full! Collect it so it can earn more.' : `${fmt(rate())} gold an hour${bestRun() ? ' (10% of your best run)' : ''} · full in ${left(msToFull())}`);
+  $('idsub') && ($('idsub').textContent = isFull ? 'Full! Collect it so it can earn more.' : `${fmt(rate())} gold an hour (10% of your best run) · full in ${left(msToFull())}`);
   const go = $('idgo'); if (go) { go.disabled = n < 1; go.classList.toggle('ready', isFull); }
   $('idlebar')?.classList.toggle('full', isFull);
 }

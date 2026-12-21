@@ -5,6 +5,7 @@ import { drawBankerX, drawBallX, drawTurret, drawDuckCritter, drawBubble } from 
 import { drawBee, drawServerTowers } from './theme-art-y.js';
 import { drawTreasureFloat, drawGoldCat } from './theme-art-z.js';
 import { drawCrewTube } from './candy.js';
+import { drawGnomeCritter } from './gnome-art.js';
 
 /* ---------- Gridiron Rapids ---------- */
 // Quarterback (or elf) on the bank, seen from above: helmet, shoulder pads, throwing arm
@@ -326,6 +327,7 @@ export function drawCritter(g, c, t) {
   if (c.kind === 'duck') return drawDuckCritter(g, c, t);
   if (c.kind === 'goldcat') return drawGoldCat(g, c, t);
   if (c.kind === 'crew') return drawCrewTube(g, c, t);
+  if (c.kind === 'gnometube' || c.kind === 'gnometan' || c.kind === 'gnomecyber') return drawGnomeCritter(g, c, t);
   if (c.gold) { // golden otters: the same otter, turned to gold
     g.save(); g.filter = 'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.2)'; drawCritter(g, { ...c, gold: false }, t); g.restore();
     return;

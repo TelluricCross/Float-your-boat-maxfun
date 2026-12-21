@@ -68,7 +68,8 @@ export function startRun(opts = {}) {
     endless: !!opts.endless, pickedAt: [0], bossGoldAt: [0],
     boat, world: createWorld(), t: 0, acc: 0, dist: 0, progX: 0, progT: 0, stage: 0,
     toasts: [], fx: [], pieces: [], streaks: [], over: false, picked: 0, told: {}, shake: 0,
-    prevBest: save.best, unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [], firstBeat: [],
+    prevBest: save.best, barBest: !opts.build && !opts.endless && !opts.fishing && !opts.daily && mods.L ? (save.bestPlus?.[mods.L] || save.best) : save.best, // the gold 'your best' bar: on River+N, your best on that level (its river is longer than Normal's)
+    unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [], firstBeat: [],
     noWheel: !opts.build && !cons.autopilot && !boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive), // no-steering bonus, decided at launch (Auto Steer counts as steering)
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
@@ -1091,6 +1092,7 @@ function endRun(why, win = false) {
   save.best = Math.max(save.best, Math.min(dist, NORMAL_GOAL)); // (opens packs; the Endless River counts up to the treasure line)
   if (run.endless && !run.buildMode) save.bestEndless = Math.max(save.bestEndless || 0, dist);
   if (run.buildMode) save.bestBuild = Math.max(save.bestBuild || 0, dist); // Build-as-You-Go best
+  if (!run.buildMode && !run.endless && !fishing && !F?.daily && mods.L) (save.bestPlus || (save.bestPlus = {}))[mods.L] = Math.max(save.bestPlus?.[mods.L] || 0, Math.round(dist)); // River+N best (for the progress bar)
   // parts unlocked this run: by distance, or by reaching a stage theme for the first time
   // runs don't give blocks any more (packs are the only source); they can open new packs in the Shop
   const unlocks = [], free = [], blockMult = 1;
