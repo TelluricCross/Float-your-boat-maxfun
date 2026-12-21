@@ -294,19 +294,6 @@ function cushionOf(v, b) {
   return v._cush.get(b) ?? 1;
 }
 
-// Pinball bumper posts (Pinball Panic, Bumper Bash): fire whatever touches them away, like a real pinball bumper
-const POST_KICK = 460, POST_BREAK = 3; // how fast (px/s) the boat leaves a post; your boat's bumps that break one
-function postKick(v, r, c) {
-  if (r.kickAt !== undefined && run.t - r.kickAt < 0.25) return; // once per bump
-  r.kickAt = run.t;
-  // your boat breaks a post on its 3rd bump (cracks show after each one)
-  if (v === run.boat && (r.bumps = (r.bumps || 0) + 1) >= POST_BREAK) { r.solid = false; damageRock(r, 9999); }
-  const out = v.vx * c.nx + v.vy * c.ny, dv = Math.max(0, POST_KICK - out);
-  if (!dv) return;
-  v.applyImpulseAt(c.px, c.py, c.nx * dv * v.m, c.ny * dv * v.m);
-  ring(c.px, c.py); ring(c.px, c.py); sfx.spring?.(c.px, c.py);
-}
-
 // Rubber: an extra kick away from whatever it hit
 function spring(v, b, p, c, sp) {
   if (!p.spring || sp < 15 || b.springCd > 0) return;
@@ -335,7 +322,7 @@ function shieldCollide(boat) {
     if (r.dead || Math.abs(r.x - boat.x) > R + 120) continue;
     const c = circles(boat.x, boat.y, R, r.x, r.y, r.R * 0.95);
     if (!c) continue;
-    if (run.act.thrust > 0 && !r.planet) { r.solid = false; damageRock(r, 99999); ring(c.px, c.py); continue; } // Booster thrust smashes through
+    if (run.act.thrust > 0 && !r.planet) { damageRock(r, 99999); ring(c.px, c.py); continue; } // Booster thrust smashes through
     const sp = resolve(boat, STATIC, c.px, c.py, c.nx, c.ny, c.pen, 0.55, PHYSICS.FRICTION);
     soak(impactDamage(sp, 1, PARTS.core) * 0.35); if (sp > 40) ring(c.px, c.py); // bumps wear the bubble less than attacks
     damageRock(r, obstacleDamage(sp, PARTS.core) * funRamMul(run));
@@ -415,12 +402,11 @@ function collideVessel(v, player) {
       if (r.dead || Math.abs(r.x - v.x) > 420) continue;
       const at = v.pos(b), c = circles(at.x, at.y, BLOCK_R, r.x, r.y, r.R * 0.95);
       if (!c) continue;
-      if (ram && !r.planet) { r.solid = false; damageRock(r, 99999); ring(c.px, c.py); continue; }
+      if (ram && !r.planet) { damageRock(r, 99999); ring(c.px, c.py); continue; }
       const sp = resolve(v, STATIC, c.px, c.py, c.nx, c.ny, c.pen, p.bounce, F);
       hit(b, impactDamage(sp, 1, p) * cushionOf(v, b), { x: c.px, y: c.py }, player);
       touch(b, 1, p);
       spring(v, b, p, c, sp);
-      if (r.solid) postKick(v, r, c);
       if (sp > 60) ring(c.px, c.py);
       damageRock(r, obstacleDamage(sp, p) * (player ? funRamMul(run) : 1));
     }
@@ -511,7 +497,7 @@ const obstacleDamage = (speed, part) =>
   ((speed > 12 ? speed * PHYSICS.OBSTACLE_HIT : 0) * part.ram + PHYSICS.GRIND * part.ram * PHYSICS.STEP) * (run.cons?.grease ? 1.1 : 1); // (Ram Grease consumable: +10%)
 
 function damageRock(r, n) {
-  if (r.solid) { r.ping = 0.35; return; } // pinball posts only break on your boat's 3rd bump (postKick)
+  if (r.style === 'post') r.ping = 0.35; // pinball posts flash when hit
   r.hp -= n;
   if (r.hp <= 0 && !r.dead) {
     r.dead = true; run.shake = 0.3; funEvent(run, 'rock'); narrate('rock', { planet: !!r.planet, wall: !!r.wall }); sfx.rockBreak(r.x, r.y, r.planet || r.wall);

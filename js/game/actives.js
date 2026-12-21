@@ -114,7 +114,7 @@ export function updateActives(run, dt, api, input) {
 // Every hittable thing for cannonballs: { x, y, r, hit(dmg) }
 export function targets(run, api) {
   const w = run.world, out = [];
-  for (const r of w.rocks) if (!r.dead && !r.planet && !r.solid) out.push({ x: r.x, y: r.y, r: r.R, rock: r });
+  for (const r of w.rocks) if (!r.dead && !r.planet) out.push({ x: r.x, y: r.y, r: r.R, rock: r });
   out.push(...megaTargets(w), ...zTargets(w));
   for (const ps of w.pirates) for (const b of ps.blocks) { const p = ps.pos(b); out.push({ x: p.x, y: p.y, r: S * 0.6, ship: ps, block: b }); }
   for (const m of w.mosasaurs) if (m.state !== 'wait' && m.state !== 'dive') out.push({ x: m.x, y: m.y, r: 22 * (HAZARDS.mosasaur.size || 1), mosa: m });

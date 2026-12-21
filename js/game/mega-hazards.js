@@ -6,7 +6,7 @@
 //   termite   termite swarms: fly to your boat and chew wooden blocks
 //   pylon     giant magnet pylons on the banks: drag metal-heavy boats towards the bank and pull metal blocks apart
 //   wallrow   a solid wall of stone right across the river: ram (or shoot) your way through
-//   post      indestructible pinball bumper posts (Bumper Bash)
+//   post      pinball bumper posts (Pinball Panic, Bumper Bash): plain obstacles, like rocks
 //   acid      acid rain: green drops (warning ring first) that melt the outer blocks they land on
 //   bolts     lightning that hunts metal blocks and jumps to the metal next to them
 //   spiked    spiked banks: any block that scrapes a bank takes damage
@@ -62,7 +62,9 @@ export function spawnMega(w, kind, x) {
     case 'post': {
       const R = rand(22, 30), cy = centerY(x), hw = halfWidth(x), y = rand(cy - hw + R, cy + hw - R);
       if (w.rocks.some(o => Math.abs(o.x - x) < 130 && Math.abs(o.y - y) < 130)) return;
-      w.rocks.push({ x, y, R, pts: Array(9).fill(1), hp: 1, max: 1, style: 'post', solid: true, hue: Math.floor(rand(0, 5)) });
+      // a plain obstacle like a rock (no bounce-kick: that made these stages too hard to steer)
+      const hp = Math.round(R * 3.2);
+      w.rocks.push({ x, y, R, pts: Array(9).fill(1), hp, max: hp, style: 'post', hue: Math.floor(rand(0, 5)) });
       break;
     }
   }
@@ -500,7 +502,9 @@ export const MEGA_ROCKS = {
     g.fillStyle = '#ffffff'; g.beginPath(); g.arc(r.x, r.y, r.R, 0, 7); g.fill();
     g.fillStyle = c; g.beginPath(); g.arc(r.x, r.y, r.R * 0.8, 0, 7); g.fill();
     g.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t * 6 + r.hue)})`; g.beginPath(); g.arc(r.x, r.y, r.R * 0.45, 0, 7); g.fill();
-    if (r.bumps) { g.strokeStyle = 'rgba(30,20,40,.75)'; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k < r.bumps * 2; k++) { const a = r.hue + k * 2.4; g.moveTo(r.x + Math.cos(a) * r.R * 0.15, r.y + Math.sin(a) * r.R * 0.15); g.lineTo(r.x + Math.cos(a + 0.3) * r.R * 0.6, r.y + Math.sin(a + 0.3) * r.R * 0.6); g.lineTo(r.x + Math.cos(a - 0.1) * r.R * 0.95, r.y + Math.sin(a - 0.1) * r.R * 0.95); } g.stroke(); } // cracks from your bumps
+    // cracks show as it takes damage
+    const cracks = Math.min(3, Math.ceil((1 - r.hp / r.max) * 3));
+    if (cracks > 0) { g.strokeStyle = 'rgba(30,20,40,.75)'; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k < cracks * 2; k++) { const a = r.hue + k * 2.4; g.moveTo(r.x + Math.cos(a) * r.R * 0.15, r.y + Math.sin(a) * r.R * 0.15); g.lineTo(r.x + Math.cos(a + 0.3) * r.R * 0.6, r.y + Math.sin(a + 0.3) * r.R * 0.6); g.lineTo(r.x + Math.cos(a - 0.1) * r.R * 0.95, r.y + Math.sin(a - 0.1) * r.R * 0.95); } g.stroke(); } // cracks from your bumps
     if (r.ping > 0) { g.strokeStyle = `rgba(255,255,255,${r.ping * 3})`; g.lineWidth = 4; g.beginPath(); g.arc(r.x, r.y, r.R + (0.35 - r.ping) * 60, 0, 7); g.stroke(); r.ping -= 1 / 60; }
   },
 };

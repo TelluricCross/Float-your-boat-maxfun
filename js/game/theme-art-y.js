@@ -335,14 +335,8 @@ export function drawServerTowers(g, wl, topBank, bottomBank, t) {
 }
 
 /* ---------- screen overlays ---------- */
-// Crystal Caverns: dark, except for a pool of light around the boat. Digital Domain: scanlines and glitches.
+// Digital Domain: scanlines and glitches. (Crystal Caverns used to be dark except for a pool of light around the boat; removed so players can see.)
 export function drawOverlayY(g, run, theme, W, H, at) {
-  if (theme === 'cave' && at) {
-    const x = at.x * W, y = at.y * H, R = Math.min(W, H) * 0.42;
-    const gr = g.createRadialGradient(x, y, R * 0.35, x, y, R);
-    gr.addColorStop(0, 'rgba(5,4,12,0)'); gr.addColorStop(1, 'rgba(5,4,12,.93)');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  }
   if (theme === 'digital') {
     g.fillStyle = 'rgba(0,0,0,.12)'; for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 1.5);
     const k = Math.floor(run.t * 8);
