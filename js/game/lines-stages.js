@@ -129,7 +129,7 @@ const NEWER = {
     "Primal Waters! The mosasaurs have grown. A lot. They're now roughly the size of your mistakes.",
     "Something three times bigger than last time is circling you, Adventurer. And it bites twice as hard. Lovely day for it!",
     "Primal Waters. These mosasaurs are so big they have their own weather. The weather is teeth.",
-    "We're gonna need a bigger boat. I mean that literally. Your boat is too small. Build a bigger one.",
+    "Your boat is too small. I'm not being poetic. Count the blocks. Now add more blocks.",
     "The mosasaurs got an upgrade: triple the size, double the bite. The producers said 'more dinosaur.' We listened.",
     "One bite can take three blocks now, Adventurer. That's not a nibble. That's a meal plan.",
     "Primal Waters! Ram a mosasaur before it bites you and you'll earn real respect. And a trophy. Mostly the trophy.",

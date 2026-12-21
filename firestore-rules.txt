@@ -16,15 +16,26 @@ service cloud.firestore {
       function plusOk(d) {
         return board.matches('.*_p[1-5]') ? ('plus' in d && d.plus == int(board.split('_p')[1])) : (!('plus' in d) || d.plus == 0);
       }
+      // the game owner's player id (shown on admin.html): only that player can delete entries
+      function isAdmin() {
+        return request.auth != null && request.auth.uid in ['rtTJuxagWYUS0WsHArgrXoW0gPL2'];
+      }
+      // names: letters, numbers, spaces and _ . - only; no long numbers (phone numbers) and no rude words
+      function nameOk(n) {
+        return n is string && n.size() >= 2 && n.size() <= 16
+          && n.matches('[\\p{L}\\p{N} _.\\-]+')
+          && !n.matches('.*[0-9]{4,}.*')
+          && !n.lower().matches('.*(fuck|shit|bitch|cunt|dick|cock|pussy|porn|nazi|hitler|rape|whore|slut|fag|nigg|retard|asshole).*');
+      }
       function valid() {
         let d = request.resource.data;
         return request.auth != null && request.auth.uid == player && boardOk()
           && d.keys().hasOnly(['name', 'score', 'stage', 'won', 'gold', 'time', 'v', 'dist', 'plus'])
-          && d.name is string && d.name.size() >= 2 && d.name.size() <= 16
+          && nameOk(d.name)
           && d.score is int && d.score >= 0 && d.score <= maxScore()
           && d.stage is string && d.stage.size() <= 40
           && d.won is bool && d.gold is int && d.gold >= 0 && d.gold <= 1000000
-          && d.time is int && d.v is int
+          && d.time is int && d.time <= request.time.toMillis() + 600000 && d.v is int
           && (!('dist' in d) || (d.dist is int && d.dist >= 0 && d.dist <= 64800))
           && (!('plus' in d) || (d.plus is int && d.plus >= 0 && d.plus <= 5))
           && plusOk(d);
@@ -32,7 +43,7 @@ service cloud.firestore {
       allow read: if boardOk();
       allow create: if valid();
       allow update: if valid() && request.resource.data.score >= resource.data.score;
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
   }
 }

@@ -88,7 +88,7 @@ export const X_LINES = {
     reef: [
       "Welcome to Megalodon Reef, Adventurer! The water is clear, the coral is lovely, and the shark is the size of a bus.",
       "Megalodon Reef! The megalodon circles, then lunges. When it lunges, be somewhere else.",
-      "Megalodon Reef, Adventurer. We're going to need a bigger boat. You are the boat. Get bigger.",
+      "Megalodon Reef, Adventurer. The fish here have more teeth than your boat has blocks. Fix one of those.",
       "The coral is beautiful, Adventurer. Please don't crash into it. It's been growing for a thousand years and you've been sailing for four minutes.",
       "Welcome to Megalodon Reef! Spiked blocks hurt the shark when it bites. The shark does not enjoy this.",
       "Megalodon Reef! That fin out there isn't a dolphin. Dolphins are much smaller. And friendlier.",

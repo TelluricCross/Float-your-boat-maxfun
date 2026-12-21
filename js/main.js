@@ -19,7 +19,7 @@ import { renderPets, initPets } from './screens/pets.js';
 import { renderPhotos } from './screens/photos.js';
 import { renderRanks } from './screens/ranks.js';
 import { startTutorial, maybeStartTutorial, tabTour, initTabTours } from './ui/tutorial.js';
-import { lbReady, lbName, setLbName, cleanName } from './leaderboard.js';
+import { lbReady, lbName, setLbName, cleanName, nameProblem } from './leaderboard.js';
 import { flushPending } from './leaderboard.js';
 import { takeSnapshot } from './snapshots.js';
 import { runInfo, runActive } from './game/engine.js';
@@ -222,7 +222,7 @@ function askName() {
     document.getElementById('nameAsk').onsubmit = e => {
       e.preventDefault();
       const n = cleanName(document.getElementById('nameAskIn').value);
-      if (n.length < 2) { document.getElementById('nameAskMsg').textContent = 'At least 2 letters or numbers, please.'; return; }
+      const bad = nameProblem(n); if (bad) { document.getElementById('nameAskMsg').textContent = bad; return; }
       setLbName(n); closeModal();
     };
   };

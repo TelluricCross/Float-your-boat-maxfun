@@ -1,6 +1,6 @@
 // Service worker: stores the game on the phone so it opens instantly and plays offline.
 // Bump VERSION whenever you change any game file, so phones fetch the new version.
-const VERSION = 'float-your-boat-max-fun-7.1'; // '-rN' = a hidden update (same version shown, phones still fetch it)
+const VERSION = 'float-your-boat-max-fun-7.2-r1'; // '-rN' = a hidden update (same version shown, phones still fetch it)
 const FILES = [
   './',
   'css/styles.css',
@@ -10,6 +10,11 @@ const FILES = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'index.html',
+  'privacy.html',
+  'admin.html',
+  'js/admin.js',
+  'fonts/LilitaOne-Regular.woff',
+  'fonts/Nunito-VariableFont_wght.woff',
   'js/art.js',
   'js/audio/music.js',
   'js/audio/sound.js',
@@ -103,11 +108,10 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  // only this game's own files and its Google fonts are ever cached (exact hosts, good responses only)
-  const own = url.origin === location.origin, font = url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com';
-  if (!own && !font) return;
+  // only this game's own files are ever cached (good responses only)
+  if (url.origin !== location.origin) return;
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-    if ((own && res.ok && res.type === 'basic') || (font && (res.ok || res.type === 'opaque'))) {
+    if (res.ok && res.type === 'basic') {
       const copy = res.clone();
       caches.open(VERSION).then(c => c.put(e.request, copy));
     }

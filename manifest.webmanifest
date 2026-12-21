@@ -1,7 +1,7 @@
 {
   "name": "Float Your Boat: Max Fun",
   "short_name": "Max Fun",
-  "description": "Build a boat and drift to the treasure while a deranged System AI narrates your every mistake.",
+  "description": "Bolt together a raft, ride a wild river and survive a sarcastic System AI that narrates your every mistake.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

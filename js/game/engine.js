@@ -575,7 +575,9 @@ function breakBlock(b) {
     endRun('Your ship core was destroyed!');
     return;
   }
-  (run.lost ||= []).push({ c: b.c, r: b.r, t: b.t }); // for the Revive block
+  // remembered for the Revive block (only the last 80, so long runs don't pile up a huge list)
+  (run.lost ||= []).push({ c: b.c, r: b.r, t: b.t });
+  if (run.lost.length > 80) run.lost.shift();
   const loose = boat.remove(b);
   narrate('blockLost', { n: boat.blocks.length });
   breakOff(loose, snap); // cut-off chunks float on as separate pieces

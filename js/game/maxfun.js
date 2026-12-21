@@ -11,7 +11,7 @@
 import { PARTS, S, WORLD, GOAL, ACTIVES, CORE, THEMES, ENDLESS } from '../config.js';
 import { meta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, onNotice, today, earnSpin } from '../meta.js';
 import { centerY, halfWidth, topBank, bottomBank, stageValue, course, currentAt, stageIndex } from '../world/river.js';
-import { save, addParts } from '../save.js';
+import { save, addParts, boatTier } from '../save.js';
 import { sfx } from '../audio/sound.js';
 import { bumpStat, peakStat, say } from './narrator.js';
 import { Vessel } from './vessel.js';
@@ -199,6 +199,8 @@ export function boltOn(run, t, n) {
   if (!core) return 0;
   let added = 0;
   for (let k = 0; k < n; k++) {
+    // Build-as-You-Go boats have a block limit
+    if (run.build && boat.blocks.length >= boatTier().max) break;
     const taken = new Set(boat.blocks.map(b => b.c + ',' + b.r)), cand = [];
     for (const b of boat.blocks) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const c = b.c + dc, r = b.r + dr;

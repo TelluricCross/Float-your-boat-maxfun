@@ -1,6 +1,13 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '7.2', date: 'Dec 20, 2026', notes: [
+    '🐛 Fixed: the Haunted and Pumpkin stages ran much slower than the others, which could make the game stutter on phones. They now run as smoothly as every other stage.',
+    '🐛 Fixed: long Endless runs slowly got heavier because bank throwers behind you were never cleared away.',
+    '🐛 Fixed: Revive now brings back the blocks closest to your core first, then works outward.',
+    '🐛 Fixed: Build-as-You-Go boats could go over the block limit from bonus blocks or Revive.',
+    '🐛 Fixed: the ×2 count on active block buttons covered the end of the cooldown. It now sits in the bottom left corner.',
+  ] },
   { v: '7.1', date: 'Dec 20, 2026', notes: [
     '🎒 NEW: Consumables, one-run boosts! Buy them in the 🛒 Shop (each has a daily limit) or win them on the Reward Wheel, then pick up to 3 on the 🚀 Launch tab before you sail.',
     '⚡ Auto Clicker (fires your active blocks for you), 🧭 Auto Pilot (steers around obstacles), 🛡️ Hull Polish (10% less damage), 💥 Ram Grease (10% more ram damage), 🔫 Extra Crew (a free cannon fires from your core).',

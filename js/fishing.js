@@ -47,12 +47,7 @@ export function rollFish(theme, petId, koiPity = 0) {
   return list[0].id;
 }
 
-/* ---------- the Fishing River's stages: natural, watery ones (no lava, space, candy or city streets) ---------- */
-export const FISH_THEMES = ['pirate', 'viking', 'waterfall', 'otters', 'flowers', 'pandas', 'haunted', 'arctic', 'jungle', 'reef', 'ducks',
-  'storm', 'kraken', 'mushroom', 'nile', 'bamboo', 'tulips', 'pinewood', 'canyon', 'glacier', 'aurora', 'bayou', 'coralking', 'crystal',
-  'swamp', 'smugglers', 'beachbash', 'rainforest', 'thundergorge', 'emeraldfjord', 'frostfjord', 'mistyfjord', 'serpentcanyon', 'echocanyon',
-  'enchantedlake', 'picnicpond', 'oasis', 'samurai', 'atlantis', 'cyclopscove', 'fleecebay', 'lanternfest', 'glowregatta'];
-export const FISH_HARD = ['sharkfin', 'krakengauntlet', 'beaverdam', 'glacierwall', 'boulderbarrage', 'banshee'];
+/* ---------- the Fishing River's stages ---------- */
 export function fishThemes() { return [...FISH_STAGE_ORDER]; } // the Fishing River's own 10 stages, always in this order (game/fish-stages.js)
 
 /* ---------- dates ---------- */

@@ -216,6 +216,7 @@ export function updateWorld(w, back, front) {
   w.catapults = w.catapults.filter(c => c.x > back - 400);
   w.throwers = w.throwers.filter(c => c.x > back - 400);
   w.lasercats = w.lasercats.filter(c => c.x > back - 400);
+  w.ztossers = w.ztossers.filter(c => c.x > back - 400);
   w.falls = w.falls.filter(f => f.x > back - 600);
   w.walls = w.walls.filter(f => f.x > back - 600);
   w.lilies = w.lilies.filter(l => l.x > back - 200);

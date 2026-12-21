@@ -13,6 +13,7 @@ import { PARTS, ACTIVES, S, HAZARDS } from '../config.js';
 import { Vessel } from './vessel.js';
 import { centerY, halfWidth } from '../world/river.js';
 import { $ } from '../util.js';
+import { boatTier } from '../save.js';
 import { currentAt, stageValue } from '../world/river.js';
 import { sfx } from '../audio/sound.js';
 import { drawBlock } from '../art.js';
@@ -183,20 +184,28 @@ const USE = {
     sfx.boost(boat.x, boat.y);
     for (const u of run.world.ufos) if (u.lock) u.lock = 0; // shoot out of a tractor beam's lock
   },
-  // Revive: puts back the most recently destroyed blocks (one per Revive block, 3 max) that can attach to the boat again
+  // Revive: puts back destroyed blocks (one per Revive block, 3 max), closest to the core first and working outward,
+  // as long as they can attach to the boat again
   revive(run, own, api) {
     const boat = run.boat, lost = run.lost || [], n = Math.min(3, own.length);
     const taken = new Set(boat.blocks.map(b => b.c + ',' + b.r));
+    const core = boat.core() || { c: 0, r: 0 };
+    const near = L => (L.c - core.c) ** 2 + (L.r - core.r) ** 2;
+    const fits = L => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => taken.has((L.c + dc) + ',' + (L.r + dr)));
     let back = 0;
-    for (let i = lost.length - 1; i >= 0 && back < n; i--) {
-      const L = lost[i], key = L.c + ',' + L.r;
-      if (taken.has(key)) { lost.splice(i, 1); continue; } // something else is there now
-      if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => taken.has((L.c + dc) + ',' + (L.r + dr)))) continue; // nothing to attach to (yet)
-      const hp = PARTS[L.t].hp;
+    while (back < n) {
+      // Build-as-You-Go boats have a block limit
+      if (run.build && boat.blocks.length >= boatTier().max) break;
+      // forget spots something else has filled since
+      for (let i = lost.length - 1; i >= 0; i--) if (taken.has(lost[i].c + ',' + lost[i].r)) lost.splice(i, 1);
+      // the closest block to the core that has something to attach to
+      let pick = -1;
+      for (let i = 0; i < lost.length; i++) if (fits(lost[i]) && (pick < 0 || near(lost[i]) < near(lost[pick]))) pick = i;
+      if (pick < 0) break;
+      const L = lost[pick], hp = PARTS[L.t].hp;
       boat.blocks.push({ t: L.t, c: L.c, r: L.r, gx: L.c * S + S / 2, gy: L.r * S + S / 2, hp, max: hp, lx: 0, ly: 0, flash: 0.3 });
-      boat.recalc(); taken.add(key); lost.splice(i, 1); back++;
+      boat.recalc(); taken.add(L.c + ',' + L.r); lost.splice(pick, 1); back++;
       const p = boat.pos(boat.blocks.at(-1)); api.burst(p.x, p.y, '#f0d24a', 14, true); api.ring(p.x, p.y);
-      i = lost.length; // a block coming back can make room for older ones to attach: look again from the newest
     }
     if (!back) { api.toast('Nothing to revive yet'); return false; } // no recharge spent
     sfx.repair?.(boat.x, boat.y); api.toast(back > 1 ? `✨ ${back} blocks revived!` : '✨ Block revived!');

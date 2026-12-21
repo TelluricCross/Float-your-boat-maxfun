@@ -6,6 +6,10 @@
 :root{color-scheme:dark;--bg:#0f2a3d;--deep:#0a1f2e;--plank:#c98a4b;--plankd:#8e5a2b;--sand:#f6e3b8;--ink:#f3f7fa;--mute:#9fb6c6;--gold:#ffc83d;--coral:#ff6b4a;--sea:#2f8fc4;--panel:#163a52}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+/* Both fonts ship with the game in fonts/ (SIL Open Font License: fonts/OFL-*.txt), so nothing loads from Google.
+   Nunito is one variable-weight file; its 500-800 range matches the weights the game used before (400 shows as 500, 900 as 800). */
+@font-face{font-family:"Lilita One";src:url("../fonts/LilitaOne-Regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Nunito";src:url("../fonts/Nunito-VariableFont_wght.woff") format("woff");font-weight:500 800;font-style:normal;font-display:swap}
 body{margin:0;background:radial-gradient(1200px 500px at 50% -10%,#1d5677,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;min-height:100dvh}
 h1,h2,h3,.lil{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.3px;line-height:1.05;margin:0}
 button{font:inherit;cursor:pointer;color:inherit}
@@ -154,6 +158,7 @@ body.playing .play{border:0;border-radius:0;width:min(100vw,calc(100dvh * var(--
   #bc{max-height:58dvh;width:auto;max-width:100%;margin:0 auto}
   .gbox{padding:6px}
   .small{display:none}
+  #lbMsg.small{display:inline}
 }
 @media (max-height:560px) and (min-width:620px){
   .bwrap{grid-template-columns:minmax(0,150px) minmax(0,1fr) minmax(0,170px);gap:10px}
@@ -323,7 +328,7 @@ body.playing .resetbox{display:none}
 .snap figcaption b{display:block;color:#ffd65a;font-size:14px}
 
 .actb.auto{pointer-events:none;border-style:dashed}
-.actb.auto .key{font-size:10px;right:50%;transform:translateX(50%);bottom:2px}
+.actb.auto .key{font-size:9px;right:12px;bottom:8px}
 
 .vnote{font-size:12px;color:var(--mute);flex:1 1 100%;margin-top:-4px}
 
@@ -658,7 +663,7 @@ body.playing .iostip{display:none}
 .pxpal .erase{background:repeating-conic-gradient(#555 0 25%,#999 0 50%) 0 0/10px 10px}
 .pxrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 
-.actb .stack{position:absolute;top:6px;right:8px;z-index:2;background:#ffd23a;color:#3a2300;font:900 12px Nunito,sans-serif;border-radius:9px;padding:1px 6px;border:2px solid #fff4c2;pointer-events:none}
+.actb .stack{position:absolute;bottom:3px;left:4px;z-index:2;background:#ffd23a;color:#3a2300;font:900 12px Nunito,sans-serif;border-radius:9px;padding:1px 6px;border:2px solid #fff4c2;pointer-events:none}
 
 .tut-core{display:flex;gap:22px;justify-content:center}.tut-core>span{display:flex;flex-direction:column;align-items:center;gap:4px}
 .tgrid{display:grid;grid-template-columns:repeat(3,22px);gap:2px}.tc{width:22px;height:22px;border-radius:4px;display:grid;place-items:center;font-style:normal;font-size:13px;color:#fff}
@@ -815,3 +820,6 @@ canvas.ico.icobig{width:72px;height:72px;flex:none}
 .consb.on{border-color:#ffd23a;background:rgba(255,210,58,.18)}
 #launchbox .consl .small{display:block}
 #packs .consgrid,#packs .consnote{grid-column:1/-1}
+
+/* the Privacy policy link in Settings looks like the other Settings buttons */
+a.vdone.privlink{display:block;text-align:center;text-decoration:none}

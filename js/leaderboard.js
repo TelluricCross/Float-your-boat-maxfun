@@ -18,8 +18,22 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 export const lbName = () => st.name || '';
 export const lbUid = () => st.uid || '';
 export const lbStatus = () => ({ waiting: (st.pending || []).length, error: st.lastError || '' });
-export function setLbName(n) { st.name = cleanName(n); keep(); flushPending(); return st.name; }
+export function setLbName(n) { const c = cleanName(n); if (nameProblem(c)) return st.name || ''; st.name = c; keep(); flushPending(); return st.name; }
 export const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+// Names other players will see: no rude words, phone numbers or web addresses. Returns why a name can't be used, or ''.
+// (The database rules block the worst of these too; add words to BLOCKED to block more.)
+const BLOCKED = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'penis', 'vagina', 'porn', 'sex', 'nazi', 'hitler',
+  'rape', 'whore', 'slut', 'fag', 'nigg', 'retard', 'asshole', 'kys', 'boob', 'tits', 'horny'];
+export function nameProblem(n) {
+  const s = String(n || '');
+  if (s.length < 2) return 'At least 2 letters or numbers, please.';
+  if (/[0-9]{4,}/.test(s.replace(/[ _.\-]/g, ''))) return "No long numbers, please (that keeps phone numbers off the leaderboard).";
+  if (/www|\.(com|net|org|gg|io|tv|me)\b/i.test(s)) return 'No web addresses, please.';
+  // look through spaces, dots and number-for-letter swaps (sh1t, f.u.c.k)
+  const flat = s.toLowerCase().replace(/[ _.\-]/g, '').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/8/g, 'b');
+  if (BLOCKED.some(w => flat.includes(w))) return "That name isn't allowed. Please pick another.";
+  return '';
+}
 
 // --- board names
 const pad = n => String(n).padStart(2, '0');
@@ -133,4 +147,13 @@ export async function renameEverywhere() {
     try { const tk = await token(); const r = await fetch(`${base()}/${b}/${st.uid}?key=${FIREBASE.apiKey}`, { headers: { Authorization: 'Bearer ' + tk } });
       if (r.ok) { const o = fromDoc(await r.json()); delete o.id; await submitOne(b, { ...o, name: st.name }); } } catch {}
   }
+}
+
+// --- for admin.html (the game owner's moderation page): your player id, and deleting an entry.
+// Deleting only works for the id listed in isAdmin() in the database rules.
+export async function adminId() { await token(); return st.uid; }
+export async function deleteEntry(board, id) {
+  const tk = await token();
+  const r = await fetch(`${base()}/${board}/${encodeURIComponent(id)}?key=${FIREBASE.apiKey}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tk } });
+  if (!r.ok) throw new Error(await why(r, 'Could not delete'));
 }

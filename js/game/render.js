@@ -102,6 +102,8 @@ export function render(run, dt) {
     if (ci >= 0) { g.save(); riverPath(x0, x1, topBank, bottomBank, 0); g.clip(); drawChocSwirls(g, x0, x1, view.y - 60, view.y + VH + 60, run.t, C[ci].start * PX + WORLD.START_X, (C[ci + 1]?.start ?? GOAL) * PX + WORLD.START_X); g.restore(); }
   }
   drawDecor(g, x0, x1, color(m, 'tree'), run.t);
+  // stage art can leave line styles behind, which makes every block drawn after it much slower: reset them
+  resetLines();
   const C = course();
   if (C[stageIndex(m)].theme === 'space' || C[stageIndex((view.x + VW) / PX)].theme === 'space') drawSpaceStars(x0, x1, run.t);
   for (const c of run.world.catapults) if (c.x > x0 - 100 && c.x < x1 + 100) drawCatapult(g, c, run.t);
@@ -328,8 +330,13 @@ function animPaint(kind, b, t) {
   }
   g.globalAlpha = base;
 }
+// puts back the canvas line settings that stage and enemy art change (round caps, dashes, glows)
+function resetLines() {
+  g.lineCap = 'butt'; g.lineJoin = 'miter'; g.setLineDash([]); g.shadowBlur = 0; g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+}
 function drawBoat(boat, t, lift = 0, paint = null) {
   if (!boat.blocks.length) return;
+  resetLines();
   const k = 1 + lift * 0.3, sx = 4 + Math.max(0, lift) * 40, sy = 6 + Math.max(0, lift) * 60;
   if (paint && paint.anim === 'neon' && !lift) for (const b of boat.blocks) { const p = boat.pos(b); g.save(); g.translate(p.x, p.y); g.rotate(boat.a); neonHalo(b, t); g.restore(); } // glow on the water under the boat
   for (const pass of [0, 1]) {
