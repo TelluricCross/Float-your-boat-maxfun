@@ -1,5 +1,6 @@
 // The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
 // The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
+import { bagHTML, wireBag, bagLine } from '../ui/bag.js';
 import { CONSUMABLES, CONS_BY_ID, ownedCons, selected as selectedCons, toggleSel, MAX_PER_RUN } from '../consumables.js';
 import { THEMES, PARTS, CORE, buildCourse } from '../config.js';
 import { $, fmt } from '../util.js';
@@ -75,7 +76,7 @@ export function renderLaunch() {
   // the regular river
   const river = `<div class="fcard riverl"><h2>&#9973; River</h2>${chip}
     <p class="small">The regular river: ${10 + L} stages${L ? '' : ''} from the start to the treasure, with bosses along the way. Win it to earn a star${L < PLUS_MAX ? ' and unlock the next difficulty' : ''}.</p>
-    <button class="big" id="playRiver">Sail the river</button>
+    <button class="big" id="playRiver">Sail the river</button>${bagLine()}
     <div class="msg" id="plusMsg"></div></div>`;
   // daily river
   const C = buildCourse(dailyThemes());
@@ -83,33 +84,30 @@ export function renderLaunch() {
     <p class="small">Today's course is the same for everyone. Race your own ghost from today's best run.</p>
     <div class="course">${C.map((s, i) => `<span class="${THEMES[s.theme]?.treasure ? 'tre' : ''}">${i + 1}. ${save.seen?.[s.theme] ? s.name : i === 0 ? s.name : '???'}</span>`).join('')}</div>
     <p>Today's best: <b>${fmt(dailyBest())} m</b></p>
-    <button class="big" id="playDaily">Sail the Daily River</button>
+    <button class="big" id="playDaily">Sail the Daily River</button>${bagLine()}
     <div class="msg" id="dailyMsg"></div></div>`;
   // endless river
   const endless = `<div class="fcard endlessr"><h2>&#9854; Endless River</h2>${chip}
     <p class="small">Just like a normal run, but it doesn't stop at stage 10: hard stages, bosses and Crazy Stages keep coming until your boat sinks. Has its own leaderboard.</p>
     <p>Your best: <b>${fmt(Math.round(save.bestEndless || 0))} m</b></p>
-    <button class="big" id="playEndless">Sail the Endless River</button>
+    <button class="big" id="playEndless">Sail the Endless River</button>${bagLine()}
     <div class="msg" id="endlessMsg"></div></div>`;
   // Build-as-You-Go
   const buildr = `<div class="fcard buildr"><h2>&#129521; Build-as-You-Go</h2>${chip}
     <p class="small">Start with <b>just your ship core</b>. Loose blocks float down the river: touch one and it snaps onto your boat. Better blocks float by the further you get, and it never ends: keep going until your boat sinks.</p>
     <p>Your best: <b>${fmt(Math.round(save.bestBuild || 0))} m</b></p>
-    <button class="big" id="playBuild">Start with just a core</button></div>`;
+    <button class="big" id="playBuild">Start with just a core</button>${bagLine()}</div>`;
   // the Fishing River lives in its own tab
   // 🎒 consumables to bring on the next run (consumables.js)
   const sel = selectedCons(), mine = CONSUMABLES.filter(c => ownedCons(c.id) > 0);
   const consc = `<div class="fcard consl"><h2>🎒 Consumables</h2>
-    <p class="small">Pick up to ${MAX_PER_RUN} one-run boosts to bring on your next run (any mode). They're used up when the run starts, but only the ones that work there (🪣 Chum Bucket on the Fishing River, 🗺️ Treasure Map and 💰 Lucky Doubloon everywhere else). Get them in the 🛒 Shop or on the Reward Wheel.</p>
-    ${mine.length ? `<div class="conspick">${mine.map(c => `<button class="consb${sel.includes(c.id) ? ' on' : ''}" data-csel="${c.id}" title="${c.desc}"><span>${c.icon}</span><b>${c.name}</b><small>×${ownedCons(c.id)}</small></button>`).join('')}</div>
-      <p class="small">${sel.length ? `Bringing: <b>${sel.map(id => CONS_BY_ID[id].icon + ' ' + CONS_BY_ID[id].name).join(', ')}</b>` : 'Nothing picked: tap to pick.'} (${sel.length} / ${MAX_PER_RUN})</p>`
-      : '<p class="small">You don\'t have any yet: buy some in the 🛒 Shop.</p>'}
-    <p class="small">Runs with consumables don't count on the Endless leaderboards.</p></div>`;
+    ${bagHTML()}
+    <p class="small">Up to ${MAX_PER_RUN} one-run boosts, used up when your next run starts (only the ones that work there: 🪣 Chum Bucket is for the Fishing River; 🗺️ Treasure Map and 💰 Lucky Doubloon for everything else). Get more in the 🛒 Shop or on the Reward Wheel. Runs with consumables don't count on the Endless leaderboards.</p></div>`;
   const fishr = `<div class="fcard fishl"><h2>&#127907; Fishing River</h2><span class="lvchip">&#9973; Always Normal</span>
     <p class="small">Catch fish instead of coins, then fill orders on the Harbor Board for Pearls. 2 runs a day. Everything fishing is in the <b>Fishing</b> tab.</p>
     <button class="big" id="goFishTab">Go fishing</button></div>`;
   $('launchbox').innerHTML = `<div class="fgrid">${diff}${consc}${river}${daily}${endless}${buildr}${fishr}</div>`;
-  $('launchbox').querySelectorAll('[data-csel]').forEach(b => b.onclick = () => { toggleSel(b.dataset.csel); renderLaunch(); });
+  wireBag($('launchbox'), renderLaunch);
   $('goFishTab').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click();
   $('playRiver').onclick = () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({}); };
   $('playDaily').onclick = () => { if (!boatOk()) { $('dailyMsg').textContent = FIX(); return; } launch({ daily: true }); };

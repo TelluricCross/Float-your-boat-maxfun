@@ -1,3 +1,4 @@
+import { bagHTML, wireBag } from '../ui/bag.js';
 import { isSynth } from '../synth-data.js';
 // Build screen: place blocks on the grid around the ship core.
 import { PARTS, ORDER, S, CORE, REWARDS, SHINY_ORDER, SHINY_CHANCE, STAGE_LUCK } from '../config.js';
@@ -96,7 +97,7 @@ function renderStats() {
   else if (cover < 5) { status = `Your core is exposed (${cover} of 8 sides covered). Surround it with blocks to protect it.`; cls = 'warn'; }
   else { status = 'Ready to drift! Your boat floats with the current.'; cls = 'ok'; }
   if (core && loose) status += ` ${loose} loose block${loose > 1 ? 's' : ''} will fall off.`;
-  $('stats').innerHTML = `<h3>Boat stats</h3>
+  $('stats').innerHTML = bagHTML() + `<h3>Boat stats</h3>
     <div class="row${save.design.length >= maxBlocks() ? ' full' : ''}"><span>Blocks</span><b>${save.design.length} / ${maxBlocks()}</b></div>
     <div class="row" title="Heavier boats are slower to push around: harder to steer, harder for currents and hits to shove"><span>Mass (weight)</span><b>${st.mass.toFixed(1)}</b></div>
     <div class="row"><span>Total health</span><b>${Math.ceil(st.hp - 1e-9).toLocaleString()}</b></div>
@@ -119,6 +120,7 @@ function renderStats() {
   }
   $('bpet0').onclick = () => showScreen('pets');
   $('bpet1').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click(); // (fish pets are picked in the Fishing tab)
+  wireBag($('stats'), renderStats);
 }
 // your 2 pet spots: the regular pet (every run but fishing) and the fishing buddy (Fishing River only). Tap one to change it.
 function petCard() {

@@ -105,14 +105,14 @@ export const PARTS = synthProxy({ // (a Proxy: synthesized blocks are built from
   lumber:   { name: 'Lumber launcher', hp: 42, mass: 1.6, ram: 1,   bounce: 0.2,  impact: 0.7,  heat: 1.2, drag: { along: 1, side: 1 }, unlock: 0, active: 'lumber',
               d: 'Hurls 20 wood blocks down the river in a wide spread. They fly over the water and smash rocks, logs and walls in their path, then float off as junk. Each extra copy: 10 more wood blocks and 20% faster recharge.', tag: 'Active' },
 
-  autodrive:{ name: 'Advanced Auto Drive', hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
+  autodrive:{ name: 'Advanced Auto Steer', hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
               // steers like 5 ship's wheels (5 times a wheel's push), on top of any wheels on the boat
               abilities: [{ type: 'helm', speed: 280, force: 18200 * 5, brake: 0.45, share: 5 }],
               d: 'Steers your boat around rocks, logs, ships and hazards all by itself, and toward coins and boss minions when the way is clear. Steers as strongly as 5 ship\'s wheels, on top of any wheels you add (you can still steer). Only sold in the Shop.', tag: 'Special' },
-  // the plain Auto Drive: only steers around danger, with the push of one ship's wheel
-  autosteer:{ name: 'Auto Drive',     hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
+  // the plain Auto Steer: only steers around danger, with the push of one ship's wheel
+  autosteer:{ name: 'Auto Steer',     hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
               abilities: [{ type: 'helm', speed: 280, force: 18200, brake: 0.45 }],
-              d: 'Steers your boat around rocks, logs, ships and hazards all by itself, no ship\'s wheel needed (you can still steer). Only sold in the Shop. (The Advanced Auto Drive also goes after coins and boss minions, and steers like 5 wheels.)', tag: 'Special' },
+              d: 'Steers your boat around rocks, logs, ships and hazards all by itself, no ship\'s wheel needed (you can still steer). Only sold in the Shop. (The Advanced Auto Steer also goes after coins and boss minions, and steers like 5 wheels.)', tag: 'Special' },
   autoclicker:{ name: 'Auto Clicker', hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autoclick: true,
               d: 'Fires each of your active blocks by itself as soon as it\'s charged, every run, while it\'s on your boat. You can still press them yourself. Only sold in the Shop.', tag: 'Special' },
 

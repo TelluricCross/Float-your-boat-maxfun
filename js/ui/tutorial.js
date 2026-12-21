@@ -66,7 +66,7 @@ const TOURS = {
     { target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run that never ends: hard stages, bosses and Crazy Stages keep coming until your boat sinks.' },
     { target: '.buildr', title: '🧱 Build-as-You-Go', text: 'Start with <b>just your core</b> and grab floating blocks as you go: they snap on where they touch. Better blocks float by the further you get, and it never ends.' },
     { id: 'launch-fish6', added: '6.0', target: '.fishl', title: '🎣 Fishing River (new!)', text: 'Catch fish instead of coins, 2 runs a day. Fill fish orders on the Harbor Board for <b>Pearls</b>, then spend them on Tackle Boxes or swap them for gold. It all lives in the new <b>Fishing</b> tab.' },
-    { title: '🎮 Sailing', html: CONTROLS, text: 'Your boat drifts with the current. <b>Steer</b> with the stick (or arrow keys) if you have a ship\'s wheel or Auto Drive. <b>Active blocks</b> get round buttons. Collect coins, smash obstacles for combos, and pick an upgrade at the end of each stage.' },
+    { title: '🎮 Sailing', html: CONTROLS, text: 'Your boat drifts with the current. <b>Steer</b> with the stick (or arrow keys) if you have a ship\'s wheel or Auto Steer. <b>Active blocks</b> get round buttons. Collect coins, smash obstacles for combos, and pick an upgrade at the end of each stage.' },
   ],
   fun: [
     { target: '.fcard.streak', title: '🔥 Login streak', text: 'Play every day for more gold. Day 7 also gives a free block pack.' },
@@ -82,7 +82,7 @@ const TOURS = {
     { target: '.syncodex', title: '📖 Synth Codex', text: 'Every block you discover goes here. There are <b>thousands</b> of Gen I blocks to find. A synthesized block can go back in as the base for <b>Gen II</b> and <b>Gen III</b> (up to 3 traits).' },
   ],
   fishing: [
-    { target: '.fishsail', title: '🎣 The Fishing River', text: '10 stages of fishing waters. <b>Fish swim where coins would be</b>: sail into them to catch them. Rarer fish glow brighter, and the <b>Golden Koi</b> is very rare. No gold here: your pay is fish. <b>Steering is recommended</b> (a Ship\'s Wheel or Auto Drive) so you can chase fish. You get <b>2 runs a day</b> (bonus runs come from the Reward Wheel and Tackle Boxes). Breakable docks and marinas reach out from the banks.' },
+    { target: '.fishsail', title: '🎣 The Fishing River', text: '10 stages of fishing waters. <b>Fish swim where coins would be</b>: sail into them to catch them. Rarer fish glow brighter, and the <b>Golden Koi</b> is very rare. No gold here: your pay is fish. <b>Steering is recommended</b> (a Ship\'s Wheel or Auto Steer) so you can chase fish. You get <b>2 runs a day</b> (bonus runs come from the Reward Wheel and Tackle Boxes). Breakable docks and marinas reach out from the banks.' },
     { target: '.fishhold', title: '🧊 Fish Hold', text: 'Every fish you catch lands here. It\'s <b>cleared every Sunday at midnight</b>: leftovers sell for scraps, but a Golden Koi is kept. So fill orders through the week!' },
     { target: '.harbor', title: '⚓ Harbor Board', text: 'Townsfolk post fish orders: fill one to earn <b>🐚 Pearls</b>. New orders turn up every 3 hours and you can swap one a day. Fish that lots of people just turned in pay less for a few days. The ⭐ <b>legendary order</b> pays big and comes back on Mondays and Thursdays. Fill orders to rise from Deckhand to Harbor Master.' },
     { target: '.pearls', title: '🐚 Pearls and Tackle Boxes', text: 'Swap Pearls for gold (1 🐚 = 100 gold), or open <b>Tackle Boxes</b>: gold, fishing cosmetics (some glow), Reward Wheel spins, bonus runs, Phantom Vault blocks and fish pets.' },
@@ -90,10 +90,10 @@ const TOURS = {
   ],
   shop: [
     { target: '.blockpack', title: 'Block packs', text: 'Packs are the <b>only</b> way to get new blocks. Better packs open as you reach further stages; the <b>Phantom Vault</b> needs River+3 and holds the rarest blocks. Every block has a small chance to come out ✨ shiny.' },
-    { id: 'shop-cons', added: '7.1', target: '#consHead', title: '🎒 Consumables', text: 'One-run boosts: an <b>Auto Clicker</b> that fires your active blocks for you, <b>Auto Pilot</b>, <b>Hull Polish</b> (10% less damage), <b>Ram Grease</b>, an <b>Extra Crew</b> cannon, a <b>Life Ring</b>, a <b>Pit Stop</b> repair, a <b>Treasure Map</b> and a <b>Chum Bucket</b> for fishing. Each has a daily limit. The <b>💰 Lucky Doubloon</b> (double coins) only comes from the Reward Wheel.' },
+    { id: 'shop-cons', added: '7.1', target: '#consHead', title: '🎒 Consumables', text: 'One-run boosts: an <b>Auto Clicker</b> that fires your active blocks for you, <b>Auto Pilot</b>, <b>Hull Polish</b> (25% less damage), <b>Ram Grease</b>, an <b>Extra Crew</b> cannon, a <b>Life Ring</b>, a <b>Pit Stop</b> repair, a <b>Treasure Map</b> and a <b>Chum Bucket</b> for fishing. Each has a daily limit. The <b>💰 Lucky Doubloon</b> (double coins) only comes from the Reward Wheel.' },
     { target: '.petboxcard', title: 'Mystery Pet Box', text: 'A random pet that swims ahead and bonks obstacles. Never the same one twice.' },
     { target: '.pack.slot', title: 'Upgrades', text: '<b>Active slots</b> let you use more kinds of active block at once. A <b>bigger boat</b> raises your block limit (needs River+1, then River+2).' },
-    { target: '.pack.special', title: '🤖 Auto Drive', text: 'Blocks that steer around danger for you. The Advanced one also chases coins and boss minions (needs River+3).' },
+    { target: '.pack.special', title: '🤖 Auto Steer', text: 'Blocks that steer around danger for you. The Advanced one also chases coins and boss minions (needs River+3).' },
   ],
   pets: [{ target: '#petbox', title: '🐾 Pets', text: 'Pick which pet comes along. Pets smash obstacles and pester attackers, can\'t be hurt, and never get in your way. Win more from the Mystery Pet Box in the Shop.' }],
   parts: [{ target: '#plist', title: '📦 Parts', text: 'Every block in the game with its stats, what it\'s good and bad at, and which pack it comes from.' }],

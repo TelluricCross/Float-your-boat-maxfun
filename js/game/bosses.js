@@ -15,7 +15,7 @@ export const BOSS_KINDS = {
   flagship: { name: 'DREAD FLAGSHIP', minion: 'keg', col: '#6b4423' },
   robodam:  { name: 'ROBO DAM', minion: 'drone', col: '#8a929e' },
 };
-const BOSS = {
+export const BOSS = {
   hp: [6, 9],            // minions to destroy (stage 5, stage 10), plus half a chunk per River+ level
   cd: [3.4, 2.7],        // seconds between attacks
   slamDmg: 30, slamR: 70, slamDelay: 1.4,

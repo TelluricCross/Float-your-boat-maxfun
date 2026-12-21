@@ -52,13 +52,13 @@ const ART = {
     g.strokeStyle = '#c8ccd4'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(12, 4.5); g.lineTo(12, 2); g.stroke();
     g.strokeStyle = 'rgba(160,220,255,.8)'; g.lineWidth = 1; for (const r of [9.5, 11.5]) { g.beginPath(); g.arc(12, 19, r, -2.3, -0.84); g.stroke(); }
   },
-  autosteer(g) { // Auto Drive: a ship's wheel with a small amber chip, on a lighter plank
+  autosteer(g) { // Auto Steer: a ship's wheel with a small amber chip, on a lighter plank
     base(g, '#2f6a86', '#163548', '#4f94b4');
     g.strokeStyle = '#c89a5a'; g.lineWidth = 2; g.beginPath(); g.arc(12, 12, 7.5, 0, 7); g.stroke();
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(12 + Math.cos(a) * 3, 12 + Math.sin(a) * 3); g.lineTo(12 + Math.cos(a) * 10, 12 + Math.sin(a) * 10); g.stroke(); }
     g.fillStyle = '#16323f'; g.fillRect(9.5, 9.5, 5, 5); g.fillStyle = '#ffc24a'; g.fillRect(10.5, 10.5, 3, 3);
   },
-  autodrive(g) { // Advanced Auto Drive: a ship's wheel with a glowing chip in the middle
+  autodrive(g) { // Advanced Auto Steer: a ship's wheel with a glowing chip in the middle
     base(g, '#1f4a6e', '#0f2538', '#2f6f9a');
     g.strokeStyle = '#c89a5a'; g.lineWidth = 2; g.beginPath(); g.arc(12, 12, 7.5, 0, 7); g.stroke();
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(12 + Math.cos(a) * 3, 12 + Math.sin(a) * 3); g.lineTo(12 + Math.cos(a) * 10, 12 + Math.sin(a) * 10); g.stroke(); }

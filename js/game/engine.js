@@ -22,6 +22,8 @@ import { POWER } from '../power.js';
 import { sfx, setListener } from '../audio/sound.js';
 import { setMusicStyle } from '../audio/music.js';
 import { ABILITIES, inputsNeeded } from './abilities.js';
+import { advancedSteer } from './autosteer.js';
+import { BOSS } from './bosses.js';
 import { input, setControlsActive, showTouchControls } from './input.js';
 import { render, resetView, screenFrac } from './render.js';
 import { showScreen, openModal, closeModal, updateTopBar } from '../ui/shell.js';
@@ -66,7 +68,7 @@ export function startRun(opts = {}) {
     boat, world: createWorld(), t: 0, acc: 0, dist: 0, progX: 0, progT: 0, stage: 0,
     toasts: [], fx: [], pieces: [], streaks: [], over: false, picked: 0, told: {}, shake: 0,
     prevBest: save.best, unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [], firstBeat: [],
-    noWheel: !opts.build && !cons.autopilot && !boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive), // no-steering bonus, decided at launch (Auto Drive counts as steering)
+    noWheel: !opts.build && !cons.autopilot && !boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive), // no-steering bonus, decided at launch (Auto Steer counts as steering)
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
     buildMode: !!opts.build,
@@ -78,6 +80,7 @@ export function startRun(opts = {}) {
   if (loose) toast(`${loose} loose block${loose > 1 ? 's' : ''} fell off at launch`);
   if (opts.fishing && run.noWheel) toast('🎣 Tip: add a Ship\'s Wheel to steer into fish!');
   if (Object.keys(run.cons).length) toast('🎒 Boosts this run: ' + Object.keys(run.cons).map(id => CONS_BY_ID[id].icon + ' ' + CONS_BY_ID[id].name).join(', '));
+  showBuffs();
   toast(`Stage 1: ${course()[0].name}`);
   toast(`Next up: ${course().length - 1} random stages`);
   showTouchControls(opts.build ? ['up', 'down'] : inputsNeeded(boat.blocks, PARTS)); // (Build-as-You-Go: you can always steer)
@@ -178,28 +181,23 @@ function keelTurn(boat, dt) {
   boat.applyTorque((wWant - boat.w) * boat.I * (2 + 1.6 * n)); // (strong enough to beat the keels' own spin damping)
 }
 
-// Auto Drive: when you're not steering, it looks ahead and slides the boat around obstacles and away from the banks,
-// and toward coins (fish on the Fishing River) and boss minions to ram. Avoiding a crash always matters more than
-// a coin or a minion: their pull is capped well below what a single obstacle in the way costs.
-const AUTO = { coin: 0.9, coinMax: 2.5, minion: 2.2, minionMax: 3,
-  // Fishing River: fish matter much more (there's little else to do), but a crash right ahead still costs more
-  fish: 2.4, fishMax: 7 };
+// Auto Steer: when you're not steering, it looks ahead and slides the boat around obstacles and away from the banks.
+// The Advanced Auto Steer (and the Auto Pilot consumable) uses a smarter brain (autosteer.js) that also dodges drops and
+// boss slams, protects the core and inner blocks, and goes after coins, fish and boss minions.
 function steerInput(boat) {
-  // either Auto Drive block (or the Auto Pilot consumable). Only the Advanced one (and Auto Pilot) also goes after coins and minions.
+  // either Auto Steer block (or the Auto Pilot consumable); the Advanced one (and Auto Pilot) uses the smarter brain
   if (input.up || input.down || !(run.cons?.autopilot || boat.blocks.some(b => PARTS[b.t]?.autodrive))) return input;
   const advanced = run.cons?.autopilot || boat.blocks.some(b => b.t === 'autodrive');
+  if (advanced) return advancedSteer(run, boat, { S, BLOCK_R, catchR: run.fish ? FISHRUN.catchR : 16, topBank, bottomBank, slamR: BOSS.slamR, slamDelay: BOSS.slamDelay });
   const A = boat._auto || (boat._auto = { t: 0, dy: 0, out: { up: false, down: false } });
   A.t -= 1 / 120;
   if (A.t <= 0) {
     A.t = 0.12;
-    const w = run.world, R = bubbleR(boat) - S * 0.9, look = [], want = [];
+    const w = run.world, R = bubbleR(boat) - S * 0.9, look = [];
     for (const r of w.rocks) if (!r.dead && r.x > boat.x - 40 && r.x < boat.x + 620) look.push({ x: r.x, y: r.y, r: r.R });
     for (const l of w.logs) if (!l.dead && l.x > boat.x - 40 && l.x < boat.x + 620) look.push({ x: l.x, y: l.y, r: 40 });
     for (const ps of w.pirates) if (ps.x > boat.x - 40 && ps.x < boat.x + 700) look.push({ x: ps.x, y: ps.y, r: 90 });
     for (const m of w.mega) if (m.state !== 'wait' && m.x > boat.x - 40 && m.x < boat.x + 700) look.push({ x: m.x, y: m.y, r: m.r || 60 });
-    // things worth steering into: coins (or fish) ahead, and boss minions (ramming hurts them)
-    if (advanced) for (const c of w.coins) if (!c.taken && (!run.fish || c.fish) && c.x > boat.x && c.x < boat.x + 650) want.push({ x: c.x, y: c.y, r: 16, v: run.fish ? AUTO.fish : AUTO.coin, kind: 'coin' });
-    if (advanced && run.boss) for (const m of run.boss.minions) if (!m.dead && m.x > boat.x - 60 && m.x < boat.x + 700) want.push({ x: m.x, y: m.y, r: 34, v: AUTO.minion, kind: 'minion' });
     let best = 0, bestCost = Infinity;
     for (let dy = -300; dy <= 300; dy += 30) {
       const y = boat.y + dy; let cost = Math.abs(dy) * 0.02 + Math.abs(dy - A.dy) * 0.01;
@@ -207,14 +205,6 @@ function steerInput(boat) {
         const gap = Math.abs(o.y - y) - (o.r + R), near = 1 - Math.max(0, o.x - boat.x) / 700;
         if (gap < 0) cost += (10 - gap * 0.05) * (0.4 + near);
       }
-      // pull toward coins and minions on this line (nearer ones pull harder), each kind capped
-      let coinPull = 0, minionPull = 0;
-      for (const o of want) {
-        if (Math.abs(o.y - y) > R * 0.8 + o.r) continue;
-        const near = 1 - Math.max(0, o.x - boat.x) / 700, pull = o.v * (0.4 + near);
-        if (o.kind === 'coin') coinPull += pull; else minionPull += pull;
-      }
-      cost -= Math.min(coinPull, run.fish ? AUTO.fishMax : AUTO.coinMax) + Math.min(minionPull, AUTO.minionMax);
       const xa = boat.x + 200, top = topBank(xa) + R + 30, bot = bottomBank(xa) - R - 30;
       if (y < top) cost += (top - y) * 0.2; if (y > bot) cost += (y - bot) * 0.2;
       if (cost < bestCost) { bestCost = cost; best = dy; }
@@ -225,7 +215,7 @@ function steerInput(boat) {
   return A.out;
 }
 
-// Steering strength on a boat, counted in ship's wheels: each wheel 1, each Auto Drive 5 (cached until it loses blocks)
+// Steering strength on a boat, counted in ship's wheels: each wheel 1, each Auto Steer 5 (cached until it loses blocks)
 // Build-as-You-Go: the core's steering push grows with the boat's weight, so it never bogs down.
 // Heavier boats still slide across a bit slower (down to 80% of the normal steering speed).
 const CORE_HELM = { light: 6.5, grow: 0.9, slow: 0.1, minSpeed: 0.8 };
@@ -511,7 +501,7 @@ function collide() {
 // Obstacles take damage from hits and from being pushed against (grinding),
 // so a boat pinned on something always breaks free eventually.
 const obstacleDamage = (speed, part) =>
-  ((speed > 12 ? speed * PHYSICS.OBSTACLE_HIT : 0) * part.ram + PHYSICS.GRIND * part.ram * PHYSICS.STEP) * (run.cons?.grease ? 1.1 : 1); // (Ram Grease consumable: +10%)
+  ((speed > 12 ? speed * PHYSICS.OBSTACLE_HIT : 0) * part.ram + PHYSICS.GRIND * part.ram * PHYSICS.STEP) * (run.cons?.grease ? 1.25 : 1); // (Ram Grease consumable: +25%)
 
 function damageRock(r, n) {
   if (r.style === 'post') r.ping = 0.35; // pinball posts flash when hit
@@ -568,7 +558,7 @@ function breakBlock(b) {
   burst(at.x, at.y, BLOCK_COLOR(b.t), 12, true); ring(at.x, at.y); sfx.crumble(b.t, at.x, at.y);
   const snap = snapshot(boat);
   if (b.t === CORE && funSecondWind(run, b)) return; // Max Fun upgrade: the core holds on once
-  if (b.t === CORE && run.cons?.ring && !run.ringUsed) { run.ringUsed = true; b.hp = b.max * 0.5; if (run.act) run.act.bubble = 3; toast('🛟 LIFE RING! Your core survives!'); sfx.achievement?.(); run.shake = 0.4; return; } // (Life Ring consumable)
+  if (b.t === CORE && run.cons?.ring && !run.ringUsed) { run.ringUsed = true; buffUsed('ring'); b.hp = b.max * 0.5; if (run.act) run.act.bubble = 3; toast('🛟 LIFE RING! Your core survives!'); sfx.achievement?.(); run.shake = 0.4; return; } // (Life Ring consumable)
   if (b.t === CORE) {
     // the core shatters; the rest of the boat drifts away in pieces
     burst(at.x, at.y, BLOCK_COLOR(b.t), 14, true);
@@ -789,6 +779,28 @@ function burst(x, y, c, n, big) {
 }
 function ring(x, y) { run.fx.push({ k: 'ring', x, y, r: 6, life: 0.5 }); }
 
+/* ---------- boost icons ---------- */
+// Tiny icons for this run's consumables (top left, under the score panel). Tap one to see what it does.
+// One-time boosts (Life Ring, Pit Stop) fade once they've been used.
+function showBuffs() {
+  const box = $('buffs'); if (!box) return;
+  const ids = Object.keys(run.cons || {});
+  box.hidden = !ids.length;
+  box.innerHTML = '<span class="bufflbl">🎒 This run</span>' + ids.map(id => `<button class="buff" data-c="${id}" aria-label="${CONS_BY_ID[id].name}">${CONS_BY_ID[id].icon}</button>`).join('') + '<div class="bufftip" hidden></div>';
+  // pulse for the first few seconds so you notice your boosts kicked in
+  box.classList.remove('fresh'); void box.offsetWidth; box.classList.add('fresh');
+  const tip = box.querySelector('.bufftip');
+  box.onclick = e => {
+    const b = e.target.closest('.buff'); if (!b) return;
+    const c = CONS_BY_ID[b.dataset.c], used = b.classList.contains('used');
+    tip.innerHTML = `<b>${c.icon} ${c.name}</b>${c.desc}${used ? ' <i>(used)</i>' : ''}`;
+    tip.hidden = false; clearTimeout(box._tt); box._tt = setTimeout(() => { tip.hidden = true; }, 3000);
+  };
+}
+function hideBuffs() { const box = $('buffs'); if (box) { box.hidden = true; box.innerHTML = ''; } }
+// fade a one-time boost's icon once it's been used
+function buffUsed(id) { const b = document.querySelector(`#buffs .buff[data-c="${id}"]`); if (b) b.classList.add('used'); }
+
 /* ---------- river coins ---------- */
 function pickUpCoins() {
   const boat = run.boat, T = ACTIVES.spring;
@@ -949,7 +961,7 @@ function startVictory() {
   run.won = true; run.wonAt = run.t; run.party = [];
   run.dist = GOAL;
   bigFlash('WINNER!', `You conquered all ${course().length} stages`, run.fish ? `🎣 ${run.fish.n} fish caught` : '+' + fmt(REWARDS.finish) + ' GOLD', true);
-  setControlsActive(false); hideActives();
+  setControlsActive(false); hideActives(); hideBuffs();
   for (let i = 0; i < 4; i++) setTimeout(() => { if (run && run.won) sfx.achievement(); }, 1200 + i * 2000);
 }
 
@@ -969,7 +981,7 @@ function endRun(why, win = false) {
   run.over = true; run.overAt = run.t;
   run.paused = false; if ($('perks')) { $('perks').hidden = true; $('perks').innerHTML = ''; }
   setControlsActive(false);
-  hideActives();
+  hideActives(); hideBuffs();
   // whatever is left of the boat keeps drifting down the river
   if (run.boat.blocks.length) { breakOff(run.boat.blocks, snapshot(run.boat)); run.boat.blocks = []; }
 

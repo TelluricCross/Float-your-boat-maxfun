@@ -1,6 +1,7 @@
 // Shop screen: block packs (the only way to get blocks; better ones open as you reach further stages),
 // the Mystery Pet Box, active slots and bigger boats.
-import { CONSUMABLES, ownedCons, buyLeft, buyCons, MAX_PER_RUN, MAX_OWNED } from '../consumables.js';
+import { CONSUMABLES, ownedCons, buyLeft, buyCons, MAX_PER_RUN, MAX_OWNED, selected as selectedCons, toggleSel } from '../consumables.js';
+import { bagHTML } from '../ui/bag.js';
 import { SPECIAL_PLUS, PACKS, PARTS, ORDER, SPECIAL_SHOP, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount, SHINY_CHANCE } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen, plusUnlocked } from '../save.js';
@@ -44,7 +45,7 @@ export function renderShop() {
       <p>${nextB ? `Raise your boat's block limit to ${nextB.max} and get a bigger build grid (${nextB.w} &times; ${nextB.h}).` : `Biggest boat: ${boatTier().max} blocks on a ${boatTier().w} &times; ${boatTier().h} grid.`}</p>
       ${!nextB ? '<button class="buy" disabled>Maxed out</button>' : plusUnlocked() < (nextB.plus || 0) ? `<button class="buy" disabled>Unlock River+${nextB.plus}</button>` : `<button class="buy" data-boat="1" ${save.coins < nextB.cost ? 'disabled' : ''}>${price(nextB.cost)}</button>`}
     </div>`;
-  // Special blocks (Auto Drive, Auto Clicker): one of each, sold only here, once you've unlocked their River+ level
+  // Special blocks (Auto Steer, Auto Clicker): one of each, sold only here, once you've unlocked their River+ level
   const autoCard = Object.keys(SPECIAL_SHOP).map(t => {
     const cost = SPECIAL_SHOP[t], has = owned(t) > 0, need = SPECIAL_PLUS[t] || 0;
     return `<div class="pack special">
@@ -58,9 +59,12 @@ export function renderShop() {
   $('packs').innerHTML = `<h2 class="shead" id="packHead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs. ✨ Every block has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out <b>shiny</b> (10% more health and ram damage).</p>${packs}
     <h2 class="shead">Pets</h2>${boxCard()}
     <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
-    <h2 class="shead" id="consHead">🎒 Consumables</h2><p class="note consnote">One-run boosts. Pick up to ${MAX_PER_RUN} on the 🚀 Launch tab before you sail; they're used up when the run starts. Runs with consumables don't count on the Endless leaderboards.</p>
+    <h2 class="shead" id="consHead">🎒 Consumables</h2><p class="note consnote">One-run boosts. Pick up to ${MAX_PER_RUN} to bring (here, or on the Build or 🚀 Launch tab); they're used up when your next run starts. Runs with consumables don't count on the Endless leaderboards.</p>
+    ${bagHTML()}
     <div class="consgrid">${CONSUMABLES.map(c => { const own = ownedCons(c.id), left = buyLeft(c.id);
-      return `<div class="cons${c.price ? '' : ' wheelonly'}"><div class="ci">${c.icon}</div><b>${c.name}</b><small>${c.desc}</small><span class="cown">You have ${own}${own >= MAX_OWNED ? ' (max)' : ''}</span>
+      const on = selectedCons().includes(c.id), full = selectedCons().length >= MAX_PER_RUN;
+      return `<div class="cons${c.price ? '' : ' wheelonly'}${on ? ' picked' : ''}">${on ? '<span class="cpicked">🎒 Next run</span>' : ''}<div class="ci">${c.icon}</div><b>${c.name}</b><small>${c.desc}</small><span class="cown">You have ${own}${own >= MAX_OWNED ? ' (max)' : ''}</span>
+        ${own ? `<button class="bring${on ? ' on' : ''}" data-bag="${c.id}" ${!on && full ? 'disabled' : ''}>${on ? '✓ Bringing' : full ? 'Bag full (3)' : '🎒 Bring next run'}</button>` : ''}
         ${c.price ? `<button class="buy" data-cons="${c.id}" ${left && save.coins >= c.price && own < MAX_OWNED ? '' : 'disabled'}>${left ? `🪙 ${fmt(c.price)}` : 'Sold out today'}</button><span class="cleft">${left} of ${c.daily} left today</span>` : '<span class="cleft">🎡 Reward Wheel only</span>'}</div>`; }).join('')}</div>
     <h2 class="shead">Special</h2>${autoCard}`;
   paintIcons($('packs'));
@@ -136,6 +140,7 @@ function buyAuto(t) {
 
 export function initShop() {
   $('packs').addEventListener('click', e => {
+    const bg = e.target.closest('[data-bag]'); if (bg) { if (!bg.disabled) { toggleSel(bg.dataset.bag); renderShop(); } return; }
     const cb = e.target.closest('[data-cons]'); if (cb) { if (!cb.disabled && buyCons(cb.dataset.cons)) { updateTopBar(); renderShop(); } return; }
     const b = e.target.closest('.buy');
     if (!b || b.disabled) return;
