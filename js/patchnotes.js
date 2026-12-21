@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '7.3', date: 'Dec 20, 2026', notes: [
+    '🐛 Fixed: synthesizing blocks that were on your boat left them on the boat, so the parts list showed "-1 left". Now they come off the boat when they go into the Synthesizer, and boats that already show "-1" fix themselves.',
+  ] },
   { v: '7.2', date: 'Dec 20, 2026', notes: [
     '🐛 Fixed: the Haunted and Pumpkin stages ran much slower than the others, which could make the game stutter on phones. They now run as smoothly as every other stage.',
     '🐛 Fixed: long Endless runs slowly got heavier because bank throwers behind you were never cleared away.',

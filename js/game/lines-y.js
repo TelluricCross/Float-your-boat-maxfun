@@ -153,8 +153,8 @@ export const Y_LINES = {
     ],
   },
   dock: [
-    "Ten more stages on the river now, Adventurer: a kraken, ninjas, toy pirates, a dark cave, giant bees, anvils, dynamite, crocodiles and firewalls. No new chill stages. Rest is for the weak.",
-    "Some stages are pitch dark now. Bring a cannon. It doesn't need to see.",
+    "Ten more stages on the river now, Adventurer: a kraken, ninjas, toy pirates, a crystal cave, giant bees, anvils, dynamite, crocodiles and firewalls. No new chill stages. Rest is for the weak.",
+    "There's a cave full of glowing crystals downstream. Pretty. Also rocks. Mostly rocks.",
     "Rumor has it about one run in ten stumbles into a treasure stage. Gold, diamonds, golden cats. Two thousand gold just for finding one.",
   ],
 };

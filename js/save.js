@@ -108,6 +108,8 @@ try {
         save.design.push({ ...at, t: 'core' });
       }
     }
+    // never more of a block on the boat than you own (fixes boats left with '-1 left' blocks)
+    fitDesignToInv();
     save.slots = save.slots || 1;
     // at most `slots` different active types on the boat
     const types = []; save.design = save.design.filter(b => { const a = PARTS[b.t].active; if (!a || types.includes(a)) return true; if (types.length >= save.slots) return false; types.push(a); return true; });
@@ -187,4 +189,20 @@ export function ensureWheels() {
 export const skipReward = t => ONCE.includes(t) && owned(t) > 0;
 export const placed = t => save.design.filter(b => b.t === t).length;
 export const remaining = t => owned(t) - placed(t);
+// Takes blocks off the boat when it holds more of a block than you own (e.g. both blocks used up by the Synthesizer
+// while they were on the boat): the copies farthest from the core come off first. Returns how many came off.
+export function fitDesignToInv() {
+  const core = save.design.find(b => b.t === 'core') || { c: 0, r: 0 };
+  const far = b => (b.c - core.c) ** 2 + (b.r - core.r) ** 2;
+  let off = 0;
+  for (const t of new Set(save.design.map(b => b.t))) {
+    if (t === 'core') continue;
+    // (counted here directly: this also runs while the save is first loaded, before owned()/placed() exist)
+    let extra = save.design.filter(b => b.t === t).length - (save.inv[t] || 0);
+    if (extra <= 0) continue;
+    const drop = new Set(save.design.filter(b => b.t === t).sort((a, b) => far(b) - far(a)).slice(0, extra));
+    save.design = save.design.filter(b => !drop.has(b)); off += drop.size;
+  }
+  return off;
+}
 export const addParts = (t, n) => { save.inv[t] = (save.inv[t] || 0) + n; };

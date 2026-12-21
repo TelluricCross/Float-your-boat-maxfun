@@ -4,7 +4,7 @@
 //   found  every Gen I result discovered (normal versions: the codex counts these, out of CODEX_TOTAL)
 //   deep   Gen II and III results discovered
 import { PARTS } from './config.js';
-import { save, persist, owned } from './save.js';
+import { save, persist, owned, fitDesignToInv } from './save.js';
 import { meta, saveMeta } from './meta.js';
 import { SYN, SYN_BASIC, SYN_ACTIVE, TRAITS, parseSynth, synthId, isSynth, CODEX_TOTAL } from './synth-data.js';
 
@@ -71,6 +71,8 @@ export function start(base, trait, drop = -1) {
   }
   save.inv[base] -= 1; save.inv[trait] -= 1;
   for (const t of [base, trait]) if (save.inv[t] <= 0) delete save.inv[t];
+  // if those blocks were on the boat, take them off it (farthest from the core first)
+  fitDesignToInv();
   const now = Date.now(), mins = minutesFor(base, trait, R);
   S.job = { out: synthId(R), base, trait, start: now, end: now + mins * 60e3, rare };
   persist();
