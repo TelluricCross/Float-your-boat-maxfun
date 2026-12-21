@@ -825,3 +825,8 @@ canvas.ico.icobig{width:72px;height:72px;flex:none}
 
 /* the Privacy policy link in Settings looks like the other Settings buttons */
 a.vdone.privlink{display:block;text-align:center;text-decoration:none}
+
+/* holding a finger on text doesn't select it or pop up the phone's Copy / Share menu (it's a game, not a page);
+   name boxes and other text fields still work normally */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}

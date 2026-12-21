@@ -228,3 +228,6 @@ function askName() {
   };
   setTimeout(tryIt, 700);
 }
+
+// long-press menus (Copy / Share / Save image) stay off everywhere except text fields
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable="true"]')) e.preventDefault(); });
