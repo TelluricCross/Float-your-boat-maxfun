@@ -551,10 +551,12 @@ body.playing #gc{width:100%;height:100%}
 .pc.lock .d{opacity:.75}
 /* ✨ shiny blocks */
 .paltabs{display:flex;gap:6px;margin:4px 0 6px}
-.paltab{flex:1;border:2px solid #24506c;background:var(--deep);color:#ffe9b0;border-radius:10px;padding:6px 8px;font-weight:800;cursor:pointer}
+.paltab{flex:1 1 0;min-width:0;border:2px solid #24506c;background:var(--deep);color:#ffe9b0;border-radius:10px;padding:3px 2px;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15}
+.paltab .pti{font-size:15px;display:flex;align-items:center;gap:2px;white-space:nowrap}
+.paltab .ptn{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .paltab.on{background:#24506c;border-color:#ffe9b0}
 .paltab.shinyt{color:#ffd84a}.paltab.shinyt.on{background:linear-gradient(135deg,#7a5a10,#c8a020);color:#fff;border-color:#ffe98a}
-.paltab b{display:inline-block;min-width:18px;background:rgba(0,0,0,.35);border-radius:8px;padding:0 5px;margin-left:3px}
+.paltab b{display:inline-block;min-width:14px;font-size:11px;background:rgba(0,0,0,.35);border-radius:8px;padding:0 4px;text-align:center}
 .pc.shinyc{background:linear-gradient(135deg,#3a3010,#1a2e3e 55%);border:2px solid #ffd84a;box-shadow:0 0 14px rgba(255,216,74,.35)}
 .pc.shinyc h3{color:#ffe36a}
 .gi.shinyg{border-color:#ffd84a!important;background:linear-gradient(135deg,#6a5010,#1a2e3e)!important;box-shadow:0 0 18px rgba(255,216,74,.6)}

@@ -24,7 +24,9 @@ function renderPalette() {
   const used = activeTypes(save.design);
   const shinyOwned = SHINY_ORDER.filter(t => owned(t) > 0);
   const synthOwned = Object.keys(save.inv).filter(t => isSynth(t) && owned(t) > 0).sort((a, b) => PARTS[b].hp - PARTS[a].hp); // ⚗️ synthesized blocks you own
-  const tabs = `<div class="paltabs"><button class="paltab${palTab === 'blocks' ? ' on' : ''}" data-ptab="blocks">Blocks</button><button class="paltab shinyt${palTab === 'shiny' ? ' on' : ''}" data-ptab="shiny">✨ Shiny <b>${shinyOwned.length}</b></button><button class="paltab synt${palTab === 'synth' ? ' on' : ''}" data-ptab="synth">⚗️ Synth <b>${synthOwned.length}</b></button></div>`;
+  // compact tabs (the parts list is narrow on phones): icon and count on top, a small name underneath
+  const tab = (id, cls, icon, name, n) => `<button class="paltab${cls}${palTab === id ? ' on' : ''}" data-ptab="${id}"><span class="pti">${icon}${n == null ? '' : `<b>${n}</b>`}</span><span class="ptn">${name}</span></button>`;
+  const tabs = `<div class="paltabs">${tab('blocks', '', '🧱', 'Blocks')}${tab('shiny', ' shinyt', '✨', 'Shiny', shinyOwned.length)}${tab('synth', ' synt', '⚗️', 'Synth', synthOwned.length)}</div>`;
   const list = palTab === 'shiny' ? shinyOwned : palTab === 'synth' ? synthOwned : ORDER;
   const empty = palTab === 'synth' && !list.length ? `<p class="note">No synthesized blocks yet. Make them on the ⚗️ Synth page (top of the Build tab): a base block + a trait block = a brand-new block.</p>` : palTab === 'shiny' && !list.length ? `<p class="note">No shiny blocks yet. Every block from a pack has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out shiny: 10% more health and ram damage.</p>` : '';
   $('pal').innerHTML = `<h3>Your parts</h3>${tabs}<div class="slotline">Active slots: <b>${used.length} / ${slots()}</b></div>${empty}` + list.map(t => {
