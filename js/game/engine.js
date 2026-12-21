@@ -777,7 +777,8 @@ function pickUpCoins() {
   const boat = run.boat, T = ACTIVES.spring;
   for (const c of run.world.coins) { // the Tow magnet pulls marked coins straight in
     if (!c.tow || c.taken) continue;
-    const dx = boat.x - c.x, dy = boat.y - c.y, d = Math.hypot(dx, dy), sp = T.speed * (1 / 60);
+    // (plus the boat's own speed, so coins behind a fast boat still catch up)
+    const dx = boat.x - c.x, dy = boat.y - c.y, d = Math.hypot(dx, dy), sp = (T.speed + Math.hypot(boat.vx, boat.vy)) * (1 / 60);
     if (d > 1) { c.x += dx / d * Math.min(sp, d); c.y += dy / d * Math.min(sp, d); }
   }
   // broken-off pieces of your boat still collect coins they float into

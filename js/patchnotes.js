@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '7.4', date: 'Dec 20, 2026', notes: [
+    '🐛 Fixed: coins and fish behind a fast boat couldn\'t catch up with the Coin Magnet, the Magnet upgrade or the Tow Magnet. Pulls now keep up with your boat\'s speed.',
+  ] },
   { v: '7.3', date: 'Dec 20, 2026', notes: [
     '🐛 Fixed: synthesizing blocks that were on your boat left them on the boat, so the parts list showed "-1 left". Now they come off the boat when they go into the Synthesizer, and boats that already show "-1" fix themselves.',
   ] },

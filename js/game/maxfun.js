@@ -367,6 +367,8 @@ export function funFrame(run, dt) {
   // victory lap: no more bosses
   if (run.won && run.boss && !run.boss.dead) bossEscape(run, api);
 
+  // pulls add the boat's own speed, so coins and fish behind a fast boat still catch up
+  const chase = Math.hypot(boat.vx, boat.vy);
   // coin magnet blocks: each pulls in the coins within its reach
   const mags = boat.blocks.filter(b => PARTS[b.t].magnet); // coin magnets (and shiny ones, with 10% more reach)
   if (mags.length) {
@@ -375,7 +377,7 @@ export function funFrame(run, dt) {
       if (c.taken) continue;
       let best = null, bd = reach;
       for (const p of pts) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < p.reach && d < bd) { bd = d; best = p; } }
-      if (best && bd > 1) { const sp = (700 + 500 * (1 - bd / best.reach)) * dt; c.x += (best.x - c.x) / bd * Math.min(sp, bd); c.y += (best.y - c.y) / bd * Math.min(sp, bd); c.pulled = true; }
+      if (best && bd > 1) { const sp = (700 + 500 * (1 - bd / best.reach) + chase) * dt; c.x += (best.x - c.x) / bd * Math.min(sp, bd); c.y += (best.y - c.y) / bd * Math.min(sp, bd); c.pulled = true; }
     }
   }
   // coin magnet (upgrade)
@@ -385,7 +387,7 @@ export function funFrame(run, dt) {
     for (const c of w.coins) {
       if (c.taken) continue;
       const dx = boat.x - c.x, dy = boat.y - c.y, d = Math.hypot(dx, dy);
-      if (d < R && d > 1) { const sp = (500 + 300 * mag) * dt * (1 - d / R * 0.5); c.x += dx / d * sp; c.y += dy / d * sp; }
+      if (d < R && d > 1) { const sp = ((500 + 300 * mag) * (1 - d / R * 0.5) + chase) * dt; c.x += dx / d * Math.min(sp, d); c.y += dy / d * Math.min(sp, d); }
     }
   }
   // self-repair
@@ -395,7 +397,7 @@ export function funFrame(run, dt) {
   if (F.rating >= 100 && !run.won) { F.rating = 0; dropBox(run); }
   for (const bx of F.boxes) {
     bx.t += dt; bx.x += stageValue(bx.x, 'flow') * 0.25 * dt;
-    if (bx.tow) { const dx = boat.x - bx.x, dy = boat.y - bx.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(d, 1100 * dt); bx.x += dx / d * sp; bx.y += dy / d * sp; } // Tow magnet
+    if (bx.tow) { const dx = boat.x - bx.x, dy = boat.y - bx.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(d, (1100 + chase) * dt); bx.x += dx / d * sp; bx.y += dy / d * sp; } // Tow magnet
     if (bx.t < 1) continue; // still parachuting down
     for (const b of boat.blocks) { const p = boat.pos(b); if ((p.x - bx.x) ** 2 + (p.y - bx.y) ** 2 < 44 ** 2) { bx.gone = true; openBox(run, bx); break; } }
     if (bx.x < boat.x - 900) bx.gone = true;
