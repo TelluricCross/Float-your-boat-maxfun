@@ -1,5 +1,6 @@
 // The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
 // The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
+import { savedRun, resumeRun, clearRunSave } from '../game/engine.js';
 import { bagHTML, wireBag, bagLine } from '../ui/bag.js';
 import { CONSUMABLES, CONS_BY_ID, ownedCons, selected as selectedCons, toggleSel, MAX_PER_RUN } from '../consumables.js';
 import { THEMES, PARTS, CORE, buildCourse } from '../config.js';
@@ -106,7 +107,12 @@ export function renderLaunch() {
   const fishr = `<div class="fcard fishl"><h2>&#127907; Fishing River</h2><span class="lvchip">&#9973; Always Normal</span>
     <p class="small">Catch fish instead of coins, then fill orders on the Harbor Board for Pearls. 2 runs a day. Everything fishing is in the <b>Fishing</b> tab.</p>
     <button class="big" id="goFishTab">Go fishing</button></div>`;
-  $('launchbox').innerHTML = `<div class="fgrid">${diff}${consc}${river}${daily}${endless}${buildr}${fishr}</div>`;
+  // ⏯ a run left to finish later
+  const sv = savedRun(), I = sv?.info || {};
+  const resume = sv ? `<div class="fcard resumec"><h2>⏯ Your saved run</h2><p class="small"><b>${I.mode || 'Run'}</b>: stage ${(I.si ?? 0) + 1} (${I.stage || ''}), ${(I.dist || 0).toLocaleString()} m, ${I.mode === 'Fishing River' ? `🐟 ${I.fishN || 0} fish` : `🪙 ${(I.gold || 0).toLocaleString()} picked up`}.</p>
+    <button class="big" id="resumeRun">▶ Resume run</button><button class="tb danger" id="endSaved" style="margin-top:6px;width:100%">End it (get paid for how far you got)</button></div>` : '';
+  $('launchbox').innerHTML = `<div class="fgrid">${resume}${diff}${consc}${river}${daily}${endless}${buildr}${fishr}</div>`;
+  if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; }
   wireBag($('launchbox'), renderLaunch);
   $('goFishTab').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click();
   $('playRiver').onclick = () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({}); };

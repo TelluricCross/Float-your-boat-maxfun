@@ -76,6 +76,14 @@ export function funStart(run, opts, theApi, theHooks) {
   if (run.fun.daily) questEvent('dailyRuns', 1);
 }
 
+// ⏯ picking a saved run back up (engine.js resumeRun): the saved run.fun, without counting a new daily run
+export function funResume(run, fun, petId, theApi, theHooks) {
+  api = theApi; hooks = theHooks;
+  run.fun = fun || { mods: plusMods(0), perks: {}, picks: 0, history: [], lootPicked: 0, combo: 0, mult: 1, bestMult: 1, keep: 0, rating: 0, boxes: [], boxesOpened: 0, loot: {}, bossGold: 0, bossKills: 0, stageHits: 0, cleanStages: 0, bubbleT: 15, rec: [], recT: 0, seenT: 0, queue: [], trail: [], trailT: 0, ghost: null, dockDone: false };
+  onNotice(t => { if (run && !run.over) api.toast(t); });
+  if (petId) startPet(run, petId);
+}
+
 /* ---------- the pause screen: dock and upgrade picks ---------- */
 const ui = () => $('perks');
 function pause(run) { run.paused = true; }

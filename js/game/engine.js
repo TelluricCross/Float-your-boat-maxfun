@@ -23,13 +23,13 @@ import { sfx, setListener } from '../audio/sound.js';
 import { setMusicStyle } from '../audio/music.js';
 import { ABILITIES, inputsNeeded } from './abilities.js';
 import { advancedSteer } from './autosteer.js';
-import { BOSS } from './bosses.js';
+import { BOSS, startBoss } from './bosses.js';
 import { input, setControlsActive, showTouchControls } from './input.js';
 import { render, resetView, screenFrac } from './render.js';
 import { showScreen, openModal, closeModal, updateTopBar } from '../ui/shell.js';
 import { $, fmt, rand } from '../util.js';
 import { startNarrator, stopNarrator, narrate, tickNarrator, narratorWrapUp, bumpStat, onStat, peakStat as peakStatX } from './narrator.js';
-import { funStart, funFrame, funStep, funEvent, funHurt, funStageChange, funSecondWind, funEnd, funSaveGhost, funDmgMul, funRamMul, funSmash, funCoinMul } from './maxfun.js';
+import { funStart, funResume, funFrame, funStep, funEvent, funHurt, funStageChange, funSecondWind, funEnd, funSaveGhost, funDmgMul, funRamMul, funSmash, funCoinMul } from './maxfun.js';
 import { meta, plusMods, plusWin, dailyThemes, dailyDone, earnSpin, dailyBest, questEvent } from '../meta.js';
 import { buildCourse } from '../config.js';
 onStat((stat, n) => { if (stat === 'activesUsed') questEvent('activesUsed', n); });
@@ -71,7 +71,7 @@ export function startRun(opts = {}) {
     noWheel: !opts.build && !cons.autopilot && !boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive), // no-steering bonus, decided at launch (Auto Steer counts as steering)
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
-    buildMode: !!opts.build,
+    buildMode: !!opts.build, opts: { endless: !!opts.endless, daily: !!opts.daily, build: !!opts.build, fishing: !!opts.fishing },
   };
   if (opts.build) buildStart(run);
   if (opts.fishing) fishStart(run); // 🎣 the Fishing River
@@ -97,6 +97,77 @@ export function startRun(opts = {}) {
 
 // for snapshots: what's happening right now (or null when no run is on)
 export function runInfo() { if (!run) return null; const st = course()[stageIndex(run.dist)]; return { stage: THEMES[st.theme]?.name || st.name || '', dist: Math.round(run.dist) }; }
+/* ---------- ⏯ leave a run and finish it later ---------- */
+// While a run is going, a resume point is saved every 3 seconds (and whenever the game is hidden or closed): the boat
+// (every block and its health), gold, upgrades, combo, distance, the stage list, consumables and a boss fight in
+// progress. Coming back puts the boat at the same spot with that stretch of river filled in fresh. The upgrade
+// pick or dock screen that was open at the time is skipped. A finished run clears it.
+const RUN_KEY = 'fyb-max-fun-run-v1';
+const SKIP = new Set(['boat', 'world', 'toasts', 'fx', 'pieces', 'streaks', 'pet', 'boss', 'act', 'fun', 'fish', 'build', 'cons', 'paused', 'acc', 'saveT', 'snapKill', 'killShot', 'killAt', 'unlockedAtStart', 'over', 'won']);
+export function saveRunState() {
+  if (!run || run.over || run.won || !run.boat.blocks.length) return;
+  try {
+    const extra = {};
+    for (const [k, v] of Object.entries(run)) if (!SKIP.has(k) && typeof v !== 'function') { try { const j = JSON.stringify(v); if (j !== undefined && j.length < 20000) extra[k] = v; } catch {} }
+    const b = run.boat, F = run.fun;
+    const data = {
+      v: 1, at: Date.now(), extra, cons: run.cons, course: course(), mobs: WORLD.MOBS_PER_STAGE, unlockedAtStart: [...run.unlockedAtStart],
+      boat: { x: b.x, y: b.y, a: b.a, blocks: b.blocks.map(x => ({ c: x.c, r: x.r, t: x.t, hp: x.hp, max: x.max, dormant: !!x.dormant })) },
+      fun: F ? { ...F, ghost: null, rec: [], trail: [], queue: [] } : null,
+      fish: run.fish ? { ...run.fish, deco: [] } : null,
+      build: run.build ? { ...run.build, flot: [] } : null,
+      boss: run.boss && !run.boss.dead ? { si: run.boss.si, kind: run.boss.kind, hp: run.boss.hp } : null,
+      petId: run.pet?.def?.id || '', mobsIn: run.world.mobsIn,
+      info: { stage: course()[stageIndex(run.dist)]?.name || '', si: stageIndex(run.dist), dist: Math.round(run.dist), gold: run.picked || 0, fishN: run.fish?.n || 0,
+        mode: run.opts?.fishing ? 'Fishing River' : run.opts?.build ? 'Build-as-You-Go' : run.opts?.endless ? 'Endless River' : run.opts?.daily ? 'Daily River' : 'River' },
+    };
+    localStorage.setItem(RUN_KEY, JSON.stringify(data));
+  } catch {}
+}
+export function savedRun() { try { const d = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); return d && d.v === 1 && d.boat?.blocks?.length ? d : null; } catch { return null; } }
+export function clearRunSave() { try { localStorage.removeItem(RUN_KEY); } catch {} }
+// pick a saved run back up (endNow: end it straight away, paying out for how far it got)
+export function resumeRun(d, endNow = false) {
+  if (!d) return false;
+  halt.user = false;
+  setCourse(d.course); WORLD.MOBS_PER_STAGE = d.mobs || BASE_MOBS;
+  setGoal(d.course[d.course.length - 1].start + ENDLESS.len);
+  const boat = new Vessel(d.boat.blocks.map(x => ({ c: x.c, r: x.r, t: x.t })));
+  for (const b of boat.blocks) { const s = d.boat.blocks.find(x => x.c === b.c && x.r === b.r); if (s) { b.hp = Math.min(s.hp, s.max || b.max); b.dormant = s.dormant; } }
+  boat.x = d.boat.x; boat.y = d.boat.y; boat.a = d.boat.a || 0; boat.vx = 60;
+  run = { ...d.extra, cons: d.cons || {}, boat, world: createWorld(), acc: 0, toasts: [], fx: [], pieces: [], streaks: [], over: false, unlockedAtStart: new Set(d.unlockedAtStart || []) };
+  run.world.nextX = boat.x + 420; run.world.mobsIn = d.mobsIn || {};
+  if (d.build) run.build = d.build;
+  if (d.fish) run.fish = d.fish;
+  funResume(run, d.fun, d.petId, api, { flash: (a, b, c, size) => bigFlash(a, b, c, size === 'half' ? 'half' : false), refreshActives: () => initActives(run), damageRock: (r, n) => damageRock(r, n) });
+  if (d.boss) { startBoss(run, d.boss.si, d.boss.kind, run.fun?.mods?.L || 0); run.boss.hp = Math.min(run.boss.max, d.boss.hp); }
+  const si = stageIndex(run.dist);
+  toast(`⏯ Welcome back! ${course()[si]?.name || ''}, ${Math.round(run.dist).toLocaleString()} m`);
+  showBuffs();
+  showTouchControls(run.buildMode ? ['up', 'down'] : inputsNeeded(boat.blocks, PARTS));
+  initActives(run);
+  setControlsActive(true);
+  showScreen('play');
+  resetView(run);
+  startNarrator(boat);
+  setMusicStyle(course()[si].theme);
+  last = performance.now();
+  requestAnimationFrame(loop);
+  if (endNow) quitRun();
+  return true;
+}
+// leave the run without ending it: save it and go back to the menus (it's offered again next time)
+export function leaveRun() {
+  if (!run || run.over) return false;
+  saveRunState();
+  run.paused = false; if ($('perks')) { $('perks').hidden = true; $('perks').innerHTML = ''; }
+  setControlsActive(false); hideActives(); hideBuffs(); stopNarrator();
+  run = null; halt.user = false;
+  return true;
+}
+// save when the game is hidden or closed
+addEventListener('pagehide', () => saveRunState());
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveRunState(); });
 export const runActive = () => !!run && !run.over && !run.won && !run.paused; // a run is going and can be paused
 export function runToast(text) { if (run) toast(text); }
 export function quitRun() { if (run && !run.over) { if (run.won) endRun('You reached the treasure!', true); else endRun('You ended the run.'); } }
@@ -858,6 +929,7 @@ function step(dt) {
 
 function frame(dt) {
   const boat = run.boat, w = run.world;
+  run.saveT = (run.saveT || 0) + dt; if (run.saveT > 3) { run.saveT = 0; saveRunState(); } // ⏯ resume point
   for (const v of [boat, ...run.pieces, ...w.pirates, ...(run.act?.allies || [])]) for (const b of v.blocks) { if (b.flash > 0) b.flash -= dt; if (b.springCd > 0) b.springCd -= dt; }
   run.toasts.forEach(t => (t.life -= dt)); run.toasts = run.toasts.filter(t => t.life > 0);
   for (const f of run.fx) { f.life -= dt; f.x += (f.vx || 0) * dt; f.y += (f.vy || 0) * dt; if (f.k === 'ring') f.r += 70 * dt; }
@@ -978,6 +1050,7 @@ function treasureStage(th) {
 /* ---------- end of run ---------- */
 function endRun(why, win = false) {
   if (run.over) return;
+  clearRunSave();
   run.over = true; run.overAt = run.t;
   run.paused = false; if ($('perks')) { $('perks').hidden = true; $('perks').innerHTML = ''; }
   setControlsActive(false);

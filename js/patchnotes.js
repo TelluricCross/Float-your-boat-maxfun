@@ -1,6 +1,11 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '7.5', date: 'Dec 21, 2026', notes: [
+    '⏯ Quit and finish later: pause a run and tap "Quit and finish later" to save it right where you are.',
+    '⏯ Runs save themselves while you play. If the game closes mid-run, it asks if you want to jump back in next time you open it (say no to end the run and get paid for how far you got). A saved run also shows on the Launch tab.',
+    '🐟 The Golden Koi pet has a new look: a golden pond koi swimming in ripples.',
+  ] },
   { v: '7.4', date: 'Dec 20, 2026', notes: [
     '🐛 Fixed: coins and fish behind a fast boat couldn\'t catch up with the Coin Magnet, the Magnet upgrade or the Tow Magnet. Pulls now keep up with your boat\'s speed.',
   ] },

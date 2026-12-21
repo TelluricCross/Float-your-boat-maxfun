@@ -131,7 +131,7 @@ export const PETS = [
 export const FISH_PET_DEFS = [
   P('fp_puffer', 'Puffer', 1, 'swim', '#ffd25a', '#fff2c0', '#c8a020', 'none', 'fish', 'spots', ['spikes', 'finears']),
   P('fp_sword', 'Swordfish', 2, 'swim', '#4a6ad8', '#b8c8ff', '#2a3a8a', 'none', 'fish', 'stripes', ['fin', 'finears']),
-  P('fp_koi', 'Golden Koi', 3, 'swim', '#ffd23a', '#fff6c0', '#ff8a1a', 'none', 'fish', 'patches', ['fin', 'finears', 'sparkle']),
+  P('fp_koi', 'Golden Koi', 3, 'swim', '#ffd23a', '#fff6c0', '#ff8a1a', 'none', 'fish', 'patches', ['pondkoi', 'sparkle']), // drawn its own way: a pond koi seen from above (drawPondKoi)
 ];
 export const PET_BY_ID = Object.fromEntries([...PETS, ...FISH_PET_DEFS].map(p => [p.id, p]));
 
@@ -147,6 +147,7 @@ export function drawPet(g, p, x, y, k, t, opts = {}) {
   if (has(p, 'ghost')) g.globalAlpha *= 0.85;
   const water = !opts.noWater;
   if (p.ride === 'back') drawBack(g, p, t, water);
+  else if (has(p, 'pondkoi')) drawPondKoi(g, t);
   else {
     if (water && p.ride !== 'dinghy') { g.fillStyle = 'rgba(0,30,60,.22)'; ell(g, 1, 11, 17, 6); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 10, 18 + Math.sin(t * 3) * 1.2, 6, 0, 0, 7); g.stroke(); }
     if (p.ride === 'tube') tubeBack(g, p, t);
@@ -159,6 +160,36 @@ export function drawPet(g, p, x, y, k, t, opts = {}) {
   }
   if (has(p, 'sparkle')) for (let i = 0; i < 4; i++) { const a = t * 1.5 + i * 1.57, r = 20 + Math.sin(t * 3 + i) * 2; g.fillStyle = `rgba(255,240,150,${0.5 + 0.5 * Math.sin(t * 4 + i)})`; star4(g, Math.cos(a) * r, Math.sin(a) * r * 0.7 - 6, 2.2); }
   g.restore();
+}
+// 🐟 the Golden Koi: a pond koi seen from above, its body swaying in an S inside a ring of ripples
+function drawPondKoi(g, t) {
+  for (let i = 0; i < 2; i++) { const p = (t * 0.5 + i * 0.5) % 1; g.strokeStyle = `rgba(255,255,255,${0.5 * (1 - p)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(0, 3, 10 + p * 12, 6 + p * 7, 0, 0, Math.PI * 2); g.stroke(); }
+  g.fillStyle = 'rgba(0,30,60,.25)'; ell(g, 1.5, 4.5, 15, 7);
+  // the spine: head at the right, tail at the left, swaying more toward the tail
+  const N = 10, sp = [];
+  for (let i = 0; i < N; i++) { const u = i / (N - 1); sp.push({ x: 13 - u * 25, y: Math.sin(t * 5 - u * 3) * 3.2 * u, w: u < 0.25 ? 4.4 + u * 6 : 6 * (1 - (u - 0.25) / 0.75 * 0.82) }); }
+  const T = sp[N - 1], T2 = sp[N - 2], ta = Math.atan2(T.y - T2.y, T.x - T2.x);
+  // tail fan and side fins (see-through orange)
+  g.save(); g.translate(T.x, T.y); g.rotate(ta + Math.PI + Math.sin(t * 5 - 3) * 0.35);
+  g.fillStyle = 'rgba(255,160,60,.82)'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(7, -8, 11, -6.5); g.quadraticCurveTo(7, 0, 11, 6.5); g.quadraticCurveTo(7, 8, 0, 0); g.fill(); g.restore();
+  for (const s of [-1, 1]) { g.fillStyle = 'rgba(255,170,70,.85)'; g.beginPath(); g.moveTo(7, sp[2].y + s * 4); g.quadraticCurveTo(3.5, sp[2].y + s * (11 + Math.sin(t * 6 + s) * 1.5), -0.5, sp[3].y + s * 5.5); g.closePath(); g.fill(); }
+  // one smooth outline around the spine
+  const L = [], R = [];
+  for (let i = 0; i < N; i++) { const a = sp[Math.min(N - 1, i + 1)], b = sp[Math.max(0, i - 1)], ang = Math.atan2(a.y - b.y, a.x - b.x) + Math.PI / 2; L.push([sp[i].x + Math.cos(ang) * sp[i].w, sp[i].y + Math.sin(ang) * sp[i].w]); R.push([sp[i].x - Math.cos(ang) * sp[i].w, sp[i].y - Math.sin(ang) * sp[i].w]); }
+  const pts = [[sp[0].x + 3.2, sp[0].y], ...L, ...R.reverse()];
+  const gr = g.createLinearGradient(0, -7, 0, 7); gr.addColorStop(0, '#fff6c8'); gr.addColorStop(0.45, '#ffd23a'); gr.addColorStop(1, '#e8960e');
+  g.fillStyle = gr; g.beginPath(); g.moveTo((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2);
+  for (let i = 1; i <= pts.length; i++) { const p0 = pts[i % pts.length], p1 = pts[(i + 1) % pts.length]; g.quadraticCurveTo(p0[0], p0[1], (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2); }
+  g.closePath(); g.fill();
+  // red-orange koi patches and a white saddle, following the sway
+  g.fillStyle = '#ff5a1a'; ell(g, sp[1].x, sp[1].y - 0.8, 3.6, 2.8, 0.2); ell(g, sp[5].x, sp[5].y + 0.8, 3, 2.1, -0.2);
+  g.fillStyle = 'rgba(255,255,255,.9)'; ell(g, sp[3].x, sp[3].y, 2.3, 1.7);
+  g.fillStyle = '#e8401a'; ell(g, sp[7].x, sp[7].y, 1.6, 1.1);
+  // a shine down the back
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sp[1].x, sp[1].y - 2.4); for (let i = 2; i < 7; i++) g.lineTo(sp[i].x, sp[i].y - sp[i].w * 0.45); g.stroke();
+  // eyes and whiskers
+  g.fillStyle = '#1a1a2a'; for (const s of [-1, 1]) ell(g, 13.2, sp[0].y + s * 2.6, 1.1, 1.2);
+  g.strokeStyle = '#e8941a'; g.lineWidth = 0.8; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(15.6, sp[0].y + s * 1.2); g.quadraticCurveTo(18.5, s * (3 + Math.sin(t * 4)), 19.5, s * 5); g.stroke(); }
 }
 function star4(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r * 2); g.lineTo(x + r * 0.5, y - r * 0.5); g.lineTo(x + r * 2, y); g.lineTo(x + r * 0.5, y + r * 0.5); g.lineTo(x, y + r * 2); g.lineTo(x - r * 0.5, y + r * 0.5); g.lineTo(x - r * 2, y); g.lineTo(x - r * 0.5, y - r * 0.5); g.closePath(); g.fill(); }
 

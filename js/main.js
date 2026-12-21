@@ -7,7 +7,7 @@ import { initBuild, renderBuild } from './screens/build.js';
 import { initShop, renderShop } from './screens/shop.js';
 import { renderParts } from './screens/parts.js';
 import { renderAchievements } from './screens/achievements.js';
-import { startRun, quitRun, halt } from './game/engine.js';
+import { startRun, quitRun, halt, savedRun, resumeRun, leaveRun, clearRunSave } from './game/engine.js';
 import { initInput } from './game/input.js';
 import { $ } from './util.js';
 import { dockLine, setNarratorVisible } from './game/narrator.js';
@@ -93,7 +93,7 @@ $('kQuit').onclick = e => { e.preventDefault(); e.stopPropagation(); askQuit(); 
 // ⏸ Pause: freezes the run (and the music) behind a Paused screen. Also pauses by itself if you switch away from the game.
 function setPause(on) {
   if (on && !runActive()) return;
-  halt.user = !!on; $('pausebox').hidden = !on; if (!on) { $('pMain').hidden = false; $('pSure').hidden = true; }
+  halt.user = !!on; $('pausebox').hidden = !on; if (!on) { $('pMain').hidden = false; $('pSure').hidden = true; $('pLaterSure').hidden = true; }
   try { if (on) A.ctx?.suspend(); else if (!document.hidden) A.ctx?.resume(); } catch {}
 }
 $('kPause').onclick = e => { e.preventDefault(); e.stopPropagation(); setPause(true); };
@@ -103,6 +103,27 @@ function askQuit() { if (!runActive()) return quitRun(); setPause(true); $('pMai
 $('pQuit').onclick = askQuit;
 $('pNo').onclick = () => setPause(false);
 $('pYes').onclick = () => { setPause(false); quitRun(); };
+// ⏯ Quit and finish later: the run is saved where it is and the game closes (or goes back to the menus where it can't)
+$('pLater').onclick = () => { $('pMain').hidden = true; $('pLaterSure').hidden = false; };
+$('pLaterNo').onclick = () => setPause(false);
+$('pLaterYes').onclick = () => {
+  setPause(false); leaveRun();
+  try { window.close(); } catch {}
+  // still open (a browser tab can't always close itself): back to the menus
+  setTimeout(() => { showScreen('launch'); openModal(`<h2>⏯ Run saved</h2><p>Your run is waiting right where you left it. Next time you open the game it'll ask if you want to jump back in, or tap <b>Resume run</b> on the Launch tab.</p><button class="big" id="mOk">OK</button>`); $('mOk').onclick = closeModal; }, 150);
+};
+// ⏯ a saved run: ask straight away whether to go back to it ("no" ends it, paying out for how far it got)
+export function offerResume(onDone) {
+  const d = savedRun(); if (!d) return false;
+  const I = d.info || {}, mins = Math.max(1, Math.round((Date.now() - (d.at || Date.now())) / 60000));
+  const when = mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
+  openModal(`<h2>⏯ Return to your run?</h2><p>You left a <b>${I.mode || 'run'}</b> going ${when}: stage ${(I.si ?? 0) + 1} (${I.stage || ''}), ${(I.dist || 0).toLocaleString()} m, ${I.mode === 'Fishing River' ? `🐟 ${I.fishN || 0} fish` : `🪙 ${(I.gold || 0).toLocaleString()} picked up`}.</p>
+    <p class="small">If you don't go back, the run ends and you get paid for how far you got.</p>
+    <button class="big" id="rYes">▶ Return to my run</button><button class="tb danger" id="rNo" style="margin-top:8px;width:100%">End the run</button>`);
+  $('rYes').onclick = () => { closeModal(); goFull(); if (!resumeRun(d)) { clearRunSave(); onDone?.(); } };
+  $('rNo').onclick = () => { closeModal(); if (!resumeRun(d, true)) clearRunSave(); onDone?.(); };
+  return true;
+}
 document.addEventListener('visibilitychange', () => { if (document.hidden && document.body.classList.contains('playing')) setPause(true); });
 addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && document.body.classList.contains('playing')) setPause(!halt.user); });
 // 📷 snapshot during a run: a white camera flash, then it's saved in the Photos tab
@@ -175,7 +196,9 @@ document.addEventListener('touchmove', e => {
 showScreen('build');
 // Max Fun: the daily login streak (gold every day you play in a row)
 const streak = checkStreak();
-if (streak) { peakStat('streakPeak', meta.streakPeak); showStreak(streak); }
+if (streak) peakStat('streakPeak', meta.streakPeak);
+// a run left unfinished comes first; the streak reward pops up after that choice
+if (!offerResume(() => { if (streak) setTimeout(() => showStreak(streak), 400); })) { if (streak) showStreak(streak); }
 funDot();
 document.fonts?.ready.then(() => { if (!$('v-build').hidden) renderBuild(); });
 
