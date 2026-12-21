@@ -44,13 +44,16 @@ export function renderShop() {
       <p>${nextB ? `Raise your boat's block limit to ${nextB.max} and get a bigger build grid (${nextB.w} &times; ${nextB.h}).` : `Biggest boat: ${boatTier().max} blocks on a ${boatTier().w} &times; ${boatTier().h} grid.`}</p>
       ${!nextB ? '<button class="buy" disabled>Maxed out</button>' : plusUnlocked() < (nextB.plus || 0) ? `<button class="buy" disabled>Unlock River+${nextB.plus}</button>` : `<button class="buy" data-boat="1" ${save.coins < nextB.cost ? 'disabled' : ''}>${price(nextB.cost)}</button>`}
     </div>`;
-  const adCost = SPECIAL_SHOP.autodrive, adOwned = owned('autodrive') > 0;
-  const autoCard = `<div class="pack special">
-      <canvas class="ico big" data-t="autodrive"></canvas>
-      <h3>Auto Drive</h3>
-      <p>${PARTS.autodrive.d}</p>
-      ${adOwned ? '<button class="buy" disabled>Owned: place it in Build</button>' : plusUnlocked() < SPECIAL_PLUS.autodrive ? `<button class="buy" disabled>Unlock River+${SPECIAL_PLUS.autodrive}</button>` : `<button class="buy" data-auto="1" ${save.coins < adCost ? 'disabled' : ''}>${price(adCost)}</button>`}
+  // Special blocks (Auto Drive, Auto Clicker): one of each, sold only here, once you've unlocked their River+ level
+  const autoCard = Object.keys(SPECIAL_SHOP).map(t => {
+    const cost = SPECIAL_SHOP[t], has = owned(t) > 0, need = SPECIAL_PLUS[t] || 0;
+    return `<div class="pack special">
+      <canvas class="ico big" data-t="${t}"></canvas>
+      <h3>${PARTS[t].name}</h3>
+      <p>${PARTS[t].d}</p>
+      ${has ? '<button class="buy" disabled>Owned: place it in Build</button>' : plusUnlocked() < need ? `<button class="buy" disabled>Unlock River+${need}</button>` : `<button class="buy" data-auto="${t}" ${save.coins < cost ? 'disabled' : ''}>${price(cost)}</button>`}
     </div>`;
+  }).join('');
   // block packs first: they're the main thing to buy
   $('packs').innerHTML = `<h2 class="shead" id="packHead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs. ✨ Every block has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out <b>shiny</b> (10% more health and ram damage).</p>${packs}
     <h2 class="shead">Pets</h2>${boxCard()}
@@ -121,12 +124,13 @@ function buyBoat() {
   $('mOk').onclick = closeModal;
 }
 
-function buyAuto() {
-  const cost = SPECIAL_SHOP.autodrive;
-  if (owned('autodrive') > 0 || save.coins < cost || plusUnlocked() < SPECIAL_PLUS.autodrive) return;
-  save.coins -= cost; addParts('autodrive', 1);
+const SPECIAL_GOT = { autodrive: 'It steers around obstacles by itself, and you can still steer too.', autoclicker: 'It fires your active blocks by itself as soon as they charge, and you can still press them too.' };
+function buyAuto(t) {
+  const cost = SPECIAL_SHOP[t];
+  if (!cost || owned(t) > 0 || save.coins < cost || plusUnlocked() < (SPECIAL_PLUS[t] || 0)) return;
+  save.coins -= cost; addParts(t, 1);
   persist(); updateTopBar(); renderShop(); sfx.achievement?.();
-  openModal(`<h2>Auto Drive!</h2><div class="got"><div class="gi rare"><canvas class="ico" data-t="autodrive"></canvas><b>+1</b><span>Auto Drive</span></div></div><p>Place it on your boat in the Build tab. It steers around obstacles by itself, and you can still steer too.</p><button class="big" id="mOk">Nice!</button>`);
+  openModal(`<h2>${PARTS[t].name}!</h2><div class="got"><div class="gi rare"><canvas class="ico" data-t="${t}"></canvas><b>+1</b><span>${PARTS[t].name}</span></div></div><p>Place it on your boat in the Build tab. ${SPECIAL_GOT[t] || ''}</p><button class="big" id="mOk">Nice!</button>`);
   paintIcons(document.getElementById('mc')); $('mOk').onclick = closeModal;
 }
 
@@ -139,6 +143,6 @@ export function initShop() {
     else if (b.dataset.i) openPack(PACKS[+b.dataset.i]);
     else if (b.dataset.slot) buySlot();
     else if (b.dataset.boat) buyBoat();
-    else if (b.dataset.auto) buyAuto();
+    else if (b.dataset.auto) buyAuto(b.dataset.auto);
   });
 }

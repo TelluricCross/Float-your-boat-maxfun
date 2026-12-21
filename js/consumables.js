@@ -10,7 +10,7 @@ export const MAX_PER_RUN = 3, MAX_OWNED = 10;
 // (river = every run except fishing; fish = the Fishing River only; all = both)
 export const CONSUMABLES = [
   { id: 'autoclick', icon: '⚡', name: 'Auto Clicker', price: 600,  daily: 3, modes: 'all',   desc: 'Fires each of your active blocks by itself as soon as it\'s charged.' },
-  { id: 'autopilot', icon: '🧭', name: 'Auto Pilot',   price: 1000, daily: 3, modes: 'all',   desc: 'Steers around rocks and away from the banks when you\'re not steering (like the Auto Drive block).' },
+  { id: 'autopilot', icon: '🧭', name: 'Auto Pilot',   price: 1000, daily: 3, modes: 'all',   desc: 'Steers around rocks and away from the banks, and toward coins and boss minions, when you\'re not steering (like the Auto Drive block).' },
   { id: 'polish',    icon: '🛡️', name: 'Hull Polish',  price: 800,  daily: 3, modes: 'all',   desc: 'Your boat takes 10% less damage.' },
   { id: 'grease',    icon: '💥', name: 'Ram Grease',   price: 600,  daily: 3, modes: 'all',   desc: 'Your boat deals 10% more damage when it rams things.' },
   { id: 'crew',      icon: '🔫', name: 'Extra Crew',   price: 1200, daily: 2, modes: 'all',   desc: 'A free extra cannon fires from your ship core (doesn\'t use an active slot).' },

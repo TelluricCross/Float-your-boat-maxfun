@@ -93,8 +93,10 @@ export function updateActives(run, dt, api, input) {
     bumpStat('activesUsed');
   }
   // automatic actives fire as soon as they're ready and have something to shoot at
+  // (the Auto Clicker consumable, or an Auto Clicker block on the boat, fires every active by itself)
+  const clicker = run.cons?.autoclick || boat.blocks.some(b => b.t === 'autoclicker');
   if (live && !boat.lift && !boat.fall) for (const t of A.types) {
-    if (!(ACTIVES[t].auto || run.cons?.autoclick) || A.cd[t] > 0) continue; // (the Auto Clicker consumable fires every active by itself)
+    if (!(ACTIVES[t].auto || clicker) || A.cd[t] > 0) continue;
     const own = blocksOf(boat, t);
     if (own.length && USE[t](run, own, api, input) !== false) { A.cd[t] = cdFor(t, own.length); if (!ACTIVES[t].auto) { A.used++; bumpStat('activesUsed'); } } // (Auto Clicker presses count like yours)
   }

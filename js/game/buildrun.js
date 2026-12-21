@@ -19,7 +19,7 @@ export const ACTIVE_CHANCE = { booster: 0.01, spring: 0.01, lumber: 0.008, canno
 const PASSIVE = (() => {
   const out = [];
   for (const [t, p] of Object.entries(PARTS)) {
-    if (p.active || p.hidden || p.base || p.stageLuck || t === 'core' || t === 'helm' || p.autodrive) continue;
+    if (p.active || p.hidden || p.base || p.stageLuck || t === 'core' || t === 'helm' || p.autodrive || p.autoclick) continue;
     const tier = PACKS.findIndex(k => k.weights[t]);
     if (tier >= 0) out.push({ t, tier });
   }

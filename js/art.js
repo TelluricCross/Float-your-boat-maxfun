@@ -58,6 +58,12 @@ const ART = {
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(12 + Math.cos(a) * 3, 12 + Math.sin(a) * 3); g.lineTo(12 + Math.cos(a) * 10, 12 + Math.sin(a) * 10); g.stroke(); }
     g.fillStyle = '#16323f'; g.fillRect(8.5, 8.5, 7, 7); g.fillStyle = '#5affd8'; g.fillRect(10, 10, 4, 4);
   },
+  autoclicker(g) { // Auto Clicker: a gold lightning bolt over a glowing chip
+    base(g, '#5a4410', '#2a2006', '#8a6a1c');
+    g.fillStyle = '#2a2006'; g.fillRect(6, 6, 12, 12); g.fillStyle = '#ffe27a'; g.fillRect(7.5, 7.5, 9, 9);
+    g.fillStyle = '#c87a10'; g.beginPath(); g.moveTo(13.5, 3); g.lineTo(7, 13); g.lineTo(11.5, 13); g.lineTo(10, 21); g.lineTo(17, 10.5); g.lineTo(12.5, 10.5); g.lineTo(14.5, 3); g.closePath(); g.fill();
+    g.strokeStyle = '#fff6c8'; g.lineWidth = 0.8; g.stroke();
+  },
   horn(g) { // Ghost Horn: a pale, glowing spectral horn on a dark plank, with a wisp of ghost-fire
     base(g, '#2e2a40', '#16131f', '#4a4466');
     g.fillStyle = 'rgba(160,255,220,.25)'; g.beginPath(); g.arc(14, 12, 10, 0, 7); g.fill();

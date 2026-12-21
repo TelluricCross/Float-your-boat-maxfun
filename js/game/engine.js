@@ -178,19 +178,26 @@ function keelTurn(boat, dt) {
   boat.applyTorque((wWant - boat.w) * boat.I * (2 + 1.6 * n)); // (strong enough to beat the keels' own spin damping)
 }
 
-// Auto Drive: when you're not steering, it looks ahead and slides the boat around obstacles and away from the banks
+// Auto Drive: when you're not steering, it looks ahead and slides the boat around obstacles and away from the banks,
+// and toward coins (fish on the Fishing River) and boss minions to ram. Avoiding a crash always matters more than
+// a coin or a minion: their pull is capped well below what a single obstacle in the way costs.
+const AUTO = { coin: 0.9, coinMax: 2.5, minion: 2.2, minionMax: 3,
+  // Fishing River: fish matter much more (there's little else to do), but a crash right ahead still costs more
+  fish: 2.4, fishMax: 7 };
 function steerInput(boat) {
   if (input.up || input.down || !(run.cons?.autopilot || boat.blocks.some(b => b.t === 'autodrive'))) return input; // (or the Auto Pilot consumable)
   const A = boat._auto || (boat._auto = { t: 0, dy: 0, out: { up: false, down: false } });
   A.t -= 1 / 120;
   if (A.t <= 0) {
     A.t = 0.12;
-    const w = run.world, R = bubbleR(boat) - S * 0.9, look = [];
+    const w = run.world, R = bubbleR(boat) - S * 0.9, look = [], want = [];
     for (const r of w.rocks) if (!r.dead && r.x > boat.x - 40 && r.x < boat.x + 620) look.push({ x: r.x, y: r.y, r: r.R });
     for (const l of w.logs) if (!l.dead && l.x > boat.x - 40 && l.x < boat.x + 620) look.push({ x: l.x, y: l.y, r: 40 });
     for (const ps of w.pirates) if (ps.x > boat.x - 40 && ps.x < boat.x + 700) look.push({ x: ps.x, y: ps.y, r: 90 });
     for (const m of w.mega) if (m.state !== 'wait' && m.x > boat.x - 40 && m.x < boat.x + 700) look.push({ x: m.x, y: m.y, r: m.r || 60 });
-    if (run.boss) for (const m of run.boss.minions) if (!m.dead) look.push({ x: m.x, y: m.y, r: 34 });
+    // things worth steering into: coins (or fish) ahead, and boss minions (ramming hurts them)
+    for (const c of w.coins) if (!c.taken && (!run.fish || c.fish) && c.x > boat.x && c.x < boat.x + 650) want.push({ x: c.x, y: c.y, r: 16, v: run.fish ? AUTO.fish : AUTO.coin, kind: 'coin' });
+    if (run.boss) for (const m of run.boss.minions) if (!m.dead && m.x > boat.x - 60 && m.x < boat.x + 700) want.push({ x: m.x, y: m.y, r: 34, v: AUTO.minion, kind: 'minion' });
     let best = 0, bestCost = Infinity;
     for (let dy = -300; dy <= 300; dy += 30) {
       const y = boat.y + dy; let cost = Math.abs(dy) * 0.02 + Math.abs(dy - A.dy) * 0.01;
@@ -198,6 +205,14 @@ function steerInput(boat) {
         const gap = Math.abs(o.y - y) - (o.r + R), near = 1 - Math.max(0, o.x - boat.x) / 700;
         if (gap < 0) cost += (10 - gap * 0.05) * (0.4 + near);
       }
+      // pull toward coins and minions on this line (nearer ones pull harder), each kind capped
+      let coinPull = 0, minionPull = 0;
+      for (const o of want) {
+        if (Math.abs(o.y - y) > R * 0.8 + o.r) continue;
+        const near = 1 - Math.max(0, o.x - boat.x) / 700, pull = o.v * (0.4 + near);
+        if (o.kind === 'coin') coinPull += pull; else minionPull += pull;
+      }
+      cost -= Math.min(coinPull, run.fish ? AUTO.fishMax : AUTO.coinMax) + Math.min(minionPull, AUTO.minionMax);
       const xa = boat.x + 200, top = topBank(xa) + R + 30, bot = bottomBank(xa) - R - 30;
       if (y < top) cost += (top - y) * 0.2; if (y > bot) cost += (y - bot) * 0.2;
       if (cost < bestCost) { bestCost = cost; best = dy; }
