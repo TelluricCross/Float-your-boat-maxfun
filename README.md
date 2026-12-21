@@ -333,3 +333,4 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 7.4-r2 (hidden): Build parts list tabs are compact (icon + count over a short name) so they fit the narrow phone palette.
 - 7.4-r3 (hidden): Auto Drive steers like 5 ship's wheels on top of placed wheels (helm ability share: wheel 1, Auto Drive 5; wheelCount sums shares).
 - 7.4-r4 (hidden): long-press no longer selects text or opens the phone's Copy/Share menu (user-select none on the page, text fields excepted; contextmenu blocked outside fields).
+- 7.4-r5 (hidden): the old Auto Drive (id autodrive) is now Advanced Auto Drive; new plain Auto Drive (autosteer, 50,000 gold, no River+ lock) only avoids danger with one wheel's push. unlockText reads SPECIAL_SHOP/SPECIAL_PLUS.

@@ -66,7 +66,7 @@ export function startRun(opts = {}) {
     boat, world: createWorld(), t: 0, acc: 0, dist: 0, progX: 0, progT: 0, stage: 0,
     toasts: [], fx: [], pieces: [], streaks: [], over: false, picked: 0, told: {}, shake: 0,
     prevBest: save.best, unlockedAtStart: new Set(ORDER.filter(unlocked)), newThemes: [], firstBeat: [],
-    noWheel: !opts.build && !cons.autopilot && !boat.blocks.some(b => b.t === 'helm' || b.t === 'autodrive'), // no-steering bonus, decided at launch (Auto Drive counts as steering)
+    noWheel: !opts.build && !cons.autopilot && !boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive), // no-steering bonus, decided at launch (Auto Drive counts as steering)
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
     buildMode: !!opts.build,
@@ -185,7 +185,9 @@ const AUTO = { coin: 0.9, coinMax: 2.5, minion: 2.2, minionMax: 3,
   // Fishing River: fish matter much more (there's little else to do), but a crash right ahead still costs more
   fish: 2.4, fishMax: 7 };
 function steerInput(boat) {
-  if (input.up || input.down || !(run.cons?.autopilot || boat.blocks.some(b => b.t === 'autodrive'))) return input; // (or the Auto Pilot consumable)
+  // either Auto Drive block (or the Auto Pilot consumable). Only the Advanced one (and Auto Pilot) also goes after coins and minions.
+  if (input.up || input.down || !(run.cons?.autopilot || boat.blocks.some(b => PARTS[b.t]?.autodrive))) return input;
+  const advanced = run.cons?.autopilot || boat.blocks.some(b => b.t === 'autodrive');
   const A = boat._auto || (boat._auto = { t: 0, dy: 0, out: { up: false, down: false } });
   A.t -= 1 / 120;
   if (A.t <= 0) {
@@ -196,8 +198,8 @@ function steerInput(boat) {
     for (const ps of w.pirates) if (ps.x > boat.x - 40 && ps.x < boat.x + 700) look.push({ x: ps.x, y: ps.y, r: 90 });
     for (const m of w.mega) if (m.state !== 'wait' && m.x > boat.x - 40 && m.x < boat.x + 700) look.push({ x: m.x, y: m.y, r: m.r || 60 });
     // things worth steering into: coins (or fish) ahead, and boss minions (ramming hurts them)
-    for (const c of w.coins) if (!c.taken && (!run.fish || c.fish) && c.x > boat.x && c.x < boat.x + 650) want.push({ x: c.x, y: c.y, r: 16, v: run.fish ? AUTO.fish : AUTO.coin, kind: 'coin' });
-    if (run.boss) for (const m of run.boss.minions) if (!m.dead && m.x > boat.x - 60 && m.x < boat.x + 700) want.push({ x: m.x, y: m.y, r: 34, v: AUTO.minion, kind: 'minion' });
+    if (advanced) for (const c of w.coins) if (!c.taken && (!run.fish || c.fish) && c.x > boat.x && c.x < boat.x + 650) want.push({ x: c.x, y: c.y, r: 16, v: run.fish ? AUTO.fish : AUTO.coin, kind: 'coin' });
+    if (advanced && run.boss) for (const m of run.boss.minions) if (!m.dead && m.x > boat.x - 60 && m.x < boat.x + 700) want.push({ x: m.x, y: m.y, r: 34, v: AUTO.minion, kind: 'minion' });
     let best = 0, bestCost = Infinity;
     for (let dy = -300; dy <= 300; dy += 30) {
       const y = boat.y + dy; let cost = Math.abs(dy) * 0.02 + Math.abs(dy - A.dy) * 0.01;

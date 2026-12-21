@@ -105,10 +105,14 @@ export const PARTS = synthProxy({ // (a Proxy: synthesized blocks are built from
   lumber:   { name: 'Lumber launcher', hp: 42, mass: 1.6, ram: 1,   bounce: 0.2,  impact: 0.7,  heat: 1.2, drag: { along: 1, side: 1 }, unlock: 0, active: 'lumber',
               d: 'Hurls 20 wood blocks down the river in a wide spread. They fly over the water and smash rocks, logs and walls in their path, then float off as junk. Each extra copy: 10 more wood blocks and 20% faster recharge.', tag: 'Active' },
 
-  autodrive:{ name: 'Auto Drive',     hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
+  autodrive:{ name: 'Advanced Auto Drive', hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
               // steers like 5 ship's wheels (5 times a wheel's push), on top of any wheels on the boat
               abilities: [{ type: 'helm', speed: 280, force: 18200 * 5, brake: 0.45, share: 5 }],
               d: 'Steers your boat around rocks, logs, ships and hazards all by itself, and toward coins and boss minions when the way is clear. Steers as strongly as 5 ship\'s wheels, on top of any wheels you add (you can still steer). Only sold in the Shop.', tag: 'Special' },
+  // the plain Auto Drive: only steers around danger, with the push of one ship's wheel
+  autosteer:{ name: 'Auto Drive',     hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
+              abilities: [{ type: 'helm', speed: 280, force: 18200, brake: 0.45 }],
+              d: 'Steers your boat around rocks, logs, ships and hazards all by itself, no ship\'s wheel needed (you can still steer). Only sold in the Shop. (The Advanced Auto Drive also goes after coins and boss minions, and steers like 5 wheels.)', tag: 'Special' },
   autoclicker:{ name: 'Auto Clicker', hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autoclick: true,
               d: 'Fires each of your active blocks by itself as soon as it\'s charged, every run, while it\'s on your boat. You can still press them yourself. Only sold in the Shop.', tag: 'Special' },
 
@@ -136,7 +140,7 @@ export const PARTS = synthProxy({ // (a Proxy: synthesized blocks are built from
 export const SHINY_CHANCE = 0.03;
 export const SHINY = {}; // normal id -> shiny id
 for (const [t, p] of Object.entries(PARTS)) {
-  if (p.hidden || t === 'core' || t === 'helm' || t === 'autodrive' || t === 'autoclicker' || p.stageLuck || p.regen || p.active === 'revive') continue; // (no shiny map upgrades or regen blocks)
+  if (p.hidden || t === 'core' || t === 'helm' || p.autodrive || t === 'autoclicker' || p.stageLuck || p.regen || p.active === 'revive') continue; // (no shiny map upgrades or regen blocks)
   const id = 'shiny_' + t;
   PARTS[id] = { ...p, name: 'Shiny ' + p.name.charAt(0).toLowerCase() + p.name.slice(1), hp: Math.round(p.hp * 11) / 10, ram: Math.round(p.ram * 110) / 100,
     magnet: p.magnet ? Math.round(p.magnet * 1.1) : undefined, shiny: true, base: t,
@@ -168,7 +172,7 @@ export const CORE = 'core';
 export const BLOCK_COLORS = {
   core: '#d62f2f', helm: '#8a5a2b', wood: '#b9793f', iron: '#a3adb7', bumper: '#2b2b2f', spike: '#9aa3ab', keel: '#3d6b8c',
   ward: '#6d4fb3', titanium: '#8fb3cc', ward2: '#8a64d8', alien: '#7af0c8', yggdrasil: '#5a7a3a', firebumper: '#3a1c18', hardwood: '#7a4a22', ironwood: '#4a3a2e', steel: '#7a8590', tungsten: '#4a5058', plank: '#5b3a1e', longship: '#8a5a2b', hull: '#5d6770',
-  ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#8fe8c8', repair: '#4f9a4f', autodrive: '#2f8fd4', autoclicker: '#e8c23a', lumber: '#a8743a', magnet: '#d8343c', chill: '#6fd3c0', treasure: '#e8b828', regen: '#5ad87a', revive: '#f0d24a',
+  ghostplank: '#bfe8d8', toyplank: '#ff5a5a', cannon: '#3a3f46', booster: '#e8742a', bubble: '#5fc8f0', spring: '#d9b13a', horn: '#8fe8c8', repair: '#4f9a4f', autodrive: '#2f8fd4', autosteer: '#4fa8c8', autoclicker: '#e8c23a', lumber: '#a8743a', magnet: '#d8343c', chill: '#6fd3c0', treasure: '#e8b828', regen: '#5ad87a', revive: '#f0d24a',
 };
 for (const [t, id] of Object.entries(SHINY)) BLOCK_COLORS[id] = BLOCK_COLORS[t];
 // (synthesized blocks use their base block's colour)
@@ -377,7 +381,7 @@ export const PACKS = [
 export const LEGENDARY = ['cannon', 'booster', 'bubble', 'spring', 'repair', 'lumber', 'magnet']; // (Phantom Vault blocks, like the Ghost Horn and Revive block, never come from here)
 export const packUnlockAt = p => SLOTS[p.stage].start; // metres
 // Active blocks in the Shop, and the price of active slots 2 and 3 (everyone starts with 1)
-export const SPECIAL_SHOP = { autodrive: 250000, autoclicker: 250000 }; // only sold in the Shop
+export const SPECIAL_SHOP = { autosteer: 50000, autodrive: 250000, autoclicker: 250000 }; // only sold in the Shop
 export const SPECIAL_PLUS = { autodrive: 3, autoclicker: 3 };          // River+ level you must have unlocked to buy it
 export const ACTIVE_SHOP = { cannon: 20000, booster: 16000, bubble: 24000, spring: 16000, repair: 28000, lumber: 18000 };
 export const SLOT_PRICES = [24000, 60000];

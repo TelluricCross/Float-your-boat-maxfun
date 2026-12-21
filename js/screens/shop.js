@@ -124,7 +124,7 @@ function buyBoat() {
   $('mOk').onclick = closeModal;
 }
 
-const SPECIAL_GOT = { autodrive: 'It steers around obstacles by itself, and you can still steer too.', autoclicker: 'It fires your active blocks by itself as soon as they charge, and you can still press them too.' };
+const SPECIAL_GOT = { autosteer: 'It steers around obstacles by itself, and you can still steer too.', autodrive: 'It steers around obstacles, goes after coins and boss minions, and steers like 5 ship\'s wheels. You can still steer too.', autoclicker: 'It fires your active blocks by itself as soon as they charge, and you can still press them too.' };
 function buyAuto(t) {
   const cost = SPECIAL_SHOP[t];
   if (!cost || owned(t) > 0 || save.coins < cost || plusUnlocked() < (SPECIAL_PLUS[t] || 0)) return;

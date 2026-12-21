@@ -119,7 +119,7 @@ function showPerks(run, title) {
   }).join('')}</div></div>`;
   el.hidden = false;
   el.querySelectorAll('.pk-card').forEach(b => b.onclick = () => pickPerk(run, b.dataset.k));
-  countdown(run.boat.blocks.some(b => b.t === 'helm' || b.t === 'autodrive') ? PICK_TIME_STEER : PICK_TIME, 'Picking one for you in', () => { if (!run.over && run.paused) pickPerk(run, picks[Math.floor(Math.random() * picks.length)]); });
+  countdown(run.boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive) ? PICK_TIME_STEER : PICK_TIME, 'Picking one for you in', () => { if (!run.over && run.paused) pickPerk(run, picks[Math.floor(Math.random() * picks.length)]); });
   sfx.achievement();
 }
 function pickPerk(run, k) {

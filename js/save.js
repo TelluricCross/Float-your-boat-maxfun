@@ -1,7 +1,7 @@
 // Player progress: coins, best distance, block inventory and the boat design.
 // Kept in this browser only.
 import { parseSynth } from './synth-data.js';
-import { PARTS, STARTER, THEMES, BOAT_TIERS, PACKS, packCount, LEGENDARY, packUnlockAt, SHINY, SHINY_CHANCE } from './config.js';
+import { SPECIAL_SHOP, SPECIAL_PLUS, PARTS, STARTER, THEMES, BOAT_TIERS, PACKS, packCount, LEGENDARY, packUnlockAt, SHINY, SHINY_CHANCE } from './config.js';
 
 const KEY = 'fyb-max-fun-v1';              // Max Fun's own save...
 const MAIN_KEY = 'fyb-is-this-more-fun-v1';  // ...and the first time, it copies your progress from Float Your Boat 3.0, if there is any
@@ -136,7 +136,7 @@ export const isActive = t => !!PARTS[t]?.active;
 // Blocks only come from packs: you can build with a block once you own one
 export const unlocked = t => owned(t) > 0;
 export const packFor = t => { t = PARTS[t]?.base || t; return PACKS.find(p => p.weights[t] || (p.ultra && p.ultra[t]) || (p.legendary && LEGENDARY.includes(t))); };
-export const unlockText = t => { if (PARTS[t]?.autodrive) return 'Buy it in the Shop (250,000 gold, needs River+3)'; const p = packFor(t); return p ? `Find in the ${p.name}` : 'Not in any pack'; };
+export const unlockText = t => { if (SPECIAL_SHOP[t]) return `Buy it in the Shop (${SPECIAL_SHOP[t].toLocaleString('en-US')} gold${SPECIAL_PLUS[t] ? `, needs River+${SPECIAL_PLUS[t]}` : ''})`; const p = packFor(t); return p ? `Find in the ${p.name}` : 'Not in any pack'; };
 // River+ level unlocked so far (meta.js plugs this in; save.js can't import meta.js, which imports it)
 let plusLevel = () => 0;
 export const setPlusLevel = f => { plusLevel = f; };

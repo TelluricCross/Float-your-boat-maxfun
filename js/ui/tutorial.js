@@ -93,7 +93,7 @@ const TOURS = {
     { id: 'shop-cons', added: '7.1', target: '#consHead', title: '🎒 Consumables', text: 'One-run boosts: an <b>Auto Clicker</b> that fires your active blocks for you, <b>Auto Pilot</b>, <b>Hull Polish</b> (10% less damage), <b>Ram Grease</b>, an <b>Extra Crew</b> cannon, a <b>Life Ring</b>, a <b>Pit Stop</b> repair, a <b>Treasure Map</b> and a <b>Chum Bucket</b> for fishing. Each has a daily limit. The <b>💰 Lucky Doubloon</b> (double coins) only comes from the Reward Wheel.' },
     { target: '.petboxcard', title: 'Mystery Pet Box', text: 'A random pet that swims ahead and bonks obstacles. Never the same one twice.' },
     { target: '.pack.slot', title: 'Upgrades', text: '<b>Active slots</b> let you use more kinds of active block at once. A <b>bigger boat</b> raises your block limit (needs River+1, then River+2).' },
-    { target: '.pack.special', title: '🤖 Auto Drive', text: 'A block that steers around danger for you. Needs River+3.' },
+    { target: '.pack.special', title: '🤖 Auto Drive', text: 'Blocks that steer around danger for you. The Advanced one also chases coins and boss minions (needs River+3).' },
   ],
   pets: [{ target: '#petbox', title: '🐾 Pets', text: 'Pick which pet comes along. Pets smash obstacles and pester attackers, can\'t be hurt, and never get in your way. Win more from the Mystery Pet Box in the Shop.' }],
   parts: [{ target: '#plist', title: '📦 Parts', text: 'Every block in the game with its stats, what it\'s good and bad at, and which pack it comes from.' }],
