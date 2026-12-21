@@ -867,3 +867,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 .pausebox .tb.later{display:block;width:100%;margin-top:8px;background:#24506c;color:#ffe9b0}
 #launchbox .resumec{border:2px solid #5fe0a0;background:linear-gradient(135deg,rgba(95,224,160,.18),rgba(20,60,80,.4))}
 #launchbox .resumec .small{display:block}
+
+/* Build: the boat is full, so a new block can't go on (the Blocks counter shakes red) */
+#stats .row.nope{animation:fullnope .6s ease 1;background:#a8323a !important}
+@keyframes fullnope{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}

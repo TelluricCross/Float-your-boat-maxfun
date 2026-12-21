@@ -3,7 +3,7 @@ import { isSynth } from '../synth-data.js';
 // Build screen: place blocks on the grid around the ship core.
 import { PARTS, ORDER, S, CORE, REWARDS, SHINY_ORDER, SHINY_CHANCE, STAGE_LUCK } from '../config.js';
 import { $, fmt } from '../util.js';
-import { save, persist, owned, unlocked, remaining, unlockText, activeTypes, slots, ensureWheels, gridW, gridH, maxBlocks } from '../save.js';
+import { save, persist, owned, unlocked, remaining, unlockText, activeTypes, slots, ensureWheels, gridW, gridH, maxBlocks, fitDesignToInv } from '../save.js';
 import { boatStats, attached } from '../boat.js';
 import { drawBlock, paintIcons } from '../art.js';
 import { meta, saveBlueprint, loadBlueprint, clearBlueprint } from '../meta.js';
@@ -178,7 +178,10 @@ function paint(e, del) {
   if (i >= 0 && save.design[i].t === tool) return;
   const hasCore = save.design.some(b => b.t === CORE);
   if (i < 0 && !(tool === CORE && hasCore) && save.design.length >= maxBlocks()) {
-    flash(`Your boat is full: ${maxBlocks()} blocks max. Remove one to add another, or swap a block in its place.`); return;
+    flash(`Your boat is full: ${maxBlocks()} blocks max. Remove one to add another, or tap an existing block to swap this one in its place.`);
+    // make it hard to miss: the Blocks counter shakes and glows red
+    const row = document.querySelector('#stats .row.full'); if (row) { row.classList.remove('nope'); void row.offsetWidth; row.classList.add('nope'); }
+    return;
   }
   const act = PARTS[tool].active, used = activeTypes(save.design.filter((b, k) => k !== i));
   if (act && !used.includes(act) && used.length >= slots()) {
@@ -204,16 +207,31 @@ export function initBuild(launch) {
     if (!b || b.disabled) return;
     tool = b.dataset.t; erasing = false; $('tErase').classList.remove('on'); renderPalette();
   });
+  // Placing blocks: a tap places one. Dragging paints a line of blocks only with a mouse, or on a phone after you
+  // hold your finger still for a moment first (so a swipe to scroll or look around never paints blocks by accident).
+  let hold = null, start = null;
   bc.addEventListener('pointerdown', e => {
-    e.preventDefault(); painting = true;
+    e.preventDefault(); try { bc.setPointerCapture(e.pointerId); } catch {}
     undo.push(JSON.stringify(save.design)); if (undo.length > 60) undo.shift();
-    bc.setPointerCapture(e.pointerId); paint(e, e.button === 2);
+    start = { x: e.clientX, y: e.clientY, e };
+    if (e.pointerType === 'mouse') { painting = true; paint(e, e.button === 2); return; }
+    painting = false; clearTimeout(hold);
+    hold = setTimeout(() => { if (start) { painting = true; paint(start.e, false); flash('Painting: drag to place a line of blocks.'); } }, 350);
   });
-  bc.addEventListener('pointermove', e => { if (painting) paint(e, e.buttons === 2); });
-  bc.addEventListener('pointerup', () => (painting = false));
+  bc.addEventListener('pointermove', e => {
+    if (painting) { paint(e, e.buttons === 2); return; }
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) { clearTimeout(hold); start = null; } // a swipe: place nothing
+  });
+  bc.addEventListener('pointerup', e => {
+    clearTimeout(hold);
+    if (!painting && start) paint(start.e, false); // a tap
+    painting = false; start = null;
+  });
+  bc.addEventListener('pointercancel', () => { clearTimeout(hold); painting = false; start = null; });
   bc.addEventListener('contextmenu', e => e.preventDefault());
   $('bps').addEventListener('click', blueprintClick);
   $('tErase').onclick = () => { erasing = !erasing; $('tErase').classList.toggle('on', erasing); renderPalette(); };
-  $('tUndo').onclick = () => { if (undo.length) { save.design = JSON.parse(undo.pop()); changed(); } };
+  // (Undo never brings back blocks you no longer have, e.g. ones used up in the Synthesizer since)
+  $('tUndo').onclick = () => { if (undo.length) { save.design = JSON.parse(undo.pop()); fitDesignToInv(); changed(); } };
   $('tClear').onclick = () => { undo.push(JSON.stringify(save.design)); save.design = save.design.filter(b => b.t === CORE); changed(); };
 }

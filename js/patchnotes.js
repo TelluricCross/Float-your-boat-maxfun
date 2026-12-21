@@ -1,6 +1,11 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '7.5.1', date: 'Dec 21, 2026', notes: [
+    '🐛 Fixed: swiping across the Build grid could drop blocks on your boat by accident. Now a tap places one block; to paint a line, hold your finger still for a moment, then drag.',
+    '🐛 Fixed: Undo in the Build tab could bring back blocks you had already used up in the Synthesizer.',
+    '🐛 When your boat is full, the Blocks counter now shakes red so you can see why a block won\'t go on.',
+  ] },
   { v: '7.5', date: 'Dec 21, 2026', notes: [
     '⏯ Quit and finish later: pause a run and tap "Quit and finish later" to save it right where you are.',
     '⏯ Runs save themselves while you play. If the game closes mid-run, it asks if you want to jump back in next time you open it (say no to end the run and get paid for how far you got). A saved run also shows on the Launch tab.',
