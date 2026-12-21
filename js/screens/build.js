@@ -49,8 +49,8 @@ let peeked = false;
 const SHORT = matchMedia('(max-height:560px)'); // phones sideways: the list is its own scrolling column
 function palHint() {
   const p = $('pal');
-  // end the list at the bottom of the screen, so its bottom edge (and the "more" label) is always in view
-  if (SHORT.matches && p.offsetParent) p.style.maxHeight = Math.max(120, innerHeight - (p.getBoundingClientRect().top + scrollY) - 8) + 'px'; else p.style.maxHeight = '';
+  // about a screen tall (and at least as tall as the boat grid next to it), whatever sits above it (the idle boat banner)
+  if (SHORT.matches && p.offsetParent) { const g = document.querySelector('#v-build .gridcol'); p.style.maxHeight = Math.max(220, innerHeight - 16, g ? g.offsetHeight : 0) + 'px'; } else p.style.maxHeight = '';
   const can = p.scrollHeight > p.clientHeight + 8;
   p.classList.toggle('scrolls', can);
   p.classList.toggle('atend', !can || p.scrollTop + p.clientHeight >= p.scrollHeight - 12);
