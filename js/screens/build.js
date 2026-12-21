@@ -1,4 +1,5 @@
 import { bagHTML, wireBag } from '../ui/bag.js';
+import { renderIdle } from '../ui/idlebar.js';
 import { isSynth } from '../synth-data.js';
 // Build screen: place blocks on the grid around the ship core.
 import { PARTS, ORDER, S, CORE, REWARDS, SHINY_ORDER, SHINY_CHANCE, STAGE_LUCK } from '../config.js';
@@ -134,7 +135,7 @@ function hookPal() { if (palHooked) return; palHooked = true; $('pal').addEventL
 export function renderBuild() {
   ensureWheels(); hookPal();
   for (let i = 1; i <= 2; i++) document.body.classList.toggle('boat' + i, (save.boatTier || 0) === i); // bigger build area for bigger boats
-  renderPalette(); drawGrid(); renderStats(); renderBlueprints();
+  renderPalette(); drawGrid(); renderStats(); renderBlueprints(); renderIdle();
 }
 
 // Blueprints (Max Fun): 5 slots to save boat designs and load them back later

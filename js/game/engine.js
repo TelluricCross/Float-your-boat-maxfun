@@ -23,6 +23,7 @@ import { sfx, setListener } from '../audio/sound.js';
 import { setMusicStyle } from '../audio/music.js';
 import { ABILITIES, inputsNeeded } from './abilities.js';
 import { advancedSteer } from './autosteer.js';
+import { noteBest as noteIdleBest } from '../idle.js';
 import { BOSS, startBoss } from './bosses.js';
 import { input, setControlsActive, showTouchControls } from './input.js';
 import { render, resetView, screenFrac } from './render.js';
@@ -1095,6 +1096,7 @@ function endRun(why, win = false) {
   const unlocks = [], free = [], blockMult = 1;
   const newPacks = PACKS.filter(p => packUnlockAt(p) > prevBest && dist >= packUnlockAt(p));
   save.coins += total;
+  if (!run.endless && !run.buildMode && !fishing) noteIdleBest(total); // ⛵ the idle boat pays a share of your best Regular/Daily River payout
   persist(); updateTopBar();
   submitRun({ dist, stage: run.endless ? `Stage ${si + 1}: ${C[si]?.name}` : C[si]?.name, won: win, gold: total, daily: !!F?.daily, endless: !!run.endless, build: !!run.buildMode, fish: fishing ? caught : null, plus: mods.L || 0, boosted: Object.keys(run.cons || {}).length > 0 }); // online leaderboards (queued if offline)
 

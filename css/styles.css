@@ -871,3 +871,20 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 /* Build: the boat is full, so a new block can't go on (the Blocks counter shakes red) */
 #stats .row.nope{animation:fullnope .6s ease 1;background:#a8323a !important}
 @keyframes fullnope{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* ⛵ the idle boat banner (Build tab) */
+.idlebar{position:relative;display:flex;align-items:center;gap:10px;margin:6px 10px 2px;padding:6px 8px;border-radius:12px;background:linear-gradient(90deg,rgba(255,210,74,.16),rgba(10,31,46,.55));border:2px solid #24506c}
+.idlebar.full{border-color:#ffd24a;box-shadow:0 0 10px rgba(255,210,74,.35)}
+.idlebar canvas{width:150px;height:42px;border-radius:8px;flex:none}
+.idtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;color:#ffe9b0;font-size:13px;line-height:1.2}
+.idtx > b{font-size:14px;color:#ffd77a}
+.idtx small{color:#b8d6e8;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idbar{display:block;height:6px;border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden;max-width:260px}
+.idbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb02e,#ffe27a);border-radius:4px;transition:width .4s}
+.idgo{flex:none;border:2px solid #ffd24a;background:#3a2a08;color:#ffe9b0;border-radius:10px;font-weight:800;padding:8px 14px;min-height:0;cursor:pointer}
+.idgo:disabled{opacity:.45;border-color:#24506c;background:var(--deep)}
+.idgo.ready{background:linear-gradient(#ffd75e,#f2a62e);color:#3a1600;animation:idready 1.2s ease-in-out infinite}
+@keyframes idready{50%{transform:scale(1.06)}}
+.idpop{position:absolute;right:16px;top:-6px;font-weight:800;color:#ffd24a;text-shadow:0 1px 2px #000;animation:idpop 1.4s ease-out forwards;pointer-events:none}
+@keyframes idpop{to{transform:translateY(-24px);opacity:0}}
+@media (max-height:440px){.idlebar{margin:4px 8px 0;padding:4px 6px}.idlebar canvas{width:120px;height:34px}.idtx{font-size:12px}}
