@@ -223,7 +223,7 @@ function steerInput(boat) {
   return A.out;
 }
 
-// Number of ship's wheels on a boat (cached until it loses blocks)
+// Steering strength on a boat, counted in ship's wheels: each wheel 1, each Auto Drive 5 (cached until it loses blocks)
 // Build-as-You-Go: the core's steering push grows with the boat's weight, so it never bogs down.
 // Heavier boats still slide across a bit slower (down to 80% of the normal steering speed).
 const CORE_HELM = { light: 6.5, grow: 0.9, slow: 0.1, minSpeed: 0.8 };
@@ -232,7 +232,7 @@ function coreHelm(boat) {
   return { ...h, force: h.force * r ** CORE_HELM.grow, speed: h.speed * Math.max(CORE_HELM.minSpeed, r ** -CORE_HELM.slow) };
 }
 function wheelCount(boat) {
-  if (boat._wheelN !== boat.blocks.length) { boat._wheels = boat.blocks.filter(b => b.t === 'helm').length || 1; boat._wheelN = boat.blocks.length; }
+  if (boat._wheelN !== boat.blocks.length) { boat._wheels = boat.blocks.reduce((n, b) => n + (b.t === 'helm' ? 1 : b.t === 'autodrive' ? 5 : 0), 0) || 1; boat._wheelN = boat.blocks.length; }
   return boat._wheels;
 }
 

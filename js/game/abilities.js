@@ -36,7 +36,8 @@ export const ABILITIES = {
       if (steer) { want = steer * params.speed; body._helmBrake = params.brake; }
       else if (body._helmBrake > 0) { body._helmBrake -= dt; want = 0; } // just let go: settle
       else return;
-      const f = Math.max(-params.force, Math.min(params.force, (want - across) * body.m * 10 / wheels));
+      // each steering block takes its share of the push (a wheel = 1; the Auto Drive = 5, like 5 wheels)
+      const f = Math.max(-params.force, Math.min(params.force, (want - across) * body.m * 10 * (params.share || 1) / wheels));
       body.applyForce(sx * f, sy * f);
     },
   },

@@ -331,3 +331,4 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 7.4: Bug fix: coin/fish pulls (magnet blocks, magnet upgrade, Tow magnet coins and boxes) add the boat's speed so items behind a fast boat catch up.
 - 7.4-r1 (hidden): Auto Drive steers toward coins (fish on the Fishing River, at higher priority) and boss minions, capped below obstacle cost (AUTO in engine.js); new Shop-only Auto Clicker block (autoclicker, 250,000 gold, River+3) fires actives when charged; Shop Special section generalized over SPECIAL_SHOP.
 - 7.4-r2 (hidden): Build parts list tabs are compact (icon + count over a short name) so they fit the narrow phone palette.
+- 7.4-r3 (hidden): Auto Drive steers like 5 ship's wheels on top of placed wheels (helm ability share: wheel 1, Auto Drive 5; wheelCount sums shares).
