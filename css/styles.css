@@ -888,3 +888,12 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 .idpop{position:absolute;right:16px;top:-6px;font-weight:800;color:#ffd24a;text-shadow:0 1px 2px #000;animation:idpop 1.4s ease-out forwards;pointer-events:none}
 @keyframes idpop{to{transform:translateY(-24px);opacity:0}}
 @media (max-height:440px){.idlebar{margin:4px 8px 0;padding:4px 6px}.idlebar canvas{width:120px;height:34px}.idtx{font-size:12px}}
+
+/* 💾 back up / move save */
+.bk h2{margin:0 0 6px}.bk h3{margin:14px 0 6px;font-size:16px;color:#ffe27a}.bk p{margin:4px 0}
+.bkrow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.bkrow .vdone{flex:1 1 auto;margin:0}
+.bknote{font-size:13px;opacity:.85}
+.bk textarea{width:100%;box-sizing:border-box;border-radius:10px;border:2px solid #3a6a8a;background:#0a1f2e;color:#fff;padding:8px;font:12px monospace;resize:vertical;-webkit-user-select:text;user-select:text}
+.bkok{background:rgba(58,200,122,.18);border:2px solid #3ac87a;border-radius:10px;padding:8px;margin:6px 0}
+.bkbad{background:rgba(232,66,60,.18);border:2px solid #e8423c;border-radius:10px;padding:8px;margin:6px 0}
+.bkgo{background:#3ac87a!important;color:#06281a!important}

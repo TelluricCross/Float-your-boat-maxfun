@@ -2,6 +2,7 @@
 import { renderFishing, initFishing, fishDotUpdate } from './screens/fishing.js';
 import { renderSynth, initSynth } from './screens/synth.js';
 import { showPatchNotes } from './patchnotes.js';
+import { showBackup } from './ui/backup.js';
 import { initShell, registerScreen, showScreen, openModal, closeModal, currentScreen } from './ui/shell.js';
 import { initBuild, renderBuild } from './screens/build.js';
 import { initShop, renderShop } from './screens/shop.js';
@@ -45,6 +46,7 @@ $('photosBtn').onclick = () => { $('sndpanel').hidden = true; showScreen('photos
 $('nameAgain').onclick = () => { $('sndpanel').hidden = true; showScreen('ranks'); setTimeout(() => document.getElementById('lbRename')?.click(), 50); };
 $('tutAgain').onclick = () => { $('sndpanel').hidden = true; startTutorial(); };
 $('patchBtn').onclick = () => { $('sndpanel').hidden = true; showPatchNotes(); };
+$('backupBtn').onclick = () => { $('sndpanel').hidden = true; showBackup(); };
 askName(); // no leaderboard name yet: ask for one first
 initTabTours(); // the first time each tab is opened: its tour
 maybeStartTutorial(); // the first time the game is opened (waits for the name prompt and any other pop-up)
