@@ -170,8 +170,8 @@ function drawPondKoi(g, t) {
   for (let i = 0; i < N; i++) { const u = i / (N - 1); sp.push({ x: 13 - u * 25, y: Math.sin(t * 5 - u * 3) * 3.2 * u, w: u < 0.25 ? 4.4 + u * 6 : 6 * (1 - (u - 0.25) / 0.75 * 0.82) }); }
   const T = sp[N - 1], T2 = sp[N - 2], ta = Math.atan2(T.y - T2.y, T.x - T2.x);
   // tail fan and side fins (see-through orange)
-  g.save(); g.translate(T.x, T.y); g.rotate(ta + Math.PI + Math.sin(t * 5 - 3) * 0.35);
-  g.fillStyle = 'rgba(255,160,60,.82)'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(7, -8, 11, -6.5); g.quadraticCurveTo(7, 0, 11, 6.5); g.quadraticCurveTo(7, 8, 0, 0); g.fill(); g.restore();
+  g.save(); g.translate(T.x, T.y); g.rotate(ta + Math.sin(t * 5 - 3) * 0.35); // pointing out behind the body
+  g.fillStyle = 'rgba(255,160,60,.85)'; g.beginPath(); g.moveTo(-1, 0); g.quadraticCurveTo(6, -8, 11, -7); g.quadraticCurveTo(8, 0, 11, 7); g.quadraticCurveTo(6, 8, -1, 0); g.fill(); g.restore();
   for (const s of [-1, 1]) { g.fillStyle = 'rgba(255,170,70,.85)'; g.beginPath(); g.moveTo(7, sp[2].y + s * 4); g.quadraticCurveTo(3.5, sp[2].y + s * (11 + Math.sin(t * 6 + s) * 1.5), -0.5, sp[3].y + s * 5.5); g.closePath(); g.fill(); }
   // one smooth outline around the spine
   const L = [], R = [];
@@ -187,6 +187,11 @@ function drawPondKoi(g, t) {
   g.fillStyle = '#e8401a'; ell(g, sp[7].x, sp[7].y, 1.6, 1.1);
   // a shine down the back
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sp[1].x, sp[1].y - 2.4); for (let i = 2; i < 7; i++) g.lineTo(sp[i].x, sp[i].y - sp[i].w * 0.45); g.stroke();
+  // ✨ sparkles: glints that twinkle on its golden back, and a few left twinkling in the water behind it
+  for (let i = 0; i < 4; i++) { const k = (t * 0.9 + i * 0.27) % 1, P = sp[1 + (i * 2) % 7], a = Math.sin(k * Math.PI);
+    g.fillStyle = `rgba(255,255,255,${a})`; star4(g, P.x + (i % 2 ? 1 : -1), P.y + (i % 2 ? -1.5 : 1.5), 0.9 * a + 0.2); }
+  for (let i = 0; i < 4; i++) { const k = (t * 0.7 + i / 4) % 1, a = 1 - k; g.fillStyle = `rgba(255,236,140,${a * 0.9})`;
+    star4(g, -27 - k * 16, Math.sin(i * 2.1 + t) * 5 + (i - 1.5) * 3, 0.9 * a + 0.3); }
   // eyes and whiskers
   g.fillStyle = '#1a1a2a'; for (const s of [-1, 1]) ell(g, 13.2, sp[0].y + s * 2.6, 1.1, 1.2);
   g.strokeStyle = '#e8941a'; g.lineWidth = 0.8; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(15.6, sp[0].y + s * 1.2); g.quadraticCurveTo(18.5, s * (3 + Math.sin(t * 4)), 19.5, s * 5); g.stroke(); }

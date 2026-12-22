@@ -182,7 +182,12 @@ export function dailyThemes(t = today()) {
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const picks = pool.slice(0, 9);
   if (rng() < 0.25) picks[Math.floor(rng() * 9)] = TREASURE_THEMES[Math.floor(rng() * TREASURE_THEMES.length)]; // a better chance of treasure
-  return placeProcedural(limitHard(['river', ...picks], RANDOM_THEMES, rng), rng); // (stages 4 and 7 are always hard, stage 9 is the Crazy Stage)
+  const out = placeProcedural(limitHard(['river', ...picks], RANDOM_THEMES, rng), rng); // (stages 4 and 7 are always hard, stage 9 is the Crazy Stage)
+  // a treasure stage on the Daily River only comes early (stage 2 or 3: stage 1 is River Run, 4 is hard, 5 is a boss),
+  // where its gold is worth less, so replaying the Daily River isn't a gold farm
+  const ti = out.findIndex(k => TREASURE_THEMES.includes(k)), EARLY = [1, 2];
+  if (ti > 0 && !EARLY.includes(ti)) { const j = EARLY[Math.floor(rng() * EARLY.length)]; [out[ti], out[j]] = [out[j], out[ti]]; }
+  return out;
 }
 export function dailyBest() { return meta.daily.day === today() ? meta.daily.best : 0; }
 export function dailyDone(dist) {
