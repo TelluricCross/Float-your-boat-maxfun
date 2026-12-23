@@ -208,27 +208,16 @@ export function initBuild(launch) {
     if (!b || b.disabled) return;
     tool = b.dataset.t; erasing = false; $('tErase').classList.remove('on'); renderPalette();
   });
-  // Placing blocks: a tap places one. Dragging paints a line of blocks only with a mouse, or on a phone after you
-  // hold your finger still for a moment first (so a swipe to scroll or look around never paints blocks by accident).
-  let hold = null, start = null;
+  // Placing blocks: a block goes down as soon as you touch a square, and dragging paints a line (touch and mouse alike).
   bc.addEventListener('pointerdown', e => {
-    e.preventDefault(); try { bc.setPointerCapture(e.pointerId); } catch {}
+    e.preventDefault(); painting = true;
     undo.push(JSON.stringify(save.design)); if (undo.length > 60) undo.shift();
-    start = { x: e.clientX, y: e.clientY, e };
-    if (e.pointerType === 'mouse') { painting = true; paint(e, e.button === 2); return; }
-    painting = false; clearTimeout(hold);
-    hold = setTimeout(() => { if (start) { painting = true; paint(start.e, false); flash('Painting: drag to place a line of blocks.'); } }, 350);
+    try { bc.setPointerCapture(e.pointerId); } catch {}
+    paint(e, e.button === 2);
   });
-  bc.addEventListener('pointermove', e => {
-    if (painting) { paint(e, e.buttons === 2); return; }
-    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) { clearTimeout(hold); start = null; } // a swipe: place nothing
-  });
-  bc.addEventListener('pointerup', e => {
-    clearTimeout(hold);
-    if (!painting && start) paint(start.e, false); // a tap
-    painting = false; start = null;
-  });
-  bc.addEventListener('pointercancel', () => { clearTimeout(hold); painting = false; start = null; });
+  bc.addEventListener('pointermove', e => { if (painting) paint(e, e.buttons === 2); });
+  bc.addEventListener('pointerup', () => (painting = false));
+  bc.addEventListener('pointercancel', () => (painting = false));
   bc.addEventListener('contextmenu', e => e.preventDefault());
   $('bps').addEventListener('click', blueprintClick);
   $('tErase').onclick = () => { erasing = !erasing; $('tErase').classList.toggle('on', erasing); renderPalette(); };
