@@ -5,6 +5,7 @@
 //   traffic   vehicles driving across the road: they're rocks that move (style 'car'), so hitting one hurts like a rock
 //             and ramming can wreck it
 //   walkers   pedestrians and animals crossing the road: they always get out of your way and never touch the boat
+import { boomFx } from './explosions.js';
 import { WORLD } from '../config.js';
 import { centerY, halfWidth, topBank, bottomBank, stageAt, stageSpan, tunnelAt } from '../world/river.js';
 import { rand } from '../util.js';
@@ -35,8 +36,8 @@ export function updateZ(run, dt, api) {
   for (const m of w.zships) {
     m.t += dt; if (m.flash > 0) m.flash -= dt;
     if (m.state === 'wait') { if (live && boat.x > m.x - SHIP.wake) { m.state = 'fly'; m.t = 0; m.x = boat.x + 1000; m.y = boat.y + m.side * 520; api.toast(`🚀 ${cap(SHIPS[m.skin]?.name || 'ship')} incoming!`); } continue; }
-    if (m.shot >= m.need && m.state !== 'down') { m.state = 'down'; m.t = 0; api.burst(m.x, m.y, '#ffd65a', 20, true); sfx.explosion(m.x, m.y); } // shot down
-    if (m.state === 'down') { m.a += dt * 8; m.vy = (m.vy || 0) + 500 * dt; m.y += m.vy * dt; m.x += boat.vx * 0.7 * dt; if (m.t > 0.9) { m.gone = true; api.burst(m.x, m.y, '#ff9a2e', 24, true); api.ring(m.x, m.y); sfx.explosion(m.x, m.y); } continue; }
+    if (m.shot >= m.need && m.state !== 'down') { m.state = 'down'; m.t = 0; boomFx(run, m.x, m.y, 70, 'fire'); sfx.explosion(m.x, m.y); } // shot down
+    if (m.state === 'down') { m.a += dt * 8; m.vy = (m.vy || 0) + 500 * dt; m.y += m.vy * dt; m.x += boat.vx * 0.7 * dt; if (m.t > 0.9) { m.gone = true; boomFx(run, m.x, m.y, 130, 'fire'); sfx.explosion(m.x, m.y, true); } continue; }
     const span = m.fence || (m.fence = stageSpan(m.x));
     if (m.state === 'fly' && (m.t > SHIP.life || !live || boat.x > span.b + 200)) m.state = 'leave';
     if (m.state === 'leave') { m.x += (boat.vx + 520) * dt; m.y += m.side * 260 * dt; if (m.t > SHIP.life + 8 || Math.abs(m.y - boat.y) > 1400) m.gone = true; m.a = Math.atan2(m.side * 260, 520); continue; }

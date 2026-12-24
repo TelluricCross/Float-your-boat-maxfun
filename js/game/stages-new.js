@@ -5,6 +5,7 @@
 //   Cat Chaos        laser cats on the banks, cuteness overload zones (in engine.js), jetpack kitties dropping coins
 //   Thunder Falls    waterfalls: go over one and the boat drops onto the rocks below (steer for the gaps!)
 // spawnNew() is called by the spawner; updateNewStages() every frame by the engine with the same `api` as monsters.js.
+import { boomFx } from './explosions.js';
 import { PARTS, HAZARDS, S, WORLD } from '../config.js';
 import { centerY, halfWidth, topBank, bottomBank, stageValue, stageAt } from '../world/river.js';
 import { updateStagesX } from './stages-x.js';
@@ -16,6 +17,8 @@ import { spawnForeman, updateForemen } from './candy.js';
 import { spawnMega, updateMega, MEGA_KINDS } from './mega-hazards.js';
 import { spawnZ, updateZ, Z_KINDS } from './new-stages.js';
 import { spawnGnome, updateGnomes, GNOME_KINDS } from './gnome-stages.js';
+import { spawnTrick, updateTricks, TRICK_KINDS } from './tricks.js';
+import { CHILL_KINDS, CHILL_SIZE } from './tricks-art.js';
 
 const H = HAZARDS;
 const PRESENT_COLORS = ['#c8342c', '#1f8a4c', '#2f6fd4', '#d4a52a', '#9b3fd4'];
@@ -25,6 +28,8 @@ export function spawnNew(w, kind, x) {
   if (MEGA_KINDS.includes(kind)) return spawnMega(w, kind, x);
   if (Z_KINDS.includes(kind)) return spawnZ(w, kind, x);
   if (GNOME_KINDS.includes(kind)) return spawnGnome(w, kind, x);
+  if (TRICK_KINDS.includes(kind)) return spawnTrick(w, kind, x);
+  if (CHILL_KINDS[kind]) return spawnChill(w, kind, x);
   switch (kind) {
     case 'thrower': case 'elf': case 'lasercat': case 'penguin': case 'monkey': case 'turret': case 'ninja': case 'cowboy': {
       const side = Math.random() < 0.5 ? -1 : 1, list = kind === 'lasercat' || kind === 'turret' ? w.lasercats : w.throwers;
@@ -53,6 +58,12 @@ export function spawnNew(w, kind, x) {
       break;
     }
   }
+}
+
+// The 8.3 chill creatures (drawn in tricks-art.js): lanterns stay upright, swans, dolphins and turtles head down the river, the rest turn slowly
+function spawnChill(w, kind, x) {
+  const y = centerY(x) + rand(-0.8, 0.8) * halfWidth(x), ahead = kind === 'swan' || kind === 'dolphin' || kind === 'turtle', up = kind === 'lantern';
+  w.critters.push({ kind, x, y, a: up ? 0 : ahead ? rand(-0.35, 0.35) : rand(0, 6), spin: up || ahead ? 0 : rand(-0.22, 0.22), bob: rand(0, 6), size: CHILL_SIZE[kind], mood: Math.floor(rand(0, 60)) });
 }
 
 // A castle wall across the river: tough stone blocks with a weaker wooden gate somewhere along it
@@ -100,6 +111,7 @@ export function updateNewStages(run, dt, api) {
   updateMega(run, dt, api);
   updateZ(run, dt, api);
   updateGnomes(run, dt, api);
+  updateTricks(run, dt, api);
   updateWaves(run, dt, api);
   updateCritters(run, dt);
   updateWalls(run, api);
@@ -223,7 +235,7 @@ function updateBalls(run, dt, api) {
   const boat = run.boat, F = H.football, w = run.world;
   for (const b of w.balls) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; b.spin += dt * 20;
-    if (b.life <= 0) { b.gone = true; sfx.splash(b.x, b.y); continue; }
+    if (b.life <= 0) { b.gone = true; boomFx(run, b.x, b.y, b.skin === 'cowboy' ? 55 : 22, b.skin === 'cowboy' ? 'fire' : 'water'); (b.skin === 'cowboy' ? sfx.explosion : sfx.splash)(b.x, b.y); continue; }
     for (const r of w.rocks) if (!r.dead && (r.x - b.x) ** 2 + (r.y - b.y) ** 2 < (r.R + F.radius) ** 2) { b.gone = true; api.burst(b.x, b.y, '#8a4a1f', 6); break; }
     if (b.gone || !live(run)) continue;
     for (const k of boat.exposed()) { // thrown balls hit one outer block (plus 25% splash, see blast in engine.js)
@@ -233,8 +245,8 @@ function updateBalls(run, dt, api) {
       api.blast([{ b: k, at: p, dmg: F.damage * P.impact * 1.6 }]);
       const n = Math.hypot(b.vx, b.vy) || 1;
       boat.applyImpulseAt(p.x, p.y, b.vx / n * F.push * boat.m * 0.5, b.vy / n * F.push * boat.m * 0.5);
-      api.burst(p.x, p.y, '#8a4a1f', 8); api.ring(p.x, p.y);
-      sfx.footballHit(p.x, p.y);
+      if (b.skin === 'cowboy') { boomFx(run, p.x, p.y, 62, 'fire'); sfx.explosion(p.x, p.y); } // dynamite
+      else { api.burst(p.x, p.y, '#8a4a1f', 8); api.ring(p.x, p.y); sfx.footballHit(p.x, p.y); }
       api.narrate('football');
       b.gone = true; break;
     }
@@ -317,7 +329,7 @@ function explode(run, x, y, api, hitBoat) {
     }
     if (list.length) api.blast(list);
   }
-  api.burst(x, y, '#ff9a2e', 16, true); api.burst(x, y, '#4a3a5e', 10, true); api.ring(x, y);
+  boomFx(run, x, y, V.radius * 1.15, 'fire');
   if (hits) api.shake(0.35);
   sfx.explosion(x, y);
   return hits;

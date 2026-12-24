@@ -5,6 +5,7 @@
 // The engine passes an `api` with its damage and effect helpers:
 //   hit(block, dmg, at, shake), burst(x, y, color, n, big), ring(x, y), toast(text), shake(s),
 //   narrate(event, data), damageRock(rock, n), coins(x, y, n), blockR
+import { boomFx } from './explosions.js';
 import { Z_SHOT_FX } from './new-stages-art.js';
 import { PARTS, HAZARDS, S } from '../config.js';
 import { currentAt, topBank, bottomBank, stageValue } from '../world/river.js';
@@ -373,25 +374,24 @@ function updateLobs(run, dt, api) {
       if (list.length) api.blast(list);
       for (const [b, was] of hp0) if (was > 0 && b.hp <= 0) broke++;
     }
-    if (l.kind === 'tentacle') { api.burst(l.tx, l.ty, '#ffffff', 16, true); api.burst(l.tx, l.ty, '#9a3a7a', 8, true); sfx.splash(l.tx, l.ty); api.shake && api.shake(0.25); }
-    else if (l.kind === 'anvil') { api.burst(l.tx, l.ty, '#cfd4dc', 14, true); sfx.clang(l.tx, l.ty); }
-    else if (l.kind === 'acid') { api.burst(l.tx, l.ty, '#aaff3a', 18, true); api.burst(l.tx, l.ty, '#eaffc0', 6); sfx.splat?.(l.tx, l.ty); }
-    else if (l.kind === 'gumdrop') { api.burst(l.tx, l.ty, l.color || '#ff4f8b', 16, true); api.burst(l.tx, l.ty, '#ffffff', 6); sfx.splat(l.tx, l.ty); }
-    else if (Z_SHOT_FX[l.kind]) { for (const c of Z_SHOT_FX[l.kind]) api.burst(l.tx, l.ty, c, l.kind === 'firework' ? 10 : 9, true); (l.kind === 'firework' ? sfx.explosion : sfx.boulderLand)(l.tx, l.ty, hits > 0); }
+    if (l.kind === 'tentacle') { boomFx(run, l.tx, l.ty, l.rad * 1.1, 'water'); api.burst(l.tx, l.ty, '#9a3a7a', 8, true); sfx.splash(l.tx, l.ty); api.shake && api.shake(0.25); }
+    else if (l.kind === 'anvil') { boomFx(run, l.tx, l.ty, l.rad, hits ? 'dust' : 'water'); sfx.clang(l.tx, l.ty); }
+    else if (l.kind === 'acid') { boomFx(run, l.tx, l.ty, l.rad * 1.1, 'acid'); sfx.splat?.(l.tx, l.ty); }
+    else if (l.kind === 'gumdrop') { api.burst(l.tx, l.ty, l.color || '#ff4f8b', 8, true); boomFx(run, l.tx, l.ty, l.rad * 1.1, 'candy'); sfx.boom(l.tx, l.ty); sfx.splat(l.tx, l.ty); }
+    else if (Z_SHOT_FX[l.kind]) { for (const c of Z_SHOT_FX[l.kind]) api.burst(l.tx, l.ty, c, l.kind === 'firework' ? 10 : 9, true); boomFx(run, l.tx, l.ty, l.rad * 1.1, l.kind === 'firework' ? 'party' : hits ? 'dust' : 'water'); (l.kind === 'firework' ? sfx.explosion : sfx.boulderLand)(l.tx, l.ty, hits > 0); }
     else if (l.kind === 'magnet') { api.burst(l.tx, l.ty, '#c8242c', 12, true); api.burst(l.tx, l.ty, '#e8eef4', 10, true); sfx.clang(l.tx, l.ty); }
-    else if (l.kind === 'ice') { api.burst(l.tx, l.ty, '#bfe8ff', 18, true); api.burst(l.tx, l.ty, '#ffffff', 8); sfx.clang(l.tx, l.ty); }
-    else if (l.kind === 'coin') { api.burst(l.tx, l.ty, '#ffd84a', 18, true); api.burst(l.tx, l.ty, '#b8862a', 8, true); sfx.coin?.(3); }
+    else if (l.kind === 'ice') { api.burst(l.tx, l.ty, '#bfe8ff', 12, true); boomFx(run, l.tx, l.ty, l.rad * 1.1, 'ice'); sfx.clang(l.tx, l.ty); }
+    else if (l.kind === 'coin') { api.burst(l.tx, l.ty, '#ffd84a', 12, true); boomFx(run, l.tx, l.ty, l.rad, 'gold'); sfx.coin?.(3); }
     else if (l.kind === 'honey') { api.burst(l.tx, l.ty, '#ffb21a', 14, true); sfx.splat(l.tx, l.ty); }
-    else if (l.kind === 'lava') { api.burst(l.tx, l.ty, '#ff7a1a', 18, true); api.burst(l.tx, l.ty, '#3a2420', 8, true); sfx.explosion(l.tx, l.ty); }
-    else if (l.kind === 'bolt') { api.burst(l.tx, l.ty, '#fffbe0', 18, true); api.burst(l.tx, l.ty, '#9fd0ff', 10, true); sfx.thunder(l.tx, l.ty); if (run.x) run.x.flash = 1; }
-    else if (l.kind === 'shell') { api.burst(l.tx, l.ty, '#ff9a2e', 16, true); api.burst(l.tx, l.ty, '#3a3a3a', 10, true); sfx.explosion(l.tx, l.ty); }
+    else if (l.kind === 'lava') { boomFx(run, l.tx, l.ty, l.rad * 1.2, 'fire'); api.burst(l.tx, l.ty, '#3a2420', 6, true); sfx.explosion(l.tx, l.ty); }
+    else if (l.kind === 'bolt') { boomFx(run, l.tx, l.ty, l.rad * 1.2, 'bolt'); sfx.thunder(l.tx, l.ty); if (run.x) run.x.flash = 1; }
+    else if (l.kind === 'shell') { boomFx(run, l.tx, l.ty, l.rad * 1.2, 'fire'); sfx.explosion(l.tx, l.ty); }
     else if (l.kind === 'present') {
       // a present that hits your boat explodes; one that misses bursts open into coins
-      api.burst(l.tx, l.ty, l.color || '#c8342c', 12, true); api.burst(l.tx, l.ty, '#ffd84a', 8, true);
+      api.burst(l.tx, l.ty, l.color || '#c8342c', 12, true); if (hits) boomFx(run, l.tx, l.ty, l.rad * 1.15, 'fire'); else boomFx(run, l.tx, l.ty, l.rad * 0.7, 'gold');
       sfx.present(l.tx, l.ty, hits > 0);
       if (!hits && l.ty > topBank(l.tx) + 30 && l.ty < bottomBank(l.tx) - 30) api.coins(l.tx, l.ty, l.coins || 2, l.v || 1);
-    } else { api.burst(l.tx, l.ty, hits ? '#8d959e' : '#dff3ff', 12, true); sfx.boulderLand(l.tx, l.ty, hits > 0); }
-    api.ring(l.tx, l.ty);
+    } else { boomFx(run, l.tx, l.ty, l.rad * 1.1, hits ? 'dust' : 'water'); sfx.boulderLand(l.tx, l.ty, hits > 0); }
     if (hits) api.shake(0.3);
     api.narrate(l.kind, { hit: hits > 0, roof, broke });
     // a boulder that misses lands in the river and stays there as a rock

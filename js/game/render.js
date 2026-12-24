@@ -4,15 +4,20 @@ import { drawBuild } from './buildrun.js';
 import { drawZShips, drawZTossers, drawZWalkers, drawRoadMarks } from './new-stages-art.js';
 import { drawActives } from './actives.js';
 import { drawYachts, drawGoldToss } from './gnome-art.js';
+import { drawBoss } from './bosses.js';
+import { drawTricksUnder, drawTricksTop, drawTricksGlow, tricksUp } from './tricks-art.js';
 import { drawForeman, drawChocSwirls } from './candy.js';
 import { drawMega, drawSpikedBanks, drawGround } from './mega-hazards.js';
 import { funDrawUnder, funDrawOver, funHud, funPaint } from './maxfun.js';
 import { POWER } from '../power.js';
+import { drawWater } from './water.js';
+import { mobLayer, mobLight } from './mobshade.js';
+import { drawBoom } from './explosions.js';
 import { EDGE_X, drawOverlayX } from './theme-art-x.js';
 import { PARTS, WORLD, GOAL, S, COIN_TIERS, THEMES } from '../config.js';
 import { drawBlock } from '../art.js';
 import { $, fmt, rand, clamp, mixColor } from '../util.js';
-import { currentAt, centerY, halfWidth, topBank, bottomBank, stageIndex, course, tunnelsIn } from '../world/river.js';
+import { currentAt, centerY, halfWidth, topBank, bottomBank, stageIndex, course, tunnelsIn, stageValue, slopeOf } from '../world/river.js';
 import { drawDecor, drawRock, drawFloater, drawZone, drawHole, drawDragon, drawFireball, drawPirateFlag,
   drawShipTop, drawViking, drawUfo, drawBeam, drawMosasaur, drawCatapult, drawLobMarker, drawLob } from './theme-art.js';
 import { drawThrower, drawFootball, drawReindeer, drawVillain, drawMissile, drawLaserCat, drawLaser, drawKitty, drawFall, drawTunnel,
@@ -81,6 +86,7 @@ export function render(run, dt) {
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
   const boat = run.boat;
 
+  if (run.snapView) { run.snapView = false; resetView(run); } // just came out of a doorway
   // follow the boat; after a run ends, follow its biggest drifting piece
   const target = boat.blocks.length ? boat : run.pieces.reduce((a, p) => (!a || p.blocks.length > a.blocks.length ? p : a), null);
   if (target) {
@@ -94,7 +100,7 @@ export function render(run, dt) {
   g.save(); g.scale(Z, Z); g.translate(-view.x + sh, -view.y + sh * 0.6);
 
   const x0 = view.x - 60, x1 = view.x + VW + 60;
-  drawBanks(x0, x1, m);
+  const real = drawBanks(x0, x1, m, run, sh);
   { // swirls on the Candy Factory's chocolate river
     const C = course(), ci = C.findIndex(st => st.theme === 'candy');
     C.forEach((st, i) => { const gk = THEMES[st.theme]?.ground; if (!gk) return; g.save(); riverPath(x0, x1, topBank, bottomBank, 0); g.clip(); drawGround(g, gk, x0, x1, view.y - 60, view.y + VH + 60, run.t, st.start * PX + WORLD.START_X, (C[i + 1]?.start ?? GOAL) * PX + WORLD.START_X); g.restore(); });
@@ -118,7 +124,7 @@ export function render(run, dt) {
   for (const v of run.world.waves) drawWave(g, v);
   g.restore();
   for (const h of run.world.wells) if (h.hole && h.x > x0 - 250 && h.x < x1 + 250) drawHole(g, h, run.t);
-  drawStreaks(run, dt, x0, x1);
+  drawStreaks(run, dt, x0, x1, real);
   drawGoal(run);
   for (const j of run.world.active) if (j.bank) {
     // foamy streak marking a bank current
@@ -138,6 +144,9 @@ export function render(run, dt) {
     gr.addColorStop(0, 'rgba(0,30,60,.28)'); gr.addColorStop(1, 'rgba(0,30,60,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(e.x, e.y, e.r, 0, 7); g.fill();
   }
+  // everything on the river goes on its own layer, which mobshade.js then lights (main: the real picture)
+  const main = g; let lit = mobLayer(main); if (lit) { g = lit; resetLines(); }
+  drawTricksUnder(g, run, x0, x1); resetLines();
   for (const r of run.world.rocks) if (!r.dead && r.x + r.R * 1.7 > x0 && r.x - r.R * 1.7 < x1) drawRock(g, r, run.t);
   for (const wl of run.world.walls) if (wl.x > x0 - 200 && wl.x < x1 + 200) drawWallTowers(g, wl, topBank, bottomBank, run.t);
   for (const c of run.world.critters) if (c.x > x0 - 250 && c.x < x1 + 250) drawCritter(g, c, run.t);
@@ -156,6 +165,7 @@ export function render(run, dt) {
   for (const ps of run.world.pirates) if (ps.x > x0 - 450 && ps.x < x1 + 450) {
     if (!ps.kind || ps.kind === 'pirate' || ps.kind === 'ghost' || ps.kind === 'toy') drawPirateFlag(g, ps, run.t); else drawShipTop(g, ps, run.t);
   }
+  if (lit) { g = main; mobLight(g); }
   for (const ally of run.act?.allies || []) { // the Ghost Horn's fleet: see-through, pale green glow, torn flags (fading in as they rise)
     g.globalAlpha = (0.74 + Math.sin(run.t * 2.2 + ally.flag) * 0.1) * Math.min(1, ally.fade, ally.life * 1.5);
     drawBoat(ally, run.t, 0, GHOST_TINT); drawPirateFlag(g, ally, run.t); g.globalAlpha = 1;
@@ -167,8 +177,12 @@ export function render(run, dt) {
   drawActives(g, run);
   funDrawOver(g, run);
   for (const c of run.world.lasercats) if (c.state !== 'idle') drawLaser(g, c, run.t, c.kind === 'turret' ? '61,240,255' : undefined);
+  // the ones that fly or stand over the boat: a second layer, only when there are any
+  lit = overhead(run) ? mobLayer(main) : null; if (lit) { g = lit; resetLines(); }
   for (const r of run.world.robots) if (r.state !== 'wait' && r.x > x0 - 400 && r.x < x1 + 400) drawRobot(g, r, run.t);
   for (const f of run.world.foremen) if (f.x > x0 - 300 && f.x < x1 + 300) drawForeman(g, f, run.t);
+  drawBoss(g, run); resetLines();
+  drawTricksTop(g, run, x0, x1); resetLines();
   drawMega(g, run, x0, x1);
   drawZShips(g, run, x0, x1); drawGoldToss(g, run);
   for (const r of run.world.robots) if (r.beam) drawLaser(g, r.beam, run.t, '61,240,255');
@@ -182,6 +196,8 @@ export function render(run, dt) {
   for (const k of run.world.kitties) if (k.state !== 'wait') drawKitty(g, k, run.t);
   for (const d of run.world.reindeer) if (d.state !== 'wait') drawReindeer(g, d, run.t);
   for (const v of run.world.villains) if (v.state !== 'wait') drawVillain(g, v, run.t);
+  if (lit) { g = main; mobLight(g); }
+  drawTricksGlow(g, run, x0, x1); // searchlights, beams
   // tunnels over everything in the world, with a pool of light around the boat
   for (const [a, b] of tunnelsIn(x0, x1)) drawTunnel(g, a, b, view, VW, VH, boat, run.t, topBank, bottomBank);
   for (const f of run.fx) {
@@ -191,6 +207,7 @@ export function render(run, dt) {
       g.textAlign = 'left'; g.globalAlpha = 1; continue;
     }
     if (f.k === 'honk') continue; // drawn by drawActives
+    if (f.k === 'boom') { drawBoom(g, f); continue; } // 💥 explosions.js
     if (f.k === 'bit') { g.fillStyle = f.c; g.globalAlpha = Math.min(1, f.life * 2); g.fillRect(f.x, f.y, f.s, f.s); }
     else { g.strokeStyle = 'rgba(255,255,255,' + f.life + ')'; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.stroke(); }
     g.globalAlpha = 1;
@@ -219,22 +236,46 @@ function riverPath(x0, x1, top, bot, pad) {
   g.closePath();
 }
 
-function drawBanks(x0, x1, m) {
+const overhead = run => { const w = run.world, up = o => o.state !== 'wait'; return w.robots.some(up) || w.foremen.length || w.boarders.length || w.fireballs.length || w.dragons.length || w.lobs.length || w.ufos.some(up) || w.balls.length || w.missiles.length || w.kitties.some(up) || w.reindeer.some(up) || w.villains.some(up) || w.mega?.length || w.zships?.length || tricksUp(w) || run.boss; };
+// What the realistic water foams around: x, y, radius, how strongly, wake length (5 numbers each)
+const dry = x => !!THEMES[course()[stageIndex((x - WORLD.START_X) / PX)]?.theme]?.ground;
+function waterThings(run, x0, x1) {
+  const L = [], near = (o, r) => o.x + r > x0 && o.x - r * 5 < x1 && !dry(o.x);
+  for (const r of run.world.rocks) if (!r.dead && !r.planet && r.R && near(r, r.R)) L.push(r.x, r.y, r.R * 0.96, 1, 4.5);
+  for (const l of run.world.logs) if (l.R && near(l, l.R)) L.push(l.x, l.y, l.R * 0.9, 0.45, 0);
+  const b = run.boat;
+  if (b.blocks.length && !b.lift && !b.fall && !b.hop && !dry(b.x)) for (const k of b.blocks) { if (L.length >= 1250) break; const q = b.pos(k); L.push(q.x, q.y, S * 0.6, 0.6, 0); }
+  return L;
+}
+// Rivers that aren't quite water: how rough the surface is and how much foam it makes (1 = normal)
+const SYRUP = { rough: 0.55, foam: 0.4 }, SPACE = { rough: 0.55, foam: 0.25 };
+const WATER_STYLE = { candy: SYRUP, icecream: SYRUP, bakery: SYRUP, teaparty: SYRUP, gingerbread: SYRUP, sweetlair: SYRUP, honey: SYRUP,
+  space: SPACE, moon: SPACE, comet: SPACE, meteor: SPACE, nebulon: SPACE, digital: SPACE, glitchgrid: SPACE };
+const RIVER = { centerY, halfWidth, slope: x => slopeOf(centerY, x), flow: x => stageValue(x, 'flow') };
+
+function drawBanks(x0, x1, m, run, sh) {
   g.fillStyle = color(m, 'bank'); riverPath(x0, x1, topBank, bottomBank, 14); g.fill();
-  g.fillStyle = color(m, 'water'); riverPath(x0, x1, topBank, bottomBank, 0); g.fill();
-  g.fillStyle = color(m, 'deep'); g.globalAlpha = 0.5;
-  riverPath(x0, x1, x => centerY(x) - halfWidth(x) * 0.45, x => centerY(x) + halfWidth(x) * 0.45, 0); g.fill();
-  g.globalAlpha = 1;
+  // realistic water (water.js), or the flat colours when it can't run (Battery saver, slow phones) or on dry land
+  const real = !(dry(x0) && dry(x1)) && drawWater(g, { x: view.x - sh, y: view.y - sh * 0.6, w: VW, h: VH }, { w: canvas.width, h: canvas.height }, run.t, RIVER,
+    { water: color(m, 'water'), deep: color(m, 'deep'), bank: color(m, 'bank'), ...WATER_STYLE[course()[stageIndex(m)].theme] }, waterThings(run, x0, x1));
+  if (!real) {
+    g.fillStyle = color(m, 'water'); riverPath(x0, x1, topBank, bottomBank, 0); g.fill();
+    g.fillStyle = color(m, 'deep'); g.globalAlpha = 0.5;
+    riverPath(x0, x1, x => centerY(x) - halfWidth(x) * 0.45, x => centerY(x) + halfWidth(x) * 0.45, 0); g.fill();
+    g.globalAlpha = 1;
+  }
   const theme = course()[stageIndex(m)].theme;
   const edge = { candy: ['#ff3b6b', 6, [18, 18]], space: ['rgba(180,150,255,.8)', 4, []], dragon: ['rgba(255,120,40,.45)', 3, []],
     alien: ['rgba(140,255,90,.7)', 3, [6, 10]], viking: ['rgba(255,255,255,.8)', 4, []], medieval: ['#6b6252', 6, [26, 6]],
     modern: ['#f2c230', 5, [30, 20]], football: ['#ffffff', 6, []], christmas: ['#c8342c', 6, [16, 16]],
     villain: ['rgba(255,61,240,.8)', 3, [10, 8]], cats: ['#ff8fc7', 6, [4, 10]], waterfall: ['#6b5a44', 6, []],
     scifi: ['rgba(61,240,255,.8)', 3, [20, 6]], castle: ['#7a705c', 6, [22, 6]], otters: ['rgba(255,255,255,.6)', 3, []],
-    flowers: ['#ff8fc7', 5, [3, 9]], pandas: ['#5a9f3a', 5, [12, 6]], ...EDGE_X }[theme] || ['rgba(255,255,255,.35)', 2, []];
+    flowers: ['#ff8fc7', 5, [3, 9]], pandas: ['#5a9f3a', 5, [12, 6]], ...EDGE_X }[theme] || (real ? null : ['rgba(255,255,255,.35)', 2, []]);
+  if (!edge) return real; // (the foam already marks the bank)
   g.strokeStyle = edge[0]; g.lineWidth = edge[1]; g.setLineDash(edge[2]);
   for (const fn of [topBank, bottomBank]) { g.beginPath(); for (let x = x0; x <= x1; x += 12) g.lineTo(x, fn(x)); g.stroke(); }
   g.setLineDash([]);
+  return real;
 }
 
 
@@ -255,8 +296,8 @@ function drawSpaceStars(x0, x1, t) {
   }
 }
 
-function drawStreaks(run, dt, x0, x1) {
-  const list = run.streaks, want = POWER.streaks();
+function drawStreaks(run, dt, x0, x1, real) {
+  const list = run.streaks, want = Math.round(POWER.streaks() * (real ? 0.4 : 1)); // (the realistic water shows the current by itself)
   while (list.length < want) list.push({ life: 0 });
   if (list.length > want) list.length = want;
   // Batched for battery: streaks are sorted into 4 brightness groups and each group is one stroke
@@ -346,12 +387,25 @@ function animPaint(kind, b, t) {
 function resetLines() {
   g.lineCap = 'butt'; g.lineJoin = 'miter'; g.setLineDash([]); g.shadowBlur = 0; g.filter = 'none'; g.globalCompositeOperation = 'source-over';
 }
+let shadowPic = null;
+function hullShadow() { // one block's blurred shadow (made once)
+  if (shadowPic) return shadowPic;
+  const c = shadowPic = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = 64;
+  for (let i = 0; i < 9; i++) { q.fillStyle = 'rgba(0,18,34,.055)'; const m = 6 + i * 1.7; q.beginPath(); q.roundRect(m, m, 64 - m * 2, 64 - m * 2, 14 - i); q.fill(); }
+  return c;
+}
 function drawBoat(boat, t, lift = 0, paint = null) {
   if (!boat.blocks.length) return;
   resetLines();
   const k = 1 + lift * 0.3, sx = 4 + Math.max(0, lift) * 40, sy = 6 + Math.max(0, lift) * 60;
   if (paint && paint.anim === 'neon' && !lift) for (const b of boat.blocks) { const p = boat.pos(b); g.save(); g.translate(p.x, p.y); g.rotate(boat.a); neonHalo(b, t); g.restore(); } // glow on the water under the boat
-  for (const pass of [0, 1]) {
+  if (!lift) { // a soft shadow on the water, and the side of the hull just showing below the deck
+    const sh = hullShadow(), R = S * 0.95;
+    for (const b of boat.blocks) { const p = boat.pos(b); g.save(); g.translate(p.x + 5, p.y + 8); g.rotate(boat.a); g.drawImage(sh, -R, -R, R * 2, R * 2); g.restore(); }
+    g.fillStyle = '#2a1c12';
+    for (const b of boat.blocks) { if (b.dormant) continue; const p = boat.pos(b); g.save(); g.translate(p.x + 1, p.y + 3.2); g.rotate(boat.a); g.fillRect(-S / 2, -S / 2, S, S); g.restore(); }
+  }
+  for (const pass of lift ? [0, 1] : [1]) {
     for (const b of boat.blocks) {
       const p = boat.pos(b);
       const px = boat.x + (p.x - boat.x) * k, py = boat.y + (p.y - boat.y) * k - Math.max(0, lift) * 30;

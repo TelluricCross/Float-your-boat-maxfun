@@ -2,6 +2,7 @@
 // Every few seconds it zips off and bonks the nearest obstacle or attacker ahead: rocks, logs, ships, monsters, bank
 // shooters, boss minions. Obstacles (rocks, walls, logs, barrels) break in one bonk. It never hurts friendly creatures, can't be hurt, and nothing collides with it.
 // 100 pets, 4 rarities. Each comes from the Mystery Pet Box in the Shop (never the same pet twice); pick yours in the Pets tab.
+import { boomFx } from './explosions.js';
 import { targets, hitTarget } from './actives.js';
 import { sfx } from '../audio/sound.js';
 import { rand } from '../util.js';
@@ -422,7 +423,7 @@ export function updatePet(run, dt, api) {
       else if (o.rock) hitTarget(run, o, api, R.power, P.x, P.y); // (the giant walls of The Great Walls take a normal bonk)
       else if (o.log) hitTarget(run, o, api, (o.log.hp + 1) / 200, P.x, P.y);
       else hitTarget(run, o, api, R.power, P.x, P.y);
-      api.burst(P.x, P.y, '#ffffff', 8); api.burst(P.x, P.y, R.col, 8, true); api.ring(P.x, P.y);
+      api.burst(P.x, P.y, R.col, 8, true); boomFx(run, P.x, P.y, 40, 'gold');
       sfx.squeak?.(P.x, P.y); sfx.boom?.(P.x, P.y);
       P.hits++; P.dash = null; P.cd = R.cd; P.bounce = 0.35;
     } else { const v = 1500 * dt; P.x += dx / dist * Math.min(v, dist); P.y += dy / dist * Math.min(v, dist); P.face = dx < 0 ? -1 : 1; }

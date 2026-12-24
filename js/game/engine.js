@@ -1,4 +1,5 @@
 // The run: physics steps, collisions, damage, progress and the end-of-run results.
+import { boomFx } from './explosions.js';
 import { takeForRun, CONS_BY_ID } from '../consumables.js';
 import { submitRun } from '../leaderboard.js';
 import { setGoal, NORMAL_GOAL, ENDLESS, endlessTaper, ACTIVES } from '../config.js';
@@ -20,11 +21,13 @@ import { FISHRUN, fishStart, fishStep, catchFish } from './fishrun.js';
 import { fishThemes, landCatch, FISH_BY_ID, holdCount } from '../fishing.js';
 import { POWER } from '../power.js';
 import { sfx, setListener } from '../audio/sound.js';
+import { riverSound } from '../audio/samples.js';
 import { setMusicStyle } from '../audio/music.js';
 import { ABILITIES, inputsNeeded } from './abilities.js';
 import { advancedSteer } from './autosteer.js';
 import { noteBest as noteIdleBest } from '../idle.js';
 import { BOSS, startBoss } from './bosses.js';
+import { trickLook, rockYAt } from './tricks.js';
 import { input, setControlsActive, showTouchControls } from './input.js';
 import { render, resetView, screenFrac } from './render.js';
 import { showScreen, openModal, closeModal, updateTopBar } from '../ui/shell.js';
@@ -268,10 +271,11 @@ function steerInput(boat) {
   if (A.t <= 0) {
     A.t = 0.12;
     const w = run.world, R = bubbleR(boat) - S * 0.9, look = [];
-    for (const r of w.rocks) if (!r.dead && r.x > boat.x - 40 && r.x < boat.x + 620) look.push({ x: r.x, y: r.y, r: r.R });
+    for (const r of w.rocks) if (!r.dead && r.x > boat.x - 40 && r.x < boat.x + 620) look.push({ x: r.x, y: r.roll || r.gate || r.car ? rockYAt(r, Math.max(0, r.x - boat.x) / Math.max(120, boat.vx)) : r.y, r: r.R });
     for (const l of w.logs) if (!l.dead && l.x > boat.x - 40 && l.x < boat.x + 620) look.push({ x: l.x, y: l.y, r: 40 });
     for (const ps of w.pirates) if (ps.x > boat.x - 40 && ps.x < boat.x + 700) look.push({ x: ps.x, y: ps.y, r: 90 });
     for (const m of w.mega) if (m.state !== 'wait' && m.x > boat.x - 40 && m.x < boat.x + 700) look.push({ x: m.x, y: m.y, r: m.r || 60 });
+    look.push(...trickLook(w, boat, Math.max(120, boat.vx))); // the 8.3 obstacles, where they'll be when the boat arrives
     let best = 0, bestCost = Infinity;
     for (let dy = -300; dy <= 300; dy += 30) {
       const y = boat.y + dy; let cost = Math.abs(dy) * 0.02 + Math.abs(dy - A.dy) * 0.01;
@@ -584,7 +588,7 @@ function damageRock(r, n) {
     r.dead = true; run.shake = 0.3; funEvent(run, 'rock'); narrate('rock', { planet: !!r.planet, wall: !!r.wall }); sfx.rockBreak(r.x, r.y, r.planet || r.wall);
     if (r.well) r.well.dead = true;
     const col = { candy: '#ff6fa8', dragon: '#3a302c', space: '#9a8fb8', alien: '#7dff9a', viking: '#e6f4ff', modern: '#b8b2a6' }[r.style] || '#8d959e';
-    burst(r.x, r.y, col, r.planet ? 40 : 18, true); burst(r.x, r.y, '#ffffff', 6, true); ring(r.x, r.y);
+    burst(r.x, r.y, col, r.planet ? 40 : 18, true); boomFx(run, r.x, r.y, Math.min(130, (r.R || 30) * 1.25), r.planet ? 'magic' : 'dust');
   }
 }
 
@@ -790,7 +794,7 @@ function breakPirateBlock(ps, b) {
     run.world.pirates.push(main);
   } else {
     burst(snap.x, snap.y, '#222', 12, true); ring(snap.x, snap.y);
-    if (kind === 'battleship') { burst(snap.x, snap.y, '#ff9a2e', 20, true); ring(snap.x, snap.y); run.shake = 0.4; sfx.explosion(snap.x, snap.y, true); }
+    if (kind === 'battleship') { boomFx(run, snap.x, snap.y, 190, 'fire'); boomFx(run, snap.x - 70, snap.y + 25, 90, 'fire'); boomFx(run, snap.x + 80, snap.y - 20, 100, 'fire'); run.shake = 0.4; sfx.explosion(snap.x, snap.y, true); }
     else if (kind === 'pirate') sfx.yargh(snap.x, snap.y);
     else sfx.vikingCry(snap.x, snap.y);
     const worth = Math.max(1, Math.round(P.coins * course()[stageIndex(snap.x / WORLD.PX)].coinValue * P.loot));
@@ -925,7 +929,7 @@ function step(dt) {
   if (run.fish) fishStep(run, dt, api); // Fishing River: fish, docks, floating scenery (fishrun.js)
   updateFireballs(run, dt, BLOCK_R, (list, at) => {
     blast(list); run.shake = Math.max(run.shake, 0.2);
-    burst(at.x, at.y, '#ff9a2e', 12, true); ring(at.x, at.y); narrate('fireball'); sfx.fireball(at.x, at.y);
+    boomFx(run, at.x, at.y, 58, 'fire'); narrate('fireball'); sfx.fireball(at.x, at.y);
   });
   collide();
 }
@@ -941,6 +945,7 @@ function frame(dt) {
   if (run.shake > 0) run.shake -= dt;
   tickNarrator(dt, run);
   if (boat.blocks.length) setListener(boat.x, boat.y);
+  riverSound(run.over || THEMES[course()[stageIndex(boat.x / WORLD.PX)]?.theme]?.ground ? 0 : 0.55 + Math.min(0.45, Math.hypot(boat.vx, boat.vy) / 1200)); // running water, a little louder when you're fast
   // pirates shout when they spot you, vikings when their longship closes in
   if (!run.over) for (const ps of w.pirates) {
     if (ps.yelled || Math.abs(ps.x - boat.x) > 700 || Math.abs(ps.y - boat.y) > 600) continue;

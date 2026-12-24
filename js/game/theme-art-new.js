@@ -6,6 +6,7 @@ import { drawBee, drawServerTowers } from './theme-art-y.js';
 import { drawTreasureFloat, drawGoldCat } from './theme-art-z.js';
 import { drawCrewTube } from './candy.js';
 import { drawGnomeCritter } from './gnome-art.js';
+import { CHILL_ART } from './tricks-art.js';
 
 /* ---------- Gridiron Rapids ---------- */
 // Quarterback (or elf) on the bank, seen from above: helmet, shoulder pads, throwing arm
@@ -332,6 +333,7 @@ export function drawCritter(g, c, t) {
     g.save(); g.filter = 'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.2)'; drawCritter(g, { ...c, gold: false }, t); g.restore();
     return;
   }
+  if (CHILL_ART[c.kind]) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(c.size, c.size); if (c.kind !== 'lantern' && c.kind !== 'dolphin') { g.fillStyle = 'rgba(0,40,60,.18)'; g.beginPath(); g.ellipse(3, 4, 22, 14, 0, 0, 7); g.fill(); } CHILL_ART[c.kind](g, t, c); g.restore(); return; }
   const bob = Math.sin(c.bob * 1.5) * 0.04;
   g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(c.size * (1 + bob), c.size * (1 + bob));
   g.fillStyle = 'rgba(0,40,60,.18)'; g.beginPath(); g.ellipse(3, 4, 22, 14, 0, 0, 7); g.fill();

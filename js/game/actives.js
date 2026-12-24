@@ -9,6 +9,7 @@
 //   horn     (Ghost Horn) summons a ghost pirate fleet for 15 s: phases through rocks, fires piercing ghost cannonballs (more horns = more ships, same recharge)
 //   repair   each bench patches up the blocks around it
 //   lumber   hurls 20 wood blocks downstream in a wide spread; they smash what they hit (see engine.js api.launch)
+import { boomFx } from './explosions.js';
 import { PARTS, ACTIVES, S, HAZARDS } from '../config.js';
 import { Vessel } from './vessel.js';
 import { centerY, halfWidth } from '../world/river.js';
@@ -22,6 +23,7 @@ import { autoSwitchHome } from '../ui/hudlayout.js';
 import { funBalls, funCannonCd, funDeckCannon, bossTargets, shootBoss, funCdMul, funLoan } from './maxfun.js';
 import { megaTargets } from './mega-hazards.js';
 import { zTargets } from './new-stages.js';
+import { trickTargets } from './tricks.js';
 let cur = null; // the run (Max Fun upgrades change the cannon)
 
 const KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, Space: 0 };
@@ -133,7 +135,7 @@ export function updateActives(run, dt, api, input) {
 export function targets(run, api) {
   const w = run.world, out = [];
   for (const r of w.rocks) if (!r.dead && !r.planet) out.push({ x: r.x, y: r.y, r: r.R, rock: r });
-  out.push(...megaTargets(w), ...zTargets(w));
+  out.push(...megaTargets(w), ...zTargets(w), ...trickTargets(w));
   for (const ps of w.pirates) for (const b of ps.blocks) { const p = ps.pos(b); out.push({ x: p.x, y: p.y, r: S * 0.6, ship: ps, block: b }); }
   for (const m of w.mosasaurs) if (m.state !== 'wait' && m.state !== 'dive') out.push({ x: m.x, y: m.y, r: 22 * (HAZARDS.mosasaur.size || 1), mosa: m });
   // (dragons fly high overhead: cannonballs pass under them)
@@ -287,13 +289,13 @@ function updateShots(run, dt, api) {
   const all = targets(run, api);
   for (const s of A.shots) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-    if (s.life <= 0) { s.gone = true; api.burst(s.x, s.y, '#bfe6ff', 6); sfx.splash(s.x, s.y); continue; }
+    if (s.life <= 0) { s.gone = true; boomFx(run, s.x, s.y, 26, 'water'); sfx.splash(s.x, s.y); continue; }
     const key = o => o.rock || o.log || o.block || o.mosa || o.flyer || o.bank || o.boss || o.minion || o;
     const o = all.find(o => (o.x - s.x) ** 2 + (o.y - s.y) ** 2 < (o.r + 6) ** 2 && !(s.hit && s.hit.has(key(o))));
     if (!o) continue;
     if (s.pierce > 1) { s.pierce--; s.hit.add(key(o)); } else s.gone = true; // (ghost cannonballs pass through a few targets)
-    if (s.ghost) { api.burst(s.x, s.y, '#8fffd8', 12, true); api.ring(s.x, s.y); }
-    else { api.burst(s.x, s.y, '#ff9a2e', 10, true); api.burst(s.x, s.y, '#4a4a4a', 6); api.ring(s.x, s.y); }
+    if (s.ghost) boomFx(run, s.x, s.y, 52, 'ghost');
+    else boomFx(run, s.x, s.y, 44, 'fire');
     sfx.boom(s.x, s.y);
     hitTarget(run, o, api, s.power || 1, s.x, s.y);
     if (s.ghost) bumpStat('honked');
@@ -311,6 +313,7 @@ export function hitTarget(run, o, api, power, x, y) {
   else if (o.log) api.damageLog(o.log, C.log * power); // counts toward the logs-and-barrels mission and achievements
   else if (o.ship) { for (const b of o.ship.blocks) { const p = o.ship.pos(b); if ((p.x - x) ** 2 + (p.y - y) ** 2 < (S * 1.6) ** 2) api.hit(b, C.dmg * power, p, false); } }
   else if (o.mosa) { o.mosa.hp -= C.monster * power; o.mosa.flash = 0.2; }
+  else if (o.k === 'mine') { o.flyer.shot = 1; bumpStat('shotDown'); } // it goes off where it is (tricks.js)
   else if (o.flyer) {
     const m = o.flyer; m.shot = (m.shot || 0) + power; m.flash = 0.2;
     const need = o.k === 'deer' ? 1 : o.k === 'robot' ? 6 : (m.need || 3);

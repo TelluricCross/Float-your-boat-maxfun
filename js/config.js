@@ -108,7 +108,7 @@ export const PARTS = synthProxy({ // (a Proxy: synthesized blocks are built from
   autodrive:{ name: 'Advanced Auto Steer', hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
               // steers like 5 ship's wheels (5 times a wheel's push), on top of any wheels on the boat
               abilities: [{ type: 'helm', speed: 280, force: 18200 * 5, brake: 0.45, share: 5 }],
-              d: 'Steers your boat around rocks, logs, ships and hazards all by itself, and toward coins and boss minions when the way is clear. Steers as strongly as 5 ship\'s wheels, on top of any wheels you add (you can still steer). Only sold in the Shop.', tag: 'Special' },
+              d: 'Steers your boat around rocks, logs, ships and hazards all by itself, judging where moving ones are about to be, and toward coins, treasure, ramps, hoops, doorways and boss minions when the way is clear. Steers as strongly as 5 ship\'s wheels, on top of any wheels you add (you can still steer). Only sold in the Shop.', tag: 'Special' },
   // the plain Auto Steer: only steers around danger, with the push of one ship's wheel
   autosteer:{ name: 'Auto Steer',     hp: 42,  mass: 1.4, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, autodrive: true,
               abilities: [{ type: 'helm', speed: 280, force: 18200, brake: 0.45 }],
@@ -339,8 +339,9 @@ export const THEMES = {
 // Max Fun: 50 more random stages and 10 hard ones (mega-themes.js)
 import { isSynth, parseSynth, buildSynth } from './synth-data.js';
 import { MEGA_THEMES, MEGA_RANDOM, HARD_THEMES } from './game/mega-themes.js';
+import { MORE_TREASURE_KEYS } from './game/more-themes.js';
 Object.assign(THEMES, MEGA_THEMES);
-export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds', 'gnomeyachts', 'gnomebling', 'gnomeluau'];
+export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds', 'gnomeyachts', 'gnomebling', 'gnomeluau', ...MORE_TREASURE_KEYS];
 export const TREASURE_CHANCE = 0.1; // chance a run gets one treasure stage (at most one)
 // Map upgrades: each Chill block on your boat = +2% (max 20%), each Treasure block = +1% (max 10%) per eligible random stage
 export const STAGE_LUCK = { chill: { per: 0.02, max: 0.2 }, treasure: { per: 0.01, max: 0.1 } };

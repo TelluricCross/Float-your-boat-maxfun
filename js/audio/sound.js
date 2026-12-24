@@ -1,5 +1,5 @@
 // Sound: one shared Web Audio graph, the music/sound on-off settings, and every sound effect.
-// Everything is synthesized on the fly, so there are no audio files to download.
+// The effects here are made up on the fly; real.js swaps them for real recordings once those have loaded.
 // Browsers only allow audio after the player taps or presses a key, so unlock() is called on the first one.
 import { parseSynth } from '../synth-data.js';
 import { save, persist } from '../save.js';
@@ -65,11 +65,11 @@ export function refreshButtons() {
 
 /* ---------- building blocks ---------- */
 const now = () => (A.ctx ? A.ctx.currentTime : 0);
-const ready = () => A.ctx && A.ctx.state === 'running';
+export const ready = () => A.ctx && A.ctx.state === 'running';
 
 // Where the player is, so far-off sounds are quieter and panned left/right
 export function setListener(x, y) { A.lx = x; A.ly = y; }
-function place(x, y) {
+export function place(x, y) {
   if (x === undefined) return { vol: 1, pan: 0 };
   const dx = x - A.lx, dy = y - A.ly, d = Math.hypot(dx, dy);
   return { vol: Math.max(0, 1 - d / 1600), pan: Math.max(-0.8, Math.min(0.8, dx / 900)) };
@@ -101,7 +101,7 @@ export function noise(t, dur, dest, { type = 'bandpass', freq = 1000, q = 1, to,
 
 // Rate limit: a kind of sound can only start `per` times a second (so 30 blocks breaking isn't deafening)
 const last = {};
-function allow(kind, per) {
+export function allow(kind, per) {
   const t = now(), gap = 1 / per;
   if (last[kind] && t - last[kind] < gap) return false;
   last[kind] = t; return true;

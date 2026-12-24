@@ -4,7 +4,11 @@
 //   summon  minions (tentacles, powder-keg rowboats or drones) come at your boat. Each one that touches you hurts the
 //           blocks it hits but is destroyed by the crash; cannonballs destroy them from a distance.
 // Every minion destroyed knocks off one chunk of the boss's health (cannonballs on the boss itself chip it too).
+// The 8.3 bosses take a third turn with a move of their own (SPECIAL below): lines of lightning, a rain of rocks,
+// a claw on each side, coins with bombs in them, or a ghostly broadside.
 // Beat it before the stage ends for a big gold bonus; otherwise it gives up when you leave the stage (you survived).
+import { boomFx } from './explosions.js';
+import { BOSS_ART, MINION_ART, DROP_ART } from './bosses-art.js';
 import { S, WORLD } from '../config.js';
 import { centerY, halfWidth, topBank, bottomBank } from '../world/river.js';
 import { sfx } from '../audio/sound.js';
@@ -14,6 +18,11 @@ export const BOSS_KINDS = {
   kraken:   { name: 'KRAKEN QUEEN', minion: 'tentacle', col: '#7a3fb8' },
   flagship: { name: 'DREAD FLAGSHIP', minion: 'keg', col: '#6b4423' },
   robodam:  { name: 'ROBO DAM', minion: 'drone', col: '#8a929e' },
+  serpent:  { name: 'STORM SERPENT', minion: 'eel', sends: 'lightning eels', col: '#4ab0c8', boom: 'bolt', burst: '#8ae0ff', special: 'lines' },
+  titan:    { name: 'MAGMA TITAN', minion: 'imp', sends: 'lava imps', col: '#ff7a1a', boom: 'fire', loud: true, burst: '#ff8a2a', special: 'rain' },
+  crab:     { name: 'CLOCKWORK CRAB', minion: 'gearling', sends: 'gearlings', col: '#c8963e', boom: 'dust', loud: true, burst: '#e8bc62', special: 'pincer' },
+  mimic:    { name: 'MEGA MIMIC', minion: 'chestling', sends: 'baby chests', col: '#d8a83a', boom: 'gold', loud: true, burst: '#ffd84a', special: 'bait' },
+  admiral:  { name: 'PHANTOM ADMIRAL', minion: 'wisp', sends: 'drowned souls', col: '#5ae8c4', boom: 'ghost', burst: '#8affd8', special: 'broadside' },
 };
 export const BOSS = {
   hp: [6, 9],            // minions to destroy (stage 5, stage 10), plus half a chunk per River+ level
@@ -22,6 +31,7 @@ export const BOSS = {
   minionHp: 70, minionHit: 20, minionLife: 10,
   shotChunk: 0.12,       // health chunks per cannonball that hits the boss itself
   gold: [250, 500],      // bonus gold for beating it (times River+ gold)
+  lineDmg: 22, lineW: 74, lineDelay: 1.7, // the bands of lightning, claws and cannon fire
   escapeGold: 80,        // just for surviving it
 };
 
@@ -35,7 +45,7 @@ export function startBoss(run, si, kind, plusL = 0) {
 export function bossTargets(run) {
   const B = run.boss, out = [];
   if (!B || B.dead) return out;
-  out.push({ x: B.x, y: B.y, r: 130, boss: B });
+  if (!(B.fade < 0.5)) out.push({ x: B.x, y: B.y, r: 130, boss: B }); // (nothing to aim at while the Admiral is invisible)
   for (const m of B.minions) if (!m.dead) out.push({ x: m.x, y: m.y, r: 30, minion: m });
   return out;
 }
@@ -52,8 +62,8 @@ function killMinion(run, m, api, hooks) {
   const B = run.boss;
   if (m.dead) return;
   m.dead = true; B.hp -= 1; B.flash = 0.25;
-  api.burst(m.x, m.y, m.kind === 'tentacle' ? '#b48cff' : m.kind === 'keg' ? '#8a5a2b' : '#cfd6de', 14, true); api.ring(m.x, m.y);
-  if (m.kind === 'keg') { api.burst(m.x, m.y, '#ff9a2e', 12, true); sfx.boom(m.x, m.y); } else sfx.crumble(m.kind === 'drone' ? 'iron' : 'wood', m.x, m.y);
+  api.burst(m.x, m.y, BOSS_KINDS[B.kind].burst || (m.kind === 'tentacle' ? '#b48cff' : m.kind === 'keg' ? '#8a5a2b' : '#cfd6de'), 14, true); api.ring(m.x, m.y);
+  if (m.kind === 'keg') { boomFx(run, m.x, m.y, 85, 'fire'); sfx.explosion(m.x, m.y); } else if (BOSS_KINDS[B.kind].boom) { boomFx(run, m.x, m.y, 62, BOSS_KINDS[B.kind].boom); sfx.crumble('iron', m.x, m.y); if (m.kind === 'chestling') api.coins(m.x + 200, m.y, 4, 2); } else sfx.crumble(m.kind === 'drone' ? 'iron' : 'wood', m.x, m.y);
   hooks.minion(m);
   checkDead(run, api, hooks);
 }
@@ -63,9 +73,47 @@ function checkDead(run, api, hooks) {
   if (B.dead || B.hp > 0.001) return;
   B.dead = true; B.deadT = 0; B.hp = 0;
   for (const m of B.minions) m.dead = true; B.marks = [];
-  for (let i = 0; i < 6; i++) setTimeout(() => { api.burst(B.x + rand(-120, 120), B.y + rand(-90, 90), i % 2 ? '#ff9a2e' : '#ffe27a', 22, true); api.ring(B.x, B.y); sfx.explosion(B.x, B.y, true); }, i * 180);
+  for (let i = 0; i < 6; i++) setTimeout(() => { boomFx(run, B.x + rand(-120, 120), B.y + rand(-90, 90), 95 + i * 22, i % 3 === 1 ? 'gold' : 'fire'); sfx.explosion(B.x, B.y, true); }, i * 180);
   api.shake(0.6);
   hooks.defeated(B, Math.round(BOSS.gold[B.big]));
+}
+
+/* ---------- the third move ---------- */
+// bands across the water: m = { x, y, a (angle), line: true, delay }. They run along the river, so you slide out of them.
+const band = (run, dy, a, delay = BOSS.lineDelay, extra = {}) => { const b = run.boat, x = b.x + b.vx * delay; return { x, y: b.y + dy, a, line: true, t: 0, delay, ...extra }; };
+const SPECIAL = {
+  lines(run, B, api) { // one where you are, one to the side you'd rather go
+    const s = Math.random() < 0.5 ? -1 : 1; B.marks.push(band(run, 0, rand(-0.12, 0.12)), band(run, s * rand(210, 260), rand(-0.12, 0.12), BOSS.lineDelay + 0.35)); if (B.big) B.marks.push(band(run, -s * rand(300, 360), rand(-0.1, 0.1), BOSS.lineDelay + 0.7));
+    sfx.thunder?.(1); api.toast('⚡ The water is charged! Get out of the lines!');
+  },
+  rain(run, B, api) { // rocks walking down the river in front of you
+    const b = run.boat, n = B.big ? 9 : 7; for (let i = 0; i < n; i++) { const d = 1.3 + i * 0.24, x = b.x + b.vx * d, y = b.y + rand(-190, 190); B.marks.push({ x, y: Math.max(topBank(x) + 30, Math.min(bottomBank(x) - 30, y)), t: 0, delay: d }); }
+    sfx.roar?.(B.x, B.y); api.toast('🌋 It\'s raining rocks!');
+  },
+  pincer(run, B, api) { // a claw down each side: stay in the middle
+    B.pinch = 2; for (const s of [-1, 1]) B.marks.push(band(run, s * 185, 0, BOSS.lineDelay, { claw: s })); sfx.clang?.(B.x, B.y); api.toast('🦀 Both claws! Hold your line!');
+  },
+  bait(run, B, api) { // piles of coins, and some of them are bombs
+    const b = run.boat, n = B.big ? 6 : 5; for (let i = 0; i < n; i++) { const d = 1.5 + i * 0.3, x = b.x + b.vx * d, y = Math.max(topBank(x) + 50, Math.min(bottomBank(x) - 50, b.y + rand(-230, 230))); api.coins(x, y, 4, 2); if (i % 2) B.marks.push({ x, y, t: 0, delay: d + 0.1 }); }
+    sfx.laugh?.(B.x, B.y); api.toast('💰 Free coins! Some of them tick.');
+  },
+  broadside(run, B, api) { // he fades away and the guns fire from nowhere
+    B.hideT = 2.6; const a = (Math.random() < 0.5 ? -1 : 1) * 0.3; for (let i = 0; i < (B.big ? 4 : 3); i++) B.marks.push(band(run, (i - 1) * 270, a, BOSS.lineDelay + i * 0.35)); sfx.horn?.(B.x, B.y); api.toast('👻 The Admiral vanishes... BROADSIDE!');
+  },
+};
+function lineHit(run, B, m, api, alive) {
+  const boat = run.boat, c = Math.cos(m.a), s = Math.sin(m.a), K = BOSS_KINDS[B.kind]; B.booms.push({ x: m.x, y: m.y, a: m.a, line: true, t: 0 });
+  for (const d of [-420, -140, 140, 420]) boomFx(run, m.x + c * d, m.y + s * d, 54, K.boom); (B.kind === 'serpent' ? sfx.zap : sfx.explosion)?.(m.x, m.y);
+  if (!alive || boat.hop || boat.lift) return; let any = false;
+  for (const b of [...boat.blocks]) { const p = boat.pos(b); if (Math.abs(-(p.x - m.x) * s + (p.y - m.y) * c) < BOSS.lineW / 2) { api.hit(b, BOSS.lineDmg, p); any = true; } }
+  if (any) api.shake(0.4);
+}
+function drawLineMark(g, B, m) {
+  const f = Math.min(1, m.t / m.delay), L = 1300, W = BOSS.lineW, c = BOSS_KINDS[B.kind].burst; g.save(); g.translate(m.x, m.y); g.rotate(m.a);
+  g.fillStyle = `rgba(255,60,40,${0.1 + f * 0.2})`; g.fillRect(-L, -W / 2, L * 2, W); g.fillStyle = c; g.globalAlpha = 0.25 + 0.35 * f; g.fillRect(-L, -W / 2 * f, L * 2, W * f); g.globalAlpha = 1;
+  g.strokeStyle = `rgba(255,90,70,${0.55 + 0.4 * Math.sin(m.t * 18)})`; g.lineWidth = 4; g.setLineDash([18, 12]); g.lineDashOffset = -m.t * 60; g.strokeRect(-L, -W / 2, L * 2, W); g.setLineDash([]);
+  if (m.claw && f > 0.3) { const x = -500 + f * 520; g.fillStyle = '#7a3a22'; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(x - 60, q * 8); g.quadraticCurveTo(x - 10, q * 46, x + 74, q * 12); g.quadraticCurveTo(x + 20, q * 14, x - 60, q * 8); g.fill(); } g.fillStyle = '#e8bc62'; g.beginPath(); g.arc(x - 62, 0, 20, 0, 7); g.fill(); }
+  g.restore();
 }
 
 export function updateBoss(run, dt, api, hooks) {
@@ -83,7 +131,9 @@ export function updateBoss(run, dt, api, hooks) {
   // attacks, taking turns
   if (alive && (B.cd -= dt) <= 0) {
     B.cd = BOSS.cd[B.big] * B.cdMul;
-    if (B.n++ % 2 === 0) { // slam
+    const K = BOSS_KINDS[B.kind], turn = B.n++ % (K.special ? 3 : 2);
+    if (turn === 2) SPECIAL[K.special](run, B, api);
+    else if (turn === 0) { // slam
       const lead = 1.2, px = boat.x + boat.vx * lead, py = boat.y + boat.vy * lead;
       const spots = [[px, py], [boat.x + rand(-160, 200), boat.y + rand(-160, 160)], [boat.x + rand(-160, 200), boat.y + rand(-160, 160)]];
       if (B.big) spots.push([px + rand(-120, 120), py + rand(-120, 120)]);
@@ -95,18 +145,21 @@ export function updateBoss(run, dt, api, hooks) {
         const x = Math.max(B.x, nose + 450) + rand(80, 320), hw = halfWidth(x);
         B.minions.push({ kind: BOSS_KINDS[B.kind].minion, x, y: centerY(x) + rand(-0.7, 0.7) * hw, hp: BOSS.minionHp, t: 0, cd: 0, ph: rand(0, 6), dead: false });
       }
-      api.toast(`${BOSS_KINDS[B.kind].name} sends ${B.kind === 'kraken' ? 'tentacles' : B.kind === 'flagship' ? 'powder kegs' : 'drones'}!`);
+      api.toast(`${BOSS_KINDS[B.kind].name} sends ${K.sends ? K.sends : B.kind === 'kraken' ? 'tentacles' : B.kind === 'flagship' ? 'powder kegs' : 'drones'}!`);
     }
   }
 
+  if (B.pinch > 0) B.pinch -= dt;
+  if (B.hideT > 0) B.hideT -= dt; if (B.kind === 'admiral') B.fade = (B.fade ?? 1) + ((B.hideT > 0 ? 0.08 : 1) - (B.fade ?? 1)) * Math.min(1, dt * 4);
   // slam marks: grow, then detonate
   for (const m of B.marks) {
     m.t += dt;
-    if (m.t >= BOSS.slamDelay && !m.done) {
+    if (m.t >= (m.delay || BOSS.slamDelay) && !m.done) {
       m.done = true;
+      if (m.line) { lineHit(run, B, m, api, alive); continue; }
       B.booms.push({ x: m.x, y: m.y, t: 0 });
-      api.burst(m.x, m.y, B.kind === 'robodam' ? '#7ff0ff' : '#bfe6ff', 14, true); api.ring(m.x, m.y);
-      if (B.kind === 'flagship') sfx.boom(m.x, m.y); else sfx.splash(m.x, m.y);
+      boomFx(run, m.x, m.y, BOSS.slamR * 0.95, BOSS_KINDS[B.kind].boom || (B.kind === 'flagship' ? 'fire' : B.kind === 'robodam' ? 'bolt' : 'water'));
+      if (B.kind === 'flagship' || BOSS_KINDS[B.kind].loud) sfx.explosion(m.x, m.y); else sfx.splash(m.x, m.y);
       if (alive && !boat.hop && !boat.lift) {
         let any = false; // (api.hit applies the boat damage multiplier; it used to be applied twice)
         for (const b of [...boat.blocks]) { const p = boat.pos(b); if ((p.x - m.x) ** 2 + (p.y - m.y) ** 2 < BOSS.slamR ** 2) { api.hit(b, BOSS.slamDmg, p); any = true; } }
@@ -156,7 +209,8 @@ export function drawBossUnder(g, run) {
   if (!B) return;
   // slam warnings
   for (const m of B.marks) {
-    const f = m.t / BOSS.slamDelay, pulse = 0.5 + 0.5 * Math.sin(m.t * 18);
+    if (m.line) { drawLineMark(g, B, m); continue; }
+    const f = Math.min(1, Math.max(0, m.t / (m.delay || BOSS.slamDelay))), pulse = 0.5 + 0.5 * Math.sin(m.t * 18);
     g.fillStyle = `rgba(255,60,40,${0.1 + f * 0.2})`; g.beginPath(); g.arc(m.x, m.y, BOSS.slamR, 0, 7); g.fill();
     g.strokeStyle = `rgba(255,80,60,${0.5 + pulse * 0.4})`; g.lineWidth = 4; g.setLineDash([12, 8]);
     g.beginPath(); g.arc(m.x, m.y, BOSS.slamR, 0, 7); g.stroke(); g.setLineDash([]);
@@ -165,7 +219,8 @@ export function drawBossUnder(g, run) {
     if (f > 0.55) {
       const k = (f - 0.55) / 0.45, h = (1 - k) * 260;
       g.save(); g.translate(m.x, m.y - h);
-      if (B.kind === 'kraken') { g.fillStyle = '#7a3fb8'; g.beginPath(); g.ellipse(0, 0, 26, 40 + k * 20, 0, 0, 7); g.fill(); g.fillStyle = '#e0b8ff'; for (let i = -2; i <= 2; i++) { g.beginPath(); g.arc(0, i * 12, 5, 0, 7); g.fill(); } }
+      if (DROP_ART[B.kind]) DROP_ART[B.kind](g, k);
+      else if (B.kind === 'kraken') { g.fillStyle = '#7a3fb8'; g.beginPath(); g.ellipse(0, 0, 26, 40 + k * 20, 0, 0, 7); g.fill(); g.fillStyle = '#e0b8ff'; for (let i = -2; i <= 2; i++) { g.beginPath(); g.arc(0, i * 12, 5, 0, 7); g.fill(); } }
       else if (B.kind === 'flagship') { g.fillStyle = '#1e1f22'; g.beginPath(); g.arc(0, 0, 14 + k * 8, 0, 7); g.fill(); g.fillStyle = '#ff9a2e'; g.beginPath(); g.arc(-4, -4, 4, 0, 7); g.fill(); }
       else { g.globalAlpha = 0.85; g.fillStyle = '#7ff0ff'; g.fillRect(-8 - k * 8, -400, 16 + k * 16, 400 + h * 0); g.globalAlpha = 1; }
       g.restore();
@@ -173,6 +228,7 @@ export function drawBossUnder(g, run) {
   }
   for (const bm of B.booms) {
     const k = bm.t / 0.6;
+    if (bm.line) { const L = 1300, c = BOSS_KINDS[B.kind].burst; g.save(); g.translate(bm.x, bm.y); g.rotate(bm.a); g.globalAlpha = 1 - k; g.fillStyle = c; g.fillRect(-L, -BOSS.lineW / 2 * (1 - k * 0.5), L * 2, BOSS.lineW * (1 - k * 0.5)); g.fillStyle = '#ffffff'; g.fillRect(-L, -BOSS.lineW / 5 * (1 - k), L * 2, BOSS.lineW / 2.5 * (1 - k)); g.restore(); continue; }
     g.strokeStyle = `rgba(255,255,255,${1 - k})`; g.lineWidth = 6; g.beginPath(); g.arc(bm.x, bm.y, BOSS.slamR * (0.6 + k), 0, 7); g.stroke();
   }
   // minions
@@ -184,7 +240,8 @@ function drawMinion(g, m, t) {
   const rise = Math.min(1, m.t * 3);
   g.fillStyle = 'rgba(0,20,40,.3)'; g.beginPath(); g.ellipse(4, 8, 30, 14, 0, 0, 7); g.fill();
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 4, 32 + Math.sin(t * 6 + m.ph) * 3, 14, 0, 0, 7); g.stroke();
-  if (m.kind === 'tentacle') {
+  if (MINION_ART[m.kind]) MINION_ART[m.kind](g, t, m);
+  else if (m.kind === 'tentacle') {
     const sway = Math.sin(t * 4 + m.ph) * 10;
     g.strokeStyle = '#6a2fa8'; g.lineCap = 'round'; g.lineWidth = 22 * rise;
     g.beginPath(); g.moveTo(0, 4); g.quadraticCurveTo(sway, -30 * rise, sway * 1.6, -56 * rise); g.stroke();
@@ -215,8 +272,9 @@ export function drawBoss(g, run) {
   const t = run.t;
   g.save(); g.translate(B.x, B.y);
   if (B.dead) { g.globalAlpha = Math.max(0, 1 - B.deadT / 3); g.rotate(B.deadT * 0.3); }
-  g.fillStyle = 'rgba(0,20,40,.3)'; g.beginPath(); g.ellipse(14, 24, 190, 120, 0, 0, 7); g.fill();
-  if (B.kind === 'kraken') drawKraken(g, t, B);
+  g.fillStyle = `rgba(0,20,40,${0.3 * (B.fade ?? 1)})`; g.beginPath(); g.ellipse(14, 24, 190, 120, 0, 0, 7); g.fill();
+  if (BOSS_ART[B.kind]) { g.save(); BOSS_ART[B.kind](g, t, B); g.restore(); }
+  else if (B.kind === 'kraken') drawKraken(g, t, B);
   else if (B.kind === 'flagship') drawFlagship(g, t, B);
   else drawRobo(g, t, B);
   if (B.flash > 0) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,255,255,${B.flash * 1.6})`; g.beginPath(); g.ellipse(0, 0, 170, 120, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }

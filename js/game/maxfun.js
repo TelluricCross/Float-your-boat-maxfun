@@ -8,6 +8,7 @@
 //   ghost      a see-through replay of your best run to race against
 //   cosmetics  paint, a flag and a wake trail on your boat (bought in the Daily tab)
 //   collection notes every creature you meet for the collection book
+import { boomFx } from './explosions.js';
 import { PARTS, S, WORLD, GOAL, ACTIVES, CORE, THEMES, ENDLESS, SPECIAL_SHOP, RANDOM_THEMES, buildCourse } from '../config.js';
 import { meta, saveMeta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, onNotice, today, earnSpin } from '../meta.js';
 import { centerY, halfWidth, topBank, bottomBank, stageValue, course, currentAt, stageIndex } from '../world/river.js';
@@ -18,7 +19,7 @@ import { bumpStat, peakStat, say } from './narrator.js';
 import { Vessel } from './vessel.js';
 import { $, rand, fmt } from '../util.js';
 import { startPet, updatePet, drawPetInRun } from './pets.js';
-import { startBoss, updateBoss, drawBoss, drawBossUnder, drawBossBar, bossTargets, shootBoss, bossEscape, BOSS_KINDS } from './bosses.js';
+import { startBoss, updateBoss, drawBossUnder, drawBossBar, bossTargets, shootBoss, bossEscape, BOSS_KINDS } from './bosses.js';
 
 /* ---------- upgrades ---------- */
 // Each upgrade lasts for one stage: it switches off when the next stage starts (only Thick Hull's repair stays).
@@ -380,6 +381,7 @@ function openBox(run, box) {
     let n = 0;
     for (const r of run.world.rocks) if (!r.dead && Math.abs(r.x - boat.x) < 1000 && Math.abs(r.y - boat.y) < 700) { hooks.damageRock(r, 99999); n++; }
     for (const l of run.world.logs) if (!l.dead && Math.abs(l.x - boat.x) < 1000) { l.dead = true; api.burst(l.x, l.y, '#8a5a2b', 10, true); n++; }
+    boomFx(run, boat.x + 260, boat.y, 220, 'fire'); boomFx(run, boat.x + 520, boat.y - 160, 150, 'fire'); boomFx(run, boat.x + 420, boat.y + 190, 150, 'fire'); sfx.explosion(boat.x + 300, boat.y, true);
     api.shake(0.5); what = `a sponsored explosion (${n} obstacles gone)`;
   } else { if (run.act) for (const t of run.act.types) run.act.cd[t] = 0; what = 'all active blocks recharged'; }
   F.boxesOpened++; questEvent('sponsor', 1); bumpStat('sponsorBoxes');
@@ -418,7 +420,7 @@ export function funStageChange(run, si, prevSi) {
   if (THEMES[th]?.procedural) F.hardFlash = { title: 'CRAZY STAGE!', name: 'Anything can happen', sub: '', fireworks: true };
   if ((run.endless ? (si + 1) % 5 === 0 : (si === 4 || si === 9 || si === 14)) && !THEMES[th]?.treasure) { // (stage 15 only exists on River+5) // bosses: stages 5 and 10 (and every 5th on the Endless River)
     const kinds = Object.keys(BOSS_KINDS).filter(k => k !== F.lastBoss);
-    F.lastBoss = kinds[Math.floor(Math.random() * kinds.length)];
+    F.lastBoss = THEMES[th]?.boss || kinds[Math.floor(Math.random() * kinds.length)]; // (a boss lair always has its own)
     F.bossAt = { t: run.t + 3, si, kind: F.lastBoss };
   }
   if (si === 5 && run.cons?.pit && !F.pitDone) { F.pitDone = true; document.querySelector('#buffs .buff[data-c="pit"]')?.classList.add('used'); for (const b of run.boat.blocks) { b.hp = b.max; b.dormant = false; } api.toast('🔧 PIT STOP! Every block fully repaired.'); } // (Pit Stop consumable)
@@ -699,7 +701,6 @@ export function funDrawOver(g, run) {
     g.restore(); g.restore();
   }
   drawPetInRun(g, run);
-  drawBoss(g, run);
 }
 
 // 🧭 new run screen layouts: combo and streak in one small card

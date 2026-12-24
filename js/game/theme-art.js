@@ -8,6 +8,7 @@ import { HAZARDS } from '../config.js';
 import { candyDecor, drawGumdrop } from './candy.js';
 import { installMegaDecor } from './mega-art.js';
 import { MEGA_ROCKS } from './mega-hazards.js';
+import { TRICK_ROCKS } from './tricks-art.js';
 import { FISH_ROCKS } from './fishrun.js';
 
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -243,7 +244,7 @@ Object.assign(DECOR, {
 });
 
 Object.assign(DECOR, DECOR_X);
-installMegaDecor(DECOR); Object.assign(ROCK_X, MEGA_ROCKS, FISH_ROCKS);
+installMegaDecor(DECOR); Object.assign(ROCK_X, MEGA_ROCKS, FISH_ROCKS, TRICK_ROCKS);
 DECOR.candy = candyDecor; // Candy Factory: lollipop trees, gumdrop bushes, candy-cane smokestacks, the Gingerbread Crew
 export function drawDecor(g, x0, x1, tree, t) {
   for (let i = Math.floor(x0 / 70); i <= x1 / 70; i++) {
@@ -564,26 +565,43 @@ export function drawDragon(g, d, t) {
   const ang = Math.atan2(d.vy, d.vx || 1), flap = Math.sin(d.flap), K = HAZARDS.dragon.size || 1;
   g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(d.x + 60 * K, d.y + 90 * K, 50 * K, 22 * K, ang, 0, 7); g.fill(); // shadow on the water
   g.save(); g.translate(d.x, d.y); g.rotate(ang); g.scale(K, K);
-  // wings
-  g.fillStyle = '#7a1414';
+  // wings: a bony arm, three long fingers and skin stretched between them, folding as they beat
   for (const s of [-1, 1]) {
-    g.beginPath(); g.moveTo(-6, 0); g.lineTo(-20, s * (48 + flap * 18)); g.lineTo(8, s * (40 + flap * 14)); g.lineTo(14, s * 6); g.closePath(); g.fill();
+    const f = 46 + flap * 16, tip = [[14, f * 0.62], [-4, f * 1.18], [-24, f * 1.02], [-34, f * 0.62]], P = tip.map(([x, y]) => [x, y * s]), sh = [10, s * 5], bk = [-20, s * 5];
+    const gr = g.createLinearGradient(0, s * 6, -8, s * f); gr.addColorStop(0, '#6a1210'); gr.addColorStop(0.6, '#a8281a'); gr.addColorStop(1, '#d8542a');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(...sh); g.lineTo(...P[0]); g.quadraticCurveTo(8, s * f * 0.95, ...P[1]);
+    g.quadraticCurveTo(-12, s * f * 0.86, ...P[2]); g.quadraticCurveTo(-24, s * f * 0.7, ...P[3]); g.quadraticCurveTo(-22, s * f * 0.32, ...bk); g.closePath(); g.fill();
+    g.strokeStyle = '#4a0a0a'; g.lineCap = 'round'; g.lineWidth = 1.5; for (const q of [P[1], P[2], P[3]]) { g.beginPath(); g.moveTo(...P[0]); g.quadraticCurveTo((P[0][0] + q[0]) / 2 - 3, (P[0][1] + q[1]) / 2 - s * 4, ...q); g.stroke(); }
+    g.strokeStyle = '#c8382a'; g.lineWidth = 4.2; g.beginPath(); g.moveTo(...sh); g.lineTo(...P[0]); g.stroke();
+    g.strokeStyle = '#d8b88a'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(...P[0]); g.lineTo(P[0][0] + 5, P[0][1] + s * 4); g.stroke(); // wing claw
   }
-  g.fillStyle = '#c42a1e'; g.beginPath(); g.ellipse(0, 0, 30, 11, 0, 0, 7); g.fill();                  // body
-  g.beginPath(); g.moveTo(-26, 0); g.quadraticCurveTo(-48, Math.sin(t * 4) * 10, -62, 0); g.lineWidth = 6; g.strokeStyle = '#c42a1e'; g.stroke(); // tail
-  g.fillStyle = '#e04a2e'; g.beginPath(); g.ellipse(32, 0, 12, 8, 0, 0, 7); g.fill();                  // head
-  g.fillStyle = '#ffd23f'; circle(g, 36, -4, 2); circle(g, 36, 4, 2);                                    // eyes
-  g.fillStyle = '#f2e3c0'; g.beginPath(); g.moveTo(26, -7); g.lineTo(20, -15); g.lineTo(30, -8); g.fill(); g.beginPath(); g.moveTo(26, 7); g.lineTo(20, 15); g.lineTo(30, 8); g.fill();
+  // tail: tapering links that sway, ending in a spade
+  const tail = Array.from({ length: 9 }, (_, i) => [-22 - i * 5.4, Math.sin(t * 4 - i * 0.55) * i * 1.25]);
+  tail.forEach(([x, y], i) => { g.fillStyle = i % 2 ? '#a82218' : '#c42a1e'; circle(g, x, y, 7 - i * 0.62); });
+  const [tx, ty] = tail[8]; g.fillStyle = '#7a1414'; g.beginPath(); g.moveTo(tx + 2, ty); g.lineTo(tx - 5, ty - 7); g.lineTo(tx - 14, ty); g.lineTo(tx - 5, ty + 7); g.closePath(); g.fill();
+  // legs tucked back
+  g.fillStyle = '#9a1e16'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(-14, s * 10, 8, 4, s * 0.5, 0, 7); g.fill(); g.fillStyle = '#d8b88a'; circle(g, -21, s * 12.5, 1.3); circle(g, -20, s * 14.5, 1.3); g.fillStyle = '#9a1e16'; }
+  // body, neck, scales and a row of spines down the back
+  g.fillStyle = '#c42a1e'; g.beginPath(); g.ellipse(-2, 0, 25, 11, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(14, -8); g.quadraticCurveTo(26, -6, 32, -5); g.lineTo(32, 5); g.quadraticCurveTo(26, 6, 14, 8); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(90,8,8,.55)'; g.lineWidth = 0.9; for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const x = -20 + i * 5; g.beginPath(); g.arc(x, s * 4.6, 2.6, -1.2, 1.2); g.stroke(); if (i > 1 && i < 7) { g.beginPath(); g.arc(x - 2, s * 8, 2.2, -1.2, 1.2); g.stroke(); } }
+  g.fillStyle = '#ffb04a'; for (let i = 0; i < 9; i++) { const x = 24 - i * 6, w = 2.6 - Math.abs(i - 4) * 0.25; g.beginPath(); g.moveTo(x + 3, 0); g.lineTo(x - 2, -w); g.lineTo(x - 5, 0); g.lineTo(x - 2, w); g.closePath(); g.fill(); }
+  // head: snout, nostrils with a wisp of smoke, brow ridges, slit eyes, swept horns
+  g.fillStyle = '#e8d8b0'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(33, s * 5); g.quadraticCurveTo(24, s * 9, 15, s * 15); g.quadraticCurveTo(27, s * 13, 37, s * 6.5); g.closePath(); g.fill(); }
+  g.fillStyle = '#d83a26'; g.beginPath(); g.moveTo(28, -6); g.quadraticCurveTo(36, -9.5, 42, -6); g.quadraticCurveTo(50, -5, 53, -2.6); g.lineTo(53, 2.6); g.quadraticCurveTo(50, 5, 42, 6); g.quadraticCurveTo(36, 9.5, 28, 6); g.closePath(); g.fill();
+  g.fillStyle = '#8a1812'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(39, s * 6.4, 5, 1.6, s * 0.25, 0, 7); g.fill(); circle(g, 51, s * 1.6, 0.9); }
+  g.fillStyle = '#ffd23f'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(40, s * 4.4, 2.6, 1.7, s * 0.25, 0, 7); g.fill(); } g.fillStyle = '#1a0a08'; g.fillRect(38.6, -4.9, 3, 0.9); g.fillRect(38.6, 4, 3, 0.9);
   g.restore();
 }
 
-export function drawFireball(g, f) {
-  const n = Math.hypot(f.vx, f.vy) || 1, K = HAZARDS.dragon.fireSize || 1;
-  for (let i = 4; i >= 0; i--) {
-    g.fillStyle = `rgba(255,${120 + i * 20},40,${0.15 + (4 - i) * 0.12})`;
-    circle(g, f.x - f.vx / n * i * 9 * K, f.y - f.vy / n * i * 9 * K, (12 - i * 1.5) * K);
+export function drawFireball(g, f) { // a white-hot core in rolling flame, with a ragged burning tail
+  const n = Math.hypot(f.vx, f.vy) || 1, K = HAZARDS.dragon.fireSize || 1, ux = f.vx / n, uy = f.vy / n, now = performance.now() / 1000, op = g.globalCompositeOperation;
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 9; i >= 0; i--) {
+    const w = Math.sin(now * 22 + i * 1.9) * i * 0.9 * K, x = f.x - ux * i * 6.5 * K - uy * w, y = f.y - uy * i * 6.5 * K + ux * w, r = (15 - i * 1.15) * K, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(255,${200 - i * 14},${90 - i * 9},${0.62 - i * 0.045})`); gr.addColorStop(1, 'rgba(255,60,10,0)'); g.fillStyle = gr; circle(g, x, y, r);
   }
-  g.fillStyle = '#fff3b0'; circle(g, f.x, f.y, 6 * K);
+  const c = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, 9 * K); c.addColorStop(0, '#ffffff'); c.addColorStop(0.5, '#ffe89a'); c.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = c; circle(g, f.x, f.y, 9 * K);
+  g.globalCompositeOperation = op;
 }
 
 
@@ -695,21 +713,26 @@ export function drawMosasaur(g, m, t) {
   g.translate(m.x, m.y); g.rotate(m.a); g.scale(k, k);
   const sw = Math.sin(m.swim), body = m.flash > 0 ? '#9ed6b8' : '#3f6f5a', belly = '#6f9a80';
   g.fillStyle = 'rgba(0,30,40,.25)'; g.beginPath(); g.ellipse(6, 8, 70, 18, 0, 0, 7); g.fill();
-  // tail
-  g.strokeStyle = body; g.lineWidth = 12; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(-30, 0); g.quadraticCurveTo(-55, sw * 10, -75, sw * 16); g.stroke();
-  g.fillStyle = body; g.beginPath(); g.moveTo(-72, sw * 16); g.lineTo(-92, sw * 16 - 14); g.lineTo(-86, sw * 16); g.lineTo(-92, sw * 16 + 14); g.closePath(); g.fill();
-  // flippers
+  const dark = m.flash > 0 ? '#7ab898' : '#2a5044', stripe = m.flash > 0 ? '#c8f0d8' : '#1e3c36';
+  // tail: tapering, swaying, with a forked fluke
+  g.lineCap = 'round'; for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? dark : body; const x = -34 - i * 5.6, y = sw * (i * i) * 0.32; circle(g, x, y, 10 - i * 0.95); }
+  const ex = -78, ey = sw * 17; g.fillStyle = dark; g.beginPath(); g.moveTo(ex + 6, ey); g.quadraticCurveTo(ex - 6, ey - 5, ex - 19, ey - 17); g.quadraticCurveTo(ex - 9, ey - 3, ex - 9, ey); g.quadraticCurveTo(ex - 9, ey + 3, ex - 17, ey + 14); g.quadraticCurveTo(ex - 6, ey + 5, ex + 6, ey); g.fill();
+  // flippers: broad paddles with finger bones showing through
   for (const [fx, s] of [[18, 1], [18, -1], [-18, 1], [-18, -1]]) {
-    g.save(); g.translate(fx, s * 12); g.rotate(s * (0.7 + sw * 0.25 * (fx > 0 ? 1 : -1)));
-    g.fillStyle = belly; g.beginPath(); g.ellipse(0, s * 10, 6, 14, 0, 0, 7); g.fill(); g.restore();
+    g.save(); g.translate(fx, s * 11); g.rotate(s * (0.7 + sw * 0.25 * (fx > 0 ? 1 : -1))); const L = fx > 0 ? 27 : 20;
+    g.fillStyle = dark; g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(-10, s * L * 0.6, -1, s * L); g.quadraticCurveTo(8, s * L * 0.7, 7, 0); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(150,200,175,.45)'; g.lineWidth = 1; for (const q of [-3.5, 0, 3.5]) { g.beginPath(); g.moveTo(q, s * 3); g.lineTo(q * 0.8 - 1, s * L * 0.8); g.stroke(); } g.restore();
   }
-  // body
-  g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, 42, 15, 0, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(-4, -5, 30, 4, 0, 0, 7); g.fill();
+  // body: striped back, pale sides, scales and a bony ridge
+  g.fillStyle = belly; g.beginPath(); g.ellipse(0, 0, 44, 16, 0, 0, 7); g.fill();
+  g.fillStyle = body; g.beginPath(); g.ellipse(-1, 0, 43, 12.5, 0, 0, 7); g.fill();
+  g.fillStyle = stripe; for (let i = 0; i < 7; i++) { const x = -30 + i * 10, w = 11 * Math.sqrt(Math.max(0, 1 - (x / 44) ** 2)); g.beginPath(); g.moveTo(x - 2.4, -w); g.quadraticCurveTo(x + 2.5, 0, x - 2.4, w); g.lineTo(x + 1.6, w); g.quadraticCurveTo(x + 5.5, 0, x + 1.6, -w); g.closePath(); g.globalAlpha = Math.max(0, m.alpha) * 0.6; g.fill(); } g.globalAlpha = Math.max(0, m.alpha);
+  g.strokeStyle = 'rgba(15,40,34,.4)'; g.lineWidth = 0.8; for (let i = 0; i < 13; i++) for (const s of [-1, 1]) { g.beginPath(); g.arc(-32 + i * 5.2, s * (4.5 + (i % 2) * 3), 2.4, 1.9, 4.4); g.stroke(); }
+  g.fillStyle = '#9ac8ae'; for (let i = 0; i < 11; i++) { const x = 30 - i * 6.4; g.beginPath(); g.moveTo(x + 2.8, 0); g.lineTo(x - 1.6, -2); g.lineTo(x - 3.8, 0); g.lineTo(x - 1.6, 2); g.closePath(); g.fill(); }
+  g.fillStyle = body; g.beginPath(); g.moveTo(24, -11); g.quadraticCurveTo(34, -11.5, 40, -10); g.lineTo(40, 10); g.quadraticCurveTo(34, 11.5, 24, 11); g.closePath(); g.fill(); // neck
   // head: the mouth opens toward you (seen from above) when it lunges
   drawTopJaws(g, 34, 32, 10, m.jaw, body, belly);
-  g.fillStyle = '#ffdd55'; circle(g, 42, -7, 2.4); circle(g, 42, 7, 2.4);
+  for (const s of [-1, 1]) { g.fillStyle = dark; g.beginPath(); g.ellipse(41, s * 7.6, 5, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#ffdd55'; circle(g, 42, s * 7, 2.3); g.fillStyle = '#141008'; g.fillRect(40.6, s * 7 - 0.5, 3, 1); }
   g.restore();
   if (m.hp < m.max && m.alpha > 0.5) healthBar(g, m.x, m.y - 40 * (HAZARDS.mosasaur.size || 1), 90, m.hp / m.max);
 }

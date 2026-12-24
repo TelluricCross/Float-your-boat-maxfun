@@ -4,7 +4,7 @@ import { limitHard } from '../game/mega-themes.js';
 import { STAGES, WORLD, PHYSICS, RANDOM_THEMES, buildCourse, SLOTS, TREASURE_THEMES, TREASURE_CHANCE, THEMES, ENDLESS, STAGE_LUCK } from '../config.js';
 import { HARD_RULES } from '../game/mega-themes.js';
 import { PROC_SLOT } from '../game/procedural.js';
-import { HARD_THEMES } from '../game/mega-themes.js';
+import { HARD_THEMES, placeLairs } from '../game/mega-themes.js';
 import { rollProcedural } from '../game/procedural.js';
 import { clamp } from '../util.js';
 
@@ -30,7 +30,7 @@ export function pickCourse(luck = {}, extra = 0) {
   const ordinary = () => out.map((k, j) => j).filter(j => j > 0 && !CS.hard.includes(j) && !CS.boss.includes(j) && j !== PROC_SLOT && !THEMES[out[j]]?.treasure);
   for (const i of [...CS.hard, ...CS.boss]) if (i < out.length && THEMES[out[i]]?.treasure) { const ok = ordinary(), j = ok[Math.floor(Math.random() * ok.length)]; if (j !== undefined) [out[i], out[j]] = [out[j], out[i]]; }
   for (const i of CS.hard) if (i < out.length && !THEMES[out[i]]?.hard) { const spare = HARD_THEMES.filter(k => !out.includes(k)); if (spare.length) out[i] = spare[Math.floor(Math.random() * spare.length)]; }
-  return buildCourse(out, extra > 0);
+  return buildCourse(placeLairs(out, CS.boss), extra > 0);
 }
 
 // Map upgrades: each ordinary random stage (not River Run, the hard stages, the boss stages 5 and 10, or the Crazy Stage)
@@ -66,7 +66,7 @@ export function pickEndlessCourse() {
     out.push(crazy || ((m === 3 || m === 6) ? take(hp, HARD_THEMES, out[i - 1]) : take(np, normal, out[i - 1])));
   }
   for (const k of new Set(out)) if (THEMES[k]?.procedural) rollProcedural(Math.random, k); // a fresh mix for every Crazy Stage
-  return buildCourse(out);
+  return buildCourse(placeLairs(out, out.map((k, i) => i).filter(i => i % 5 === 4))); // (every 5th stage has a boss)
 }
 
 // A tunnel covers every stage change: from `before` metres before the new stage to `after` metres into it.

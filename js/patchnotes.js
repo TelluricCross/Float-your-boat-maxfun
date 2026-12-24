@@ -1,6 +1,15 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '8.3', date: 'Dec 24, 2026', notes: [
+    '🗺️ 100 new stages: 66 regular, 12 hard, 9 chill, 5 treasure and 8 boss lairs.',
+    '🛹 New on the river: jump ramps, hoop chains, shortcut doorways, geysers, mines, wrecking balls, spinning blades, closing gates, twisters, rolling boulders, searchlights and laser beams.',
+    '👹 5 new bosses, each with its own special move: Storm Serpent, Magma Titan, Clockwork Crab, Mega Mimic and Phantom Admiral. Many boss stages are now a boss\'s own lair.',
+    '🌊 Better graphics: realistic water, sharper boats and blocks, and new lighting on creatures, ships and rocks.',
+    '💥 Attacks that explode now really explode.',
+    '🎻 New music and sound: 10 sea shanties played on real instruments, matched to each stage, and recorded sound effects.',
+    '🧭 Both Auto Steer blocks know the new obstacles and plan for where they are about to be. The Advanced one also goes for ramps, hoops, doorways and treasure.',
+  ] },
   { v: '8.2', date: 'Dec 24, 2026', notes: [
     '🃏 End-of-stage upgrades are revamped: new cards, and the old ones that didn\'t fit the game anymore are gone. Every card still lasts one stage.',
     '★ Rare cards: Borrowed blocks (an active block your boat doesn\'t have, for one stage; up to 4 active block kinds) and 🌴 Chill Ahead (the next stage becomes a chill stage).',

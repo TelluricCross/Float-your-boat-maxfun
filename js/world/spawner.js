@@ -5,13 +5,15 @@ import { Vessel } from '../game/vessel.js';
 import { rand } from '../util.js';
 import { stageAt, centerY, halfWidth, topBank, bottomBank, stageValue, course, tunnelAt, TUNNEL, stageSpan } from './river.js';
 import { spawnNew } from '../game/stages-new.js';
+import { TRICK_COUNTS } from '../game/tricks.js';
+import { CHILL_KINDS } from '../game/tricks-art.js';
 
 // Stages with an exact count of something (ufoCount, villainCount...) get that many, spread evenly
 // along the stage with a little jitter (kept clear of the tunnels at each end)
 const COUNTED = { ufo: 'ufoCount', villain: 'villainCount', kitty: 'kittyCount', waterfall: 'waterfallCount', reindeer: 'reindeerCount',
   robot: 'robotCount', wall: 'wallCount', otter: 'otterCount', panda: 'pandaCount', duck: 'duckCount', goldcat: 'goldcatCount', foreman: 'foremanCount', crew: 'crewCount',
   gnometube: 'gnomeTubeCount', gnometan: 'gnomeTanCount', gnomecyber: 'gnomeCyberCount', yacht: 'yachtCount',
-  starship: 'shipCount', tosser: 'tosserCount', bison: 'bisonCount', gel: 'gelCount', rust: 'rustCount', termite: 'termiteCount', pylon: 'pylonCount', wallrow: 'wallRows' };
+  starship: 'shipCount', tosser: 'tosserCount', bison: 'bisonCount', gel: 'gelCount', rust: 'rustCount', termite: 'termiteCount', pylon: 'pylonCount', wallrow: 'wallRows', ...CHILL_KINDS, ...TRICK_COUNTS };
 function plans() {
   const C = course(), out = {};
   for (const [k, key] of Object.entries(COUNTED)) {
@@ -37,7 +39,7 @@ export function createWorld() {
     rocks: [], logs: [], pirates: [], coins: [], features: [], zones: [], wells: [], dragons: [], fireballs: [],
     ufos: [], mosasaurs: [], catapults: [], lobs: [], boarders: [],
     throwers: [], balls: [], reindeer: [], villains: [], missiles: [], lasercats: [], kitties: [], falls: [],
-    robots: [], waves: [], walls: [], critters: [], lilies: [], foremen: [], mega: [], zships: [], zbolts: [], ztossers: [], zwalkers: [], yachts: [], goldtoss: [],
+    robots: [], waves: [], walls: [], critters: [], lilies: [], foremen: [], mega: [], zships: [], zbolts: [], ztossers: [], zwalkers: [], yachts: [], goldtoss: [], tricks: [],
     active: [], activeZones: [], activeWells: [], nextX: WORLD.START_X + 420,
     mobsIn: {}, // random mobs spawned so far, per stage index
   };

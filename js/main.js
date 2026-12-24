@@ -17,6 +17,7 @@ import { dockLine, setNarratorVisible } from './game/narrator.js';
 import { save, resetProgress, persist } from './save.js';
 import { unlock, setMusic, setSfx, musicOn, sfxOn, refreshButtons, setMusicVol, setSfxVol, sfx } from './audio/sound.js';
 import { setMusicStyle } from './audio/music.js';
+import './audio/real.js'; // (swaps the sound effects for real recordings)
 import { renderFun, renderLaunch, initFun, showStreak, funDot } from './screens/fun.js';
 import { renderPets, initPets } from './screens/pets.js';
 import { renderPhotos } from './screens/photos.js';

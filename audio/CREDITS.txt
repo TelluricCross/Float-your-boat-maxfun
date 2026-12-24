@@ -1,0 +1,11 @@
+Every recording in music.mp3 and sfx.mp3 is CC0 (public domain). No credit is required; thank you anyway to:
+
+Instruments and drums
+  Versilian Community Sample Library (VCSL) and VS Chamber Orchestra: Community Edition (VSCO 2 CE),
+  by Versilian Studios: https://github.com/sgossner/VCSL  https://github.com/sgossner/VSCO-2-CE
+
+Sound effects
+  Kenney (https://kenney.nl), authors on OpenGameArt (https://opengameart.org) and Freesound (https://freesound.org),
+  through the game-sound-effects collection: https://www.npmjs.com/package/game-sound-effects
+
+The recordings were trimmed, set to an even loudness and packed into the two files.

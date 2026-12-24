@@ -8,7 +8,7 @@ import { MEGA_THEMES, HARD_RULES } from './mega-themes.js';
 export const PROC_SLOT = 8; // stage 9 (index 0 = stage 1)
 const LOOK = ['land', 'bank', 'water', 'deep', 'tree', 'ground'];
 const NOT_HAZARD = new Set([...LOOK, 'name', 'rockStyle', 'decor', 'decor2', 'hard', 'wrecks', 'treasure', 'chill', 'coins', 'flowMul', 'procedural', 'decorFrom', 'parts',
-  'lanes', 'traffic', 'carSkin', 'walkers', 'walkerSkins', 'half', 'bend']); // city traffic/people and canyon shapes stay with their own stages
+  'lanes', 'traffic', 'carSkin', 'walkers', 'walkerSkins', 'half', 'bend', 'boss']); // city traffic/people and canyon shapes stay with their own stages
 const BASE = { ...MEGA_THEMES.procedural };
 
 export function placeProcedural(themes, rng = Math.random) {

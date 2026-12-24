@@ -12,6 +12,7 @@
 //   spiked    spiked banks: any block that scrapes a bank takes damage
 //   fireRain  extra lava bombs on top of the stage's usual ones
 // Bison, rust monsters, termite swarms and pylons can be driven off by cannonballs and pets (see actives.js targets).
+import { boomFx } from './explosions.js';
 import { zGroundTile } from './new-stages-art.js';
 import { S, PARTS, HAZARDS, THEMES, WORLD } from '../config.js';
 import { topBank, bottomBank, centerY, halfWidth, stageSpan, course, stageIndex, tunnelAt } from '../world/river.js';
@@ -112,7 +113,7 @@ export function updateMega(run, dt, api) {
           api.hit(b, B.dmg * (metal ? 1 : 0.6) * (PARTS[b.t].zap || 1), p);
           if (metal) for (const o of boat.blocks) if (o !== b && METAL.has(o.t) && Math.abs(o.c - b.c) + Math.abs(o.r - b.r) === 1) api.hit(o, B.dmg * B.chain, boat.pos(o), false);
         }
-        M.flashAt = { x: p.x, y: p.y, t: 0 }; sfx.zap?.(p.x, p.y); api.burst(p.x, p.y, '#fff6a0', 14, true); api.shake(0.3);
+        M.flashAt = { x: p.x, y: p.y, t: 0 }; sfx.zap?.(p.x, p.y); boomFx(run, p.x, p.y, 48, 'bolt'); api.shake(0.3);
         M.bolt = null; M.boltT = B.every / rate(st.bolts) * rand(0.75, 1.25);
       }
     } else if ((M.boltT -= dt) <= 0) {

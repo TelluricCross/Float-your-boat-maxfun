@@ -1,6 +1,6 @@
 // Service worker: stores the game on the phone so it opens instantly and plays offline.
 // Bump VERSION whenever you change any game file, so phones fetch the new version.
-const VERSION = 'float-your-boat-max-fun-8.2-r2'; // '-rN' = a hidden update (same version shown, phones still fetch it)
+const VERSION = 'float-your-boat-max-fun-8.3'; // '-rN' = a hidden update (same version shown, phones still fetch it)
 const FILES = [
   './',
   'css/styles.css',
@@ -16,7 +16,14 @@ const FILES = [
   'fonts/LilitaOne-Regular.woff',
   'fonts/Nunito-VariableFont_wght.woff',
   'js/art.js',
+  'js/blockfx.js',
   'js/audio/music.js',
+  'js/audio/samples.js',
+  'js/audio/real.js',
+  'js/audio/songs.js',
+  'js/audio/sound-index.js',
+  'audio/music.mp3',
+  'audio/sfx.mp3',
   'js/audio/sound.js',
   'js/boat.js',
   'js/config.js',
@@ -97,6 +104,9 @@ const FILES = [
   'js/game/gnome-stages.js',
   'js/game/gnome-art.js',
   'js/game/gnome34.js',
+  'js/game/water.js',
+  'js/game/mobshade.js',
+  'js/game/explosions.js', 'js/game/more-themes.js', 'js/game/tricks.js', 'js/game/tricks-art.js', 'js/game/bosses-art.js',
   'js/util.js',
   'js/world/river.js',
   'js/world/spawner.js',

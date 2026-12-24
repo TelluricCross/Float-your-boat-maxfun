@@ -6,7 +6,7 @@ import { wheelCons } from './consumables.js';
 import { save, persist, addParts, owned, rollPack, packOpen, setPlusLevel } from './save.js';
 import { PARTS, THEMES, ACTIVE_SHOP, PACKS, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
 import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
-import { limitHard } from './game/mega-themes.js';
+import { limitHard, placeLairs } from './game/mega-themes.js';
 import { placeProcedural } from './game/procedural.js';
 
 const KEY = 'fyb-max-fun-meta-v1';
@@ -189,7 +189,7 @@ export function dailyThemes(t = today()) {
   // where its gold is worth less, so replaying the Daily River isn't a gold farm
   const ti = out.findIndex(k => TREASURE_THEMES.includes(k)), EARLY = [1, 2];
   if (ti > 0 && !EARLY.includes(ti)) { const j = EARLY[Math.floor(rng() * EARLY.length)]; [out[ti], out[j]] = [out[j], out[ti]]; }
-  return out;
+  return placeLairs(out, [4, 9], rng);
 }
 export function dailyBest() { return meta.daily.day === today() ? meta.daily.best : 0; }
 export function dailyDone(dist) {
@@ -334,13 +334,14 @@ export function equipCos(kind, id) {
 
 /* ---------- collection book ---------- */
 export const CREATURES = {
+  capy: 'Capybara', turtle: 'Sea turtle', swan: 'Swan', seal: 'Sleepy seal', lantern: 'Wish lantern', frog: 'Choir frog', hog: 'Teacup hedgehog', sloth: 'Floating sloth', dolphin: 'Dolphin',
   otter: 'Otter', panda: 'Panda', gnometube: 'Floatie gnome', gnometan: 'Sunbathing gnome', gnomecyber: 'Cybergnome', yacht: 'Gnome party yacht', duck: 'Rubber duck', goldcat: 'Golden cat', goldotter: 'Golden otter', kitty: 'Kitten',
   dragon: 'Dragon', mosasaur: 'Sea monster', ufo: 'UFO', robot: 'Giant robot', villain: 'Supervillain', reindeer: 'Flying reindeer',
   pirate: 'Pirate ship', viking: 'Viking longship', battleship: 'Battleship', ghost: 'Ghost ship', toy: 'Toy ship',
   catapult: 'Catapult', thrower: 'Bank thrower', lasercat: 'Laser cat', foreman: 'Gingerbread Foreman', crew: 'Gingerbread crew',
   bison: 'Bison', zebra: 'Zebra herd', muskox: 'Musk ox', camel: 'Camel', sheep: 'Stampeding sheep', gelcube: 'Gelatinous Cube', rust: 'Rust Monster', termite: 'Termite swarm', pylon: 'Magnet pylon',
 };
-export const BOSSES = { kraken: 'Kraken Queen', flagship: 'Dread Flagship', robodam: 'Robo Dam' };
+export const BOSSES = { kraken: 'Kraken Queen', flagship: 'Dread Flagship', robodam: 'Robo Dam', serpent: 'Storm Serpent', titan: 'Magma Titan', crab: 'Clockwork Crab', mimic: 'Mega Mimic', admiral: 'Phantom Admiral' };
 export const BOOK_GOLD = 50; // for every new page in the book
 export function bookSee(id) {
   if (meta.book.seen[id]) return false;

@@ -1,7 +1,10 @@
 import { parseSynth, isSynth, TRAITS, legendOf } from './synth-data.js';
+import { finishBlock, shrink } from './blockfx.js';
 // Block drawings, seen from above. Each part is drawn on a 24×24 square, front facing right.
 
+let snap = null; // while a block's picture is being made (sprite): tells blockfx.js that the plain body is done and details follow
 function base(g, fill, edge, light) {
+  if (snap) { g.fillStyle = fill; g.fillRect(0, 0, 24, 24); snap(); return; } // (material, edges and light come from blockfx.js)
   g.fillStyle = edge; g.fillRect(0, 0, 24, 24);
   g.fillStyle = fill; g.fillRect(1, 1, 22, 22);
   g.fillStyle = light; g.fillRect(1, 1, 22, 3); g.fillRect(1, 1, 3, 22);
@@ -100,13 +103,10 @@ const ART = {
   },
   wood(g) {
     base(g, '#b9793f', '#7a4a1f', '#d39a5c');
-    g.strokeStyle = 'rgba(90,50,18,.5)'; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(1, 8.5); g.lineTo(23, 8.5); g.moveTo(1, 16.5); g.lineTo(23, 16.5); g.stroke();
-    g.fillStyle = '#5c3814'; [[5, 5], [18, 12], [7, 20]].forEach(([x, y]) => g.fillRect(x, y, 1.5, 1.5));
+    g.fillStyle = '#6a625a'; for (const y of [4, 12, 20]) { dot(g, 3, y, 0.95); dot(g, 21, y, 0.95); } // nails (the planks and grain are the wood material)
   },
   stone(g) {
     base(g, '#8b9198', '#52575d', '#b3b9bf');
-    g.fillStyle = '#6c7177'; [[5, 7], [15, 10], [9, 16], [18, 17]].forEach(([x, y]) => g.fillRect(x, y, 3, 2));
   },
   metal(g) {
     base(g, '#a3adb7', '#59626b', '#d5dde4');
@@ -114,13 +114,10 @@ const ART = {
   },
   hardwood(g) { // darker, tighter grain
     base(g, '#7a4a22', '#4a2a10', '#9a6232');
-    g.strokeStyle = 'rgba(40,20,6,.55)'; g.lineWidth = 1;
-    g.beginPath(); for (const y of [6.5, 11.5, 16.5]) { g.moveTo(1, y); g.lineTo(23, y); } g.stroke();
-    g.strokeStyle = 'rgba(40,20,6,.4)'; g.beginPath(); g.ellipse(14, 14, 3, 1.6, 0, 0, 7); g.stroke();
+    g.fillStyle = '#b08a4a'; for (const y of [4, 12, 20]) { dot(g, 3, y, 1.1); dot(g, 21, y, 1.1); } // brass studs
   },
   ironwood(g) { // near-black wood with iron bands
     base(g, '#4a3a2e', '#241a12', '#6a5444');
-    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(1, 12.5); g.lineTo(23, 12.5); g.stroke();
     g.fillStyle = '#8a929a'; g.fillRect(1, 5, 22, 2.4); g.fillRect(1, 17, 22, 2.4);
     g.fillStyle = '#4a5058'; [[4, 6], [20, 6], [4, 18], [20, 18]].forEach(([x, y]) => dot(g, x, y, 1));
   },
@@ -148,13 +145,12 @@ const ART = {
   },
   yggdrasil(g) { // pale golden World Tree wood with green-glowing rune bands
     base(g, '#8a6a3a', '#4a3618', '#c8a46a');
-    g.strokeStyle = 'rgba(60,40,10,.45)'; g.lineWidth = 1; for (const y of [4, 9, 15, 20]) { g.beginPath(); g.moveTo(1, y); g.quadraticCurveTo(12, y + 2, 23, y); g.stroke(); }
     g.fillStyle = '#6ad86a'; g.fillRect(1, 11, 22, 2.2);
     g.fillStyle = '#d8ffb0'; [[5, 12.1], [12, 12.1], [19, 12.1]].forEach(([x, y]) => dot(g, x, y, 1.1));
   },
   firebumper(g) { // dark red rubber with a flame badge
     g.fillStyle = '#2a1210'; g.beginPath(); g.roundRect(0, 0, 24, 24, 7); g.fill();
-    g.fillStyle = '#4a1e18'; g.beginPath(); g.roundRect(2, 2, 20, 20, 6); g.fill();
+    g.fillStyle = '#4a1e18'; g.beginPath(); g.roundRect(2, 2, 20, 20, 6); g.fill(); snap?.();
     g.strokeStyle = '#ff7a2a'; g.lineWidth = 2; g.beginPath(); g.roundRect(5, 5, 14, 14, 4); g.stroke();
     g.fillStyle = '#ffb02a'; g.beginPath(); g.moveTo(12, 7); g.quadraticCurveTo(16, 12, 14, 16); g.quadraticCurveTo(12, 18, 10, 16); g.quadraticCurveTo(8, 12, 12, 7); g.fill();
     g.fillStyle = '#ffe28a'; g.beginPath(); g.arc(12, 14.5, 1.6, 0, 7); g.fill();
@@ -167,7 +163,7 @@ const ART = {
   },
   bumper(g) {
     g.fillStyle = '#18181b'; g.beginPath(); g.roundRect(0, 0, 24, 24, 7); g.fill();
-    g.fillStyle = '#2f2f35'; g.beginPath(); g.roundRect(2, 2, 20, 20, 6); g.fill();
+    g.fillStyle = '#2f2f35'; g.beginPath(); g.roundRect(2, 2, 20, 20, 6); g.fill(); snap?.();
     g.strokeStyle = '#f2c230'; g.lineWidth = 2; g.beginPath(); g.roundRect(5, 5, 14, 14, 4); g.stroke();
   },
   chill(g) { // map upgrade: a calm lagoon tile, a lily pad and a little sun
@@ -203,8 +199,6 @@ const ART = {
   },
   plank(g) {
     base(g, '#6b4423', '#2e1a0b', '#8a5a32');
-    g.strokeStyle = 'rgba(20,10,0,.6)'; g.lineWidth = 1.2;
-    g.beginPath(); g.moveTo(1, 8.5); g.lineTo(23, 8.5); g.moveTo(1, 16.5); g.lineTo(23, 16.5); g.stroke();
     g.fillStyle = '#c9a24a'; [[4, 4], [20, 4], [4, 20], [20, 20]].forEach(([x, y]) => g.fillRect(x - 1, y - 1, 2, 2));
   },
   spike(g) {
@@ -314,8 +308,7 @@ const ART = {
   },
   longship(g) {
     base(g, '#8a5a2b', '#3b2410', '#b07a44');
-    g.strokeStyle = 'rgba(40,20,5,.6)'; g.lineWidth = 1.2;
-    for (const y of [6.5, 12.5, 18.5]) { g.beginPath(); g.moveTo(1, y); g.lineTo(23, y); g.stroke(); }
+    g.fillStyle = '#4a4a4a'; for (const y of [4, 12, 20]) dot(g, 12, y, 1.1);
   },
   hull(g) {
     base(g, '#5d6770', '#2b3137', '#7f8a95');
@@ -324,7 +317,7 @@ const ART = {
   },
   core(g, tm) {
     base(g, '#c58a4c', '#7a4a1f', '#e0ad73');
-    g.fillStyle = 'rgba(255,214,90,.35)'; dot(g, 12, 12, 9 + Math.sin(tm * 4));
+    if (!snap) { g.fillStyle = 'rgba(255,214,90,.35)'; dot(g, 12, 12, 9 + Math.sin(tm * 4)); }
     g.fillStyle = '#2c5c9e'; g.beginPath(); g.ellipse(12, 12, 5, 8, 0, 0, 7); g.fill(); // shoulders
     g.fillStyle = '#d62f2f'; dot(g, 12, 12, 5);                                           // hat
     g.fillStyle = '#9e1d1d'; g.fillRect(15, 10, 4, 4);                                    // brim, facing front
@@ -333,17 +326,19 @@ const ART = {
 };
 
 function cracks(g, frac) {
-  g.strokeStyle = 'rgba(20,10,0,.7)'; g.lineWidth = 1.4; g.beginPath();
+  for (const [c, w, o] of [['rgba(255,240,215,.35)', 1.2, 0.8], ['rgba(20,10,0,.8)', 1.4, 0]]) { // a light edge beside each dark crack makes it look cut in
+  g.strokeStyle = c; g.lineWidth = w; g.save(); g.translate(o, o); g.beginPath();
   g.moveTo(4, 3); g.lineTo(9, 10); g.lineTo(7, 15);
   if (frac < 0.6) { g.moveTo(20, 4); g.lineTo(14, 11); g.lineTo(18, 19); }
   if (frac < 0.3) { g.moveTo(3, 20); g.lineTo(11, 17); g.lineTo(13, 22); }
-  g.stroke();
+  g.stroke(); g.restore();
+  }
 }
 
 // Blocks that don't animate are drawn once into a small picture and reused (much faster with big boats).
 // The picture has 6 units of room around the block for parts that stick out (spikes, prows).
-const ANIMATED = new Set(['core', 'jammer', 'alloy', 'anchor']);
-const sprites = {};
+const ANIMATED = new Set(['jammer', 'alloy', 'anchor']);
+const sprites = {}, small = {}; // finished pictures: full size, and a smaller one for the river
 // ✨ shiny blocks: the normal drawing plus a gold rim, a sheen and three sparkles
 function star(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.28, y - r * 0.28); g.lineTo(x + r, y); g.lineTo(x + r * 0.28, y + r * 0.28); g.lineTo(x, y + r); g.lineTo(x - r * 0.28, y + r * 0.28); g.lineTo(x - r, y); g.lineTo(x - r * 0.28, y - r * 0.28); g.closePath(); g.fill(); }
 function shinyArt(baseType) {
@@ -399,22 +394,22 @@ function synthArt(type) {
   };
 }
 const artFor = type => ART[type] || (/^shiny_/.test(type) ? (ART[type] = shinyArt(type.slice(6))) : isSynth(type) ? (ART[type] = synthArt(type)) : ART.wood);
-function sprite(type) {
+function sprite(type, river) {
   if (!sprites[type] && typeof document !== 'undefined') {
-    const c = document.createElement('canvas'); c.width = c.height = 108;
-    const g = c.getContext('2d'); g.scale(3, 3); g.translate(6, 6);
-    artFor(type)(g, 0);
-    sprites[type] = c;
+    const root = isSynth(type) ? parseSynth(type)?.base || 'wood' : type.replace(/^shiny_/, '');
+    sprites[type] = finishBlock(root, (g, done) => { snap = done; try { artFor(type)(g, 0); } finally { snap = null; } });
+    small[type] = shrink(sprites[type], 72);
   }
-  return sprites[type];
+  return river ? small[type] : sprites[type];
 }
 
 // Draws a block with its top-left at (x, y). frac = health left (adds cracks), tm = time.
 export function drawBlock(g, type, x, y, size, frac = 1, tm = 0) {
   g.save(); g.translate(x, y); g.scale(size / 24, size / 24);
-  const sp = !ANIMATED.has(type) && sprite(type);
+  const sp = !ANIMATED.has(type) && sprite(type, size <= 26);
   if (sp) g.drawImage(sp, -6, -6, 36, 36);
   else artFor(type)(g, tm);
+  if (type === 'core') { g.fillStyle = `rgba(255,222,120,${0.09 + Math.sin(tm * 4) * 0.07})`; dot(g, 12, 12, 9.5 + Math.sin(tm * 4)); } // the core's warm glow
   if (type.charCodeAt(0) === 115 && (type.startsWith('shiny_') || /^syn\ds/.test(type))) { // a glint that sweeps across every few seconds
     const k = ((tm || 0) * 0.5 + x * 0.003 + y * 0.002) % 2.2;
     if (k < 1) { g.save(); g.beginPath(); g.rect(0, 0, 24, 24); g.clip(); g.fillStyle = 'rgba(255,255,255,.5)'; const p = -10 + k * 44; g.beginPath(); g.moveTo(p, 0); g.lineTo(p + 5, 0); g.lineTo(p - 7, 24); g.lineTo(p - 12, 24); g.fill(); g.restore(); }
@@ -426,7 +421,7 @@ export function drawBlock(g, type, x, y, size, frac = 1, tm = 0) {
 // Fills every <canvas class="ico" data-t="part"> inside root.
 export function paintIcons(root) {
   root.querySelectorAll('canvas.ico').forEach(c => {
-    c.width = 48; c.height = 48;
-    drawBlock(c.getContext('2d'), c.dataset.t, 6, 6, 36, 1, 0.3);
+    c.width = 96; c.height = 96; // (sharp on phone screens)
+    drawBlock(c.getContext('2d'), c.dataset.t, 12, 12, 72, 1, 0.3);
   });
 }
