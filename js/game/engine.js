@@ -28,6 +28,7 @@ import { advancedSteer } from './autosteer.js';
 import { noteBest as noteIdleBest } from '../idle.js';
 import { BOSS, startBoss } from './bosses.js';
 import { trickLook, rockYAt } from './tricks.js';
+import { lbName } from '../leaderboard.js';
 import { input, setControlsActive, showTouchControls } from './input.js';
 import { render, resetView, screenFrac } from './render.js';
 import { showScreen, openModal, closeModal, updateTopBar } from '../ui/shell.js';
@@ -47,6 +48,7 @@ export const halt = { rotate: false, user: false }; // user: the player paused t
 const HAZARD_KEYS = ['rocks', 'floaters', 'dragons', 'mosasaurs', 'catapults', 'throwers', 'elves', 'laserCats', 'pirates', 'vikings', 'battleships',
   'ghosts', 'toys', 'sticky', 'choc', 'lava', 'cute', 'planets', 'holes', 'strikes'];
 const BASE_MOBS = WORLD.MOBS_PER_STAGE;
+const TESTERS = new Set(['cyb3rgnome']); // leaderboard names, in lower case
 export function startRun(opts = {}) {
   if (opts instanceof Event) opts = {};
   halt.user = false;
@@ -59,6 +61,11 @@ export function startRun(opts = {}) {
     const CS = courseSlots(mods.L), ok = C.map((st, i) => i).filter(i => i > 0 && !CS.hard.includes(i) && !CS.boss.includes(i) && !THEMES[C[i].theme]?.procedural);
     const tre = Object.keys(THEMES).filter(k => THEMES[k].treasure && !THEMES[k].fishing);
     if (ok.length && tre.length) { const th = C.map(st => st.theme); th[ok[Math.floor(Math.random() * ok.length)]] = tre[Math.floor(Math.random() * tre.length)]; C = buildCourse(th, mods.L > 0); }
+  }
+  // A beta tester's treat: their next run always has Thanks Beta Testers! as stage 2, until they've sailed into it once
+  // (not on the Daily River, where everyone gets the same course, or the Fishing River)
+  if (!opts.fishing && !opts.daily && !opts.testThemes && !meta.testerTreat && TESTERS.has(lbName().trim().toLowerCase())) {
+    const th = C.map(st => st.theme), at = THEMES[th[1]]?.treasure ? 2 : 1, old = th.indexOf('gnomecyber'); if (old > 0) th[old] = th[at]; th[at] = 'gnomecyber'; C = buildCourse(th, mods.L > 0 && !opts.endless);
   }
   setGoal(C[C.length - 1].start + ENDLESS.len); // the end of the last stage (the Endless River's is far, far away) // the Endless River has no treasure to reach // River Run + 9 random stages (the Daily River: the same for everyone today)
   if (mods.L) C = C.map(st => { const o = { ...st }; for (const k of HAZARD_KEYS) if (typeof o[k] === 'number') o[k] *= mods.haz; return o; });

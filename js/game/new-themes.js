@@ -135,6 +135,7 @@ export const NEW_THEMES = {
 // Things thrown by bank characters (lob kinds drawn by new-stages-art.js; damage follows the projectile rule)
 export const TOSSERS = {
   troll:    { name: 'troll', shot: 'rockball', dmg: 30, rad: 34, every: 3.4 },
+  gnome:    { name: 'garden gnome', shot: 'rockball', dmg: 22, rad: 30, every: 3 },
   giant:    { name: 'giant', shot: 'rockball', dmg: 40, rad: 46, every: 4.2, big: 1.6 },
   miner:    { name: 'gem miner', shot: 'gem', dmg: 26, rad: 30, every: 3 },
   cyclops:  { name: 'cyclops', shot: 'rockball', dmg: 38, rad: 44, every: 4, big: 1.5 },

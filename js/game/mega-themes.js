@@ -57,7 +57,7 @@ export const MEGA_THEMES = {
   navybay:    T('Battleship Bay', 'modern', 'crate', '#5a6470', C('#4a5058', '#8a9098', '#2f4f6a', '#1f3a52', '#c9a23a'), { rocks: 0.09, battleships: 0.003, pirates: 0.01 }),
   dinodelta:  T('Dino Delta', 'prehistoric', 'fern', '#3a8a2a', C('#4a7a2a', '#9a8a55', '#2f7f7a', '#1f5f5c', '#2f6a1f'), { rocks: 0.12, mosasaurs: 0.009, floaters: 0.04 }),
   waspnest:   T('Wasp Nest', 'honey', 'flower', '#ffd23a', C('#7aaa3a', '#e8d088', '#4aa0a0', '#3a8888', '#ffc21a'), { rocks: 0.09, reindeerCount: 5, deerSkin: 'bee', choc: 0.02, zoneSkin: 'honey' }),
-  gnomes:     T('Gnome Glen', 'river', 'flower', '#ff5a5a', C('#7ac85a', '#e6d6a8', '#4ab0c8', '#3a98b0', '#ff5a5a'), { rocks: 0.11, throwers: 0.03, throwerKind: 'monkey' }),
+  gnomes:     T('Gnome Glen', 'river', 'flower', '#ff5a5a', C('#7ac85a', '#e6d6a8', '#4ab0c8', '#3a98b0', '#ff5a5a'), { rocks: 0.11, tosserCount: 4, tosser: 'gnome', gnomeTubeCount: [11, 20] }),
   farmyard:   T('Farmyard Float', 'river', 'hay', '#e8c85a', C('#9ac85a', '#e8d8a0', '#4aa8c8', '#3a90b0', '#c8343c'), { rocks: 0.09, floaters: 0.05, bisonCount: 2 }),
   rodeo:      T('Rodeo River', 'goldrush', 'cactus', '#5a8a3a', C('#c89a5a', '#e0c088', '#4a90a0', '#3a7888', '#6a8a3a'), { rocks: 0.1, throwers: 0.03, throwerKind: 'cowboy', bisonCount: 3 }),
   cactus:     T('Cactus Canyon', 'desert', 'cactus', '#4a8a3a', C('#e0b86a', '#f0d090', '#3aa0b0', '#2a8090', '#4a8a3a'), { rocks: 0.12, wind: true }),

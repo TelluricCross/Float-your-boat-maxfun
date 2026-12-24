@@ -8,7 +8,7 @@ import { centerY, halfWidth, topBank, bottomBank, stageAt, stageSpan, stageValue
 import { rand } from '../util.js';
 import { sfx } from '../audio/sound.js';
 
-export const GNOME_KINDS = ['gnometube', 'gnometan', 'gnomecyber', 'yacht'];
+export const GNOME_KINDS = ['gnometube', 'gnometan', 'gnomecyber', 'cyberboat', 'yacht'];
 const Y = { beside: 60, wake: 1500, life: 26, inset: 175, lead: 380, every: [0.45, 0.85], fly: 0.85, bagChance: 0.22 };
 const NAMES = { classic: 'The yacht club', golden: 'A golden mega-yacht', tiki: 'A tiki party barge' };
 const stOf = x => stageAt(x - WORLD.START_X) || {};
@@ -22,9 +22,11 @@ export function spawnGnome(w, kind, x) {
   }
   // giant gnomes floating about (critters)
   const y = centerY(x) + rand(-0.75, 0.75) * halfWidth(x);
-  const mood = Math.floor(rand(0, 6)), cyberBoat = kind === 'gnomecyber' && mood % 2; // cyber boats (3/4 view) cruise along the river and barely turn
+  const cyberBoat = kind === 'cyberboat', cyber = cyberBoat || kind === 'gnomecyber', m0 = Math.floor(rand(0, 6)), mood = cyber ? m0 - m0 % 2 + (cyberBoat ? 1 : 0) : m0; // (an odd mood is drawn as a boat)
+  if (cyberBoat) kind = 'gnomecyber';
+  // cyber boats (3/4 view) cruise along the river and barely turn
   w.critters.push({ kind, x, y, a: cyberBoat ? rand(-0.25, 0.25) : rand(-0.5, 0.5) + (Math.random() < 0.5 ? 0 : Math.PI), spin: cyberBoat ? 0 : rand(-0.25, 0.25), bob: rand(0, 6), size: kind === 'gnometan' ? 2.8 : 3,
-    mood, look: Math.random(), pair: kind === 'gnometube' && Math.random() < 0.25 });
+    mood, look: Math.random(), pair: kind === 'gnometube' && !st.yachtCount && Math.random() < 0.25 && (w.gnomePairs = (w.gnomePairs || 0) + 1) <= 6 });
 }
 
 export function updateGnomes(run, dt, api) {

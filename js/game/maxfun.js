@@ -11,6 +11,7 @@
 import { boomFx } from './explosions.js';
 import { PARTS, S, WORLD, GOAL, ACTIVES, CORE, THEMES, ENDLESS, SPECIAL_SHOP, RANDOM_THEMES, buildCourse } from '../config.js';
 import { meta, saveMeta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, onNotice, today, earnSpin } from '../meta.js';
+import { replanStage } from '../world/spawner.js';
 import { centerY, halfWidth, topBank, bottomBank, stageValue, course, currentAt, stageIndex } from '../world/river.js';
 import { save, addParts, boatTier, unlocked } from '../save.js';
 import { isSynth } from '../synth-data.js';
@@ -86,7 +87,7 @@ function chillNext(run) {
   const C = course(), n = run.fun.curSi + 1, pool = chillPool(run), first = !meta.chillAhead; if ((!pool.length && !first) || !C[n]) return null;
   const t = first ? FIRST_CHILL : pool[Math.floor(Math.random() * pool.length)], themes = C.map(s => s.theme); themes[n] = t;
   if (first) run.fun.chillSeeAt = n; else { meta.chillAhead = (meta.chillAhead || 0) + 1; saveMeta(); } // (the first one only counts once they reach Thanks Beta Testers!)
-  C[n] = buildCourse(themes, C.length > 10)[n];
+  C[n] = buildCourse(themes, C.length > 10)[n]; replanStage(run.world, n); // (its gnomes, otters and so on, instead of what the old stage had coming)
   return C[n];
 }
 const loanType = k => (typeof k === 'string' && k.startsWith('loan:') ? k.slice(5) : null);
@@ -409,6 +410,7 @@ export function funStageChange(run, si, prevSi) {
   if (!F) return;
   F.curSi = si; // (the ✦ Chill Ahead card changes the stage after this one)
   if (F.chillSeeAt != null && si >= F.chillSeeAt) { F.chillSeeAt = null; if (!meta.chillAhead) { meta.chillAhead = 1; saveMeta(); } } // they made it to Thanks Beta Testers!: stop forcing the card
+  if (course()[si]?.theme === FIRST_CHILL && !meta.testerTreat) { meta.testerTreat = 1; saveMeta(); }
   questEvent('stages', 1);
   if (F.stageHits === 0) { F.cleanStages++; questEvent('cleanStages', 1); api.toast('✨ Flawless stage!'); }
   F.stageHits = 0;

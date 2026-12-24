@@ -25,6 +25,7 @@ export const meta = {
   fish: { day: '', used: 0, bonus: 0, rerolls: 0, week: '', hold: {}, pearls: 0, pearlsEver: 0, orders: [], next: 0, filled: 0,
     legendDone: 0, demand: {}, pets: [], pet: '', koiPity: 0, caught: 0, best: 0, boxes: 0 },
   chillAhead: 0, // how many times the ⭐ Chill Ahead card has been picked (the very first one always gives Thanks Beta Testers!)
+  testerTreat: 0, // 1 once a guaranteed Thanks Beta Testers! has been reached (engine.js)
   idle: { last: 0, bank: 0, best: 0 }, // ⛵ the idle boat (idle.js): when it last counted, the gold waiting, your best run payout
 };
 
@@ -87,7 +88,7 @@ function load() {
     meta.pets.owned = Array.isArray(s.pets.owned) ? [...new Set(s.pets.owned.filter(id => word(id) && has(PET_BY_ID, id)))] : [];
     meta.pets.sel = word(s.pets.sel) && meta.pets.owned.includes(s.pets.sel) ? s.pets.sel : '';
   }
-  meta.chillAhead = num(s.chillAhead, 0, 1e6, 0);
+  meta.chillAhead = num(s.chillAhead, 0, 1e6, 0); meta.testerTreat = num(s.testerTreat, 0, 1, 0);
   if (plain(s.idle)) meta.idle = { last: num(s.idle.last, 0, 1e14, 0), bank: num(s.idle.bank, 0, 1e8, 0), best: num(s.idle.best, 0, 1e8, 0) };
   if (Array.isArray(s.blueprints)) meta.blueprints = Array.from({ length: 5 }, (_, i) => {
     const b = s.blueprints[i];

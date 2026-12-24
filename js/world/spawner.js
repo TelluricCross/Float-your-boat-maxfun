@@ -9,23 +9,30 @@ import { TRICK_COUNTS } from '../game/tricks.js';
 import { CHILL_KINDS } from '../game/tricks-art.js';
 
 // Stages with an exact count of something (ufoCount, villainCount...) get that many, spread evenly
-// along the stage with a little jitter (kept clear of the tunnels at each end)
+// along the stage with a little jitter (kept clear of the tunnels at each end). A pair [15, 30] means a different number each time.
 const COUNTED = { ufo: 'ufoCount', villain: 'villainCount', kitty: 'kittyCount', waterfall: 'waterfallCount', reindeer: 'reindeerCount',
   robot: 'robotCount', wall: 'wallCount', otter: 'otterCount', panda: 'pandaCount', duck: 'duckCount', goldcat: 'goldcatCount', foreman: 'foremanCount', crew: 'crewCount',
-  gnometube: 'gnomeTubeCount', gnometan: 'gnomeTanCount', gnomecyber: 'gnomeCyberCount', yacht: 'yachtCount',
+  gnometube: 'gnomeTubeCount', gnometan: 'gnomeTanCount', gnomecyber: 'gnomeCyberCount', cyberboat: 'cyberBoatCount', yacht: 'yachtCount',
   starship: 'shipCount', tosser: 'tosserCount', bison: 'bisonCount', gel: 'gelCount', rust: 'rustCount', termite: 'termiteCount', pylon: 'pylonCount', wallrow: 'wallRows', ...CHILL_KINDS, ...TRICK_COUNTS };
-function plans() {
+function plans(only = -1) { // only: just this stage (its number, from 0)
   const C = course(), out = {};
   for (const [k, key] of Object.entries(COUNTED)) {
     out[k] = [];
     C.forEach((st, i) => {
-      const n = st[key] || 0, from = st.start + (i ? TUNNEL.after : 0) + 150, to = (C[i + 1] ? C[i + 1].start - TUNNEL.before : GOAL) - 250;
+      if (only >= 0 && i !== only) return;
+      const v = st[key] || 0, n = Array.isArray(v) ? Math.floor(rand(v[0], v[1] + 1)) : v, from = st.start + (i ? TUNNEL.after : 0) + 150, to = (C[i + 1] ? C[i + 1].start - TUNNEL.before : GOAL) - 250;
       const jit = Math.min(150, (to - from) / (2 * (n || 1)));
       for (let j = 0; j < n; j++) out[k].push((from + (to - from) * (j + 0.5) / n + rand(-jit, jit)) * WORLD.PX + WORLD.START_X);
     });
     out[k].sort((a, b) => a - b);
   }
   return out;
+}
+
+// A stage was swapped during the run (the Chill Ahead card): forget what the old one had planned and plan the new one
+export function replanStage(w, i) {
+  const C = course(), a = C[i].start * WORLD.PX + WORLD.START_X, b = C[i + 1] ? C[i + 1].start * WORLD.PX + WORLD.START_X : Infinity, now = plans(i);
+  for (const k in now) w.plan[k] = [...(w.plan[k] || []).filter(x => x < a || x >= b), ...now[k].filter(x => x >= w.nextX)].sort((p, q) => p - q);
 }
 
 // Things that count toward the per-stage mob limit

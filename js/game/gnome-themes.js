@@ -2,30 +2,33 @@
 //   2 chill stages (random pool, like Otter Lagoon): giant gnomes floating about. They never touch the boat.
 //     gnomeTubeCount  gnomes lounging on inner tubes in swimsuits, sipping drinks
 //     gnomeTanCount   gnomes tanning on little boats (rowboats, pedal boats, lilos, dinghies)
-//     gnomeCyberCount cybergnomes on cyber inner tubes and cyber boats, beta testing gadgets (stage: Thanks Beta Testers!, double coins)
+//     gnomeCyberCount cybergnomes on cyber inner tubes, beta testing gadgets (stage: Thanks Beta Testers!, double coins)
+//     cyberBoatCount  cyber speedboats and jet skis with crews of their own: extras, not part of the 15 to 30
 //   3 treasure stages (TREASURE_THEMES in config.js): party yachts cruise alongside and the gnomes throw gold at you.
 //     yachtCount + yachtSkin   classic (yacht club), golden (bling mega-yacht), tiki (luau catamaran)
+//   Every gnome stage has 15 to 30 gnomes in all: up to 6 of the tubes in the lagoon have a buddy tied alongside, and the
+//   3 yachts carry 12 to 15 between them, with the rest floating around on tubes. (Gnome Glen, in mega-themes.js, too.)
 // Drawings in gnome-art.js, behaviour in gnome-stages.js.
 const T = (name, rockStyle, decor, decor2, colors, hz = {}) => ({ name, rockStyle, decor, decor2, ...colors, ...hz });
 const C = (land, bank, water, deep, tree) => ({ land, bank, water, deep, tree });
 
 export const GNOME_THEMES = {
   gnomefloat: T('Gnome Float Lagoon', 'reef', 'beachbar', '#ff5a8a', C('#f2dca0', '#fff2cc', '#3ac8e0', '#22b0cc', '#3aa85a'),
-    { rocks: 0, chill: true, gnomeTubeCount: 16, coins: 0.11, lilies: 0.03, lilySkin: 'bubble' }),
+    { rocks: 0, chill: true, gnomeTubeCount: [15, 24], coins: 0.11, lilies: 0.03, lilySkin: 'bubble' }),
   gnometan: T('Gnome Tanning Cove', 'reef', 'beachbar', '#ffd23a', C('#f0d090', '#fff0c0', '#2ab8d8', '#1aa0c4', '#4ab04a'),
-    { rocks: 0, chill: true, gnomeTanCount: 14, coins: 0.11 }),
+    { rocks: 0, chill: true, gnomeTanCount: [15, 30], coins: 0.11 }),
   gnomecyber: T('Thanks Beta Testers!', 'neon', 'neonsign', '#3df0ff', C('#100c1e', '#241c3a', '#1a3a6a', '#122c56', '#ff3df0'),
-    { rocks: 0, chill: true, gnomeCyberCount: 15, coins: 0.22 } /* double coins */),
+    { rocks: 0, chill: true, gnomeCyberCount: [15, 30], cyberBoatCount: [6, 10], coins: 0.22 } /* double coins */),
 };
 
 // treasure stages: never in the random pool (they're swapped in like the other treasure stages)
 export const GNOME_TREASURE = {
   gnomeyachts: T('Gnome Yacht Club', 'reef', 'marina', '#1f3a8a', C('#e8e0c8', '#ffffff', '#2a9ad8', '#1a80c0', '#3a9a5a'),
-    { treasure: true, rocks: 0, coins: 0.12, yachtCount: 3, yachtSkin: 'classic' }),
+    { treasure: true, rocks: 0, coins: 0.12, yachtCount: 3, yachtSkin: 'classic', gnomeTubeCount: [6, 14] }),
   gnomebling: T('Bling Gnome Regatta', 'reef', 'marina', '#ffd23a', C('#2a2a3a', '#ffe08a', '#1a7ab8', '#12609a', '#ffd23a'),
-    { treasure: true, rocks: 0, coins: 0.12, yachtCount: 3, yachtSkin: 'golden' }),
+    { treasure: true, rocks: 0, coins: 0.12, yachtCount: 3, yachtSkin: 'golden', gnomeTubeCount: [6, 14] }),
   gnomeluau: T('Tiki Gnome Luau', 'reef', 'tikibeach', '#ff7a2a', C('#e8d090', '#fff0c8', '#28c0c8', '#18a4b0', '#2f9a3a'),
-    { treasure: true, rocks: 0, coins: 0.12, yachtCount: 3, yachtSkin: 'tiki', lilies: 0.03, lilySkin: 'bubble' }),
+    { treasure: true, rocks: 0, coins: 0.12, yachtCount: 3, yachtSkin: 'tiki', gnomeTubeCount: [6, 14], lilies: 0.03, lilySkin: 'bubble' }),
 };
 
 // what the System AI says when you sail into each one (original lines)

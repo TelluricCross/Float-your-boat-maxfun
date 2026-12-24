@@ -1,6 +1,7 @@
 // Drawings for the 4.62 stages: flyers and their bolts, bank tossers and what they throw, walkers, cars,
 // new rock styles, bank scenery, road/ground textures and road markings. No game logic here.
 import { centerY, topBank, bottomBank } from '../world/river.js';
+import { gnome34 } from './gnome34.js';
 
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 const ell = (g, x, y, rx, ry, a = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); };
@@ -69,6 +70,7 @@ const person = (g, t, arm, { body, skin = '#e8c6a0', head, s = 1, item }) => {
   g.restore();
 };
 const TOSS_ART = {
+  gnome(g, t, a) { gnome34(g, 0, 18, 1.1, 1, t, { hat: 0, skin: 1, pose: 'stand', arms: 'wave' }); if (a < 0.4) { g.fillStyle = '#8a8478'; circle(g, 24, -34, 9); } },
   troll(g, t, a) { person(g, t, a, { body: '#5a7a3a', skin: '#7aa84a', s: 1.5, head: g => { g.fillStyle = '#4a5a2a'; g.fillRect(-9, -22, 18, 4); g.fillStyle = '#f2ecd8'; g.fillRect(-4, -9, 2, 3); g.fillRect(2, -9, 2, 3); }, item: g => { g.fillStyle = '#6a4a2a'; g.fillRect(-3, 10, 6, 10); } }); },
   giant(g, t, a) { person(g, t, a, { body: '#7a5a3a', s: 2.1, head: g => { g.fillStyle = '#8a5a2a'; g.beginPath(); g.arc(0, -9, 8, 0, Math.PI); g.fill(); g.fillStyle = '#8a5a2a'; g.fillRect(-8, -22, 16, 4); } }); },
   miner(g, t, a) { person(g, t, a, { body: '#3a5a8a', head: g => { g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(0, -17, 9, Math.PI, 0); g.fill(); g.fillStyle = '#fffbe0'; circle(g, 0, -22, 2.4); g.fillStyle = '#5a3a2a'; g.beginPath(); g.arc(0, -10, 6, 0, Math.PI); g.fill(); }, item: g => { g.strokeStyle = '#9aa0a8'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-6, 13); g.quadraticCurveTo(0, 9, 6, 13); g.stroke(); } }); },
