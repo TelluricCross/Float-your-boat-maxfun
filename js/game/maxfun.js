@@ -598,18 +598,21 @@ export function funDrawUnder(g, run, drawBlock) {
   }
   drawBossUnder(g, run);
 }
-// ✨ Reward Wheel wakes: drawn additively so they glow on the water
+// ✨ Reward Wheel wakes
 function rareTrail(g, p, a, t) {
-  g.save(); if (p.k !== 'galaxy') g.globalCompositeOperation = 'lighter'; // (the galaxy keeps its deep violet on light water)
+  g.save(); if (p.k === 'aurora') g.globalCompositeOperation = 'lighter'; // (the galaxy and the phoenix keep their colours: added light turns white on bright water)
   if (p.k === 'aurora') { // shifting green-cyan-violet ribbons of light
     const h = 140 + 120 * (0.5 + 0.5 * Math.sin(t * 0.8 + p.a)), r = (8 + (1 - a) * 14) * p.s;
     const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, `hsla(${h},100%,75%,${a * 0.7})`); gr.addColorStop(1, `hsla(${h + 40},100%,50%,0)`);
     g.fillStyle = gr; g.beginPath(); g.ellipse(p.x, p.y, r * 1.6, r * 0.7, p.a, 0, 7); g.fill();
-  } else if (p.k === 'phoenix') { // glowing ember feathers
-    const r = (6 + a * 8) * p.s, gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 1.8);
-    gr.addColorStop(0, `rgba(255,220,140,${a * 0.7})`); gr.addColorStop(0.4, `rgba(255,120,30,${a * 0.6})`); gr.addColorStop(1, 'rgba(255,40,0,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r * 1.8, 0, 7); g.fill();
-    g.save(); g.translate(p.x, p.y); g.rotate(p.a + t); g.fillStyle = `rgba(255,220,120,${a * 0.9})`; g.beginPath(); g.ellipse(0, 0, r * 0.9, r * 0.28, 0, 0, 7); g.fill(); g.restore();
+  } else if (p.k === 'phoenix') { // fiery orange glow with ember feathers in it, cooling to red
+    const r = (6 + a * 8) * p.s, R = r * 1.7, gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R), hot = 90 + a * 60;
+    gr.addColorStop(0, `rgba(255,${hot},10,${a * 0.75})`); gr.addColorStop(0.45, `rgba(255,${hot * 0.6},0,${a * 0.5})`); gr.addColorStop(1, 'rgba(220,30,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, R, 0, 7); g.fill();
+    g.save(); g.translate(p.x, p.y); g.rotate(p.a + Math.sin(t * 3 + p.a) * 0.5); const L = r * 1.15, W = r * 0.42, fade = Math.min(1, a * 1.6);
+    g.fillStyle = `rgba(226,52,8,${fade})`; g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(-L * 0.1, -W * 2, L, 0); g.quadraticCurveTo(-L * 0.1, W * 2, -L, 0); g.fill();
+    g.fillStyle = `rgba(255,${140 + a * 60},30,${fade})`; g.beginPath(); g.moveTo(-L * 0.75, 0); g.quadraticCurveTo(0, -W * 1.1, L * 0.7, 0); g.quadraticCurveTo(0, W * 1.1, -L * 0.75, 0); g.fill();
+    g.restore();
   } else { // galaxy: a violet nebula with twinkling stars
     const r = (9 + (1 - a) * 12) * p.s, gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
     gr.addColorStop(0, `rgba(70,20,150,${a * 0.75})`); gr.addColorStop(0.6, `rgba(140,70,255,${a * 0.4})`); gr.addColorStop(1, 'rgba(40,20,120,0)');
