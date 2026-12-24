@@ -70,8 +70,9 @@ const baseOf = t => (isSynth(t) ? null : PARTS[t]?.base || t); // (synthesized b
 // already, or the last stage; and not on the Daily River (everyone sails the same one) or the Fishing River.
 const CHILL_NEXT = { icon: '🌴', name: 'Chill Ahead', desc: 'The next stage becomes a chill stage: no rocks, friendly critters and plenty of coins.', rare: true };
 const FIRST_CHILL = 'gnomecyber'; // (the first Chill Ahead a player ever picks is always Thanks Beta Testers!; players aren't told)
-// Until a player taps Chill Ahead for the first time, it's on every pick screen where it can work (every run), and the
-// pick timer never takes it for them: so everyone gets to see Thanks Beta Testers! After that it's a normal rare card.
+// Until a player reaches Thanks Beta Testers! through Chill Ahead, it's on every pick screen where it can work (every run),
+// and the pick timer never takes it for them. Tapping it but sinking before the stage starts doesn't count: it comes back
+// next run. After that it's a normal rare card.
 const isBossStage = (run, i) => (run.endless ? (i + 1) % 5 === 0 : (i === 4 || i === 9 || i === 14));
 function chillNextOk(run) {
   const C = course(), n = (run.fun.curSi ?? -1) + 1, nx = C[n];
@@ -83,7 +84,7 @@ const chillPool = run => { const used = new Set(course().map(s => s.theme)); ret
 function chillNext(run) {
   const C = course(), n = run.fun.curSi + 1, pool = chillPool(run), first = !meta.chillAhead; if ((!pool.length && !first) || !C[n]) return null;
   const t = first ? FIRST_CHILL : pool[Math.floor(Math.random() * pool.length)], themes = C.map(s => s.theme); themes[n] = t;
-  meta.chillAhead = (meta.chillAhead || 0) + 1; saveMeta();
+  if (first) run.fun.chillSeeAt = n; else { meta.chillAhead = (meta.chillAhead || 0) + 1; saveMeta(); } // (the first one only counts once they reach Thanks Beta Testers!)
   C[n] = buildCourse(themes, C.length > 10)[n];
   return C[n];
 }
@@ -405,6 +406,7 @@ export function funStageChange(run, si, prevSi) {
   const F = run.fun;
   if (!F) return;
   F.curSi = si; // (the ✦ Chill Ahead card changes the stage after this one)
+  if (F.chillSeeAt != null && si >= F.chillSeeAt) { F.chillSeeAt = null; if (!meta.chillAhead) { meta.chillAhead = 1; saveMeta(); } } // they made it to Thanks Beta Testers!: stop forcing the card
   questEvent('stages', 1);
   if (F.stageHits === 0) { F.cleanStages++; questEvent('cleanStages', 1); api.toast('✨ Flawless stage!'); }
   F.stageHits = 0;

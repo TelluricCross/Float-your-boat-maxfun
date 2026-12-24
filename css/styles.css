@@ -936,7 +936,8 @@ body[data-hud="b"] #v-play .narr{left:calc(272px + env(safe-area-inset-left,0px)
 /* c: a row under the top bar */
 body[data-hud="c"] .acts{left:calc(262px + env(safe-area-inset-left,0px))!important;top:46px;bottom:auto;flex-direction:row;gap:8px}
 body[data-hud="c"] #v-play .narr{left:calc(290px + env(safe-area-inset-left,0px));right:30%;bottom:10px}
-body[data-hud] .ach{top:44px;bottom:auto;left:calc(262px + env(safe-area-inset-left,0px));transform:none;max-width:calc(60% - 262px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:3px 12px}
+body[data-hud] .ach{top:44px;bottom:auto;left:calc(262px + env(safe-area-inset-left,0px));transform:none;max-width:calc(78% - 262px);white-space:normal;overflow:visible;flex-wrap:wrap;row-gap:0;column-gap:6px;border-radius:14px;font-size:12px;padding:3px 12px;line-height:1.25}
+body[data-hud] .ach .at{flex:0 1 auto;font-size:15px} /* (long achievement names wrap onto a second line instead of being cut off) */
 body[data-hud] .ach .ad{display:none}
 body[data-hud="c"] .ach{top:112px}
 
