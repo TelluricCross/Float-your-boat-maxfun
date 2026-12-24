@@ -17,7 +17,7 @@ const CONTROLS = `<div class="tut-mock">
   <div class="tm-stick"><i></i><b>Steer</b></div>
   <div class="tm-boat">⛵</div>
   <div class="tm-acts"><i>💥</i><i>🚀</i><b>Active blocks</b></div>
-  <div class="tm-btns"><i>❚❚</i><i>📷</i><b>Pause · Photo</b></div></div>`;
+  <div class="tm-btns"><i>❚❚</i><i>End run</i><b>Pause (📷 photo inside)</b></div></div>`;
 
 const CORE_HTML = '<p class="tut-core"><span><span class="tgrid"><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc c">♥</i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i></span><b>Safe</b></span><span><span class="tgrid"><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc c">♥</i><i class="tc e"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i></span><b>Exposed</b></span></p>';
 const STEER_HTML = '<p class="tut-side"><button class="tb tut-steer" data-side="left">◀ Left</button> <button class="tb tut-steer" data-side="right">Right ▶</button></p>';
@@ -62,11 +62,14 @@ const TOURS = {
     { target: '.riverl', title: '⛵ River', text: '<b>Normal</b>: 10 random stages to the treasure. Stages 4 and 7 are <b>HARD</b>; stages 5 and 10 have a <b>boss</b>. Each River+ adds a stage. Tap <b>Sail the river</b> to launch.' },
     { id: 'launch-cons', added: '7.1', target: '.consl', title: '🎒 Bring consumables', text: 'Pick up to <b>3 one-run boosts</b> here before you sail. They\'re used up when the run starts, but only the ones that work in that mode (the Chum Bucket only on the Fishing River). Buy them in the 🛒 Shop or win them on the Reward Wheel. Runs with consumables don\'t count on the Endless leaderboards.' },
     { id: 'launch-diff', added: '6.1', news: true, target: '.diffc', title: '⚙ Difficulty is now a choice', text: 'Tapping a difficulty now just <b>selects</b> it, and it applies to every launch (fishing is always Normal). Use the new <b>Sail the river</b> button to launch the regular river.' },
+    { id: 'launch-cards82', added: '8.2', news: true, target: '.riverl', title: '🃏 New: upgrade cards!', text: 'At the end of each stage, pick an upgrade for the next stage. Look for <b>★ Rare</b> cards (borrow an active block, or turn the next stage into a chill stage) and the <b>◆ Uncommon</b> Spare Part (a free block for the whole run). <b>Reroll</b> and <b>Double Pick</b> give you more choice.' },
+    { id: 'launch-runui82', added: '8.2', news: true, title: '🖥️ New run screen', text: 'Buttons moved to the bottom so you can see the river. <b>Pause</b> has <b>📷 Take a photo</b> and <b>⚙ Settings</b>. If you brought an Auto Clicker, the <b>🤖 Auto</b> button turns it on or off.' },
+    { id: 'launch-capn82', added: '8.2', news: true, target: '[data-sndpanel]', title: '💬 Caption speed', text: 'In <b>⚙ Settings</b>, make the System AI\'s scrolling text faster or slower.' },
     { target: '.dailyr', title: '🌊 Daily River', text: 'The same course for everyone today, with its own leaderboard. Reach the end, or beat its bosses, to earn <b>Reward Wheel</b> spins.' },
     { target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run that never ends: hard stages, bosses and Crazy Stages keep coming until your boat sinks.' },
     { target: '.buildr', title: '🧱 Build-as-You-Go', text: 'Start with <b>just your core</b> and grab floating blocks as you go: they snap on where they touch. Better blocks float by the further you get, and it never ends.' },
-    { id: 'launch-fish6', added: '6.0', target: '.fishl', title: '🎣 Fishing River (new!)', text: 'Catch fish instead of coins, 2 runs a day. Fill fish orders on the Harbor Board for <b>Pearls</b>, then spend them on Tackle Boxes or swap them for gold. It all lives in the new <b>Fishing</b> tab.' },
-    { title: '🎮 Sailing', html: CONTROLS, text: 'Your boat drifts with the current. <b>Steer</b> with the stick (or arrow keys) if you have a ship\'s wheel or Auto Steer. <b>Active blocks</b> get round buttons. Collect coins, smash obstacles for combos, and pick an upgrade at the end of each stage.' },
+    { id: 'launch-fish6', added: '6.0', target: '.fishl', title: '🎣 Fishing River', text: 'Catch fish instead of coins, 2 runs a day. Fill fish orders on the Harbor Board for <b>Pearls</b>, then spend them on Tackle Boxes or swap them for gold. It all lives in the <b>Fishing</b> tab.' },
+    { title: '🎮 Sailing', html: CONTROLS, text: 'Your boat drifts with the current. <b>Steer</b> with the stick (or arrow keys) if you have a ship\'s wheel or Auto Steer. <b>Active blocks</b> get round buttons. Collect coins, smash obstacles for combos, and pick an upgrade card at the end of each stage (★ rare and ◆ uncommon cards turn up now and then).' },
   ],
   fun: [
     { target: '.fcard.streak', title: '🔥 Login streak', text: 'Play every day for more gold. Day 7 also gives a free block pack.' },
@@ -98,7 +101,7 @@ const TOURS = {
   pets: [{ target: '#petbox', title: '🐾 Pets', text: 'Pick which pet comes along. Pets smash obstacles and pester attackers, can\'t be hurt, and never get in your way. Win more from the Mystery Pet Box in the Shop.' }],
   parts: [{ target: '#plist', title: '📦 Parts', text: 'Every block in the game with its stats, what it\'s good and bad at, and which pack it comes from.' }],
   ach: [{ target: '#achlist', title: '🏅 Achievements', text: 'Silly goals with gold rewards. Some are secret until you get them.' }],
-  photos: [{ target: '#photobox', title: '📷 Photos', text: 'Tap 📷 during a run to take a snapshot. The best moments (like a boss going down) are saved too. Save or share them from here.' }],
+  photos: [{ target: '#photobox', title: '📷 Photos', text: 'Pause a run and tap <b>📷 Take a photo</b> to snapshot the river. The best moments (like a boss going down) are saved too. Save or share them from here.' }],
   ranks: [{ target: '#rankbox', title: '🏆 Ranks', text: 'Leaderboards for the Daily River, this week, all time, most gold, the Endless River and Build-as-You-Go. Filter by River+ level, and change your name here.' }],
 };
 

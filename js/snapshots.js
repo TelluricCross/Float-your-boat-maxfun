@@ -29,13 +29,13 @@ function scaled(src, w) {
 }
 
 // Copies the river canvas, adds a little caption strip, and saves it. Resolves with the saved photo.
-export async function takeSnapshot(canvas, info) {
+export async function takeSnapshot(canvas, info, opts = {}) {
   const img = scaled(canvas, FULL_W), g = img.getContext('2d');
-  const when = new Date(), H = Math.max(26, Math.round(img.height * 0.05));
+  const when = new Date(), H = opts.plain ? 0 : Math.max(26, Math.round(img.height * 0.05)); // (plain: the photo already shows the stage and distance)
   const text = ['Float Your Boat: Max Fun', info?.stage, info ? info.dist.toLocaleString() + ' m' : '', when.toLocaleDateString()].filter(Boolean).join('  ·  ');
-  g.fillStyle = 'rgba(10,31,46,.65)'; g.fillRect(0, img.height - H, img.width, H);
+  if (H) { g.fillStyle = 'rgba(10,31,46,.65)'; g.fillRect(0, img.height - H, img.width, H);
   g.fillStyle = '#ffe9b0'; g.font = `800 ${Math.round(H * 0.5)}px system-ui, sans-serif`; g.textBaseline = 'middle';
-  g.fillText(text, Math.round(H * 0.4), img.height - H / 2);
+  g.fillText(text, Math.round(H * 0.4), img.height - H / 2); }
   const blob = await new Promise(r => img.toBlob(r, 'image/jpeg', 0.88));
   const photo = { id: when.getTime() + '-' + Math.floor(Math.random() * 1e6), time: when.getTime(), stage: info?.stage || '', dist: info?.dist || 0,
     w: img.width, h: img.height, blob, thumb: scaled(img, THUMB_W).toDataURL('image/jpeg', 0.8) };

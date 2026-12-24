@@ -1,3 +1,4 @@
+import { deckGnome34, cyberSpeedboat34, cyberJetski34, tanBoat34 } from './gnome34.js';
 // 🎉 Party gnome stages: drawings (gnome-themes.js has the settings, gnome-stages.js the behaviour).
 //   drawGnomeCritter  giant gnomes lounging on inner tubes or tanning on little boats (seen from above)
 //   drawYachts        the three party yachts (classic yacht club, golden mega-yacht, tiki luau catamaran)
@@ -62,6 +63,12 @@ function drink(g, x, y, k, t) {
 /* ---------- critters ---------- */
 export function drawGnomeCritter(g, c, t) {
   const s = c.size, bob = Math.sin(c.bob * 1.5) * 0.03;
+  if (c.kind === 'gnometan') { tanBoat34(g, c.x, c.y, s * (1 + bob), Math.floor(c.look * 4), c.mood, t, c.a - Math.PI / 2); return; }
+  if (c.kind === 'gnomecyber' && c.mood % 2) { // 3/4 cyber boats: a speedboat towing a water-skier, or a jetski
+    const a = c.a + Math.sin(c.bob * 0.4) * 0.2; // a gentle weave instead of spinning
+    if (c.look < 0.5) cyberSpeedboat34(g, c.x, c.y, s * 1.1, c.mood, t, a); else cyberJetski34(g, c.x, c.y, s * 1.14, c.mood, t, a);
+    g.save(); g.translate(c.x, c.y); g.scale(s, s); cyberExtra(g, c, t); g.restore(); return;
+  }
   g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(s * (1 + bob), s * (1 + bob));
   const wave = Math.max(0, Math.sin(t * 2.5 + c.bob * 2 + c.mood));
   g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, 2, 28 + Math.sin(c.bob * 3) * 2, 26, 0, 0, 7); g.stroke(); // ripple
@@ -123,12 +130,13 @@ export function drawGnomeCritter(g, c, t) {
   }
 }
 
-/* ---------- cybergnomes (Best Beta Tester): chrome hats, laser visors, cyber inner tubes and cyber boats, beta testing gadgets ---------- */
+/* ---------- cybergnomes (Thanks Beta Testers!): chrome hats, laser visors, cyber inner tubes and cyber boats, beta testing gadgets ---------- */
 const NEON = ['#3df0ff', '#ff3df0', '#7aff5a', '#ffe25a', '#9b7aff', '#ff7a3d'];
 const BUGS = ['BUG FOUND!', 'GG', 'v0.9 BETA', 'LAG?', '10/10', 'PATCH IT', 'NO CLIP!', '+1 XP'];
 function cyber(g, c, t, wave) {
   const n1 = NEON[c.mood % 6], n2 = NEON[(c.mood + 2) % 6], pulse = 0.6 + Math.sin(t * 4 + c.bob * 3) * 0.4;
-  if (c.mood % 2) { // a cyber boat: a sleek dark hull with neon edges, light strips and a thruster glowing at the back
+  if (c.ride === false) {} // (just the gnome: riding something drawn elsewhere)
+  else if (c.mood % 2) { // a cyber boat: a sleek dark hull with neon edges, light strips and a thruster glowing at the back
     g.fillStyle = 'rgba(0,10,30,.3)'; ell(g, 4, 2, 22, 38);
     const hullPath = () => { g.beginPath(); g.moveTo(0, -46); g.quadraticCurveTo(22, -26, 20, 26); g.lineTo(-20, 26); g.quadraticCurveTo(-22, -26, 0, -46); g.closePath(); };
     g.save(); g.shadowColor = n1; g.shadowBlur = 14 * pulse; g.fillStyle = '#1a1a2e'; hullPath(); g.fill(); g.restore();
@@ -147,12 +155,32 @@ function cyber(g, c, t, wave) {
   g.fillStyle = 'rgba(61,240,255,.22)'; ell(g, 0, 3, 12, 9.5); // glow under the ring
   }
   // the cybergnome: silver suit with circuit lines, one robot arm holding a glowing handheld
-  g.fillStyle = '#9aa4b8'; for (const s of [-1, 1]) rrect(g, s * 6 - 3, 8, 6, 15, 3); // metal legs
+  g.fillStyle = '#2a2f44'; for (const s of [-1, 1]) rrect(g, s * 6 - 3.6, 6, 7.2, 17, 3); // tech pants, all the way down
+  g.fillStyle = '#1e2234'; rrect(g, -3, 6, 6, 4, 1.5); // (between the legs)
+  for (const s of [-1, 1]) { g.fillStyle = '#4a5270'; rrect(g, s * 6 - 2.6, 13.5, 5.2, 3.4, 1.2); g.fillStyle = n2; g.fillRect(s * 6 - 2, 15, 4, 0.7); } // knee pads with a light strip
   g.fillStyle = n1; for (const s of [-1, 1]) ell(g, s * 6, 24, 4, 3); // light-up boots
   g.fillStyle = '#c8d0e0'; ell(g, 0, 2, 11, 10); // chrome suit
   g.strokeStyle = n1; g.lineWidth = 1; g.beginPath(); g.moveTo(-6, -2); g.lineTo(-2, 2); g.lineTo(-2, 8); g.moveTo(6, -1); g.lineTo(3, 3); g.lineTo(5, 9); g.stroke();
   g.fillStyle = n1; circle(g, -2, 8, 1.3); circle(g, 5, 9, 1.3);
-  g.fillStyle = '#2a2a3e'; ell(g, 0, 9, 10.5, 5); g.fillStyle = n2; g.fillRect(-10, 8, 20, 1.6); // tech shorts with a light strip
+  // a techy belt: a dark metal band with glowing seams and little lit studs
+  g.fillStyle = '#3a4258'; rrect(g, -10.6, 4.6, 21.2, 3.8, 1.6);
+  g.fillStyle = '#5a6684'; g.fillRect(-10.2, 5, 20.4, 0.8);
+  g.strokeStyle = n1; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-10, 4.9); g.lineTo(10, 4.9); g.moveTo(-10, 8.1); g.lineTo(10, 8.1); g.stroke();
+  for (const x of [-8.2, -6, 6, 8.2]) { g.fillStyle = Math.floor(t * 4 + x) % 3 ? n1 : '#ffffff'; circle(g, x, 6.5, 0.6); }
+  // a big bling buckle: gold frame, a glowing gem, and a sparkle that sweeps across it
+  g.fillStyle = '#7a5a00'; rrect(g, -6.4, 2.4, 12.8, 8.4, 2);
+  const bk = g.createLinearGradient(-6, 2.6, 6, 10.4); bk.addColorStop(0, '#fff6b8'); bk.addColorStop(0.4, '#ffd23a'); bk.addColorStop(0.7, '#e8a010'); bk.addColorStop(1, '#fff0a0');
+  g.fillStyle = bk; rrect(g, -5.9, 2.9, 11.8, 7.4, 1.7);
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.4; g.strokeRect(-5, 3.7, 10, 5.8);
+  for (const [x, y] of [[-4.6, 4.1], [4.6, 4.1], [-4.6, 9.1], [4.6, 9.1]]) { g.fillStyle = '#ffffff'; circle(g, x, y, 0.55); } // corner studs
+  g.fillStyle = '#2a2a3e'; rrect(g, -3.2, 4.4, 6.4, 4.2, 1);
+  g.fillStyle = n2; circle(g, 0, 6.5, 1.8); g.fillStyle = n1; circle(g, 0, 6.5, 1); g.fillStyle = 'rgba(255,255,255,.9)'; circle(g, -0.6, 5.9, 0.5);
+  const sw = ((t * 0.8 + c.bob) % 1.6) - 0.3; if (sw > 0 && sw < 1) { g.fillStyle = `rgba(255,255,255,${Math.sin(sw * Math.PI) * 0.9})`; g.save(); g.translate(-5.5 + sw * 11, 6.5); g.rotate(0.5); g.fillRect(-0.5, -4.4, 1, 8.8); g.restore(); }
+  for (let i = 0; i < 2; i++) { const k = (t * 1.3 + i * 0.5 + c.bob) % 1; g.fillStyle = `rgba(255,255,220,${Math.sin(k * Math.PI)})`; const px = i ? 6.2 : -6.2, py = i ? 2.6 : 10.2, r = 1.6 * Math.sin(k * Math.PI); g.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, rr = j % 2 ? r * 0.3 : r; g.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); } g.fill(); } // bling sparkles
+  if (c.pose === 'wheel' || c.pose === 'bar') { // both hands forward on a steering wheel or a tow bar (just below the belt)
+    g.fillStyle = '#ffd2b0'; g.save(); g.translate(-10, -1); g.rotate(-0.25); rrect(g, -2.5, 0, 5, 13, 2.5); g.restore();
+    g.save(); g.translate(10, -1); g.rotate(0.25); g.fillStyle = '#6a7488'; rrect(g, -2.5, 0, 5, 7, 2); g.fillStyle = '#8a94a8'; rrect(g, -2.2, 6.5, 4.4, 6.5, 2); g.restore();
+  } else {
   // arms: a real one waving, a robot one (segments + claw) holding the gadget
   g.fillStyle = '#ffd2b0'; g.save(); g.translate(-10, -1); g.rotate(0.5 + wave * 0.9); rrect(g, -2.5, 0, 5, 12, 2.5); g.restore();
   g.save(); g.translate(10, -1); g.rotate(-0.9); g.fillStyle = '#6a7488'; rrect(g, -2.5, 0, 5, 6, 2); g.fillStyle = '#8a94a8'; rrect(g, -2.2, 6, 4.4, 6, 2); g.fillStyle = n2; circle(g, 0, 6, 1.6); g.restore();
@@ -161,14 +189,17 @@ function cyber(g, c, t, wave) {
   g.fillStyle = '#2a2a3e'; rrect(g, -7, -4.5, 14, 9, 3); g.fillStyle = n1; g.globalAlpha = 0.5 + pulse * 0.5; g.fillRect(-3.5, -3, 7, 6); g.globalAlpha = 1;
   g.fillStyle = '#ff3a6a'; circle(g, 5, -1, 1); g.fillStyle = '#ffe25a'; circle(g, 5, 1.6, 1); g.fillStyle = '#9aa4b8'; g.fillRect(-6, -0.6, 2.4, 1.2); g.fillRect(-5.4, -1.2, 1.2, 2.4);
   g.restore();
+  }
   // beard with a few lit circuit traces, face, laser visor
   g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-8, -12); g.quadraticCurveTo(-10, -1, 0, 3); g.quadraticCurveTo(10, -1, 8, -12); g.closePath(); g.fill();
   g.strokeStyle = n2; g.globalAlpha = 0.7; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-3, -9); g.lineTo(-3, -4); g.lineTo(-1, -2); g.moveTo(3, -9); g.lineTo(3, -5); g.lineTo(1, -2); g.stroke(); g.globalAlpha = 1;
   g.fillStyle = '#ffd2b0'; ell(g, 0, -15, 7, 6);
   g.fillStyle = '#ff9a8a'; circle(g, 0, -13, 2.8);
   g.fillStyle = '#ffffff'; ell(g, 0, -11, 5.5, 1.6);
-  g.save(); g.shadowColor = n1; g.shadowBlur = 8; g.fillStyle = n1; rrect(g, -7.5, -18.5, 15, 3.6, 1.8); g.restore(); // visor
-  const scan = ((t * 1.6 + c.bob) % 1) * 13 - 6.5; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(scan, -18.3, 1.8, 3.2); // scanning light
+  g.fillStyle = '#ffffff'; rrect(g, -8.1, -19.1, 16.2, 4.8, 2.3); g.fillStyle = n2; rrect(g, -7.7, -18.7, 15.4, 4, 2); // visor rim
+  g.fillStyle = '#0c1220'; rrect(g, -7, -18.1, 14, 2.8, 1.4); // dark tinted glass
+  g.fillStyle = 'rgba(255,255,255,.35)'; rrect(g, -6.4, -17.9, 5, 0.8, 0.4); // glint
+  const scan = ((t * 1.6 + c.bob) % 1) * 11 - 5.5; g.fillStyle = n2; g.fillRect(scan, -17.6, 1.6, 1.8); // scanning light
   // chrome hat with LED rings and a blinking antenna tip
   const hg = g.createLinearGradient(-8, -30, 8, -20); hg.addColorStop(0, '#f2f6ff'); hg.addColorStop(0.5, '#8a94ac'); hg.addColorStop(1, '#dfe6f4');
   g.fillStyle = hg; g.beginPath(); g.moveTo(-8, -19); g.quadraticCurveTo(-5, -30, 2, -37); g.quadraticCurveTo(4, -28, 8, -19); g.closePath(); g.fill();
@@ -198,6 +229,7 @@ function cyberExtra(g, c, t) {
 /* ---------- party yachts (seen from above, bow pointing downstream: +x) ---------- */
 // a gnome standing on deck, seen from above: hat cone (a spiral to its tip), beard poking out the front, arms
 function deckGnome(g, x, y, hat, k, t, throwing, extra) {
+  return deckGnome34(g, x, y, hat, k, t, throwing, extra); // 3/4 view (8.2); the old top-down drawing below is kept for reference
   g.save(); g.translate(x, y); g.scale(k, k);
   g.fillStyle = 'rgba(0,0,0,.2)'; ell(g, 3, 3, 10, 9);
   const arm = throwing ? -1.2 + Math.sin(t * 20) * 0.3 : Math.sin(t * 3 + x) * 0.5;
@@ -262,13 +294,13 @@ function golden(g, yc, t) {
   g.fillStyle = '#ffd23a'; g.font = '900 26px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('G', 150, 1);
   g.fillStyle = '#ffd23a'; circle(g, -150, 0, 34); g.fillStyle = '#4ae0ff'; circle(g, -150, 0, 28);
   g.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 8; i++) { const a = i * 0.8 + t * 1.5; circle(g, -150 + Math.cos(a) * (8 + (i % 3) * 6), Math.sin(a) * (8 + (i % 3) * 6), 2 + (i % 2)); }
-  deckGnome(g, -150, -6, Math.floor(yc.seed * 7), 1.8, t, false, { shades: true, chain: true, shirt: '#ffd2b0' }); // in the hot tub
+  deckGnome(g, -150, -6, Math.floor(yc.seed * 7), 1.8, t, false, { shades: true, chain: true, shirt: '#ffd2b0', tub: '#4ae0ff' }); // in the hot tub
   for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { g.fillStyle = '#ffd23a'; rrect(g, 50 + i * 34, s * 22 - 8, 28, 16, 5); g.fillStyle = '#ffffff'; rrect(g, 53 + i * 34, s * 22 - 6, 22, 12, 4); }
   // a disco ball over the deck with sparkles
   g.fillStyle = '#d8dce8'; circle(g, 20, 0, 13); g.fillStyle = '#9aa0b0'; for (let i = 0; i < 6; i++) g.fillRect(9, -12 + i * 4.4, 22, 1);
   for (let i = 0; i < 5; i++) { const a = t * 2 + i * 1.26, r = 40 + Math.sin(t * 5 + i) * 10; g.fillStyle = ['#ff5ad8', '#5affff', '#ffe25a', '#7aff5a', '#ffffff'][i]; g.globalAlpha = 0.6 + Math.sin(t * 8 + i) * 0.3; circle(g, 20 + Math.cos(a) * r, Math.sin(a) * r * 0.8, 3.5); }
   g.globalAlpha = 1;
-  for (let i = 0; i < 3; i++) { const c = gnomeCrew(yc, i); deckGnome(g, -60 + i * 58, -yc.side * 50, c.hat, 2.2, t, c.throwing, { shades: true, chain: true, shirt: ['#1a1a22', '#ffffff', '#ff5ad8'][i] }); }
+  for (let i = 0; i < 3; i++) { const c = gnomeCrew(yc, i); deckGnome(g, -60 + i * 58, -yc.side * 36, c.hat, 2.2, t, c.throwing, { shades: true, chain: true, shirt: ['#1a1a22', '#ffffff', '#ff5ad8'][i] }); }
   // gold sparkle glints on the hull
   for (let i = 0; i < 4; i++) { const k = (t * 0.7 + i * 0.25) % 1, x = -180 + k * 380, y = (i % 2 ? 1 : -1) * 70; g.fillStyle = `rgba(255,255,255,${Math.sin(k * Math.PI)})`; star(g, x, y, 7); }
 }
@@ -278,7 +310,7 @@ function tiki(g, yc, t) {
   g.save(); g.translate(-300, 10 + Math.sin(t * 1.3) * 6); g.rotate(Math.sin(t * 0.8) * 0.15);
   g.fillStyle = '#ff7ab8'; ell(g, 0, 0, 26, 18); g.fillStyle = '#ff9ac8'; ell(g, -4, -4, 18, 10); g.fillStyle = '#ff7ab8'; rrect(g, 18, -4, 22, 8, 4); circle(g, 42, 0, 8);
   g.fillStyle = '#ffffff'; circle(g, 45, -2, 2.5); g.fillStyle = '#1a1a1a'; circle(g, 45.5, -2, 1.2); g.fillStyle = '#2a2a2a'; g.beginPath(); g.moveTo(49, -2); g.lineTo(56, 4); g.lineTo(48, 4); g.fill();
-  deckGnome(g, -2, 0, Math.floor(yc.seed * 11) + 2, 1.2, t, false, { lei: true, shades: true, shirt: '#ffd2b0' });
+  deckGnome(g, -2, 0, Math.floor(yc.seed * 11) + 2, 1.2, t, false, { lei: true, shades: true, shirt: '#ffd2b0', tub: '#ff9ac8' });
   g.restore();
   // two bamboo pontoons
   g.fillStyle = 'rgba(0,30,40,.3)'; for (const s of [-1, 1]) { rrect(g, -160, s * 58 - 18, 330, 36, 18); }
@@ -295,7 +327,7 @@ function tiki(g, yc, t) {
     const f = 1 + Math.sin(t * 12 + x) * 0.2; g.fillStyle = '#ff7a1a'; ell(g, x + 3, y, 9 * f, 6); g.fillStyle = '#ffe25a'; ell(g, x + 2, y, 5 * f, 3.5);
     g.fillStyle = 'rgba(255,160,40,.15)'; circle(g, x, y, 26);
   }
-  for (let i = 0; i < 3; i++) { const c = gnomeCrew(yc, i); deckGnome(g, -96 + i * 50, -yc.side * 30, c.hat, 2.1, t, c.throwing, { lei: true, shirt: ['#ff5a8a', '#3ac87a', '#ffd23a'][i] }); }
+  for (let i = 0; i < 3; i++) { const c = gnomeCrew(yc, i); deckGnome(g, -118 + i * 40, -yc.side * 30, c.hat, 2.1, t, c.throwing, { lei: true, shirt: ['#ff5a8a', '#3ac87a', '#ffd23a'][i] }); }
   // thatched palm-leaf roof over the bar
   g.save(); g.translate(30, 0);
   g.fillStyle = 'rgba(0,0,0,.2)'; circle(g, 8, 10, 52);
@@ -303,7 +335,7 @@ function tiki(g, yc, t) {
   g.fillStyle = '#c8a04a'; circle(g, 0, 0, 10); g.fillStyle = '#8a6a2a'; circle(g, 0, 0, 5);
   g.restore();
   // a ukulele gnome strumming at the bow, with music notes
-  deckGnome(g, 140, 0, Math.floor(yc.seed * 5) + 4, 1.9, t, false, { lei: true, shades: true, shirt: '#ff8a2a' });
+  deckGnome(g, 108, 0, Math.floor(yc.seed * 5) + 4, 1.9, t, false, { lei: true, shades: true, shirt: '#ff8a2a' });
   g.fillStyle = '#ffffff'; g.font = '900 18px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; g.globalAlpha = 1 - k; g.fillText(i % 2 ? '♪' : '♫', 160 + k * 40, -10 - k * 60 + Math.sin(k * 9) * 6); }
   g.globalAlpha = 1;
@@ -367,3 +399,4 @@ export const GNOME_DECOR = {
     }
   },
 };
+

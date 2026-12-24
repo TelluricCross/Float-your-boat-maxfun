@@ -43,7 +43,7 @@ function sanitize(s) {
   const out = {
     coins: int(s.coins, 0, 1e9), best: num(s.best, 0, 1e6), treasures: int(s.treasures, 0, 1e6),
     slots: int(s.slots, 1, 3, 1), musicVol: int(s.musicVol, 0, 100, 100), sfxVol: int(s.sfxVol, 0, 100, 100),
-    musicOff: bool(s.musicOff), sfxOff: bool(s.sfxOff), narratorOff: bool(s.narratorOff), saver: bool(s.saver),
+    musicOff: bool(s.musicOff), sfxOff: bool(s.sfxOff), narratorOff: bool(s.narratorOff), saver: bool(s.saver), captionSpeed: int(s.captionSpeed, 8, 40, 20),
     gotHelm: true, imported: bool(s.imported), boatTier: int(s.boatTier, 0, BOAT_TIERS.length - 1, 0), inv: {}, design: [], achievements: [], achievedAt: {}, stats: {}, lineBags: {},
   };
   out.bestEndless = num(s.bestEndless, 0, 1e7); // furthest on the Endless River
@@ -119,7 +119,7 @@ try {
 
 // Wipe all progress and start a new game. Sound settings and the commentator choice are kept.
 export function resetProgress() {
-  const keep = { musicOff: save.musicOff, sfxOff: save.sfxOff, musicVol: save.musicVol, sfxVol: save.sfxVol, narratorOff: save.narratorOff };
+  const keep = { musicOff: save.musicOff, sfxOff: save.sfxOff, musicVol: save.musicVol, sfxVol: save.sfxVol, narratorOff: save.narratorOff, captionSpeed: save.captionSpeed };
   try { localStorage.setItem(KEY, JSON.stringify({ ...structuredClone(STARTER), achievements: [], gotHelm: true, design: starterDesign(), ...keep })); } catch (e) { /* ignore */ }
   location.reload();
 }

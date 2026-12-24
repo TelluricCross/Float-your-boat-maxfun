@@ -18,28 +18,40 @@ import { currentAt, stageValue } from '../world/river.js';
 import { sfx } from '../audio/sound.js';
 import { drawBlock } from '../art.js';
 import { bumpStat } from './narrator.js';
-import { funBalls, funCannonCd, funDeckCannon, bossTargets, shootBoss } from './maxfun.js';
+import { autoSwitchHome } from '../ui/hudlayout.js';
+import { funBalls, funCannonCd, funDeckCannon, bossTargets, shootBoss, funCdMul, funLoan } from './maxfun.js';
 import { megaTargets } from './mega-hazards.js';
 import { zTargets } from './new-stages.js';
 let cur = null; // the run (Max Fun upgrades change the cannon)
 
 const KEYS = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, Space: 0 };
 let queue = [], keyHandler = null;
+const hasClicker = run => !!run.cons?.autoclick || run.boat.blocks.some(b => b.t === 'autoclicker');
 
 export function initActives(run) {
   cur = run;
   const have = new Set(run.boat.blocks.map(b => PARTS[b.t].active));
   if (funDeckCannon(run)) have.add('cannon'); // Max Fun upgrade: a cannon fires from the core
+  if (funLoan(run)) have.add(funLoan(run)); // ⭐ rare upgrade: a borrowed active block, working from the core
   // always in the same order, buttons you press first (booster, bubble, spring, horn, repair), then automatic ones (cannon)
   const types = [...Object.keys(ACTIVES).filter(t => have.has(t) && !ACTIVES[t].auto), ...Object.keys(ACTIVES).filter(t => have.has(t) && ACTIVES[t].auto)];
   run.act = { types, cd: Object.fromEntries(types.map(t => [t, 0])), shots: [], bubble: 0, used: 0 };
   for (const b of run.boat.blocks) b.mine = true;
   queue = [];
+  document.querySelectorAll('.autotog').forEach(x => x.remove()); // (rebuilt below)
   const box = $('acts');
   const copies = t => run.boat.blocks.filter(b => PARTS[b.t].active === t).length;
   box.innerHTML = types.map((t, i) => `<button class="actb${ACTIVES[t].auto ? ' auto' : ''}" data-i="${i}" aria-label="${PARTS[t].name}${ACTIVES[t].auto ? ' (fires by itself)' : ''}">
       <canvas class="ico" width="48" height="48"></canvas><span class="cd"></span><span class="key">${ACTIVES[t].auto ? 'AUTO' : i + 1}</span>${copies(t) > 1 ? `<span class="stack">×${copies(t)}</span>` : ''}</button>`).join('');
   box.style.setProperty('--n', types.length); // the buttons shrink to fit between the HUD and End run (styles.css)
+  requestAnimationFrame(() => { const bar = document.getElementById('runbar'); if (bar) box.parentNode?.style.setProperty('--barw', bar.offsetWidth + 'px'); }); // (the bottom-dock caption stops where Pause / Auto / End run start)
+  // 🤖 an Auto Clicker (block or consumable) gets an on/off switch under the buttons: sometimes you'd rather press them yourself
+  if (hasClicker(run) && types.some(t => !ACTIVES[t].auto)) {
+    const sw = document.createElement('button'); sw.className = 'autotog'; sw.type = 'button';
+    const show = () => { const on = !run.autoClickOff; sw.textContent = on ? '🤖 Auto: ON' : '✋ Auto: OFF'; sw.classList.toggle('off', !on); sw.setAttribute('aria-pressed', on); };
+    sw.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); run.autoClickOff = !run.autoClickOff; show(); };
+    show(); autoSwitchHome().appendChild(sw); if (sw.parentNode.id === 'runbar') sw.parentNode.insertBefore(sw, document.getElementById('kQuit'));
+  }
   box.querySelectorAll('.actb').forEach((b, i) => {
     const g = b.querySelector('canvas').getContext('2d'); drawBlock(g, types[i], 6, 6, 36, 1, 0);
     const fire = e => { e.preventDefault(); if (!ACTIVES[types[i]].auto) queue.push(i); };
@@ -58,14 +70,15 @@ export function hideActives() {
 }
 
 // blocksOf: every block of an active type, shiny versions included
-const blocksOf = (boat, t) => { const l = boat.blocks.filter(b => PARTS[b.t].active === t); if (t === 'cannon' && cur && funDeckCannon(cur)) { const c = boat.core(); if (c && !l.includes(c)) l.push(c); } return l; };
+const blocksOf = (boat, t) => { const l = boat.blocks.filter(b => PARTS[b.t].active === t); if ((t === 'cannon' && cur && funDeckCannon(cur)) || (cur && funLoan(cur) === t)) { const c = boat.core(); if (c && !l.includes(c)) l.push(c); } return l; };
 // More copies of the same active block = a stronger block. Per extra copy (STACK):
 //   every button block recharges 20% faster (up to twice as fast); the cannon recharges 10% faster (each cannon also fires its own volley)
 //   booster +35% push, bubble +40% health and +20% time, tow magnet +30% reach, ghost horn +1 ghost ship (3 max),
 //   repair bench +5 blocks, lumber launcher +10 wood
 export const STACK = { cd: 0.2, cannonCd: 0.1, booster: 0.35, bubbleHp: 0.4, bubbleTime: 0.2, reach: 0.3,  repair: 5, lumber: 10 };
 const more = (n, per) => 1 + per * (n - 1);
-const cdFor = (t, n) => ACTIVES[t].auto ? (t === 'cannon' && cur ? Math.max(1.2, funCannonCd(cur) / more(n, STACK.cannonCd)) : ACTIVES[t].cd) : ACTIVES[t].noStackCd ? ACTIVES[t].cd : ACTIVES[t].cd / Math.min(2, more(n, STACK.cd)); // more copies = a little faster (the cannon instead fires a bigger volley)
+const cdFor = (t, n) => (cur ? funCdMul(cur) : 1) * cdBase(t, n); // (Overclock upgrade: 40% faster)
+const cdBase = (t, n) => ACTIVES[t].auto ? (t === 'cannon' && cur ? Math.max(1.2, funCannonCd(cur) / more(n, STACK.cannonCd)) : ACTIVES[t].cd) : ACTIVES[t].noStackCd ? ACTIVES[t].cd : ACTIVES[t].cd / Math.min(2, more(n, STACK.cd)); // more copies = a little faster (the cannon instead fires a bigger volley)
 
 export function updateActives(run, dt, api, input) {
   const A = run.act, boat = run.boat;
@@ -94,7 +107,7 @@ export function updateActives(run, dt, api, input) {
   }
   // automatic actives fire as soon as they're ready and have something to shoot at
   // (the Auto Clicker consumable, or an Auto Clicker block on the boat, fires every active by itself)
-  const clicker = run.cons?.autoclick || boat.blocks.some(b => b.t === 'autoclicker');
+  const clicker = hasClicker(run) && !run.autoClickOff; // (switched off with the 🤖 Auto button)
   if (live && !boat.lift && !boat.fall) for (const t of A.types) {
     if (!(ACTIVES[t].auto || clicker) || A.cd[t] > 0) continue;
     const own = blocksOf(boat, t);

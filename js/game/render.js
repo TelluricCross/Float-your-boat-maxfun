@@ -197,8 +197,19 @@ export function render(run, dt) {
   }
   g.restore();
   drawOverlayX(g, run, course()[stageIndex((boat.x - WORLD.START_X) / PX)]?.theme, W, H, screenFrac(boat.x, boat.y));
+  if (run.cleanShot) { photoLabel(run); return; } // 📷 a photo from the pause menu: just the stage name and distance
   hud(run, m);
   g.save(); g.translate(SAFE.l, 0); funHud(g, run, W - SAFE.l - SAFE.r, H); g.restore();
+}
+function photoLabel(run) {
+  const st = course()[stageIndex(run.dist)], name = THEMES[st.theme]?.name || st.name || '';
+  g.save(); g.translate(SAFE.l, 0); g.textAlign = 'left';
+  g.font = '26px "Lilita One", sans-serif'; const w1 = g.measureText(fmt(run.dist) + ' m').width;
+  g.font = '800 14px Nunito, sans-serif'; const w = Math.max(w1, g.measureText(name).width) + 28;
+  panel(12, 12, w, 62);
+  g.fillStyle = '#ffc83d'; g.font = '26px "Lilita One", sans-serif'; g.fillText(fmt(run.dist) + ' m', 26, 42);
+  g.fillStyle = '#f6e3b8'; g.font = '800 14px Nunito, sans-serif'; g.fillText(name, 26, 62);
+  g.restore();
 }
 
 function riverPath(x0, x1, top, bot, pad) {
@@ -375,8 +386,48 @@ function drawGoal(run) {
 
 function panel(x, y, w, h) { g.fillStyle = 'rgba(10,31,46,.75)'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); }
 
+// 🧭 run screen layouts a/b/c (ui/hudlayout.js): nothing on the right side. One top-left card (distance, gold, core),
+// a progress bar that stops at 60% of the width, and slim toasts under it.
+function hud2(run, m) {
+  const boat = run.boat, L = SAFE.l, lay = document.body.dataset.hud;
+  g.textAlign = 'left';
+  g.save(); g.translate(L, 0);
+  panel(12, 10, 236, 82);
+  g.fillStyle = '#ffc83d'; g.font = '28px "Lilita One", sans-serif'; g.fillText(fmt(run.dist) + ' m', 22, 38);
+  if (run.fish) { g.font = '16px sans-serif'; g.fillText('🐟', 172, 34); g.fillStyle = '#9ff5ff'; g.font = '800 15px Nunito, sans-serif'; g.fillText(String(run.fish.n), 194, 34); }
+  else { g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(182, 29, 7, 0, 7); g.fill(); g.fillStyle = '#ffe27a'; g.font = '800 15px Nunito, sans-serif'; g.fillText('+' + run.picked, 193, 34); }
+  g.fillStyle = '#f6e3b8'; g.font = '800 12px Nunito, sans-serif'; g.fillText(course()[stageIndex(run.dist)].name, 22, 56);
+  const core = boat.core(), f = core ? Math.max(0, core.hp) / core.max : 0;
+  g.fillText('Core', 22, 80);
+  g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(56, 71, 70, 9);
+  g.fillStyle = f < 0.35 ? '#ff6b4a' : '#5fd38a'; g.fillRect(56, 71, 70 * f, 9);
+  g.fillStyle = '#bfe6ff'; g.font = '800 11px Nunito, sans-serif'; g.fillText(`${boat.blocks.length} blocks · ${Math.round(Math.hypot(boat.vx, boat.vy) / PX)} m/s`, 134, 80);
+  g.restore();
+  // progress bar
+  const px = 260 + L, pw = Math.max(160, W * 0.6 - px);
+  panel(px, 14, pw, 20);
+  const CC = course(), blk = run.endless ? Math.floor(stageIndex(run.dist) / 10) * 10 : 0;
+  const a0 = CC[blk].start, a1 = run.endless ? (CC[blk + 10] ? CC[blk + 10].start : GOAL) : GOAL, fr = v => Math.max(0, Math.min(1, (v - a0) / (a1 - a0)));
+  CC.forEach(st => { if (st.start >= a0 && st.start < a1) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(px + 8 + (pw - 16) * fr(st.start), 18, 2, 12); } });
+  g.fillStyle = 'rgba(255,200,61,.45)'; g.fillRect(px + 8, 21, (pw - 16) * fr(run.barBest ?? run.prevBest), 6);
+  g.fillStyle = '#ffc83d'; g.fillRect(px + pw - 13, 18, 10, 10);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(px + 8 + (pw - 16) * fr(run.dist), 24, 6, 0, 7); g.fill();
+  if (run.endless) { g.fillStyle = '#ffe9b0'; g.font = '800 11px Nunito, sans-serif'; g.fillText(`♾ Endless · stage ${stageIndex(run.dist) + 1}`, px + 8, 48); }
+  // slim toasts under the progress bar (in layout c the active buttons sit there, so they go lower)
+  const ty = lay === 'c' ? 150 : 82; // (under the achievement banner, styles.css .ach)
+  run.toasts.forEach((t, i) => {
+    g.globalAlpha = Math.min(1, t.life * 2); g.font = '16px "Lilita One", sans-serif'; g.textAlign = 'center';
+    const w = g.measureText(t.text).width + 26, cx = px + pw / 2;
+    panel(cx - w / 2, ty + i * 30, w, 26);
+    g.fillStyle = '#ffc83d'; g.fillText(t.text, cx, ty + 18 + i * 30); g.globalAlpha = 1;
+  });
+  g.textAlign = 'left';
+  run.hudTop = 98; // the combo card (maxfun.js) goes under the top-left card
+}
 function hud(run, m) {
+  if (document.body.dataset.hud && document.body.dataset.hud !== 'classic') return hud2(run, m);
   const boat = run.boat, L = SAFE.l, R = SAFE.r;
+  run.hudTop = 80;
   g.textAlign = 'left';
   g.save(); g.translate(L, 0); // left panel, clear of a notch
   panel(12, 12, 220, 62);

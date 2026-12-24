@@ -13,7 +13,7 @@ export async function renderPhotos() {
   try { photos = await listPhotos(); } catch { box.innerHTML = '<p class="note">Photos can\'t be saved in this browser (private mode?).</p>'; return; }
   box.innerHTML = `
     <h2 class="phead">Photos <span class="small">${photos.length} / ${PHOTO_MAX}</span></h2>
-    <p class="small">Tap the 📷 camera button during a run to take a snapshot. Tap a photo to save it to your phone or delete it.</p>
+    <p class="small">Pause a run and tap 📷 Take a photo to take a snapshot. Tap a photo to save it to your phone or delete it.</p>
     ${photos.length ? `<div class="photogrid">${photos.map(p => `
       <button class="photocard" data-photo="${p.id}"><img src="${p.thumb}" alt="Snapshot"><span>${p.stage || 'Run'}${p.dist ? ' · ' + p.dist.toLocaleString() + ' m' : ''}<br><i>${when(p.time)}</i></span></button>`).join('')}</div>`
       : '<div class="photoempty">📷<p>No snapshots yet. Take one during your next run!</p></div>'}`;

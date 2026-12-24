@@ -114,7 +114,7 @@
     <div class="snapflash" id="snapflash" hidden></div>
     <div class="sndplay"><button class="sndb" id="kPause" aria-label="Pause">&#10074;&#10074;</button><button class="sndb" id="kSnap" aria-label="Take a snapshot">&#128247;</button><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835;</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266;</button><button class="sndb" data-sndpanel aria-label="Volume settings">&#9881;</button></div>
   </div>
-  <p class="hint">Your boat drifts on its own. Put a ship's wheel on it to steer up and down (arrow keys, W/S, or slide your thumb on the steering stick). Active blocks get round buttons on the right (or keys 1, 2, 3). Currents push and spin it, and obstacles knock blocks loose. Each stage has its own dangers. Red rings on the water show where boulders and shells will land. The System AI pipes up when you reach a new stage, and every time your boat loses 20 blocks.</p>
+  <p class="hint">Your boat drifts on its own. Put a ship's wheel on it to steer up and down (arrow keys, W/S, or slide your thumb on the steering stick). Active blocks get round buttons in the bottom-right corner (or keys 1, 2, 3). Currents push and spin it, and obstacles knock blocks loose. Each stage has its own dangers. Red rings on the water show where boulders and shells will land. The System AI pipes up when you reach a new stage, and every time your boat loses 20 blocks.</p>
 </section>
 </main>
 
@@ -128,6 +128,8 @@
     <span class="vnote">30 fps, lower resolution, fewer effects</span></div>
   <div class="vrow"><span class="vl">&#127897;&#65039; Commentator</span><button class="sndt" id="kAI" aria-pressed="true">On</button>
     <span class="vnote">System AI captions during runs</span></div>
+  <div class="vrow"><span class="vl">&#128172; Caption speed <b id="capSpeedN" class="capn"></b></span><span class="vnote">Slower</span>
+    <input type="range" id="capSpeed" min="8" max="40" step="2" aria-label="System AI caption scroll speed"><span class="vnote">Faster</span></div>
   <div class="steerrow"><span class="vl">&#127918; Steering stick</span><span class="sidepick"><button class="sideb" id="steerL" data-side="left">Left</button><button class="sideb" id="steerR" data-side="right">Right</button></span>
     <span class="snote">Right: the run buttons move to the left side</span></div>
   <button class="vdone" id="nameAgain">&#9999;&#65039; Change leaderboard name</button>
@@ -155,6 +157,7 @@
 <div class="pausebox" id="pausebox" hidden role="dialog" aria-label="Paused">
   <div id="pMain"><h2>Paused</h2>
   <div class="row"><button class="tb" id="pResume">&#9654; Resume</button><button class="tb danger" id="pQuit">End run</button></div>
+  <div class="row"><button class="tb" id="pPhoto">&#128247; Take a photo</button><button class="tb" data-sndpanel>&#9881; Settings</button></div>
   <button class="tb later" id="pLater">&#9199; Quit and finish later</button></div>
   <div id="pLaterSure" hidden><h2>Finish this run later?</h2><p class="small">Your run is saved right where you are. Next time you open the game it asks if you want to jump back in.</p>
   <div class="row"><button class="tb" id="pLaterNo">&#9654; Keep sailing</button><button class="tb" id="pLaterYes">Yes, save and quit</button></div></div>

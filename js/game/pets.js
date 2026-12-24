@@ -408,7 +408,7 @@ export function updatePet(run, dt, api) {
   const P = run.pet, boat = run.boat;
   if (!P) return;
   P.t += dt;
-  const R = RARITY[P.def.r];
+  const R0 = RARITY[P.def.r], R = run.fun?.perks?.petpow ? { ...R0, power: R0.power * 2, cd: R0.cd / 2 } : R0; // (Pet Power upgrade)
   const sp = Math.hypot(boat.vx, boat.vy), fx = sp > 30 ? boat.vx / sp : 1, fy = sp > 30 ? boat.vy / sp : 0;
   const live = !run.over && boat.blocks.length;
   if (P.dash) { // zipping to a target

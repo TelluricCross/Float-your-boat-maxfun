@@ -98,6 +98,7 @@ export function startRun(opts = {}) {
 }
 
 // for snapshots: what's happening right now (or null when no run is on)
+export const runState = () => run; // (the pause menu's photo button)
 export function runInfo() { if (!run) return null; const st = course()[stageIndex(run.dist)]; return { stage: THEMES[st.theme]?.name || st.name || '', dist: Math.round(run.dist) }; }
 /* ---------- ⏯ leave a run and finish it later ---------- */
 // While a run is going, a resume point is saved every 3 seconds (and whenever the game is hidden or closed): the boat

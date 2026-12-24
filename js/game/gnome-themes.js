@@ -2,7 +2,7 @@
 //   2 chill stages (random pool, like Otter Lagoon): giant gnomes floating about. They never touch the boat.
 //     gnomeTubeCount  gnomes lounging on inner tubes in swimsuits, sipping drinks
 //     gnomeTanCount   gnomes tanning on little boats (rowboats, pedal boats, lilos, dinghies)
-//     gnomeCyberCount cybergnomes on cyber inner tubes and cyber boats, beta testing gadgets (stage: Best Beta Tester, double coins)
+//     gnomeCyberCount cybergnomes on cyber inner tubes and cyber boats, beta testing gadgets (stage: Thanks Beta Testers!, double coins)
 //   3 treasure stages (TREASURE_THEMES in config.js): party yachts cruise alongside and the gnomes throw gold at you.
 //     yachtCount + yachtSkin   classic (yacht club), golden (bling mega-yacht), tiki (luau catamaran)
 // Drawings in gnome-art.js, behaviour in gnome-stages.js.
@@ -14,7 +14,7 @@ export const GNOME_THEMES = {
     { rocks: 0, chill: true, gnomeTubeCount: 16, coins: 0.11, lilies: 0.03, lilySkin: 'bubble' }),
   gnometan: T('Gnome Tanning Cove', 'reef', 'beachbar', '#ffd23a', C('#f0d090', '#fff0c0', '#2ab8d8', '#1aa0c4', '#4ab04a'),
     { rocks: 0, chill: true, gnomeTanCount: 14, coins: 0.11 }),
-  gnomecyber: T('Best Beta Tester', 'neon', 'neonsign', '#3df0ff', C('#100c1e', '#241c3a', '#1a3a6a', '#122c56', '#ff3df0'),
+  gnomecyber: T('Thanks Beta Testers!', 'neon', 'neonsign', '#3df0ff', C('#100c1e', '#241c3a', '#1a3a6a', '#122c56', '#ff3df0'),
     { rocks: 0, chill: true, gnomeCyberCount: 15, coins: 0.22 } /* double coins */),
 };
 
@@ -41,7 +41,7 @@ export const GNOME_LINES = {
     'A gnome in a pedal boat is the most relaxed thing I have ever seen. I resent it.',
   ],
   gnomecyber: [
-    'Best Beta Tester. These cybergnomes have tested every build of this river. They found the bugs. They are very proud.',
+    'Thanks Beta Testers! These cybergnomes tested every build of this river and found the bugs. This stage is their thank-you. They are very proud.',
     'Chrome hats, laser visors, and a deep love of patch notes. Do not tell them about the bugs you found. They will want to file a report.',
     'Every cybergnome here has a trophy for Best Beta Tester. Nobody knows who hands them out. Probably another gnome.',
   ],

@@ -3,6 +3,8 @@ import { renderFishing, initFishing, fishDotUpdate } from './screens/fishing.js'
 import { renderSynth, initSynth } from './screens/synth.js';
 import { showPatchNotes } from './patchnotes.js';
 import { showBackup } from './ui/backup.js';
+import { applyHudLayout } from './ui/hudlayout.js';
+applyHudLayout('a'); // 🧭 the run screen keeps its right side clear (8.2)
 import { initShell, registerScreen, showScreen, openModal, closeModal, currentScreen } from './ui/shell.js';
 import { initBuild, renderBuild } from './screens/build.js';
 import { initShop, renderShop } from './screens/shop.js';
@@ -23,7 +25,7 @@ import { startTutorial, maybeStartTutorial, tabTour, initTabTours } from './ui/t
 import { lbReady, lbName, setLbName, cleanName, nameProblem } from './leaderboard.js';
 import { flushPending } from './leaderboard.js';
 import { takeSnapshot } from './snapshots.js';
-import { runInfo, runActive } from './game/engine.js';
+import { runInfo, runActive, runState } from './game/engine.js';
 import { A } from './audio/sound.js';
 import { checkStreak, meta } from './meta.js';
 import { peakStat } from './game/narrator.js';
@@ -139,6 +141,21 @@ $('kSnap').onclick = async e => {
   catch { btn.textContent = '✕'; }
   setTimeout(() => { btn.innerHTML = '&#128247;'; btn.classList.remove('snapok'); snapping = false; }, 700);
 };
+// 📷 a photo from the pause menu: the menus and buttons step aside, the river is drawn with just the stage name and
+// distance, a camera flash, and it's saved in the Photos tab; then you're back at the pause menu
+$('pPhoto').onclick = async e => {
+  e.preventDefault(); e.stopPropagation();
+  const r = runState(); if (snapping || !r) return; snapping = true;
+  $('pausebox').hidden = true; document.body.classList.add('snapshot'); r.cleanShot = true;
+  await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); // (the paused game redraws itself without its HUD)
+  const job = takeSnapshot($('gc'), runInfo(), { plain: true }); // (the picture is copied right away; saving it can take a moment)
+  const f = $('snapflash'); f.hidden = false; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  setTimeout(() => { f.hidden = true; r.cleanShot = false; document.body.classList.remove('snapshot'); $('pausebox').hidden = false; $('pPhoto').innerHTML = '&#8987; Saving...'; }, 450);
+  let ok = true; try { await job; } catch { ok = false; }
+  setTimeout(() => {
+    snapping = false; $('pPhoto').innerHTML = ok ? '&#10003; Saved to Photos' : '&#10005; Couldn\'t save'; setTimeout(() => { $('pPhoto').innerHTML = '&#128247; Take a photo'; }, 1600);
+  }, 460);
+};
 $('kAI').onclick = () => setNarratorVisible(!!save.narratorOff, true); // flip on/off
 
 // Sound: browsers only allow audio after the first tap or key press
@@ -153,6 +170,11 @@ document.addEventListener('click', e => {
 // volume sliders (the sound slider plays a sample so you can hear the level)
 $('volMusic').addEventListener('input', e => setMusicVol(+e.target.value));
 $('volSfx').addEventListener('input', e => { setSfxVol(+e.target.value); sfx.hit('metal', 40); });
+// 💬 how fast the one-line System AI caption scrolls: letters a second (20 is about an average reader, 240 words a minute)
+const capWords = v => Math.round(v * 60 / 5); // (about 5 letters and a space per word)
+const showCap = () => { $('capSpeed').value = save.captionSpeed || 20; $('capSpeedN').textContent = capWords(save.captionSpeed || 20) + ' wpm'; };
+$('capSpeed').addEventListener('input', e => { save.captionSpeed = +e.target.value; persist(); showCap(); });
+showCap();
 $('sndClose').onclick = () => { $('sndpanel').hidden = true; $('resetQ').hidden = true; };
 // Battery saver (see power.js)
 const showSaver = () => { $('saverBtn').textContent = save.saver ? 'On' : 'Off'; $('saverBtn').classList.toggle('off', !save.saver); };

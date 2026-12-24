@@ -1,11 +1,22 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '8.2', date: 'Dec 24, 2026', notes: [
+    '🃏 End-of-stage upgrades are revamped: new cards, and the old ones that didn\'t fit the game anymore are gone. Every card still lasts one stage.',
+    '★ Rare cards: Borrowed blocks (an active block your boat doesn\'t have, for one stage; up to 4 active block kinds) and 🌴 Chill Ahead (the next stage becomes a chill stage).',
+    '◆ Uncommon card: Spare Part bolts a random block onto your boat next to the core, for the whole run.',
+    '🍀 New cards: Lucky Clover (your next pick screen has a rare card), 🎲 Reroll, ✌️ Double Pick and 🧱 Reinforce (your 5 weakest blocks become their top tier for one stage).',
+    '🔒 Combo Keeper now holds your combo at max for the whole stage. Overclock only shows up if you have active blocks, and Coin Magnet only if your boat has no magnets.',
+    '🖥️ New run screen: pause, auto and end run sit at the bottom center, active blocks at the bottom right, and the System AI talks in a one-line scrolling ticker at the bottom left. The right side of the screen is kept clear.',
+    '🤖 Auto Clicker on/off switch: if you brought an Auto Clicker, turn it off mid-run.',
+    '📷 Take a photo from the pause menu: the menus hide, and the shot shows just the stage name and distance.',
+    '⚙ Caption speed: a new slider in Settings makes the System AI ticker scroll faster or slower.',
+  ] },
   { v: '8.1', date: 'Dec 21, 2026', notes: [
     '🎉 6 new party gnome stages! Giant garden gnomes have taken the river off.',
     '🛟 Gnome Float Lagoon (chill): gnomes lounging on inner tubes in swimsuits, sipping drinks with little umbrellas.',
     '😎 Gnome Tanning Cove (chill): gnomes sunbathing on rowboats, pedal boats, lilos and dinghies. Not one of them wore sunscreen.',
-    '🤖 Best Beta Tester (chill, double coins): cybergnomes on cyber inner tubes and cyber boats, testing gadgets and finding bugs.',
+    '🤖 Thanks Beta Testers! (chill, double coins): cybergnomes on cyber inner tubes and cyber boats, testing gadgets and finding bugs.',
     '🛥️ 3 new treasure stages: Gnome Yacht Club, Bling Gnome Regatta and Tiki Gnome Luau. Party yachts cruise alongside and the gnomes throw coins, money bags and gold bars at your boat.',
     '⛵ The idle boat now pays 10% of your best run\'s gold every hour (Regular or Daily River). Runs from before the idle boat count too: until you beat it, it goes by your farthest run ever and your hardest River+ level. It never goes down.',
     '🐛 Fixed: on River+ runs, the gold "your best" bar on the distance tracker stopped at stage 10. Each River+ level now keeps its own best, all the way to the end.',

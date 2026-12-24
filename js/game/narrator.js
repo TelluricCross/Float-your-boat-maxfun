@@ -17,6 +17,7 @@ import { updateTopBar } from '../ui/shell.js';
 import { sfx } from '../audio/sound.js';
 
 const STALE = 20;     // a queued line older than this (seconds) is dropped, it's old news
+const READ_CPS = 20; // the one-line caption scrolls at an average reading speed: about 20 letters a second (Settings: Caption speed)
 const HOLD = 3.5;     // seconds a finished line stays up (plus reading time)
 let state = null;
 let outside = [];     // achievements earned outside a run (shop), shown by whoever asks
@@ -280,9 +281,18 @@ export function tickNarrator(dt, run) {
   }
 
   if (!SPEAK_DURING_RUNS) return;
-  // typewriter caption bar
+  // typewriter caption bar (or, on the new run screen, a scrolling one-line ticker)
   const box = $('ntext');
-  if (state.current) {
+  if (state.current && document.body.dataset.hud) {
+    // new run screen: one line that scrolls slowly from right to left (it stays up until it has scrolled past)
+    const t = state.current.text;
+    if (!state.current.tick) {
+      state.current.tick = true; box.textContent = '';
+      const sp = document.createElement('span'); sp.className = 'mq'; sp.textContent = t; box.appendChild(sp);
+      const textW = Math.max(1, sp.offsetWidth - box.clientWidth), pxps = (save.captionSpeed || READ_CPS) * textW / Math.max(1, t.length); // letters a second -> pixels a second
+      const dur = Math.max(4, sp.offsetWidth / pxps); sp.style.animationDuration = dur + 's'; state.hold = dur + 0.3; state.shown = t.length;
+    } else if ((state.hold -= dt) <= 0) state.current = null;
+  } else if (state.current) {
     const t = state.current.text;
     if (state.shown < t.length) {
       state.shown = Math.min(t.length, state.shown + dt * 55);

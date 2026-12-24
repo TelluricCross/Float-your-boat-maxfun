@@ -22,8 +22,9 @@ export function spawnGnome(w, kind, x) {
   }
   // giant gnomes floating about (critters)
   const y = centerY(x) + rand(-0.75, 0.75) * halfWidth(x);
-  w.critters.push({ kind, x, y, a: rand(-0.5, 0.5) + (Math.random() < 0.5 ? 0 : Math.PI), spin: rand(-0.25, 0.25), bob: rand(0, 6), size: kind === 'gnometan' ? 2.8 : 3,
-    mood: Math.floor(rand(0, 6)), look: Math.random(), pair: kind === 'gnometube' && Math.random() < 0.25 });
+  const mood = Math.floor(rand(0, 6)), cyberBoat = kind === 'gnomecyber' && mood % 2; // cyber boats (3/4 view) cruise along the river and barely turn
+  w.critters.push({ kind, x, y, a: cyberBoat ? rand(-0.25, 0.25) : rand(-0.5, 0.5) + (Math.random() < 0.5 ? 0 : Math.PI), spin: cyberBoat ? 0 : rand(-0.25, 0.25), bob: rand(0, 6), size: kind === 'gnometan' ? 2.8 : 3,
+    mood, look: Math.random(), pair: kind === 'gnometube' && Math.random() < 0.25 });
 }
 
 export function updateGnomes(run, dt, api) {
