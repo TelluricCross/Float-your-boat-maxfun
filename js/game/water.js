@@ -12,7 +12,7 @@ const TEX = 256;
 const LAYERS = [[1010, 0.3, 26], [390, -0.45, 40], [176, 0.8, -30], [300, 0.15, 0]]; // the last one is foam
 const T_FLOW = 1.7; // seconds before a stretch of water starts over (two copies fade in and out, so you never see it)
 
-let cv = null, gl = null, dead = false, prog = null, foam = null, stripBuf = null, quadBuf = null, tex = null;
+let cv = null, gl = null, dead = false, prog = null, foam = null, wakeP = null, stripBuf = null, quadBuf = null, tex = null;
 let drift = 0, lastT = 0, lastNow = 0;
 const strip = new Float32Array(400 * 2 * 6), quads = new Float32Array(260 * 6 * 8);
 
@@ -151,6 +151,32 @@ void main() {
   frag = vec4(c * a, a + shade * (1. - a));
 }`;
 
+// The boat's wake (wake.js): a crest peeling off each front corner, and churned water between them. The same foam as round
+// the rocks, but it starts at the front of the boat and streams back, spreading and breaking up as it goes.
+const WVS = `${HEAD}
+layout(location=0) in vec2 aPos; layout(location=1) in vec4 aW; // across (-1 inside, 1 outside), strength, age 0 to 1, 1 = the water in between
+out vec2 p; out vec4 w;
+void main() { p = aPos; w = aW; gl_Position = vec4(aPos.x / uView.x * 2. - 1., 1. - aPos.y / uView.y * 2., 0., 1.); }`;
+const WFS = `${COMMON}
+in vec2 p; in vec4 w;
+uniform vec3 uWater; uniform vec2 uRun; // how fast the water texture is travelling: the wake stays where the boat left it
+void main() {
+  float n = texture(uTex, p / 230. + uLay[1].xy).z - .5, m = texture(uTex, p / 90. + uLay[2].xy).z - .5;
+  float want, dark = 0.;
+  if (w.w > .5) want = smoothstep(1.05, .45, abs(w.x) + n * .5) * .5 * w.y;
+  else {
+    float x = w.x + (n * .75 + m * .4) * (.35 + w.z * .9);
+    float lip = smoothstep(1., .45, x) * smoothstep(-.12, .3, x), churn = smoothstep(.35, -.05, x) * smoothstep(-1., -.05, x) * .66;
+    want = max(lip * mix(1.06, .8, w.z), churn) * w.y;
+    dark = smoothstep(.35, .7, x) * smoothstep(1.05, .75, x) * .22 * w.y; // the front of the wave, in its own shadow
+  }
+  want = clamp(want * uStyle.y, 0., 1.); if (want < .02 && dark < .01) discard;
+  float fo = froth(want, lace(p, -uRun)), a = clamp(fo * .92, 0., 1.);
+  vec3 c = mix(vec3(1.), uWater * 1.5, .1 + w.z * .14);
+  frag = vec4(c * a, a + dark * (1. - a));
+}`;
+const wq = new Float32Array(120 * 6 * 6);
+
 function program(vs, fs) {
   const p = gl.createProgram();
   for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -171,7 +197,7 @@ function init() {
     }
     gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'default' });
     if (!gl) { dead = true; return; }
-    prog = program(VS, FS); foam = program(FVS, FFS);
+    prog = program(VS, FS); foam = program(FVS, FFS); wakeP = program(WVS, WFS);
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TEX, TEX, 0, gl.RGBA, gl.UNSIGNED_BYTE, waveTexture());
     gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -208,7 +234,8 @@ function watchSpeed() {
   river: { centerY, halfWidth, slope(x), flow(x) }; cols: { water, deep, bank }
   things: [x, y, radius, strength, wake length (in radii), ...] what the water foams around
 */
-export function drawWater(g, v, size, t, river, cols, things) {
+// wake: [left crest, right crest], each a list of { x, y, vx, vy, life, s, cut } from oldest to newest, or null
+export function drawWater(g, v, size, t, river, cols, things, wake = null) {
   if (!waterOn()) return false;
   if (!gl) { init(); if (!gl) return false; }
   watchSpeed(); if (!waterOn()) return false;
@@ -249,6 +276,23 @@ export function drawWater(g, v, size, t, river, cols, things) {
   gl.disableVertexAttribArray(2);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, n);
 
+  if (wake) {
+    let k = 0; const put = (P, across, st, age, mid) => { wq.set([P[0] - v.x, P[1] - v.y, across, st, age, mid], k); k += 6; };
+    const quad = (a, b, c, d, sa, sb, ga, gb, x0, x1, mid) => { put(a, x0, sa, ga, mid); put(b, x1, sa, ga, mid); put(c, x0, sb, gb, mid); put(c, x0, sb, gb, mid); put(b, x1, sa, ga, mid); put(d, x1, sb, gb, mid); };
+    const power = p => Math.max(0, p.life) ** 1.25 * p.s * Math.max(0, Math.min(1, (river.halfWidth(p.x) - Math.abs(p.y - river.centerY(p.x)) - 4) / 34)), // (it dies out on the bank)
+       age = p => 1 - Math.max(0, p.life), edge = (p, w) => { const n = Math.hypot(p.vx, p.vy) || 1; return [p.x + p.nx * w, p.y + p.ny * w, n]; };
+    const [L, R] = wake, N = Math.min(L.length, R.length), oL = L.length - N, oR = R.length - N;
+    for (let i = 1; i < N && k < wq.length - 36; i++) { const a = L[i - 1 + oL], b = R[i - 1 + oR], c = L[i + oL], d = R[i + oR]; if (a.cut || b.cut) continue; quad([a.x, a.y], [b.x, b.y], [c.x, c.y], [d.x, d.y], power(a) * Math.min(1, age(a) * 6), power(c) * Math.min(1, age(c) * 6), age(a), age(c), -1, 1, 1); }
+    for (const S of wake) for (let i = 1; i < S.length && k < wq.length - 36; i++) {
+      const a = S[i - 1], b = S[i]; if (a.cut) continue; const wide = p => 16 + age(p) * 32, inn = p => -(30 + age(p) * 88);
+      quad(edge(a, inn(a)), edge(a, wide(a)), edge(b, inn(b)), edge(b, wide(b)), power(a), power(b), age(a), age(b), -1, 1, 0);
+    }
+    if (k) {
+      setup(wakeP); gl.uniform2f(wakeP.u.uRun, flowMid * MEAN, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); gl.bufferData(gl.ARRAY_BUFFER, wq.subarray(0, k), gl.DYNAMIC_DRAW);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 8); gl.disableVertexAttribArray(2); gl.drawArrays(gl.TRIANGLES, 0, k / 6);
+    }
+  }
   let q = 0;
   for (let i = 0; i + 4 < things.length && q < 260; i += 5) {
     const [x, y, R, k, wl] = [things[i], things[i + 1], things[i + 2], things[i + 3], things[i + 4]];

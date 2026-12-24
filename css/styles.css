@@ -956,3 +956,27 @@ body.snapshot #v-play .acts,body.snapshot #v-play .runbar,body.snapshot #v-play 
 .pk-card.ultra{border-color:#ff7ad9;background:linear-gradient(160deg,rgba(255,122,217,.3),rgba(58,216,200,.28),rgba(255,226,90,.25));box-shadow:0 0 22px rgba(255,122,217,.6);animation:ultraGlow 1.6s ease-in-out infinite alternate}
 @keyframes ultraGlow{from{box-shadow:0 0 14px rgba(255,122,217,.45)}to{box-shadow:0 0 28px rgba(255,226,90,.7)}}
 .pk-rare.ult{background:linear-gradient(90deg,#ff7ad9,#ffe25a,#3ad8c8);color:#3a0a30}
+
+/* 🌊 The river behind the Build screen (js/ui/riverbg.js). --firm: 0 = see-through glass, 1 = nearly solid (while you touch it) */
+@property --firm{syntax:'<number>';inherits:true;initial-value:0}
+#riverbg{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;z-index:-1;pointer-events:none}
+html:has(body.onriver){background:#1a5b80}
+body.onriver{background:none}
+body.onriver .brand{text-shadow:0 2px 0 #7a3a10,0 0 14px rgba(5,25,40,.55)}
+body.onriver .subtabs button:not(.on){background:rgba(9,32,48,.78)}
+body.onriver #v-build{--firm:0;transition:--firm .7s ease;background:repeating-linear-gradient(0deg,rgb(201 138 75/calc(.08 + var(--firm)*.86)) 0 34px,rgb(185 123 62/calc(.08 + var(--firm)*.86)) 34px 36px);box-shadow:0 10px 30px rgba(0,20,35,.25),inset 0 0 0 3px rgba(240,184,112,.85)}
+body.onriver.bfocus #v-build{--firm:1;transition:--firm .15s ease}
+body.onriver #v-build .inner{background:rgb(7 28 43/calc(.1 + var(--firm)*.84));border-color:rgba(240,184,112,.6)}
+body.onriver #v-build .gbox{background:rgb(36 118 166/calc(.2 + var(--firm)*.74));border-color:rgba(240,184,112,.85)}
+body.onriver #v-build .pal,body.onriver #v-build .stats{background:rgb(7 28 43/calc(.62 + var(--firm)*.34));border-radius:10px;box-shadow:0 0 0 6px rgb(7 28 43/calc(.62 + var(--firm)*.34))}
+body.onriver #v-build .gridcol>.small,body.onriver #v-build .bps:not(:empty){background:rgb(7 28 43/calc(.62 + var(--firm)*.34));border-radius:10px;padding:8px 10px}
+body.onriver #v-build .idlebar{background:rgb(9 32 48/calc(.62 + var(--firm)*.34))}
+body.onriver #v-build .dockq{background:linear-gradient(135deg,rgb(40 6 47/.88),rgb(14 6 40/.88))}
+
+/* 👁 cosmetic previews (js/ui/cospreview.js) */
+.cosb{position:relative;display:block;width:100%;padding:0;border:2px solid rgba(255,255,255,.28);border-radius:9px;overflow:hidden;background:#2f86b0;line-height:0;cursor:pointer}
+.cosb canvas{display:block;width:100%;height:64px;pointer-events:none}.cosb i{position:absolute;right:4px;top:4px;font:normal 12px/18px sans-serif;background:rgba(7,28,43,.62);border-radius:9px;padding:0 5px}
+.mc:has(.cpv){max-width:720px;padding:14px 16px}.cpv{display:grid;gap:8px;justify-items:center;text-align:center}.cpv h2{margin:0}.cpv .small{margin:0;display:block}
+.cpvs{display:flex;align-items:center;gap:8px;width:100%}.cpvs canvas{flex:1;min-width:0;height:min(46vh,240px);border-radius:12px;border:3px solid #6e4320;background:#2f86b0;touch-action:pan-y}
+.cpva{flex:none;width:44px;height:64px;border:0;border-radius:12px;background:var(--plank);color:#3b1f08;font:400 34px/1 "Lilita One",sans-serif}
+.cpvb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.cpvb .cb{min-height:44px;font-size:18px;padding:6px 20px}

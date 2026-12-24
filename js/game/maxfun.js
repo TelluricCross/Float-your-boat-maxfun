@@ -12,6 +12,7 @@ import { boomFx } from './explosions.js';
 import { PARTS, S, WORLD, GOAL, ACTIVES, CORE, THEMES, ENDLESS, SPECIAL_SHOP, RANDOM_THEMES, buildCourse } from '../config.js';
 import { meta, saveMeta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, onNotice, today, earnSpin } from '../meta.js';
 import { replanStage } from '../world/spawner.js';
+import { newWake, stepWake, drawWake } from './wake.js';
 import { centerY, halfWidth, topBank, bottomBank, stageValue, course, currentAt, stageIndex } from '../world/river.js';
 import { save, addParts, boatTier, unlocked } from '../save.js';
 import { isSynth } from '../synth-data.js';
@@ -515,19 +516,8 @@ export function funFrame(run, dt) {
   // ghost: record this run
   F.recT -= dt;
   if (F.recT <= 0 && !run.won) { F.recT = GHOST_STEP; F.rec.push(Math.round(boat.x), Math.round(boat.y), Math.round(boat.a * 100) / 100); }
-  // wake trail (cosmetic)
-  const trail = meta.cos.trail;
-  if (trail) {
-    F.trailT -= dt;
-    const sp = Math.hypot(boat.vx, boat.vy);
-    if (F.trailT <= 0 && sp > 40) {
-      F.trailT = trail === 'schoolwake' || trail === 'jumpwake' || trail === 'koiwake' ? 0.09 : 0.022; // (the fish wakes are bigger: fewer of them)
-      const back = boat.toWorld(Math.min(...boat.blocks.map(b => b.lx)) - S, rand(-1, 1) * 55);
-      F.trail.push({ x: back.x + rand(-8, 8), y: back.y + rand(-8, 8), life: 1, k: trail, h: (run.t * 120) % 360, s: rand(1.3, 2.1), a: rand(0, 6) });
-    }
-  }
-  for (const p of F.trail) { p.life -= dt * 0.9; p.y += (p.k === 'bubbles' ? -8 : 0) * dt; }
-  F.trail = F.trail.filter(p => p.life > 0);
+  // the wake: a white V from the front of the boat, and the wake cosmetic riding on it (wake.js)
+  stepWake(run.wake || (run.wake = newWake()), boat, meta.cos.trail, dt, run.t, !THEMES[course()[stageIndex(run.dist)]?.theme]?.ground, !boat.hop && !boat.lift && !boat.fall);
   // collection book: creatures you meet
   F.seenT -= dt;
   if (F.seenT <= 0) { F.seenT = 0.5; lookAround(run); }
@@ -576,23 +566,7 @@ const BOX_COL = [['#ff4a6a', '#ffd23a'], ['#3ac8ff', '#ffffff'], ['#7aff6a', '#c
 export function funDrawUnder(g, run, drawBlock) {
   const F = run.fun;
   if (!F) return;
-  // wake trail
-  for (const p of F.trail) {
-    const a = Math.max(0, p.life);
-    if (p.k === 'bubbles') { g.strokeStyle = `rgba(230,250,255,${a * 0.8})`; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 4 + (1 - a) * 6 * p.s, 0, 7); g.stroke(); }
-    else if (p.k === 'leaves') { g.save(); g.translate(p.x, p.y); g.rotate(p.a + run.t * 2); g.fillStyle = `hsla(${20 + (p.h % 30)},85%,50%,${a})`; g.beginPath(); g.ellipse(0, 0, 6 * p.s, 3 * p.s, 0, 0, 7); g.fill(); g.restore(); }
-    else if (p.k === 'snow') { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 1.8; const r = 5 * p.s; for (let k = 0; k < 3; k++) { const an = p.a + k * Math.PI / 3; g.beginPath(); g.moveTo(p.x - Math.cos(an) * r, p.y - Math.sin(an) * r); g.lineTo(p.x + Math.cos(an) * r, p.y + Math.sin(an) * r); g.stroke(); } }
-    else if (p.k === 'music') { g.fillStyle = `rgba(255,255,255,${a})`; const r = 3.5 * p.s; g.beginPath(); g.ellipse(p.x, p.y, r, r * 0.75, -0.4, 0, 7); g.fill(); g.fillRect(p.x + r * 0.7, p.y - r * 3, 1.8, r * 3); if (p.h % 2 < 1) g.fillRect(p.x + r * 0.7, p.y - r * 3, r * 1.6, 2); }
-    else if (p.k === 'confetti') { g.save(); g.translate(p.x, p.y); g.rotate(p.a + run.t * 4); g.fillStyle = `hsla(${(p.a * 60) % 360},90%,60%,${a})`; g.fillRect(-3 * p.s, -1.5 * p.s, 6 * p.s, 3 * p.s); g.restore(); }
-    else if (p.k === 'lightning') { g.strokeStyle = `rgba(180,230,255,${a})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(p.x, p.y - 8 * p.s); g.lineTo(p.x + 3 * p.s, p.y - 1); g.lineTo(p.x - 2 * p.s, p.y + 1); g.lineTo(p.x + 2 * p.s, p.y + 8 * p.s); g.stroke(); }
-    else if (p.k === 'coinw') { g.fillStyle = `rgba(255,210,58,${a})`; g.beginPath(); g.ellipse(p.x, p.y, 5 * p.s * Math.abs(Math.cos(run.t * 6 + p.a)) + 1, 5 * p.s, 0, 0, 7); g.fill(); }
-    else if (p.k === 'fire') { g.fillStyle = `rgba(255,${120 + a * 120},40,${a * 0.85})`; g.beginPath(); g.arc(p.x, p.y, 4 + a * 10 * p.s, 0, 7); g.fill(); }
-    else if (p.k === 'rainbow') { g.fillStyle = `hsla(${p.h},95%,62%,${a * 0.8})`; g.beginPath(); g.arc(p.x, p.y, (4 + (1 - a) * 8) * p.s, 0, 7); g.fill(); }
-    else if (p.k === 'hearts') { g.fillStyle = `rgba(255,90,150,${a * 0.9})`; heart(g, p.x, p.y, 5 + p.s * 4); }
-    else if (p.k === 'aurora' || p.k === 'phoenix' || p.k === 'galaxy') rareTrail(g, p, a, run.t); // ✨ glowing wheel-only wakes
-    else if (p.k === 'schoolwake' || p.k === 'jumpwake' || p.k === 'koiwake') fishTrail(g, p, a, run.t); // 🎣 Tackle Box wakes
-    else { g.fillStyle = `rgba(255,240,160,${a})`; star(g, p.x, p.y, 3 + p.s * 4 * a, run.t * 3 + p.h); }
-  }
+  if (run.wake) drawWake(g, run.wake, run.t, drawWakeBit, !run.realWater);
   // ghost boat
   const gp = ghostAt(run);
   if (gp && F.ghost) {
@@ -660,47 +634,74 @@ function star(g, x, y, r, a) { g.beginPath(); for (let i = 0; i < 10; i++) { con
 
 // paint colour for the player's boat (or none)
 // a paint job: one colour, or (Custom paint) a colour per build-grid square from the pixel editor
-export const funPaint = () => { const c = !meta.cos.paint ? null : COSMETICS.paint[meta.cos.paint]; return !c ? null : c.custom ? { pix: meta.cos.pix || {} } : c.anim ? { anim: c.anim } : c.color; };
+/* ---------- cosmetics (also drawn by the previews: ui/cospreview.js) ---------- */
+// one bit of a wake: p = { x, y, life 1 to 0, k: which wake, h: hue, s: size, a: angle }
+export function drawWakeBit(g, p, t) {
+  const a = Math.max(0, p.life);
+  if (p.k === 'bubbles') { g.strokeStyle = `rgba(230,250,255,${a * 0.8})`; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 4 + (1 - a) * 6 * p.s, 0, 7); g.stroke(); }
+  else if (p.k === 'leaves') { g.save(); g.translate(p.x, p.y); g.rotate(p.a + t * 2); g.fillStyle = `hsla(${20 + (p.h % 30)},85%,50%,${a})`; g.beginPath(); g.ellipse(0, 0, 6 * p.s, 3 * p.s, 0, 0, 7); g.fill(); g.restore(); }
+  else if (p.k === 'snow') { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 1.8; const r = 5 * p.s; for (let k = 0; k < 3; k++) { const an = p.a + k * Math.PI / 3; g.beginPath(); g.moveTo(p.x - Math.cos(an) * r, p.y - Math.sin(an) * r); g.lineTo(p.x + Math.cos(an) * r, p.y + Math.sin(an) * r); g.stroke(); } }
+  else if (p.k === 'music') { g.fillStyle = `rgba(255,255,255,${a})`; const r = 3.5 * p.s; g.beginPath(); g.ellipse(p.x, p.y, r, r * 0.75, -0.4, 0, 7); g.fill(); g.fillRect(p.x + r * 0.7, p.y - r * 3, 1.8, r * 3); if (p.h % 2 < 1) g.fillRect(p.x + r * 0.7, p.y - r * 3, r * 1.6, 2); }
+  else if (p.k === 'confetti') { g.save(); g.translate(p.x, p.y); g.rotate(p.a + t * 4); g.fillStyle = `hsla(${(p.a * 60) % 360},90%,60%,${a})`; g.fillRect(-3 * p.s, -1.5 * p.s, 6 * p.s, 3 * p.s); g.restore(); }
+  else if (p.k === 'lightning') { g.strokeStyle = `rgba(180,230,255,${a})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(p.x, p.y - 8 * p.s); g.lineTo(p.x + 3 * p.s, p.y - 1); g.lineTo(p.x - 2 * p.s, p.y + 1); g.lineTo(p.x + 2 * p.s, p.y + 8 * p.s); g.stroke(); }
+  else if (p.k === 'coinw') { g.fillStyle = `rgba(255,210,58,${a})`; g.beginPath(); g.ellipse(p.x, p.y, 5 * p.s * Math.abs(Math.cos(t * 6 + p.a)) + 1, 5 * p.s, 0, 0, 7); g.fill(); }
+  else if (p.k === 'fire') { g.fillStyle = `rgba(255,${120 + a * 120},40,${a * 0.85})`; g.beginPath(); g.arc(p.x, p.y, 4 + a * 10 * p.s, 0, 7); g.fill(); }
+  else if (p.k === 'rainbow') { g.fillStyle = `hsla(${p.h},95%,62%,${a * 0.8})`; g.beginPath(); g.arc(p.x, p.y, (4 + (1 - a) * 8) * p.s, 0, 7); g.fill(); }
+  else if (p.k === 'hearts') { g.fillStyle = `rgba(255,90,150,${a * 0.9})`; heart(g, p.x, p.y, 5 + p.s * 4); }
+  else if (p.k === 'aurora' || p.k === 'phoenix' || p.k === 'galaxy') rareTrail(g, p, a, t); // ✨ glowing wheel-only wakes
+  else if (p.k === 'schoolwake' || p.k === 'jumpwake' || p.k === 'koiwake') fishTrail(g, p, a, t); // 🎣 Tackle Box wakes
+  else { g.fillStyle = `rgba(255,240,160,${a})`; star(g, p.x, p.y, 3 + p.s * 4 * a, t * 3 + p.h); }
+}
+// a flag on its pole at (x0, y0), blowing towards the angle `back`
+const FLAG_SIZE = 2; // (they used to be 1: too small to make out on a phone)
+export function drawFlagAt(g, flag, x0, y0, back, t) {
+  g.save(); g.translate(x0, y0 - 4);
+  { // its shadow, falling across the boat, then the pole
+    g.save(); g.translate(7, 11); g.rotate(back); g.fillStyle = 'rgba(0,15,30,.26)'; g.beginPath();
+    const w = 46 * FLAG_SIZE, h = 14 * FLAG_SIZE; for (let i = 0; i <= 10; i++) g.lineTo(w * i / 10, -h + Math.sin(t * 9 - i * 0.7) * 3 * i / 10 * FLAG_SIZE); for (let i = 10; i >= 0; i--) g.lineTo(w * i / 10, h + Math.sin(t * 9 - i * 0.7) * 3 * i / 10 * FLAG_SIZE); g.fill(); g.restore();
+    g.fillStyle = '#5a3a1e'; g.beginPath(); g.arc(0, 0, 6.5, 0, 7); g.fill(); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(0, 0, 3.5, 0, 7); g.fill();
+  }
+  g.scale(FLAG_SIZE, FLAG_SIZE);
+  g.rotate(back); if (Math.cos(back) < 0) g.scale(1, -1); // (blowing left: keep the picture the right way up)
+  const W2 = 46, H2 = 28;
+  g.beginPath(); for (let i = 0; i <= 10; i++) { const x = W2 * i / 10, y = -H2 / 2 + Math.sin(t * 9 - i * 0.7) * 3 * i / 10; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  for (let i = 10; i >= 0; i--) { const x = W2 * i / 10, y = H2 / 2 + Math.sin(t * 9 - i * 0.7) * 3 * i / 10; g.lineTo(x, y); }
+  g.closePath();
+  if (flag === 'lanternf') { g.save(); g.shadowBlur = 14 + 6 * Math.sin(t * 3); g.shadowColor = '#7affd8'; g.fillStyle = '#0a2a3a'; g.fill(); g.restore(); } // ✨ glow
+  if (flag === 'glowf' || flag === 'prismf') { g.save(); g.shadowBlur = 16 + 6 * Math.sin(t * 4); g.shadowColor = flag === 'glowf' ? '#ffe066' : `hsl(${(t * 90) % 360},100%,70%)`; g.fillStyle = flag === 'glowf' ? '#ffd23a' : '#ffffff'; g.fill(); g.restore(); } // ✨ glow
+  g.save(); g.clip();
+  if (flag === 'fishbone') { g.fillStyle = '#1a2a3a'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#f2f2ea'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(10, 0); g.lineTo(40, 0); for (let i = 0; i < 4; i++) { g.moveTo(16 + i * 6, -8); g.lineTo(18 + i * 6, 0); g.lineTo(16 + i * 6, 8); } g.stroke(); g.fillStyle = '#f2f2ea'; g.beginPath(); g.arc(42, 0, 4, 0, 7); g.fill(); g.beginPath(); g.moveTo(10, 0); g.lineTo(4, -7); g.lineTo(4, 7); g.closePath(); g.fill(); }
+  else if (flag === 'anchorf') { g.fillStyle = '#1a4a8a'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.moveTo(24, -11); g.lineTo(24, 10); g.moveTo(17, -6); g.lineTo(31, -6); g.moveTo(14, 4); g.quadraticCurveTo(24, 16, 34, 4); g.stroke(); g.beginPath(); g.arc(24, -13, 3, 0, 7); g.stroke(); }
+  else if (flag === 'lanternf') { g.fillStyle = '#0a2a3a'; g.fillRect(0, -20, 50, 40); const pul = 0.5 + 0.5 * Math.sin(t * 4); g.fillStyle = '#3a5a6a'; g.beginPath(); g.ellipse(22, 3, 13, 8, 0, 0, 7); g.fill(); g.strokeStyle = '#3a5a6a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(30, -3); g.quadraticCurveTo(38, -16, 42, -10); g.stroke(); const gr = g.createRadialGradient(42, -10, 0, 42, -10, 9); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, `rgba(122,255,216,${0.6 + pul * 0.4})`); gr.addColorStop(1, 'rgba(122,255,216,0)'); g.fillStyle = gr; g.beginPath(); g.arc(42, -10, 9, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(28, 1, 1.8, 0, 7); g.fill(); }
+  else if (flag === 'harborf') { g.fillStyle = '#0a3a5a'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.fillRect(0, -20, 50, 10); g.fillRect(0, 10, 50, 10); g.font = '18px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('👑', 25, 0); }
+  else if (flag === 'prismf') { // ✨ holographic: rainbow bands sliding across, with a bright sheen
+    for (let i = -2; i < 10; i++) { g.fillStyle = `hsl(${(i * 40 + t * 120) % 360},95%,65%)`; g.fillRect(i * 7 + (t * 30) % 7, -20, 7.5, 40); }
+    const sx = ((t * 60) % 90) - 20; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(sx, -20); g.lineTo(sx + 8, -20); g.lineTo(sx - 4, 20); g.lineTo(sx - 12, 20); g.fill();
+  } else if (flag === 'glowf') { // ✨ radiant golden banner with a pulsing sun
+    g.fillStyle = '#c8901a'; g.fillRect(0, -20, 50, 40); const pul = 0.5 + 0.5 * Math.sin(t * 5);
+    const gr = g.createRadialGradient(24, 0, 0, 24, 0, 20); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.5, `rgba(255,220,90,${0.7 + pul * 0.3})`); gr.addColorStop(1, 'rgba(255,200,40,0)');
+    g.fillStyle = gr; g.fillRect(0, -20, 50, 40); g.fillStyle = '#fff6c8'; star(g, 24, 0, 7 + pul * 2, t);
+  } else if (flag === 'jolly') { g.fillStyle = '#111'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#eee'; g.beginPath(); g.arc(22, -2, 7, 0, 7); g.fill(); g.fillRect(18, 3, 8, 5); g.strokeStyle = '#eee'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, -10); g.lineTo(32, 8); g.moveTo(32, -10); g.lineTo(12, 8); g.stroke(); }
+  else if (flag === 'checker') { for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(i * 6, -15 + j * 6, 6, 6); } }
+  else if (flag === 'rainbowf') { ['#ff3b3b', '#ff9a2e', '#ffd23a', '#4ade5a', '#3a9aff', '#9a5aff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, -15 + i * 5, 50, 5); }); }
+  else if (flag === 'heartf') { g.fillStyle = '#ff9ac8'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#e8323c'; heart(g, 24, 0, 9); }
+  else if (flag === 'wavef') { g.fillStyle = '#2a8fe8'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (const yy of [-6, 4]) { g.beginPath(); for (let x = 0; x <= 50; x += 2) g.lineTo(x, yy + Math.sin(x * 0.3 + t * 4) * 3); g.stroke(); } }
+  else if (flag === 'boltf') { g.fillStyle = '#1a1a2e'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(26, -13); g.lineTo(16, 2); g.lineTo(24, 2); g.lineTo(20, 13); g.lineTo(32, -3); g.lineTo(24, -3); g.closePath(); g.fill(); }
+  else if (flag === 'moonf') { g.fillStyle = '#14204a'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(20, 0, 8, 0, 7); g.fill(); g.fillStyle = '#14204a'; g.beginPath(); g.arc(24, -3, 7, 0, 7); g.fill(); g.fillStyle = '#ffffff'; star(g, 36, -6, 3, 0); star(g, 40, 6, 2.4, 0); }
+  else if (flag === 'crown') { g.fillStyle = '#6a2fa8'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(12, 6); g.lineTo(12, -6); g.lineTo(18, 0); g.lineTo(24, -9); g.lineTo(30, 0); g.lineTo(36, -6); g.lineTo(36, 6); g.closePath(); g.fill(); }
+  else { g.fillStyle = '#b8231c'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(10, 4); g.quadraticCurveTo(22, -12, 36, -4); g.lineTo(30, 0); g.quadraticCurveTo(22, -4, 14, 8); g.closePath(); g.fill(); }
+  g.restore(); g.restore();
+}
+export const paintOf = (id, pix = meta.cos.pix || {}) => { const c = id ? COSMETICS.paint[id] : null; return !c ? null : c.custom ? { pix } : c.anim ? { anim: c.anim } : c.color; };
+export const funPaint = () => paintOf(meta.cos.paint);
 
 export function funDrawOver(g, run) {
   const F = run.fun, boat = run.boat;
   if (!F) return;
-  // flag on the ship core, streaming back from where the boat is heading
-  const flag = meta.cos.flag, core = boat.core();
-  if (flag && core && boat.blocks.length) {
+  const flag = meta.cos.flag, core = boat.core(); // flag on the ship core, streaming back from where the boat is heading
+  if (flag && !save.flagOff && core && boat.blocks.length) { // (⚙ Settings can hide it)
     const p = boat.pos(core), sp = Math.hypot(boat.vx, boat.vy), back = sp > 20 ? Math.atan2(-boat.vy, -boat.vx) : boat.a + Math.PI;
-    g.save(); g.translate(p.x, p.y - 4);
-    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(3, 5, 4, 0, 7); g.fill();
-    g.fillStyle = '#5a3a1e'; g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill();
-    g.rotate(back);
-    const W2 = 46, H2 = 28;
-    g.beginPath(); for (let i = 0; i <= 10; i++) { const x = W2 * i / 10, y = -H2 / 2 + Math.sin(run.t * 9 - i * 0.7) * 3 * i / 10; i ? g.lineTo(x, y) : g.moveTo(x, y); }
-    for (let i = 10; i >= 0; i--) { const x = W2 * i / 10, y = H2 / 2 + Math.sin(run.t * 9 - i * 0.7) * 3 * i / 10; g.lineTo(x, y); }
-    g.closePath();
-    if (flag === 'lanternf') { g.save(); g.shadowBlur = 14 + 6 * Math.sin(run.t * 3); g.shadowColor = '#7affd8'; g.fillStyle = '#0a2a3a'; g.fill(); g.restore(); } // ✨ glow
-    if (flag === 'glowf' || flag === 'prismf') { g.save(); g.shadowBlur = 16 + 6 * Math.sin(run.t * 4); g.shadowColor = flag === 'glowf' ? '#ffe066' : `hsl(${(run.t * 90) % 360},100%,70%)`; g.fillStyle = flag === 'glowf' ? '#ffd23a' : '#ffffff'; g.fill(); g.restore(); } // ✨ glow
-    g.save(); g.clip();
-    if (flag === 'fishbone') { g.fillStyle = '#1a2a3a'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#f2f2ea'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(10, 0); g.lineTo(40, 0); for (let i = 0; i < 4; i++) { g.moveTo(16 + i * 6, -8); g.lineTo(18 + i * 6, 0); g.lineTo(16 + i * 6, 8); } g.stroke(); g.fillStyle = '#f2f2ea'; g.beginPath(); g.arc(42, 0, 4, 0, 7); g.fill(); g.beginPath(); g.moveTo(10, 0); g.lineTo(4, -7); g.lineTo(4, 7); g.closePath(); g.fill(); }
-    else if (flag === 'anchorf') { g.fillStyle = '#1a4a8a'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.moveTo(24, -11); g.lineTo(24, 10); g.moveTo(17, -6); g.lineTo(31, -6); g.moveTo(14, 4); g.quadraticCurveTo(24, 16, 34, 4); g.stroke(); g.beginPath(); g.arc(24, -13, 3, 0, 7); g.stroke(); }
-    else if (flag === 'lanternf') { g.fillStyle = '#0a2a3a'; g.fillRect(0, -20, 50, 40); const pul = 0.5 + 0.5 * Math.sin(run.t * 4); g.fillStyle = '#3a5a6a'; g.beginPath(); g.ellipse(22, 3, 13, 8, 0, 0, 7); g.fill(); g.strokeStyle = '#3a5a6a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(30, -3); g.quadraticCurveTo(38, -16, 42, -10); g.stroke(); const gr = g.createRadialGradient(42, -10, 0, 42, -10, 9); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, `rgba(122,255,216,${0.6 + pul * 0.4})`); gr.addColorStop(1, 'rgba(122,255,216,0)'); g.fillStyle = gr; g.beginPath(); g.arc(42, -10, 9, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(28, 1, 1.8, 0, 7); g.fill(); }
-    else if (flag === 'harborf') { g.fillStyle = '#0a3a5a'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.fillRect(0, -20, 50, 5); g.fillRect(0, 15, 50, 5); g.font = '18px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('👑', 25, 0); }
-    else if (flag === 'prismf') { // ✨ holographic: rainbow bands sliding across, with a bright sheen
-      for (let i = -2; i < 10; i++) { g.fillStyle = `hsl(${(i * 40 + run.t * 120) % 360},95%,65%)`; g.fillRect(i * 7 + (run.t * 30) % 7, -20, 7.5, 40); }
-      const sx = ((run.t * 60) % 90) - 20; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(sx, -20); g.lineTo(sx + 8, -20); g.lineTo(sx - 4, 20); g.lineTo(sx - 12, 20); g.fill();
-    } else if (flag === 'glowf') { // ✨ radiant golden banner with a pulsing sun
-      g.fillStyle = '#c8901a'; g.fillRect(0, -20, 50, 40); const pul = 0.5 + 0.5 * Math.sin(run.t * 5);
-      const gr = g.createRadialGradient(24, 0, 0, 24, 0, 20); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.5, `rgba(255,220,90,${0.7 + pul * 0.3})`); gr.addColorStop(1, 'rgba(255,200,40,0)');
-      g.fillStyle = gr; g.fillRect(0, -20, 50, 40); g.fillStyle = '#fff6c8'; star(g, 24, 0, 7 + pul * 2, run.t);
-    } else if (flag === 'jolly') { g.fillStyle = '#111'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#eee'; g.beginPath(); g.arc(22, -2, 7, 0, 7); g.fill(); g.fillRect(18, 3, 8, 5); g.strokeStyle = '#eee'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, -10); g.lineTo(32, 8); g.moveTo(32, -10); g.lineTo(12, 8); g.stroke(); }
-    else if (flag === 'checker') { for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(i * 6, -15 + j * 6, 6, 6); } }
-    else if (flag === 'rainbowf') { ['#ff3b3b', '#ff9a2e', '#ffd23a', '#4ade5a', '#3a9aff', '#9a5aff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, -15 + i * 5, 50, 5); }); }
-    else if (flag === 'heartf') { g.fillStyle = '#ff9ac8'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#e8323c'; heart(g, 24, 0, 9); }
-    else if (flag === 'wavef') { g.fillStyle = '#2a8fe8'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (const yy of [-6, 4]) { g.beginPath(); for (let x = 0; x <= 50; x += 2) g.lineTo(x, yy + Math.sin(x * 0.3 + run.t * 4) * 3); g.stroke(); } }
-    else if (flag === 'boltf') { g.fillStyle = '#1a1a2e'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(26, -13); g.lineTo(16, 2); g.lineTo(24, 2); g.lineTo(20, 13); g.lineTo(32, -3); g.lineTo(24, -3); g.closePath(); g.fill(); }
-    else if (flag === 'moonf') { g.fillStyle = '#14204a'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(20, 0, 8, 0, 7); g.fill(); g.fillStyle = '#14204a'; g.beginPath(); g.arc(24, -3, 7, 0, 7); g.fill(); g.fillStyle = '#ffffff'; star(g, 36, -6, 3, 0); star(g, 40, 6, 2.4, 0); }
-    else if (flag === 'crown') { g.fillStyle = '#6a2fa8'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(12, 6); g.lineTo(12, -6); g.lineTo(18, 0); g.lineTo(24, -9); g.lineTo(30, 0); g.lineTo(36, -6); g.lineTo(36, 6); g.closePath(); g.fill(); }
-    else { g.fillStyle = '#b8231c'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(10, 4); g.quadraticCurveTo(22, -12, 36, -4); g.lineTo(30, 0); g.quadraticCurveTo(22, -4, 14, 8); g.closePath(); g.fill(); }
-    g.restore(); g.restore();
+    drawFlagAt(g, flag, p.x, p.y, back, run.t);
   }
   drawPetInRun(g, run);
 }

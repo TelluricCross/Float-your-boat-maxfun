@@ -116,7 +116,7 @@ export function runInfo() { if (!run) return null; const st = course()[stageInde
 // progress. Coming back puts the boat at the same spot with that stretch of river filled in fresh. The upgrade
 // pick or dock screen that was open at the time is skipped. A finished run clears it.
 const RUN_KEY = 'fyb-max-fun-run-v1';
-const SKIP = new Set(['boat', 'world', 'toasts', 'fx', 'pieces', 'streaks', 'pet', 'boss', 'act', 'fun', 'fish', 'build', 'cons', 'paused', 'acc', 'saveT', 'snapKill', 'killShot', 'killAt', 'unlockedAtStart', 'over', 'won']);
+const SKIP = new Set(['wake', 'boat', 'world', 'toasts', 'fx', 'pieces', 'streaks', 'pet', 'boss', 'act', 'fun', 'fish', 'build', 'cons', 'paused', 'acc', 'saveT', 'snapKill', 'killShot', 'killAt', 'unlockedAtStart', 'over', 'won']);
 export function saveRunState() {
   if (!run || run.over || run.won || !run.boat.blocks.length) return;
   try {

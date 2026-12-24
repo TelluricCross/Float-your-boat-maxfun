@@ -30,8 +30,10 @@ import { runInfo, runActive, runState } from './game/engine.js';
 import { A } from './audio/sound.js';
 import { checkStreak, meta } from './meta.js';
 import { peakStat } from './game/narrator.js';
+import { initRiverBg } from './ui/riverbg.js';
 
 initShell();
+initRiverBg(); // 🌊 the blurred river behind the Build screen
 registerScreen('build', { show: () => { leaveFull(); renderBuild(); $('dockq').textContent = dockLine(); setMusicStyle('dock'); funDot(); } });
 registerScreen('fun', { show: renderFun });
 registerScreen('launch', { show: renderLaunch });
@@ -180,6 +182,10 @@ $('sndClose').onclick = () => { $('sndpanel').hidden = true; $('resetQ').hidden 
 // Battery saver (see power.js)
 const showSaver = () => { $('saverBtn').textContent = save.saver ? 'On' : 'Off'; $('saverBtn').classList.toggle('off', !save.saver); };
 $('saverBtn').onclick = () => { save.saver = !save.saver; persist(); showSaver(); };
+// 🚩 Hide the flag cosmetic during runs (it can cover part of the boat)
+const showFlag = () => { $('flagBtn').textContent = save.flagOff ? 'Off' : 'On'; $('flagBtn').classList.toggle('off', !!save.flagOff); };
+$('flagBtn').onclick = () => { save.flagOff = !save.flagOff; persist(); showFlag(); };
+showFlag();
 // Steering stick on the left (default) or right. Right mirrors the run screen: active buttons, End run,
 // the commentator button and pause/photo/sound move to the left so the stick has room. Kept per device.
 const STEER_KEY = 'fyb-max-fun-steer-v1';

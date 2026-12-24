@@ -1,6 +1,6 @@
 // Service worker: stores the game on the phone so it opens instantly and plays offline.
 // Bump VERSION whenever you change any game file, so phones fetch the new version.
-const VERSION = 'float-your-boat-max-fun-9.0-r1'; // '-rN' = a hidden update (same version shown, phones still fetch it)
+const VERSION = 'float-your-boat-max-fun-9.1'; // '-rN' = a hidden update (same version shown, phones still fetch it)
 const FILES = [
   './',
   'css/styles.css',
@@ -95,6 +95,8 @@ const FILES = [
   'js/screens/build.js',
   'js/screens/parts.js',
   'js/screens/shop.js',
+  'js/ui/cospreview.js',
+  'js/ui/riverbg.js',
   'js/ui/shell.js',
   'js/ui/bag.js',
   'js/ui/idlebar.js',
@@ -105,6 +107,7 @@ const FILES = [
   'js/game/gnome-art.js',
   'js/game/gnome34.js',
   'js/game/water.js',
+  'js/game/wake.js',
   'js/game/mobshade.js',
   'js/game/explosions.js', 'js/game/more-themes.js', 'js/game/tricks.js', 'js/game/tricks-art.js', 'js/game/bosses-art.js',
   'js/util.js',

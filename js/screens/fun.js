@@ -10,8 +10,14 @@ import { attached } from '../boat.js';
 import { meta, saveMeta, refreshQuests, questDef, questReward, QUEST_BONUS, STREAK_GOLD, dailyThemes, dailyBest, PLUS_MAX, plusMods,
   COSMETICS, buyCos, equipCos, CREATURES, BOSSES, bookCount, WHEEL, WHEEL_BOSS_MAX, spinWheel, spinsLeftToday } from '../meta.js';
 import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
+import { wireTiles, playBig } from '../ui/cospreview.js';
 import { peakStat, takeEarned } from '../game/narrator.js';
 
+// the button on a cosmetic: Equip, its price, or where it comes from
+function cosBtn(k, id) {
+  const c = COSMETICS[k][id], own = meta.cos.owned.includes(id), on = meta.cos[k] === id;
+  return `${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.fish ? `<button class="cb" disabled>${id === 'harborf' ? '👑 Harbor Master' : '🎣 Tackle Boxes'}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}`;
+}
 let launch = () => false;
 const price = c => `<span class="coin"></span>${fmt(c)}`;
 
@@ -37,11 +43,11 @@ export function renderFun() {
     <button class="big" id="spinBtn" ${meta.wheel.spins ? '' : 'disabled'}>${meta.wheel.spins ? 'Spin the wheel!' : 'No spins yet'}</button></div>`;
   // cosmetics
   const groups = { trail: 'Wake trails', flag: 'Flags', paint: 'Paint jobs' };
-  const style = `<div class="fcard style"><h2>&#127912; Boat style</h2><p class="small">Show off. Cosmetics change how your boat looks, nothing else.</p>
+  const style = `<div class="fcard style"><h2>&#127912; Boat style</h2><p class="small">Show off. Cosmetics change how your boat looks, nothing else. <b>👁 Tap any picture</b> to try it on your own boat, even if you don't have it yet.</p>
     ${Object.entries(groups).map(([k, title]) => `<h3>${title}</h3><div class="cos">${Object.entries(COSMETICS[k]).map(([id, c]) => {
-      const own = meta.cos.owned.includes(id), on = meta.cos[k] === id;
-      return `<div class="ci${on ? ' on' : ''}${c.wheel || c.glow ? ' rare' : ''}${c.fish && !c.glow ? ' fishc' : ''}"><span class="sw sw-${k} sw-${id}" style="${c.color ? 'background:' + c.color : ''}"></span><b>${c.wheel ? '✨ ' : ''}${c.name}</b>
-        ${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.fish ? `<button class="cb" disabled>${id === 'harborf' ? '👑 Harbor Master' : '🎣 Tackle Boxes'}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}</div>`;
+      const on = meta.cos[k] === id;
+      return `<div class="ci${on ? ' on' : ''}${c.wheel || c.glow ? ' rare' : ''}${c.fish && !c.glow ? ' fishc' : ''}"><button class="cosb" data-pk="${k}" data-pid="${id}" aria-label="Preview ${c.name}"><canvas data-cosk="${k}" data-cosid="${id}"></canvas><i>👁</i></button><b>${c.wheel ? '✨ ' : ''}${c.name}</b>
+        ${cosBtn(k, id)}</div>`;
     }).join('')}</div>`).join('')}
     ${meta.cos.owned.includes('custom') ? '<button class="tb" id="pxOpen">🎨 Open the pixel editor</button>' : '<p class="small">Buy <b>Custom paint</b> to design your own paint job in the pixel editor.</p>'}</div>`;
   // collection book
@@ -55,6 +61,7 @@ export function renderFun() {
     ${page('Stages', Object.keys(THEMES).map(t => [save.seen?.[t], THEMES[t].name, THEMES[t].treasure ? '&#10024; treasure' : '']))}</div>`;
 
   $('funbox').innerHTML = `<div class="fgrid">${streak}${quests}${wheel}</div>${style}${book}`;
+  wireTiles($('funbox'));
   funDot();
 }
 
@@ -133,14 +140,28 @@ export function initFun(startRun) {
   $('funbox').addEventListener('click', e => {
     if (e.target.closest('#pxOpen')) { openPixelEditor(); return; }
     if (e.target.closest('#spinBtn')) { openWheel(); return; }
+    const pv = e.target.closest('.cosb');
+    if (pv) { openPreview(pv.dataset.pk, pv.dataset.pid); return; }
     const b = e.target.closest('.cb');
-    if (b && !b.disabled) {
-      const { k, id } = b.dataset;
-      if (b.dataset.eq) equipCos(k, id);
-      else if (buyCos(k, id)) { peakStat('cosmetics', meta.cos.owned.length); updateTopBar(); const earned = takeEarned(); if (earned.length) showEarned(earned); }
-      renderFun();
-    }
+    if (b && !b.disabled) useCos(b);
   });
+}
+// buy or equip; returns the achievements it earned (shown here unless quiet)
+function useCos(b, quiet = false) {
+  const { k, id } = b.dataset; let earned = [];
+  if (b.dataset.eq) equipCos(k, id);
+  else if (buyCos(k, id)) { peakStat('cosmetics', meta.cos.owned.length); updateTopBar(); earned = takeEarned(); if (earned.length && !quiet) showEarned(earned); }
+  renderFun(); return earned;
+}
+// 👁 the big preview: your boat wearing it (with whatever else you have equipped), and arrows to flick through the rest
+function openPreview(k, id) {
+  const ids = Object.keys(COSMETICS[k]), c = COSMETICS[k][id], i = ids.indexOf(id), go = d => openPreview(k, ids[(i + d + ids.length) % ids.length]);
+  openModal(`<div class="cpv"><h2>${c.wheel ? '✨ ' : ''}${c.name}</h2><div class="cpvs"><button class="cpva" id="cpPrev" aria-label="Previous">‹</button><canvas id="cpBig" aria-label="Your boat with ${c.name}"></canvas><button class="cpva" id="cpNext" aria-label="Next">›</button></div>
+    <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.fish ? (id === 'harborf' ? ' &middot; For reaching 👑 Harbor Master' : ' &middot; Only from 🎣 Tackle Boxes') : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
+    <div class="cpvb">${cosBtn(k, id)}<button class="tb" id="cpClose">Close</button></div></div>`);
+  playBig($('cpBig'), k, id); $('cpPrev').onclick = () => go(-1); $('cpNext').onclick = () => go(1); $('cpClose').onclick = closeModal;
+  const b = document.querySelector('.cpvb .cb'); if (b) b.onclick = () => { const earned = useCos(b, true); if (earned.length) showEarned(earned); else openPreview(k, id); };
+  let x0 = null; const cv = $('cpBig'); cv.onpointerdown = e => { x0 = e.clientX; }; cv.onpointerup = e => { const dx = e.clientX - (x0 ?? e.clientX); x0 = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }; // swipe
 }
 // Pixel editor (Custom paint): your boat's design on a grid; tap or drag over blocks to paint them any colour
 const PX_COLS = ['#e8323c', '#ff8a1a', '#ffd23a', '#7ac83a', '#2fa84a', '#3ae8b0', '#3ac8ff', '#2f6fd4', '#1a2a5a', '#9b3fd4', '#ff5fb0', '#ffffff', '#c8ccd4', '#5a5e66', '#1a1a1e', '#8a5a2a'];

@@ -11,6 +11,7 @@ import { drawMega, drawSpikedBanks, drawGround } from './mega-hazards.js';
 import { funDrawUnder, funDrawOver, funHud, funPaint } from './maxfun.js';
 import { POWER } from '../power.js';
 import { drawWater } from './water.js';
+import { wakeLines } from './wake.js';
 import { mobLayer, mobLight } from './mobshade.js';
 import { drawBoom } from './explosions.js';
 import { EDGE_X, drawOverlayX } from './theme-art-x.js';
@@ -100,7 +101,7 @@ export function render(run, dt) {
   g.save(); g.scale(Z, Z); g.translate(-view.x + sh, -view.y + sh * 0.6);
 
   const x0 = view.x - 60, x1 = view.x + VW + 60;
-  const real = drawBanks(x0, x1, m, run, sh);
+  const real = drawBanks(x0, x1, m, run, sh); run.realWater = real;
   { // swirls on the Candy Factory's chocolate river
     const C = course(), ci = C.findIndex(st => st.theme === 'candy');
     C.forEach((st, i) => { const gk = THEMES[st.theme]?.ground; if (!gk) return; g.save(); riverPath(x0, x1, topBank, bottomBank, 0); g.clip(); drawGround(g, gk, x0, x1, view.y - 60, view.y + VH + 60, run.t, st.start * PX + WORLD.START_X, (C[i + 1]?.start ?? GOAL) * PX + WORLD.START_X); g.restore(); });
@@ -257,7 +258,7 @@ function drawBanks(x0, x1, m, run, sh) {
   g.fillStyle = color(m, 'bank'); riverPath(x0, x1, topBank, bottomBank, 14); g.fill();
   // realistic water (water.js), or the flat colours when it can't run (Battery saver, slow phones) or on dry land
   const real = !(dry(x0) && dry(x1)) && drawWater(g, { x: view.x - sh, y: view.y - sh * 0.6, w: VW, h: VH }, { w: canvas.width, h: canvas.height }, run.t, RIVER,
-    { water: color(m, 'water'), deep: color(m, 'deep'), bank: color(m, 'bank'), ...WATER_STYLE[course()[stageIndex(m)].theme] }, waterThings(run, x0, x1));
+    { water: color(m, 'water'), deep: color(m, 'deep'), bank: color(m, 'bank'), ...WATER_STYLE[course()[stageIndex(m)].theme] }, waterThings(run, x0, x1), wakeLines(run.wake));
   if (!real) {
     g.fillStyle = color(m, 'water'); riverPath(x0, x1, topBank, bottomBank, 0); g.fill();
     g.fillStyle = color(m, 'deep'); g.globalAlpha = 0.5;
@@ -394,6 +395,8 @@ function hullShadow() { // one block's blurred shadow (made once)
   for (let i = 0; i < 9; i++) { q.fillStyle = 'rgba(0,18,34,.055)'; const m = 6 + i * 1.7; q.beginPath(); q.roundRect(m, m, 64 - m * 2, 64 - m * 2, 14 - i); q.fill(); }
   return c;
 }
+// a boat drawn on any canvas (the cosmetic previews)
+export function drawBoatOn(ctx, boat, t, paint) { const keep = g; g = ctx; try { drawBoat(boat, t, 0, paint); } finally { g = keep; } }
 function drawBoat(boat, t, lift = 0, paint = null) {
   if (!boat.blocks.length) return;
   resetLines();

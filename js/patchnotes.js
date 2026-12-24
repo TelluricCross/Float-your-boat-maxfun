@@ -1,6 +1,13 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '9.1', date: 'Dec 24, 2026', notes: [
+    '🌊 The Build screen has a view: your own boat sails down a river behind the menus. The menus turn solid while you touch them.',
+    '⛵ Boats now push a real wave: white water peels off the front, spreads out and fades. Wake cosmetics ride on it.',
+    '👁 Try before you buy: tap any cosmetic in ★ Daily → Boat style to see it on your own boat, even if you don\'t own it.',
+    '🚩 Flags are twice as big. Prefer your boat without one? Turn off Show my flag in ⚙ Settings.',
+    '🐛 Fixed: flags flew upside down.',
+  ] },
   { v: '9.0', date: 'Dec 24, 2026', notes: [
     '🗺️ 100 new stages: 66 regular, 12 hard, 9 chill, 5 treasure and 8 boss lairs.',
     '🛹 New on the river: jump ramps, hoop chains, shortcut doorways, geysers, mines, wrecking balls, spinning blades, closing gates, twisters, rolling boulders, searchlights and laser beams.',
