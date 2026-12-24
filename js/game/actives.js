@@ -35,7 +35,10 @@ export function initActives(run) {
   if (funLoan(run)) have.add(funLoan(run)); // ⭐ rare upgrade: a borrowed active block, working from the core
   // always in the same order, buttons you press first (booster, bubble, spring, horn, repair), then automatic ones (cannon)
   const types = [...Object.keys(ACTIVES).filter(t => have.has(t) && !ACTIVES[t].auto), ...Object.keys(ACTIVES).filter(t => have.has(t) && ACTIVES[t].auto)];
-  run.act = { types, cd: Object.fromEntries(types.map(t => [t, 0])), shots: [], bubble: 0, used: 0 };
+  // (rebuilt mid-run when a block kind joins or leaves, e.g. a ⭐ borrowed block: the others keep their cooldowns)
+  const old = run.act, cd = Object.fromEntries(types.map(t => [t, old?.cd?.[t] ?? 0]));
+  const loan = funLoan(run), hold = loan && old && !old.types.includes(loan) && !ACTIVES[loan].auto ? { [loan]: 5 } : {}; // the Auto Clicker leaves a new borrowed block for you to press for 5 s
+  run.act = old ? { ...old, types, cd, hold } : { types, cd, hold, shots: [], bubble: 0, used: 0 };
   for (const b of run.boat.blocks) b.mine = true;
   queue = [];
   document.querySelectorAll('.autotog').forEach(x => x.remove()); // (rebuilt below)
@@ -94,7 +97,7 @@ export function updateActives(run, dt, api, input) {
   }
   if (!(A.bubble > 0)) A.shieldHp = null; // the Bubble shield's health pool only lives as long as its bubble
   if (boat.hop) { boat.hop.t += dt; if (boat.hop.t >= boat.hop.dur) { boat.hop = null; api.burst(boat.x, boat.y, '#ffffff', 10); sfx.splash(boat.x, boat.y); } }
-  for (const t of A.types) if (A.cd[t] > 0) A.cd[t] -= dt;
+  for (const t of A.types) { if (A.cd[t] > 0) A.cd[t] -= dt; if (A.hold?.[t] > 0) A.hold[t] -= dt; }
   const live = !run.over && boat.blocks.length;
   while (queue.length) {
     const t = A.types[queue.shift()];
@@ -109,7 +112,7 @@ export function updateActives(run, dt, api, input) {
   // (the Auto Clicker consumable, or an Auto Clicker block on the boat, fires every active by itself)
   const clicker = hasClicker(run) && !run.autoClickOff; // (switched off with the 🤖 Auto button)
   if (live && !boat.lift && !boat.fall) for (const t of A.types) {
-    if (!(ACTIVES[t].auto || clicker) || A.cd[t] > 0) continue;
+    if (!(ACTIVES[t].auto || clicker) || A.cd[t] > 0 || (!ACTIVES[t].auto && A.hold?.[t] > 0)) continue; // (a just-borrowed block waits for you first)
     const own = blocksOf(boat, t);
     if (own.length && USE[t](run, own, api, input) !== false) { A.cd[t] = cdFor(t, own.length); if (!ACTIVES[t].auto) { A.used++; bumpStat('activesUsed'); } } // (Auto Clicker presses count like yours)
   }
