@@ -1,7 +1,7 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
-  { v: '8.3', date: 'Dec 24, 2026', notes: [
+  { v: '9.0', date: 'Dec 24, 2026', notes: [
     '🗺️ 100 new stages: 66 regular, 12 hard, 9 chill, 5 treasure and 8 boss lairs.',
     '🛹 New on the river: jump ramps, hoop chains, shortcut doorways, geysers, mines, wrecking balls, spinning blades, closing gates, twisters, rolling boulders, searchlights and laser beams.',
     '👹 5 new bosses, each with its own special move: Storm Serpent, Magma Titan, Clockwork Crab, Mega Mimic and Phantom Admiral. Many boss stages are now a boss\'s own lair.',
