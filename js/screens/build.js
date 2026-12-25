@@ -1,5 +1,6 @@
 import { bagHTML, wireBag } from '../ui/bag.js';
 import { renderIdle } from '../ui/idlebar.js';
+import { pickScene } from '../ui/riverbg.js';
 import { isSynth } from '../synth-data.js';
 // Build screen: place blocks on the grid around the ship core.
 import { PARTS, ORDER, S, CORE, REWARDS, SHINY_ORDER, SHINY_CHANCE, STAGE_LUCK } from '../config.js';
@@ -234,6 +235,7 @@ export function initBuild(launch) {
   $('bps').addEventListener('click', blueprintClick);
   $('tErase').onclick = () => { erasing = !erasing; $('tErase').classList.toggle('on', erasing); renderPalette(); };
   // (Undo never brings back blocks you no longer have, e.g. ones used up in the Synthesizer since)
+  $('tView').onclick = pickScene;
   $('tUndo').onclick = () => { if (undo.length) { save.design = JSON.parse(undo.pop()); fitDesignToInv(); changed(); } };
   $('tClear').onclick = () => { undo.push(JSON.stringify(save.design)); save.design = save.design.filter(b => b.t === CORE); changed(); };
 }

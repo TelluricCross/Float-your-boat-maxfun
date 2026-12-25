@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '10.1', date: 'Dec 25, 2026', notes: [
+    '🌅 Pick a view! Your boat can now sail through Thanks Beta Testers! behind the Build screen, with a neon city, a drone show and waving cybergnomes. Tap 🌅 View under the boat grid to choose. The river is still there too.',
+  ] },
   { v: '10.0', date: 'Dec 24, 2026', notes: [
     '🐾 Pets have powers! Every pet has its own trick, from Fire Breath to Treasure Fetch, and levels up to 10 as you sail with it.',
     '🗺️ World map: 12 regions, each with its own boss. Sail the stages you haven\'t beaten and collect prizes on the way. Everything you\'ve already beaten counts.',
