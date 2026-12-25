@@ -10,7 +10,7 @@ import { drawForeman, drawChocSwirls } from './candy.js';
 import { drawMega, drawSpikedBanks, drawGround } from './mega-hazards.js';
 import { funDrawUnder, funDrawOver, funHud, funPaint } from './maxfun.js';
 import { POWER } from '../power.js';
-import { drawWater } from './water.js';
+import { drawWater, waterNewRun } from './water.js';
 import { wakeLines } from './wake.js';
 import { mobLayer, mobLight } from './mobshade.js';
 import { drawBoom } from './explosions.js';
@@ -61,6 +61,7 @@ function fitView() {
   measureSafe(playing ? Math.min(vw, vh * W / H) : 0);
 }
 const view = { x: 0, y: 0 };
+let lastRun = null, live = false; // live: really playing (see watchSpeed in water.js)
 let canvas, g;
 
 // Where a world point is on screen, as fractions of the game picture (0..1)
@@ -100,6 +101,8 @@ export function render(run, dt) {
   g.fillStyle = color(m, 'land'); g.fillRect(0, 0, W, H);
   g.save(); g.scale(Z, Z); g.translate(-view.x + sh, -view.y + sh * 0.6);
 
+  if (run !== lastRun) { lastRun = run; waterNewRun(); }
+  live = dt > 0 && !run.paused && !run.over;
   const x0 = view.x - 60, x1 = view.x + VW + 60;
   const real = drawBanks(x0, x1, m, run, sh); run.realWater = real;
   { // swirls on the Candy Factory's chocolate river
@@ -258,7 +261,7 @@ function drawBanks(x0, x1, m, run, sh) {
   g.fillStyle = color(m, 'bank'); riverPath(x0, x1, topBank, bottomBank, 14); g.fill();
   // realistic water (water.js), or the flat colours when it can't run (Battery saver, slow phones) or on dry land
   const real = !(dry(x0) && dry(x1)) && drawWater(g, { x: view.x - sh, y: view.y - sh * 0.6, w: VW, h: VH }, { w: canvas.width, h: canvas.height }, run.t, RIVER,
-    { water: color(m, 'water'), deep: color(m, 'deep'), bank: color(m, 'bank'), ...WATER_STYLE[course()[stageIndex(m)].theme] }, waterThings(run, x0, x1), wakeLines(run.wake));
+    { water: color(m, 'water'), deep: color(m, 'deep'), bank: color(m, 'bank'), ...WATER_STYLE[course()[stageIndex(m)].theme] }, waterThings(run, x0, x1), wakeLines(run.wake), live);
   if (!real) {
     g.fillStyle = color(m, 'water'); riverPath(x0, x1, topBank, bottomBank, 0); g.fill();
     g.fillStyle = color(m, 'deep'); g.globalAlpha = 0.5;

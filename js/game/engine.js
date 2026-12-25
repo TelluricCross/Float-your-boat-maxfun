@@ -1,4 +1,5 @@
 // The run: physics steps, collisions, damage, progress and the end-of-run results.
+import { frameWork } from './water.js';
 import { boomFx } from './explosions.js';
 import { takeForRun, CONS_BY_ID } from '../consumables.js';
 import { submitRun } from '../leaderboard.js';
@@ -197,10 +198,10 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (run.paused || halt.rotate || halt.user) { render(run, 0); requestAnimationFrame(loop); return; } // the upgrade / dock screen is up, the phone is upright, or the player paused
-  run.acc += dt;
+  run.acc += dt; const began = performance.now();
   while (run.acc >= PHYSICS.STEP) { step(PHYSICS.STEP); run.acc -= PHYSICS.STEP; }
   frame(dt);
-  render(run, dt);
+  render(run, dt); frameWork(performance.now() - began);
   takeSnapshots();
   requestAnimationFrame(loop);
 }

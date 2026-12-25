@@ -215,18 +215,25 @@ const rgb = c => { // '#rrggbb' or 'rgb(r, g, b)' -> 0..1
 export const waterOn = () => !saver() && !dead && WATER.level < WATER.scales.length;
 
 // Slow phone? If the game stays under about 42 frames a second for 4 seconds (or under 18 for 2), drop the detail, and if
-// that isn't enough go back to the flat water. Remembered for a week on this phone (not part of the save).
-const KEEP = 'fyb-water-level';
-try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); if (k && Date.now() - k.at < 7 * 864e5) WATER.level = Math.max(0, Math.min(WATER.scales.length, k.level | 0)); } catch {}
-let winMs = 0, winN = 0, bad = 0;
-function watchSpeed() {
+// that isn't enough go back to the flat water. Only real play counts: pauses, upgrade picks and the end-of-run screen run
+// at 8 to 20 frames a second on purpose. The way back: every new run, and every stretch of smooth play, tries one step
+// better (waiting twice as long each time that didn't work out). Remembered for a week on this phone (not in the save).
+const KEEP = 'fyb-water-level-2';
+try { localStorage.removeItem('fyb-water-level'); const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); if (k && Date.now() - k.at < 7 * 864e5) WATER.level = Math.max(0, Math.min(WATER.scales.length, k.level | 0)); } catch {}
+let busySum = 0, busyN = 0; // how long the game itself (physics and drawing calls) takes per frame: a huge boat can fill a frame on its own
+export function frameWork(ms) { busySum += ms; busyN++; }
+let winMs = 0, winN = 0, bad = 0, smooth = 0, wait = 45;
+function setLevel(l) { WATER.level = Math.max(0, Math.min(WATER.scales.length, l)); bad = smooth = 0; try { localStorage.setItem(KEEP, JSON.stringify({ level: WATER.level, at: Date.now() })); } catch {} }
+export function waterNewRun() { wait = 45; if (WATER.auto && WATER.level > 0) setLevel(WATER.level - 1); }
+function watchSpeed(live) {
   const now = performance.now(), ms = now - lastNow; lastNow = now;
-  if (!WATER.auto || ms > 1000) { winMs = winN = 0; return; } // (a pause or a switched tab, not a slow phone)
+  if (!WATER.auto || !live || ms > 1000) { winMs = winN = busySum = busyN = 0; return; } // (a pause or a switched tab, not a slow phone)
   winMs += ms; winN++;
   if (winMs < 2000) return;
-  const fps = winN * 1000 / winMs; winMs = winN = 0;
-  bad = fps < 18 ? 2 : fps < 42 ? bad + 1 : 0;
-  if (bad >= 2) { bad = 0; WATER.level++; try { localStorage.setItem(KEEP, JSON.stringify({ level: WATER.level, at: Date.now() })); } catch {} }
+  const fps = winN * 1000 / winMs, own = busyN ? busySum / busyN : 0; winMs = winN = busySum = busyN = 0;
+  bad = fps < 18 ? 2 : fps < 42 ? bad + 1 : 0; smooth = fps > 54 ? smooth + 2 : 0;
+  if (bad >= 2 && own > 13 && WATER.level > 0) { bad = 0; return; } // slow, but not because of the water: taking it away wouldn't help
+  if (bad >= 2 && WATER.level < WATER.scales.length) { setLevel(WATER.level + 1); wait *= 2; } else if (WATER.level > 0 && smooth >= wait) setLevel(WATER.level - 1);
 }
 
 /*
@@ -235,10 +242,10 @@ function watchSpeed() {
   things: [x, y, radius, strength, wake length (in radii), ...] what the water foams around
 */
 // wake: [left crest, right crest], each a list of { x, y, vx, vy, life, s, cut } from oldest to newest, or null
-export function drawWater(g, v, size, t, river, cols, things, wake = null) {
-  if (!waterOn()) return false;
+export function drawWater(g, v, size, t, river, cols, things, wake = null, live = true) { // live: the game is really being played (not paused, not over)
+  if (dead || saver()) return false;
+  watchSpeed(live); if (!waterOn()) return false;
   if (!gl) { init(); if (!gl) return false; }
-  watchSpeed(); if (!waterOn()) return false;
   const sc = WATER.scales[WATER.level], cw = Math.max(2, Math.round(size.w * sc)), ch = Math.max(2, Math.round(size.h * sc));
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
   const dt = t - lastT; lastT = t;
