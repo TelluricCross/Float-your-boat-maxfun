@@ -47,12 +47,12 @@ const TABS60 = [
 // A page with `added` (a version) is shown on its own, once, to players who saw that tab's tour before it was added.
 const TOURS = {
   build: [
-    { target: '#bc', title: 'Your boat', text: 'Your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap or drag to place blocks; drag from one to fill a line.' },
+    { target: '#bc', title: 'Your boat', text: 'Your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap a square to place a block. To fill a line, hold your finger still for a moment, then drag.' },
     { target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. <b>✨ Shiny</b> blocks are rare, tougher versions. <b>Active</b> blocks get a button during a run and need an active slot.' },
     { target: '#stats', title: 'Boat stats', text: 'Health, weight and more. Metal is tough but heavy (slower); wood is weak but floats. The <b>🌴 Chill</b> and <b>💰 Treasure</b> rows show how much your map-upgrade blocks boost those stages.' },
     { id: 'build-synth7', added: '7.0', news: true, target: '#subtabs [data-sub="synth"]', title: '⚗️ New: Block Synthesizing!', text: 'Combine two blocks into a brand-new one: a <b>base</b> block plus a <b>trait</b> block. There are thousands to discover, and sometimes a rare third block joins in. Tap <b>⚗️ Synth</b> to try it.' },
     { id: 'build-pets6', added: '6.0', target: '.bpets', title: '🐾 Your 2 pet spots', text: 'Your <b>pet</b> joins every run except the Fishing River; your <b>fishing buddy</b> joins only the Fishing River. Tap a spot to change it.' },
-    { id: 'build-idle10', added: '10.0', target: '#bc', title: '🌅 Watch your boat sail', text: 'Leave this screen alone for <b>15 seconds</b> and the menus fade away, so you can watch your boat go by with its paint, flag, wake, trophy and pet. Tap anywhere to bring them back.' },
+    { id: 'build-idle10', added: '10.0', target: '#bc', title: '🌅 Watch your boat sail', text: 'Leave this screen alone for <b>10 seconds</b> and the menus fade away, so you can watch your boat go by with its paint, flag, wake, trophy and pet. Tap anywhere to bring them back.' },
     { target: '#bps', title: 'Blueprints', text: 'Save up to 5 boat designs and load them back any time.' },
     { target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side for the steering stick. (You can change it later in ⚙ Settings, which also has the patch notes.)', html: STEER_HTML },
   ],

@@ -5,6 +5,7 @@
 // The engine passes an `api` with its damage and effect helpers:
 //   hit(block, dmg, at, shake), burst(x, y, color, n, big), ring(x, y), toast(text), shake(s),
 //   narrate(event, data), damageRock(rock, n), coins(x, y, n), blockR
+import { villainSay } from './villain-lines.js';
 import { boomFx } from './explosions.js';
 import { Z_SHOT_FX } from './new-stages-art.js';
 import { PARTS, HAZARDS, S } from '../config.js';
@@ -371,7 +372,7 @@ function updateLobs(run, dt, api) {
         list.push({ b, at, dmg: l.dmg * splashOf(p) * (l.kind === 'acid' ? p.acid || 1 : l.kind === 'bolt' ? p.zap || 1 : 1) }); // hardwood hates acid, tungsten draws lightning
         hits++; if (splashOf(p) < 1) roof = true;
       }
-      if (list.length) api.blast(list);
+      if (list.length) { api.blast(list); if (l.by && Math.random() < 0.5) villainSay(l.by, 'hit'); }
       for (const [b, was] of hp0) if (was > 0 && b.hp <= 0) broke++;
     }
     if (l.kind === 'tentacle') { boomFx(run, l.tx, l.ty, l.rad * 1.1, 'water'); api.burst(l.tx, l.ty, '#9a3a7a', 8, true); sfx.splash(l.tx, l.ty); api.shake && api.shake(0.25); }

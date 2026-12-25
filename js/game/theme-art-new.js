@@ -1,6 +1,9 @@
 // Drawings for the newer stages' characters and the tunnels between stages.
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-import { drawSuperVillain, drawShadowOrb } from './villain-art.js';
+import { drawShadowOrb } from './villain-art.js';
+import { drawVillain34 } from './villain34.js';
+import { SUPERVILLAINS } from './villain-data.js';
+import { drawVillainTalk, mouth } from './villain-lines.js';
 import { drawBankerX, drawBallX, drawTurret, drawDuckCritter, drawBubble } from './theme-art-x.js';
 import { drawBee, drawServerTowers } from './theme-art-y.js';
 import { drawTreasureFloat, drawGoldCat } from './theme-art-z.js';
@@ -90,27 +93,15 @@ export function drawReindeer(g, d, t) {
 }
 
 /* ---------- Doom Lagoon ---------- */
-// The supervillain: masked, monocled, caped, on a hovering doom-chair
+// The supervillains (Doom Lagoon's Lord Mwahaha and the ten lair villains) hover high over the river: their shadow falls on the
+// water where they really are, and they float above it
+const GROW = 1.12, high = v => (v.side < 0 ? 18 : 74); // (lower on the upper side of the river, so their heads stay in the picture)
 export function drawVillain(g, v, t) {
-  if (v.skin) return drawSuperVillain(g, v, t);
-  const bob = Math.sin(v.bob * 2) * 4, x = v.x, y = v.y - 80 + bob;
-  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(v.x + 16, v.y + 24, 44, 15, 0, 0, 7); g.fill();
-  // hover chair
-  g.fillStyle = '#4a4f5a'; g.beginPath(); g.ellipse(x, y + 10, 44, 16, 0, 0, 7); g.fill();
-  g.fillStyle = '#6a707c'; g.beginPath(); g.ellipse(x, y + 6, 38, 12, 0, 0, 7); g.fill();
-  skin(g, 'metal', x, y + 10, 44, 17, 50);
-  g.fillStyle = `rgba(255,61,240,${0.5 + Math.sin(t * 8) * 0.3})`; for (const ox of [-28, 0, 28]) circle(g, x + ox, y + 16, 4);
-  // cape
-  g.fillStyle = '#6b1a8f'; g.beginPath(); g.moveTo(x - 14, y - 18); g.quadraticCurveTo(x - 32 + Math.sin(t * 3) * 4, y + 6, x - 22, y + 10); g.lineTo(x + 22, y + 10); g.quadraticCurveTo(x + 32 + Math.sin(t * 3 + 1) * 4, y + 6, x + 14, y - 18); g.closePath(); g.fill();
-  g.fillStyle = '#c8342c'; g.beginPath(); g.moveTo(x - 10, y - 14); g.lineTo(x + 10, y - 14); g.lineTo(x + 16, y + 4); g.lineTo(x - 16, y + 4); g.fill();
-  // head: dark mask with a monocle, and a pointed collar
-  g.fillStyle = '#6b1a8f'; g.beginPath(); g.moveTo(x - 14, y - 16); g.lineTo(x - 20, y - 30); g.lineTo(x - 6, y - 20); g.moveTo(x + 14, y - 16); g.lineTo(x + 20, y - 30); g.lineTo(x + 6, y - 20); g.fill();
-  g.fillStyle = '#e8c6a0'; circle(g, x, y - 24, 10);
-  g.fillStyle = '#2a2238'; g.fillRect(x - 10, y - 28, 20, 6);
-  g.fillStyle = '#ffffff'; circle(g, x - 4, y - 25, 2); g.strokeStyle = '#d4a52a'; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 4, y - 25, 3.2, 0, 7); g.stroke();
-  g.strokeStyle = '#2a2238'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 4, y - 18); g.quadraticCurveTo(x, y - 15, x + 4, y - 18); g.stroke(); // evil grin
-  if (v.cool < 0.4 && v.state === 'hunt') { g.fillStyle = '#ffd84a'; g.font = '14px "Lilita One", sans-serif'; g.textAlign = 'center'; g.fillText('MWAHAHA!', x, y - 44); g.textAlign = 'left'; }
+  const bob = Math.sin(v.bob * 2) * 5, H = high(v); g.fillStyle = 'rgba(0,10,25,.28)'; g.beginPath(); g.ellipse(v.x + 16, v.y + 100 - H, 70 - bob, 20 - bob * 0.3, 0, 0, 7); g.fill();
+  g.save(); g.translate(v.x, v.y - H + bob); g.scale(GROW, GROW); drawVillain34(g, v.skin || 'doom', 0, 0, t, { cool: v.state === 'hunt' ? v.cool : 9, fired: v.fired, talk: mouth(v, t), lean: v.lean || 0 }); g.restore();
 }
+const INK = { ink: '#1a1024', paper: '#fffaf0', text: '#24142e' }, DOOM = { ...INK, trim: '#c03ae0' };
+export function drawVillainBubble(g, v, box) { const V = SUPERVILLAINS[v.skin]; drawVillainTalk(g, v, [v.x - 10, v.y - high(v) - 138, v.y + 110 - high(v)], !V ? DOOM : v.skin === 'shade' ? { ink: '#07050e', paper: '#1c1530', text: '#e4d6ff', trim: V.say } : { ...INK, trim: V.say }, box); }
 
 export function drawMissile(g, m, t) {
   if (m.skin === 'shade') return drawShadowOrb(g, m, t);

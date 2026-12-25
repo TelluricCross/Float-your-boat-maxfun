@@ -13,6 +13,7 @@ import { rand } from '../util.js';
 import { sfx } from '../audio/sound.js';
 import { lob } from './monsters.js';
 import { SUPERVILLAINS } from './villain-data.js';
+import { villainSay, updateTalk } from './villain-lines.js';
 import { spawnForeman, updateForemen } from './candy.js';
 import { spawnMega, updateMega, MEGA_KINDS } from './mega-hazards.js';
 import { spawnZ, updateZ, Z_KINDS } from './new-stages.js';
@@ -292,25 +293,29 @@ function updateVillains(run, dt, api) {
   const boat = run.boat, V = H.villain, w = run.world;
   for (const v of w.villains) {
     v.bob += dt;
-    if (v.state === 'wait') { if (boat.x > v.x - 1300 && live(run)) { v.state = 'hunt'; v.x = boat.x + 900; v.y = boat.y - 400; sfx.laugh(v.x, v.y); if (v.skin) api.toast(`🦹 ${SUPERVILLAINS[v.skin].name} appears!`); } continue; }
-    v.t += dt;
+    if (v.state === 'wait') { if (boat.x > v.x - 1300 && live(run)) { v.state = 'hunt'; if (w.villains.some(o => o !== v && o.state === 'hunt' && o.side === v.side)) v.side = -v.side; v.x = boat.x + 900; v.y = boat.y - 400; sfx.laugh(v.x, v.y); api.toast(`🦹 ${v.skin ? SUPERVILLAINS[v.skin].name : 'Lord Mwahaha'} appears!`); villainSay(v, 'intro'); } continue; }
+    v.t += dt; v.fired = (v.fired ?? 9) + dt; updateTalk(v, dt);
+    if ((v.shot || 0) > (v.shotSeen || 0)) { v.shotSeen = v.shot; if (v.state === 'hunt' || !v.byed) villainSay(v, 'ouch'); if (v.state !== 'hunt') v.byed = true; } // (cannonballs and pets)
     if (v.state === 'leave') { v.x += (boat.vx + 400) * dt; v.y -= 250 * dt; if (v.t > V.life + 8) v.gone = true; continue; }
-    if (v.t > V.life || !live(run)) { v.state = 'leave'; sfx.laugh(v.x, v.y); continue; }
+    if (v.t > V.life || !live(run)) { v.state = 'leave'; sfx.laugh(v.x, v.y); if (!v.byed) villainSay(v, 'leave'); v.byed = true; continue; }
     // hover ahead and off to one side, swaying
-    const tx = boat.x + 430 + Math.sin(v.t * 0.6) * 80, ty = boat.y + v.side * 230 + Math.cos(v.t * 0.9) * 90;
+    const tx = boat.x + 430 + Math.sin(v.t * 0.6) * 80, ty = boat.y + (v.side < 0 ? -128 + Math.cos(v.t * 0.9) * 46 : 230 + Math.cos(v.t * 0.9) * 86); // (nearer when it's on the upper side, so all of them stays in the picture)
     v.x += ((tx - v.x) * 1.8 + boat.vx) * dt; v.y += ((ty - v.y) * 1.8 + boat.vy) * dt;
+    v.lean = Math.cos(v.t * 0.6) * 0.07; // tips a little into each swing
+    if (!v.say && v.quiet <= 0) villainSay(v, 'taunt');
     v.cool -= dt;
     if (v.cool <= 0) {
       const SV = v.skin && SUPERVILLAINS[v.skin];
       v.cool = (SV ? SV.every : V.every) * rand(0.85, 1.15);
       if (SV && SV.shot !== 'missile') { // a lair villain's signature attack: arcs onto your outer blocks
-        lob(run, SV.shot, v.x, v.y - 70, 1.1, SV.dmg, SV.rad, 30);
+        lob(run, SV.shot, v.x - 60, v.y - 70, 1.1, SV.dmg, SV.rad, 30); w.lobs[w.lobs.length - 1].by = v;
         ({ ice: () => sfx.whistle?.(v.x, v.y), bolt: () => sfx.zap(v.x, v.y), tentacle: () => sfx.splash(v.x, v.y) }[SV.shot] || (() => sfx.whistle?.(v.x, v.y)))();
       } else {
         const a = Math.atan2(boat.y - v.y, boat.x - v.x) + rand(-0.8, 0.8);
-        w.missiles.push({ x: v.x, y: v.y, a, life: V.missileLife, trail: [], skin: v.skin });
+        w.missiles.push({ x: v.x - 50, y: v.y - 60, a, life: V.missileLife, trail: [], skin: v.skin, by: v });
         sfx.missile(v.x, v.y);
       }
+      v.fired = 0; if (Math.random() < 0.6) villainSay(v, 'fire');
       if (Math.random() < 0.3) sfx.laugh(v.x, v.y);
     }
   }
@@ -353,7 +358,7 @@ function updateMissiles(run, dt, api) {
     if (!live(run)) continue;
     for (const b of boat.blocks) {
       const p = boat.pos(b);
-      if ((p.x - m.x) ** 2 + (p.y - m.y) ** 2 < (api.blockR + 8) ** 2) { m.gone = true; explode(run, m.x, m.y, api, true); api.narrate('missile', { hit: true }); break; }
+      if ((p.x - m.x) ** 2 + (p.y - m.y) ** 2 < (api.blockR + 8) ** 2) { m.gone = true; explode(run, m.x, m.y, api, true); if (m.by && Math.random() < 0.5) villainSay(m.by, 'hit'); api.narrate('missile', { hit: true }); break; }
     }
   }
   w.missiles = w.missiles.filter(m => !m.gone);

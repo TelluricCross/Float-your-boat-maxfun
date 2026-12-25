@@ -4,14 +4,15 @@
 // The boat wears what you have equipped: its paint, your flag on the mast, your wake behind it, and your pet swims ahead.
 // The Build menus are see-through glass over it, and turn nearly solid while you touch them (body.bfocus, styles.css).
 import { drawShip, shipFor } from './ships.js';
+import { PIECES, drawPiece } from './wakeart.js';
 import { save } from '../save.js';
 import { CORE } from '../config.js';
 import { saver } from '../power.js';
 import { meta, trophyGold } from '../meta.js';
-import { drawWakeBit, paintOf } from '../game/maxfun.js';
+import { paintOf } from '../game/maxfun.js';
 import { drawPet, PET_BY_ID } from '../game/pets.js';
 const SHARP = 1.3, FPS = 20, STEADY = 1300; // blur, frames a second, how long the menus stay solid after a touch (ms)
-const IDLE = 15000; // nobody touches Build for this long: the menus fade away and the picture comes into focus (body.bidle)
+const IDLE = 8200; // nobody touches Build for this long: the menus fade away and the picture comes into focus (body.bidle). With the 1.8 s that takes, it is all there after 10 s
 const SOFT = 0.3; let K = SOFT, foc = 0; // painted at this share of the screen's size; foc: 0 = out of focus behind the menus, 1 = sharp
 let cv, g, W = 0, H = 0, T = 0;
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -29,12 +30,24 @@ function boat(x, y, P, V) {
   g.save(); g.translate(x, y + Math.sin(T * 1.2) * P * 0.07); g.rotate(Math.sin(T * 0.9 + 0.6) * 0.016 * (V.half < 5 ? 1.7 : 1)); const full = shipSize(V) * (canBlur ? Math.min(1.5, devicePixelRatio || 1, 1500 / W) : 1);
   drawShip(g, design(), { P, px: Math.max(8, full), t: T, paint: paintOf(meta.cos.paint), flag: meta.cos.flag, trophy: meta.cos.trophy ? [meta.cos.trophy, trophyGold(meta.cos.trophy)] : null }); g.restore();
 }
-// your wake, seen from the side: it streams away behind the boat, a far wave and a near one, each bit hopping a little
-const FISHY = { schoolwake: 1, jumpwake: 1, koiwake: 1 };
-function wake(x, y, S, t) {
-  const k = meta.cos.trail; if (!k) return; const N = FISHY[k] ? 10 : k === 'phoenix' || k === 'galaxy' ? 24 : 34, z = S / (FISHY[k] ? 19 : 25), len = Math.min(S * 13, x + S); g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-  for (let i = 0; i < N; i++) { const u = (t * 0.34 + i / N) % 1, a = hash(i * 1.7), b = hash(i * 2.9 + 1), near = i % 2; g.save(); g.translate(x - u * len + (a - 0.5) * S * 0.6, y + (near ? S * 0.32 + u * S * 0.5 : -S * 0.1 - u * S * 0.55) - Math.abs(Math.sin(u * 9 + b * 6)) * S * 0.5 * (1 - u) * b); g.scale(z, z);
-    drawWakeBit(g, { x: 0, y: 0, life: (1 - u) * Math.min(1, u * 14), k, h: (t * 120 - u * 260 + 3600) % 360, s: 1 + b * 0.7, a: FISHY[k] && k !== 'jumpwake' ? (a - 0.5) * 0.7 : a * 6 }, t); g.restore(); }
+// your cosmetic wake, seen from the side, and made a show of: a glowing ribbon on the water, big bits that stream along the hull
+// and away off the screen, a tall fountain of them off the stern that splashes back down, and a few huge ones drifting up
+const GLOW = { bubbles: ['#bff4ff', '#6ad8ff'], hearts: ['#ff5a96', '#ffb0d0'], fire: ['#ff5a14', '#ffd23a'], sparkle: ['#ffe27a', '#ffffff'], rainbow: ['#ff4a4a', '#ffb03a', '#fff04a', '#4aff7a', '#4ac8ff', '#b06aff'], leaves: ['#ff8a2a', '#d84a1a'], snow: ['#ffffff', '#a8e4ff'], music: ['#ffffff', '#c8a8ff'], confetti: ['#ff3d8a', '#ffd23a', '#3ac8ff'], lightning: ['#8ad8ff', '#ffffff'], coinw: ['#ffd23a', '#fff2a0'],
+  aurora: ['#3affa8', '#3ad8ff', '#b06aff'], phoenix: ['#ff4a0a', '#ff9a1a', '#ffe06a'], galaxy: ['#6a3aff', '#ff5ae0', '#3ac8ff'], schoolwake: ['#6ad8ff', '#d8f8ff'], jumpwake: ['#6ad8ff', '#ffffff'], koiwake: ['#ffb01a', '#fff0a0'], gemw: ['#ff4a7a', '#3affc8', '#6a9aff'], pawsw: ['#ff96cd', '#ffd8ee'], hatsw: ['#e8323c', '#4ad86a', '#4a9aff'] };
+const rgba = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+function wake(stern, bow, y, t) {
+  const k = meta.cos.trail; if (!PIECES[k]) return; const C = GLOW[k] || ['#ffffff', '#bff4ff'], Q = PIECES[k], big = 1 + 0.35 * ease(foc), U = H * 0.062 * big, R = U * 0.5, far = stern + U * 1.2, top = H * 0.4 * big, bend = k === 'jumpwake' ? 0.62 : 1; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  // the ribbon: bands of light that ripple away from the stern, wider as they go
+  C.forEach((c, i) => { const w = U * 0.42, o = (i - (C.length - 1) / 2) * w * 0.7, gr = g.createLinearGradient(stern + U, 0, -20, 0); gr.addColorStop(0, rgba(c, 0)); gr.addColorStop(0.12, rgba(c, 0.8)); gr.addColorStop(1, rgba(c, 0.35)); g.strokeStyle = gr; g.lineWidth = w * (1 + 0.2 * Math.sin(t * 3 + i)); g.beginPath(); for (let x = stern + U; x > -30; x -= 16) { const q = (stern + U - x) / far; g.lineTo(x, y + U * 0.1 + o * (0.45 + q * 0.75) + Math.sin(x * 0.03 + t * 5 + i * 0.7) * U * 0.2 * (0.4 + q)); } g.stroke(); });
+  const hx = stern - far * 0.3, hr = U * 4.4, halo = g.createRadialGradient(hx, y - U, 0, hx, y - U, hr); halo.addColorStop(0, rgba(C[1], (Q.glow ? 0.75 : 0.4) + 0.08 * Math.sin(t * 6))); halo.addColorStop(0.45, rgba(C[0], (Q.glow ? 0.45 : 0.2) + 0.05 * Math.sin(t * 4))); halo.addColorStop(1, rgba(C[0], 0)); g.fillStyle = halo; g.fillRect(hx - hr, y - U - hr, hr * 2, hr * 2);
+  // a few huge ones drifting up behind the rest
+  if (Q.spin !== 'swim') for (let i = 0; i < 4; i++) { const v = t * 0.15 + i / 4, u = v % 1, n = i + Math.floor(v) * 5, a = hash(n * 5.3 + 3); drawPiece(g, k, stern - far * (0.1 + a * 0.55 + u * 0.25), y - u * top * 1.2 + Math.sin(t * 1.6 + i * 2) * U * 0.25, R * 1.9, n, t * 0.6, Math.sin(u * Math.PI) * 0.6, -Math.PI / 2); }
+  // along the hull from the bow, then away off the screen
+  const run = bow + U, N = 30; for (let i = 0; i < N; i++) { const v = t * 0.2 + i / N, u = v % 1, n = i + Math.floor(v) * 3, b = hash(i * 2.9 + 1), x = bow - u * run, past = Math.max(0, stern - x) / far, hop = Math.abs(Math.sin(u * 16 + b * 6)) * U * (0.15 + past * 0.5); drawPiece(g, k, x, y + (i % 2 ? U * 0.28 : U * 0.02) - hop, R * (0.62 + b * 0.3 + past * 0.25), n, t, Math.min(1, u * 9) * Math.min(1, (1 - u) * 6), Q.spin === 'swim' ? Math.cos(u * 16 + b * 6) * 0.25 : -0.5); }
+  // the fountain off the stern: up, over, and down with a splash
+  const M = 30, x0 = stern - U * 0.1; for (let i = 0; i < M; i++) { const v = t * 0.5 + i / M, u = v % 1, n = i + Math.floor(v) * 7, a = hash(n * 3.1 + 2), b = hash(n * 1.3 + 5), reach = far * (0.3 + a * 0.68), hi = top * (0.4 + b * 0.6) * bend, x = x0 - u * reach, yy = y - Math.sin(u * Math.PI) * hi, dir = Math.atan2(-Math.cos(u * Math.PI) * Math.PI * hi, -reach); drawPiece(g, k, x, yy, R * (0.8 + b * 0.45) * Math.min(1, 0.45 + u * 3), n, t, Math.min(1, u * 9) * (u > 0.92 ? (1 - u) * 12 : 1), dir);
+    if (u > 0.86) { const q = (u - 0.86) / 0.14; g.strokeStyle = `rgba(255,255,255,${0.8 * (1 - q)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x0 - reach * 0.94, y + U * 0.12, U * (0.12 + q * 0.6), U * (0.05 + q * 0.17), 0, 0, 7); g.stroke(); } }
+  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 18; i++) { const v = t * 1.1 + hash(i * 4.7), w = v % 1, r = Math.sin(w * Math.PI) * U * (0.12 + hash(i * 2.2) * 0.2), n = i + Math.floor(v) * 5, x = stern - hash(n * 1.9) * far, yy = y - hash(n * 2.7) * top * 0.95; g.strokeStyle = rgba(C[n % C.length], 0.95); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - r, yy); g.lineTo(x + r, yy); g.moveTo(x, yy - r * 1.5); g.lineTo(x, yy + r * 1.5); g.stroke(); } // glints
   g.restore();
 }
 function wave(y, amp, len, sp, col) { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 10; x += 10) { const u = (x + T * sp) / len; g.lineTo(x, y + Math.sin(u) * amp + Math.sin(u * 2.1 + T) * amp * 0.5); } g.lineTo(W, H); g.fill(); }
@@ -50,7 +63,7 @@ function paint(t) {
   tile(t * 70, 120, 60, (x, a, b) => { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x + a * 80, H * (0.685 + b * 0.07), 26 + b * 40, 3); });
   const V = shipFor(design().length), P = shipSize(V, ease(foc)), half = V.half * P, bx = W * 0.5, by = H * 0.8, S = Math.min(P * 0.8, H * 0.08); g.fillStyle = 'rgba(8,50,80,.3)'; g.beginPath(); g.ellipse(bx, by + P * 0.24, half * 1.04, P * 0.42, 0, 0, 7); g.fill(); boat(bx, by, P, V);
   for (let i = 0; i < 9; i++) { const k = (t * 0.55 + i / 9) % 1; g.fillStyle = `rgba(255,255,255,${0.75 * (1 - k)})`; g.beginPath(); g.ellipse(bx - half - k * S * 7, by + S * 0.12 + Math.sin(i * 3) * 4, S * (0.35 + k * 0.7), S * 0.22, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(bx + half * (V.half < 5 ? 1 : 0.87) + S * 0.9 - k * S * 2.4, by + S * 0.05 - Math.sin(k * 3.1) * S * 0.5, S * 0.3 * (1 - k * 0.5), S * 0.22, 0, 0, 7); g.fill(); }
-  wake(bx - half, by, S, t); const pet = PET_BY_ID[meta.pets.sel], Z = H * 0.055 * (1 + 0.42 * ease(foc)); if (pet) drawPet(g, pet, Math.min(bx + half + P * (V.half < 5 ? 1.6 : 0.4) + Z * 2.4, W - Z * 1.7), by - Z * (pet.ride === 'swim' ? 0.55 : pet.ride === 'back' ? 0.3 : 1.05), Z * 3 / 40, t); // (and your pet, out in front)
+  wake(bx - half * 0.98, bx + half * 0.8, by, t); const pet = PET_BY_ID[meta.pets.sel], Z = H * 0.055 * (1 + 0.42 * ease(foc)); if (pet) drawPet(g, pet, Math.min(bx + half + P * (V.half < 5 ? 1.6 : 0.4) + Z * 2.4, W - Z * 1.7), by - Z * (pet.ride === 'swim' ? 0.55 : pet.ride === 'back' ? 0.3 : 1.05), Z * 3 / 40, t); // (and your pet, out in front)
   wave(H * 0.825, 4, 46, 95, 'rgba(50,150,196,.92)'); wave(H * 0.88, 5, 62, 150, 'rgba(34,122,172,.95)'); wave(H * 0.945, 6, 80, 220, '#175f90');
   if (canBlur && foc < 0.98) { g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${SHARP / SOFT * K * (1 - ease(foc))}px)`; g.drawImage(cv, 0, 0); g.filter = 'none'; }
 }

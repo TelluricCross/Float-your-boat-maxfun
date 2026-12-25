@@ -208,16 +208,28 @@ export function initBuild(launch) {
     if (!b || b.disabled) return;
     tool = b.dataset.t; erasing = false; $('tErase').classList.remove('on'); renderPalette();
   });
-  // Placing blocks: a block goes down as soon as you touch a square, and dragging paints a line (touch and mouse alike).
+  // Placing blocks: a tap places one. Dragging paints a line of blocks straight away with a mouse, but on a phone only after
+  // you hold your finger still for a moment (so a swipe, or a palm resting on the screen, never changes the boat by accident).
+  let hold = null, start = null, before = '';
+  const begin = (e, del) => { painting = true; before = JSON.stringify(save.design); paint(e, del); };
+  const end = () => { // one Undo step per tap or line, and none if nothing changed
+    clearTimeout(hold); start = null; if (!painting) return; painting = false;
+    if (JSON.stringify(save.design) !== before) { undo.push(before); if (undo.length > 60) undo.shift(); }
+  };
   bc.addEventListener('pointerdown', e => {
-    e.preventDefault(); painting = true;
-    undo.push(JSON.stringify(save.design)); if (undo.length > 60) undo.shift();
+    e.preventDefault();
+    if (e.pointerType === 'mouse') { try { bc.setPointerCapture(e.pointerId); } catch {} begin(e, e.button === 2); return; }
+    if (!e.isPrimary) { end(); return; } // a second finger: not a tap, so place nothing
     try { bc.setPointerCapture(e.pointerId); } catch {}
-    paint(e, e.button === 2);
+    end(); start = { x: e.clientX, y: e.clientY, e };
+    hold = setTimeout(() => { if (start) { begin(start.e, false); flash(erasing ? 'Erasing: drag over the blocks to remove.' : 'Painting: drag to place a line of blocks.'); } }, 350);
   });
-  bc.addEventListener('pointermove', e => { if (painting) paint(e, e.buttons === 2); });
-  bc.addEventListener('pointerup', () => (painting = false));
-  bc.addEventListener('pointercancel', () => (painting = false));
+  bc.addEventListener('pointermove', e => {
+    if (painting) { if (e.isPrimary) paint(e, e.buttons === 2); return; }
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) { clearTimeout(hold); start = null; } // a swipe: place nothing
+  });
+  bc.addEventListener('pointerup', e => { if (!e.isPrimary) return; if (!painting && start) begin(start.e, false); end(); }); // (a quick tap places its block here)
+  bc.addEventListener('pointercancel', end);
   bc.addEventListener('contextmenu', e => e.preventDefault());
   $('bps').addEventListener('click', blueprintClick);
   $('tErase').onclick = () => { erasing = !erasing; $('tErase').classList.toggle('on', erasing); renderPalette(); };

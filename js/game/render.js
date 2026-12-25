@@ -22,7 +22,7 @@ import { $, fmt, rand, clamp, mixColor } from '../util.js';
 import { currentAt, centerY, halfWidth, topBank, bottomBank, stageIndex, course, tunnelsIn, stageValue, slopeOf } from '../world/river.js';
 import { drawDecor, drawRock, drawFloater, drawZone, drawHole, drawDragon, drawFireball, drawPirateFlag,
   drawShipTop, drawViking, drawUfo, drawBeam, drawMosasaur, drawCatapult, drawLobMarker, drawLob } from './theme-art.js';
-import { drawThrower, drawFootball, drawReindeer, drawVillain, drawMissile, drawLaserCat, drawLaser, drawKitty, drawFall, drawTunnel,
+import { drawThrower, drawFootball, drawReindeer, drawVillain, drawVillainBubble, drawMissile, drawLaserCat, drawLaser, drawKitty, drawFall, drawTunnel,
   drawLily, drawCritter, drawRobot, drawWave, drawWallTowers } from './theme-art-new.js';
 
 const { H, PX, ZOOM } = WORLD;
@@ -203,6 +203,7 @@ export function render(run, dt) {
   for (const v of run.world.villains) if (v.state !== 'wait') grown(v, () => drawVillain(g, v, run.t));
   if (lit) { g = main; mobLight(g); }
   drawTricksGlow(g, run, x0, x1); // searchlights, beams
+  for (const v of run.world.villains) if (v.say) drawVillainBubble(g, v, { x0: view.x + (SAFE.l + 12) / Z, x1: view.x + VW - (SAFE.r + 12) / Z, y0: view.y + 30 / Z, y1: view.y + VH });
   // tunnels over everything in the world, with a pool of light around the boat
   for (const [a, b] of tunnelsIn(x0, x1)) drawTunnel(g, a, b, view, VW, VH, boat, run.t, topBank, bottomBank);
   for (const f of run.fx) {
