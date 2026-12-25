@@ -117,7 +117,7 @@ function renderStats() {
   $('launch').onclick = () => onLaunch();
   for (const [id, pid] of [['bpetc0', meta.pets.sel], ['bpetc1', meta.fish?.pet]]) {
     const pc = $(id), p = PET_BY_ID[pid]; if (!pc || !p) continue;
-    const g = pc.getContext('2d'); g.clearRect(0, 0, pc.width, pc.height); drawPet(g, p, pc.width / 2, pc.height / 2 + 4, 1.3, 0);
+    const g = pc.getContext('2d'); g.clearRect(0, 0, pc.width, pc.height); drawPet(g, p, pc.width / 2, pc.height / 2 + 4, 1.3, 0, { card: true });
   }
   $('bpet0').onclick = () => showScreen('pets');
   $('bpet1').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click(); // (fish pets are picked in the Fishing tab)

@@ -10,12 +10,13 @@ import { drawForeman, drawChocSwirls } from './candy.js';
 import { drawMega, drawSpikedBanks, drawGround } from './mega-hazards.js';
 import { funDrawUnder, funDrawOver, funHud, funPaint } from './maxfun.js';
 import { POWER } from '../power.js';
+import { plate } from '../ui/plate.js';
 import { drawWater, waterNewRun } from './water.js';
 import { wakeLines } from './wake.js';
 import { mobLayer, mobLight } from './mobshade.js';
 import { drawBoom } from './explosions.js';
 import { EDGE_X, drawOverlayX } from './theme-art-x.js';
-import { PARTS, WORLD, GOAL, S, COIN_TIERS, THEMES } from '../config.js';
+import { PARTS, WORLD, GOAL, S, COIN_TIERS, THEMES, HAZARDS } from '../config.js';
 import { drawBlock } from '../art.js';
 import { $, fmt, rand, clamp, mixColor } from '../util.js';
 import { currentAt, centerY, halfWidth, topBank, bottomBank, stageIndex, course, tunnelsIn, stageValue, slopeOf } from '../world/river.js';
@@ -184,7 +185,7 @@ export function render(run, dt) {
   // the ones that fly or stand over the boat: a second layer, only when there are any
   lit = overhead(run) ? mobLayer(main) : null; if (lit) { g = lit; resetLines(); }
   for (const r of run.world.robots) if (r.state !== 'wait' && r.x > x0 - 400 && r.x < x1 + 400) drawRobot(g, r, run.t);
-  for (const f of run.world.foremen) if (f.x > x0 - 300 && f.x < x1 + 300) drawForeman(g, f, run.t);
+  for (const f of run.world.foremen) if (f.x > x0 - 300 && f.x < x1 + 300) grown(f, () => drawForeman(g, f, run.t));
   drawBoss(g, run); resetLines();
   drawTricksTop(g, run, x0, x1); resetLines();
   drawMega(g, run, x0, x1);
@@ -199,7 +200,7 @@ export function render(run, dt) {
   for (const m of run.world.missiles) drawMissile(g, m, run.t);
   for (const k of run.world.kitties) if (k.state !== 'wait') drawKitty(g, k, run.t);
   for (const d of run.world.reindeer) if (d.state !== 'wait') drawReindeer(g, d, run.t);
-  for (const v of run.world.villains) if (v.state !== 'wait') drawVillain(g, v, run.t);
+  for (const v of run.world.villains) if (v.state !== 'wait') grown(v, () => drawVillain(g, v, run.t));
   if (lit) { g = main; mobLight(g); }
   drawTricksGlow(g, run, x0, x1); // searchlights, beams
   // tunnels over everything in the world, with a pool of light around the boat
@@ -247,6 +248,9 @@ function waterThings(run, x0, x1) {
   const L = [], near = (o, r) => o.x + r > x0 && o.x - r * 5 < x1 && !dry(o.x);
   for (const r of run.world.rocks) if (!r.dead && !r.planet && r.R && near(r, r.R)) L.push(r.x, r.y, r.R * 0.96, 1, 4.5);
   for (const l of run.world.logs) if (l.R && near(l, l.R)) L.push(l.x, l.y, l.R * 0.9, 0.45, 0);
+  for (const m of run.world.mosasaurs) if (m.state !== 'wait' && m.alpha > 0.4 && near(m, 200)) for (const [d, r] of [[-26, 12], [0, 16], [26, 14], [48, 10]]) { const k = HAZARDS.mosasaur.size; L.push(m.x + Math.cos(m.a) * d * k, m.y + Math.sin(m.a) * d * k, r * k, 0.55 * m.alpha, d < 0 ? 1.4 : 0); } // monsters and animals push the water about too
+  for (const c of run.world.critters) if (L.length < 900 && near(c, 40)) L.push(c.x, c.y + (c.kind === 'pal' ? 16 : 0), 13 * (c.size || 2), 0.4, 0);
+  if (run.boss && !run.boss.dead) for (const [dx, dy, r] of [[-90, 0, 95], [20, 0, 125], [110, 0, 85]]) L.push(run.boss.x + dx, run.boss.y + dy, r, 0.6 * (run.boss.fade ?? 1), 0.6);
   const b = run.boat;
   if (b.blocks.length && !b.lift && !b.fall && !b.hop && !dry(b.x)) for (const k of b.blocks) { if (L.length >= 1250) break; const q = b.pos(k); L.push(q.x, q.y, S * 0.6, 0.6, 0); }
   return L;
@@ -398,6 +402,16 @@ function hullShadow() { // one block's blurred shadow (made once)
   for (let i = 0; i < 9; i++) { q.fillStyle = 'rgba(0,18,34,.055)'; const m = 6 + i * 1.7; q.beginPath(); q.roundRect(m, m, 64 - m * 2, 64 - m * 2, 14 - i); q.fill(); }
   return c;
 }
+// one block's paint job on any canvas, for a block of this size with its middle at (x, y) (the side-view boat behind Build)
+export function paintBlockOn(ctx, paint, b, t, x, y, size, halo = false) {
+  if (!paint || !PARTS[b.t]) return; const keep = g; g = ctx; g.save(); g.translate(x, y); g.scale(size / S, size / S);
+  try {
+    const c = paint.pix ? paint.pix[b.c + ',' + b.r] : typeof paint === 'string' ? paint : '', plainBlock = !PARTS[b.t].active && b.t !== 'core';
+    if (halo) { if (paint.anim === 'neon') neonHalo(b, t); }
+    else if (paint.pix ? c : c && plainBlock) { g.globalAlpha = paint.pix ? 0.72 : 0.38; g.fillStyle = c; g.fillRect(-S / 2, -S / 2, S, S); }
+    else if (paint.anim && plainBlock) animPaint(paint.anim, b, t);
+  } finally { g.restore(); g = keep; }
+}
 // a boat drawn on any canvas (the cosmetic previews)
 export function drawBoatOn(ctx, boat, t, paint) { const keep = g; g = ctx; try { drawBoat(boat, t, 0, paint); } finally { g = keep; } }
 function drawBoat(boat, t, lift = 0, paint = null) {
@@ -444,7 +458,8 @@ function drawGoal(run) {
   g.fillStyle = '#ffc83d'; g.fillRect(x + 90, cy - 3, 40, 5); g.fillRect(x + 106, cy - 8, 8, 14);
 }
 
-function panel(x, y, w, h) { g.fillStyle = 'rgba(10,31,46,.75)'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); }
+const grown = (o, f) => { g.save(); g.translate(o.x, o.y); g.scale(1.15, 1.15); g.translate(-o.x, -o.y); f(); g.restore(); }; // (monsters 15% bigger than they were drawn)
+const panel = (x, y, w, h) => plate(g, x, y, w, h, Math.min(12, h / 2));
 
 // 🧭 run screen layouts a/b/c (ui/hudlayout.js): nothing on the right side. One top-left card (distance, gold, core),
 // a progress bar that stops at 60% of the width, and slim toasts under it.

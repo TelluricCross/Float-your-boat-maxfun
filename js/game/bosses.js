@@ -8,7 +8,11 @@
 // a claw on each side, coins with bombs in them, or a ghostly broadside.
 // Beat it before the stage ends for a big gold bonus; otherwise it gives up when you leave the stage (you survived).
 import { boomFx } from './explosions.js';
+import { kraken, flagship, robo, wear, softShadow } from './creature-art.js';
+import { skin } from './mobshade.js';
+import { plate } from '../ui/plate.js';
 import { BOSS_ART, MINION_ART, DROP_ART } from './bosses-art.js';
+import { NEW_BOSS_ART, NEW_MINION_ART, NEW_DROP_ART } from './bosses-new-art.js';
 import { S, WORLD } from '../config.js';
 import { centerY, halfWidth, topBank, bottomBank } from '../world/river.js';
 import { sfx } from '../audio/sound.js';
@@ -23,7 +27,13 @@ export const BOSS_KINDS = {
   crab:     { name: 'CLOCKWORK CRAB', minion: 'gearling', sends: 'gearlings', col: '#c8963e', boom: 'dust', loud: true, burst: '#e8bc62', special: 'pincer' },
   mimic:    { name: 'MEGA MIMIC', minion: 'chestling', sends: 'baby chests', col: '#d8a83a', boom: 'gold', loud: true, burst: '#ffd84a', special: 'bait' },
   admiral:  { name: 'PHANTOM ADMIRAL', minion: 'wisp', sends: 'drowned souls', col: '#5ae8c4', boom: 'ghost', burst: '#8affd8', special: 'broadside' },
+  jelly:    { name: 'GLASS EMPRESS', minion: 'jellybaby', sends: 'her jelly children', col: '#a86af0', boom: 'bolt', burst: '#e0b0ff', special: 'waltz' },
+  spider:   { name: 'SILK QUEEN', minion: 'spiderling', sends: 'spiderlings', col: '#6a5088', boom: 'dust', burst: '#f0f0ff', special: 'web' },
+  junk:     { name: 'SCRAP GOLIATH', minion: 'scrapbot', sends: 'scrapbots', col: '#c8862a', boom: 'dust', loud: true, burst: '#ffc21a', special: 'toss' },
+  pumpkin:  { name: 'PUMPKIN KING', minion: 'jackling', sends: 'jack-o\'-lanterns', col: '#e8701a', boom: 'fire', loud: true, burst: '#ffa02a', special: 'harvest' },
 };
+Object.assign(BOSS_ART, NEW_BOSS_ART); Object.assign(MINION_ART, NEW_MINION_ART); Object.assign(DROP_ART, NEW_DROP_ART);
+const BIG = 1.15; // (all the monsters grew 15% in 9.2, except the dragons)
 export const BOSS = {
   hp: [6, 9],            // minions to destroy (stage 5, stage 10), plus half a chunk per River+ level
   cd: [3.4, 2.7],        // seconds between attacks
@@ -45,7 +55,7 @@ export function startBoss(run, si, kind, plusL = 0) {
 export function bossTargets(run) {
   const B = run.boss, out = [];
   if (!B || B.dead) return out;
-  if (!(B.fade < 0.5)) out.push({ x: B.x, y: B.y, r: 130, boss: B }); // (nothing to aim at while the Admiral is invisible)
+  if (!(B.fade < 0.5)) out.push({ x: B.x, y: B.y, r: 150, boss: B }); // (nothing to aim at while the Admiral is invisible)
   for (const m of B.minions) if (!m.dead) out.push({ x: m.x, y: m.y, r: 30, minion: m });
   return out;
 }
@@ -99,6 +109,20 @@ const SPECIAL = {
   },
   broadside(run, B, api) { // he fades away and the guns fire from nowhere
     B.hideT = 2.6; const a = (Math.random() < 0.5 ? -1 : 1) * 0.3; for (let i = 0; i < (B.big ? 4 : 3); i++) B.marks.push(band(run, (i - 1) * 270, a, BOSS.lineDelay + i * 0.35)); sfx.horn?.(B.x, B.y); api.toast('👻 The Admiral vanishes... BROADSIDE!');
+  },
+  waltz(run, B, api) { // her sting dances round you in a circle: slip out through the gap
+    const b = run.boat, n = 9, a0 = rand(0, 6); for (let i = 0; i < n; i++) { const d = 1.35 + i * 0.13, a = a0 + i * 0.6, x = b.x + b.vx * d + Math.cos(a) * 190, y = b.y + b.vy * d + Math.sin(a) * 190; B.marks.push({ x, y: Math.max(topBank(x) + 30, Math.min(bottomBank(x) - 30, y)), t: 0, delay: d }); }
+    sfx.thunder?.(0.6); api.toast('💜 Shall we dance? Find the gap!');
+  },
+  web(run, B, api) { // two threads crossing where you'll be, and a third off to one side
+    const s = Math.random() < 0.5 ? -1 : 1; B.marks.push(band(run, 0, 0.42), band(run, 0, -0.42, BOSS.lineDelay + 0.3)); if (B.big) B.marks.push(band(run, s * 290, 0, BOSS.lineDelay + 0.6)); sfx.hiyah?.(B.x, B.y); api.toast('🕸️ She\'s spinning a web! Get clear of the cross!');
+  },
+  toss(run, B, api) { // scrap cars rain down, and the wrecks stay in the river
+    const b = run.boat, n = B.big ? 6 : 5; for (let i = 0; i < n; i++) { const d = 1.4 + i * 0.3, x = b.x + b.vx * d + 60, y = Math.max(topBank(x) + 40, Math.min(bottomBank(x) - 40, b.y + rand(-220, 220))); B.marks.push({ x, y, t: 0, delay: d, wreck: i % 2 === 0 }); } sfx.clang?.(B.x, B.y); api.toast('🚗 Heads up! He\'s throwing cars!');
+  },
+  harvest(run, B, api) { // a row of pumpkins right across the river, with one gap
+    const b = run.boat, d = 1.9, x = b.x + b.vx * d, a = topBank(x) + 40, z = bottomBank(x) - 40, n = Math.max(5, Math.round((z - a) / 118)), near = Math.round((b.y - a) / (z - a) * n), gap = Math.max(1, Math.min(n - 2, near + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(rand(0, 2)))));
+    for (let i = 0; i <= n; i++) if (Math.abs(i - gap) > 1) B.marks.push({ x, y: a + (z - a) * i / n, t: 0, delay: d }); sfx.laugh?.(B.x, B.y); api.toast('🎃 Harvest time! Steer for the gap!');
   },
 };
 function lineHit(run, B, m, api, alive) {
@@ -157,7 +181,7 @@ export function updateBoss(run, dt, api, hooks) {
     if (m.t >= (m.delay || BOSS.slamDelay) && !m.done) {
       m.done = true;
       if (m.line) { lineHit(run, B, m, api, alive); continue; }
-      B.booms.push({ x: m.x, y: m.y, t: 0 });
+      B.booms.push({ x: m.x, y: m.y, t: 0 }); if (m.wreck && m.x > boat.x + 260) run.world.rocks.push({ x: m.x, y: m.y, R: 30, hp: 90, max: 90, hue: Math.floor(rand(0, 6)), pts: Array(9).fill(1), style: 'car', trick: true });
       boomFx(run, m.x, m.y, BOSS.slamR * 0.95, BOSS_KINDS[B.kind].boom || (B.kind === 'flagship' ? 'fire' : B.kind === 'robodam' ? 'bolt' : 'water'));
       if (B.kind === 'flagship' || BOSS_KINDS[B.kind].loud) sfx.explosion(m.x, m.y); else sfx.splash(m.x, m.y);
       if (alive && !boat.hop && !boat.lift) {
@@ -236,10 +260,11 @@ export function drawBossUnder(g, run) {
 }
 
 function drawMinion(g, m, t) {
-  g.save(); g.translate(m.x, m.y);
+  g.save(); g.translate(m.x, m.y); g.scale(BIG, BIG);
   const rise = Math.min(1, m.t * 3);
   g.fillStyle = 'rgba(0,20,40,.3)'; g.beginPath(); g.ellipse(4, 8, 30, 14, 0, 0, 7); g.fill();
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 4, 32 + Math.sin(t * 6 + m.ph) * 3, 14, 0, 0, 7); g.stroke();
+  skin(g, { tentacle: 'wet', eel: 'scales', imp: 'rock', keg: 'wood', chestling: 'wood', drone: 'metal', gearling: 'metal' }[m.kind] || 'wet', 0, m.kind === 'tentacle' ? -26 : -2, 40, 44, 50, 0.9);
   if (MINION_ART[m.kind]) MINION_ART[m.kind](g, t, m);
   else if (m.kind === 'tentacle') {
     const sway = Math.sin(t * 4 + m.ph) * 10;
@@ -270,71 +295,13 @@ export function drawBoss(g, run) {
   const B = run.boss;
   if (!B) return;
   const t = run.t;
-  g.save(); g.translate(B.x, B.y);
+  g.save(); g.translate(B.x, B.y); g.scale(BIG, BIG);
   if (B.dead) { g.globalAlpha = Math.max(0, 1 - B.deadT / 3); g.rotate(B.deadT * 0.3); }
-  g.fillStyle = `rgba(0,20,40,${0.3 * (B.fade ?? 1)})`; g.beginPath(); g.ellipse(14, 24, 190, 120, 0, 0, 7); g.fill();
-  if (BOSS_ART[B.kind]) { g.save(); BOSS_ART[B.kind](g, t, B); g.restore(); }
-  else if (B.kind === 'kraken') drawKraken(g, t, B);
-  else if (B.kind === 'flagship') drawFlagship(g, t, B);
-  else drawRobo(g, t, B);
+  softShadow(g, 18, 30, 235, 165, 0.45 * (B.fade ?? 1));
+  if (BOSS_ART[B.kind]) { g.save(); BOSS_ART[B.kind](g, t, B); g.restore(); wear(g, B.kind); }
+  else { g.save(); (B.kind === 'kraken' ? kraken : B.kind === 'flagship' ? flagship : robo)(g, t, B); g.restore(); }
   if (B.flash > 0) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,255,255,${B.flash * 1.6})`; g.beginPath(); g.ellipse(0, 0, 170, 120, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
   g.restore();
-}
-
-function drawKraken(g, t, B) {
-  g.lineCap = 'round';
-  for (let i = 0; i < 8; i++) { // tentacles fanning out behind the head
-    const a = Math.PI * (0.25 + i * 0.21) + Math.sin(t * 1.4 + i) * 0.12;
-    const L = 200 + (i % 2) * 40;
-    const ex = Math.cos(a) * L, ey = Math.sin(a) * L * 0.8, cx = Math.cos(a + 0.4 * Math.sin(t + i)) * L * 0.55, cy = Math.sin(a + 0.4 * Math.sin(t + i)) * L * 0.5;
-    g.strokeStyle = '#5a2a8a'; g.lineWidth = 30; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
-    g.strokeStyle = '#8a4fc8'; g.lineWidth = 18; g.stroke();
-  }
-  const gr = g.createRadialGradient(-30, -30, 20, 0, 0, 150);
-  gr.addColorStop(0, '#b47ff0'); gr.addColorStop(1, '#5a2a8a');
-  g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, 150, 112, 0, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.12)'; for (const [x, y, r] of [[-60, -50, 14], [40, -70, 10], [70, 30, 16], [-80, 40, 9], [10, 60, 12]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-  // crown
-  g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(-60, -98); g.lineTo(-40, -140); g.lineTo(-18, -108); g.lineTo(0, -150); g.lineTo(18, -108); g.lineTo(40, -140); g.lineTo(60, -98); g.closePath(); g.fill();
-  g.fillStyle = '#ff3a6a'; g.beginPath(); g.arc(0, -120, 7, 0, 7); g.fill();
-  // eyes, looking back at the boat (left)
-  const blink = (t % 4) < 0.12 ? 0.15 : 1;
-  for (const ey of [-34, 34]) {
-    g.fillStyle = '#fff6c8'; g.beginPath(); g.ellipse(-70, ey, 30, 26 * blink, 0, 0, 7); g.fill();
-    g.fillStyle = '#1a0a24'; g.beginPath(); g.ellipse(-80, ey, 12, 18 * blink, 0, 0, 7); g.fill();
-  }
-  g.strokeStyle = '#2a0a3a'; g.lineWidth = 6; g.beginPath(); g.arc(-118, 0, 24, -0.9, 0.9); g.stroke(); // grumpy mouth
-}
-
-function drawFlagship(g, t, B) {
-  g.rotate(Math.PI); // bow toward the boat
-  g.fillStyle = '#3a2614'; g.beginPath(); g.moveTo(-190, -70); g.lineTo(140, -70); g.quadraticCurveTo(230, 0, 140, 70); g.lineTo(-190, 70); g.closePath(); g.fill();
-  g.fillStyle = '#6b4423'; g.beginPath(); g.moveTo(-178, -58); g.lineTo(136, -58); g.quadraticCurveTo(210, 0, 136, 58); g.lineTo(-178, 58); g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; for (let y = -45; y <= 45; y += 15) { g.beginPath(); g.moveTo(-178, y); g.lineTo(150, y); g.stroke(); }
-  for (let x = -150; x <= 110; x += 52) for (const s of [-1, 1]) { g.fillStyle = '#1e1f22'; g.fillRect(x, s * 70 - (s > 0 ? 4 : 10), 18, 14); }
-  for (const [x, w] of [[-110, 120], [0, 150], [100, 110]]) {
-    const billow = Math.sin(t * 2 + x) * 6;
-    g.fillStyle = '#efe6d2'; g.beginPath(); g.moveTo(x - 10, -w / 2); g.quadraticCurveTo(x - 40 - billow, 0, x - 10, w / 2); g.lineTo(x + 6, w / 2); g.lineTo(x + 6, -w / 2); g.closePath(); g.fill();
-    g.fillStyle = '#3a2614'; g.beginPath(); g.arc(x, 0, 9, 0, 7); g.fill();
-  }
-  // skull flag on the main mast
-  g.fillStyle = '#111'; g.fillRect(-20, -14, 40, 28);
-  g.fillStyle = '#eee'; g.beginPath(); g.arc(0, -2, 7, 0, 7); g.fill(); g.fillRect(-4, 4, 8, 4);
-}
-
-function drawRobo(g, t, B) {
-  // a huge robot head rising out of a dam wall
-  g.fillStyle = '#5a626e'; g.fillRect(-60, -190, 120, 380);
-  g.fillStyle = '#6e7783'; for (let y = -180; y < 180; y += 40) g.fillRect(-56, y, 112, 34);
-  g.fillStyle = '#8a929e'; g.beginPath(); g.roundRect(-150, -110, 260, 220, 40); g.fill();
-  g.fillStyle = '#a9b1bc'; g.beginPath(); g.roundRect(-140, -100, 240, 200, 34); g.fill();
-  const glow = 0.6 + 0.4 * Math.sin(t * 6);
-  g.fillStyle = '#2a2f36'; g.beginPath(); g.roundRect(-135, -60, 60, 120, 18); g.fill(); // visor faces the boat
-  g.fillStyle = `rgba(255,${40 + glow * 40},40,${glow})`; g.beginPath(); g.roundRect(-128, -50, 46, 100, 14); g.fill();
-  g.fillStyle = '#5a626e'; for (let i = -2; i <= 2; i++) g.fillRect(-60, i * 26 - 6, 50, 12); // vents
-  g.strokeStyle = '#5a626e'; g.lineWidth = 6; g.beginPath(); g.moveTo(40, -100); g.lineTo(70, -160); g.stroke();
-  g.fillStyle = `rgba(255,60,60,${glow})`; g.beginPath(); g.arc(70, -166, 9, 0, 7); g.fill();
-  for (const y of [-80, 80]) { g.fillStyle = '#6e7783'; g.beginPath(); g.arc(60, y, 18, 0, 7); g.fill(); g.fillStyle = '#4a515b'; g.beginPath(); g.arc(60, y, 8, 0, 7); g.fill(); }
 }
 
 // health bar across the top of the screen
@@ -342,7 +309,7 @@ export function drawBossBar(g, run, W) {
   const B = run.boss;
   if (!B || B.leaving) return;
   const w = Math.min(520, W - 300), x = (W - w) / 2, y = 52;
-  g.fillStyle = 'rgba(10,31,46,.82)'; g.beginPath(); g.roundRect(x - 10, y - 4, w + 20, 34, 10); g.fill();
+  plate(g, x - 10, y - 4, w + 20, 34, 10);
   g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(x, y + 16, w, 9);
   const f = Math.max(0, B.hp / B.max);
   g.fillStyle = B.flash > 0 ? '#fff' : '#ff4a5a'; g.fillRect(x, y + 16, w * f, 9);

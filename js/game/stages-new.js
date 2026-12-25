@@ -62,8 +62,8 @@ export function spawnNew(w, kind, x) {
 
 // The 8.3 chill creatures (drawn in tricks-art.js): lanterns stay upright, swans, dolphins and turtles head down the river, the rest turn slowly
 function spawnChill(w, kind, x) {
-  const y = centerY(x) + rand(-0.8, 0.8) * halfWidth(x), ahead = kind === 'swan' || kind === 'dolphin' || kind === 'turtle', up = kind === 'lantern';
-  w.critters.push({ kind, x, y, a: up ? 0 : ahead ? rand(-0.35, 0.35) : rand(0, 6), spin: up || ahead ? 0 : rand(-0.22, 0.22), bob: rand(0, 6), size: CHILL_SIZE[kind], mood: Math.floor(rand(0, 60)) });
+  const y = centerY(x) + rand(-0.8, 0.8) * halfWidth(x), ahead = kind === 'swan' || kind === 'dolphin' || kind === 'turtle', up = kind === 'lantern' || kind === 'pal', kinds = stageAt(x).petKinds;
+  w.critters.push({ kind, x, y, a: up ? 0 : ahead ? rand(-0.35, 0.35) : rand(0, 6), spin: up || ahead ? 0 : rand(-0.22, 0.22), bob: rand(0, 6), size: CHILL_SIZE[kind], mood: Math.floor(rand(0, 60)), pet: kind === 'pal' && kinds ? kinds[Math.floor(rand(0, kinds.length))] : undefined });
 }
 
 // A castle wall across the river: tough stone blocks with a weaker wooden gate somewhere along it

@@ -43,7 +43,7 @@ export function renderPets() {
     }).join('')}</div>`;
   for (const c of $('petbox').querySelectorAll('canvas[data-draw]')) {
     const p = PET_BY_ID[c.dataset.draw], own = meta.pets.owned.includes(p.id);
-    drawPet(c.getContext('2d'), p, 75, 66, 2.6, 1.3, { still: true, silhouette: !own });
+    drawPet(c.getContext('2d'), p, 75, 66, 2.6, 1.3, { still: true, silhouette: !own, card: true });
   }
   cancelAnimationFrame(anim);
   const cv = $('petNow');
@@ -52,7 +52,7 @@ export function renderPets() {
     const tick = now => {
       if (currentScreen() !== 'pets' || !$('petNow')) return;
       g.clearRect(0, 0, 220, 180); g.fillStyle = '#2a7fb8'; g.beginPath(); g.roundRect(0, 0, 220, 180, 18); g.fill();
-      drawPet(g, sel, 110, 100, 3.8, (now - t0) / 1000);
+      drawPet(g, sel, 110, 100, 3.8, (now - t0) / 1000, { card: true });
       anim = requestAnimationFrame(tick);
     };
     anim = requestAnimationFrame(tick);
@@ -80,7 +80,7 @@ export function openPetBox(after = () => {}) {
     g.save(); g.translate(120, 105); g.rotate(t * 0.4);
     for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.fillStyle = i % 2 ? 'rgba(255,255,255,.08)' : R.col + '33'; g.beginPath(); g.moveTo(0, 0); g.lineTo(160, -24); g.lineTo(160, 24); g.fill(); }
     g.restore();
-    drawPet(g, p, 120, 105, 4.2 * (0.4 + 0.6 * (1 - Math.pow(1 - pop, 3))), t);
+    drawPet(g, p, 120, 105, 4.2 * (0.4 + 0.6 * (1 - Math.pow(1 - pop, 3))), t, { card: true });
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

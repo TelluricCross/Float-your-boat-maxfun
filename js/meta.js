@@ -1,5 +1,5 @@
 // Max Fun: the things outside a run that keep you coming back.
-//   daily quests (3 a day, same for everyone on that day), the login streak, the Daily River (a set course per day),
+//   daily quests (5 a day, same for everyone on that day), the login streak, the Daily River (a set course per day),
 //   River+ difficulty levels, cosmetics (wake trails, flags, paint), the collection book and saved boat blueprints.
 // Kept in its own save slot (KEY) next to the main save, and checked field by field when it loads.
 import { wheelCons } from './consumables.js';
@@ -56,7 +56,7 @@ function load() {
   meta.streak = int(s.streak, 0, 1e5); meta.lastDay = day(s.lastDay); meta.streakPeak = int(s.streakPeak, 0, 1e5);
   if (plain(s.quests)) {
     meta.quests.day = day(s.quests.day); meta.quests.bonus = s.quests.bonus === true;
-    if (Array.isArray(s.quests.list)) meta.quests.list = s.quests.list.slice(0, 3).filter(q => plain(q) && word(q.id) && QUESTS.some(Q => Q.id === q.id))
+    if (Array.isArray(s.quests.list)) meta.quests.list = s.quests.list.slice(0, QUEST_N).filter(q => plain(q) && word(q.id) && QUESTS.some(Q => Q.id === q.id))
       .map(q => ({ id: q.id, need: int(q.need, 1, 1e7, 1), prog: num(q.prog, 0, 1e9), done: q.done === true }));
   }
   if (plain(s.daily)) { meta.daily.day = day(s.daily.day); meta.daily.best = num(s.daily.best, 0, 1e6); meta.daily.runs = int(s.daily.runs, 0, 1e5); }
@@ -129,53 +129,54 @@ export function checkStreak() {
 
 /* ---------- daily quests ---------- */
 // key = the event that counts (see questEvent); best = the best single value counts instead of the total
+// Only things every run gives you, whatever rivers come up: nothing that needs ships, bosses or a certain block.
 export const QUESTS = [
   { id: 'coins',   text: n => `Pick up ${n} coins`, needs: [150, 300, 500], key: 'coins' },
-  { id: 'rocks',   text: n => `Smash ${n} rocks`, needs: [20, 40, 70], key: 'rocks' },
-  { id: 'logs',    text: n => `Break ${n} logs or barrels`, needs: [10, 20], key: 'logs' },
-  { id: 'ships',   text: n => `Sink ${n} enemy ship${n > 1 ? 's' : ''}`, needs: [2, 4], key: 'ships' },
-  { id: 'stages',  text: n => `Clear ${n} stages`, needs: [5, 10, 15], key: 'stages' },
-  { id: 'dist',    text: n => `Reach ${n.toLocaleString()} m in one run`, needs: [8000, 15000, 25000], key: 'dist', best: true },
-  { id: 'combo',   text: n => `Reach a x${n} combo`, needs: [2, 3], key: 'comboMult', best: true },
-  { id: 'sponsor', text: n => `Open ${n} sponsor box${n > 1 ? 'es' : ''}`, needs: [1, 3], key: 'sponsor' },
-  { id: 'boss',    text: () => 'Defeat a boss', needs: [1], key: 'boss' },
-  { id: 'perks',   text: n => `Pick ${n} upgrades`, needs: [6, 12], key: 'perks' },
-  { id: 'clean',   text: n => `Clear ${n} stage${n > 1 ? 's' : ''} without a scratch`, needs: [1, 2], key: 'cleanStages' },
-  { id: 'daily',   text: () => 'Sail the Daily River', needs: [1], key: 'dailyRuns' },
-  { id: 'actives', text: n => `Use active blocks ${n} times`, needs: [10, 20], key: 'activesUsed' },
-  { id: 'treasure',text: () => 'Finish all 10 stages', needs: [1], key: 'win' },
+  { id: 'smash',   text: n => `Smash ${n} things in your way`, needs: [20, 40, 70], key: 'smash' },
+  { id: 'stages',  text: n => `Clear ${n} stages`, needs: [3, 6, 10], key: 'stages' },
+  { id: 'dist',    text: n => `Reach ${n.toLocaleString()} m in one run`, needs: [3000, 6000, 10000], key: 'dist', best: true },
+  { id: 'sail',    text: n => `Sail ${n.toLocaleString()} m in total`, needs: [8000, 15000, 25000], key: 'dist' },
+  { id: 'combo2',  text: n => `Get a combo of ${n}`, needs: [10, 20, 30], key: 'combo', best: true },
+  { id: 'perks',   text: n => `Pick ${n} upgrades`, needs: [3, 6, 9], key: 'perks' },
+  { id: 'runs',    text: n => `Finish ${n} runs`, needs: [2, 3, 4], key: 'runs' },
 ];
-export const QUEST_GOLD = [300, 500, 800]; // by how hard the quest is (its place in needs)
-export const QUEST_BONUS = 1000;             // for finishing all three
+export const QUEST_N = 5;                     // how many a day
+export const QUEST_GOLD = [300, 500, 800];    // by how hard the quest is (its place in needs)
+export const QUEST_BONUS = 10000;             // for finishing them all
 export const questDef = id => QUESTS.find(q => q.id === id);
 export function questReward(q) { const d = questDef(q.id); return QUEST_GOLD[Math.max(0, d.needs.indexOf(q.need))] || QUEST_GOLD[0]; }
 
 export function refreshQuests() {
   const t = today();
-  if (meta.quests.day === t && meta.quests.list.length === 3) return;
+  if (meta.quests.day === t && meta.quests.list.length === QUEST_N) return;
   const rng = seeded('quests ' + t), pool = [...QUESTS];
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  meta.quests = { day: t, bonus: false, list: pool.slice(0, 3).map(q => ({ id: q.id, need: q.needs[Math.floor(rng() * q.needs.length)], prog: 0, done: false })) };
+  meta.quests = { day: t, bonus: false, list: pool.slice(0, QUEST_N).map(q => ({ id: q.id, need: q.needs[Math.floor(rng() * q.needs.length)], prog: 0, done: false })) };
   saveMeta();
 }
 
+let questSave = 0;
+const keepQuests = () => { if (questSave) { clearTimeout(questSave); questSave = 0; saveMeta(); } };
+if (typeof addEventListener === 'function') addEventListener('pagehide', keepQuests);
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) keepQuests(); });
 export function questEvent(key, n = 1) {
   refreshQuests();
-  let changed = false;
+  let changed = false, won = false;
   for (const q of meta.quests.list) {
     const d = questDef(q.id);
-    if (q.done || d.key !== key) continue;
-    q.prog = d.best ? Math.max(q.prog, n) : q.prog + n; changed = true;
+    if (q.done || d.key !== key || (d.best && n <= q.prog)) continue;
+    q.prog = d.best ? n : q.prog + n; changed = true;
     if (q.prog >= q.need) {
-      q.done = true; const gold = questReward(q); save.coins += gold;
+      q.done = won = true; const gold = questReward(q); save.coins += gold;
       notice(`Quest done: ${d.text(q.need)}! +${gold.toLocaleString()} gold`);
     }
   }
   if (changed && !meta.quests.bonus && meta.quests.list.every(q => q.done)) {
     meta.quests.bonus = true; save.coins += QUEST_BONUS;
-    notice(`All 3 daily quests done! +${QUEST_BONUS.toLocaleString()} bonus gold`);
+    notice(`All ${QUEST_N} daily quests done! +${QUEST_BONUS.toLocaleString()} bonus gold`);
   }
-  if (changed) { persist(); saveMeta(); }
+  if (won) { persist(); saveMeta(); }
+  else if (changed && !questSave) questSave = setTimeout(() => { questSave = 0; saveMeta(); }, 2000); // (coins come thick and fast: saving on each one made the game stutter)
 }
 
 /* ---------- Daily River ---------- */
@@ -334,7 +335,7 @@ export function equipCos(kind, id) {
 }
 
 /* ---------- collection book ---------- */
-export const CREATURES = {
+export const CREATURES = { pal: 'Drifting pets',
   capy: 'Capybara', turtle: 'Sea turtle', swan: 'Swan', seal: 'Sleepy seal', lantern: 'Wish lantern', frog: 'Choir frog', hog: 'Teacup hedgehog', sloth: 'Floating sloth', dolphin: 'Dolphin',
   otter: 'Otter', panda: 'Panda', gnometube: 'Floatie gnome', gnometan: 'Sunbathing gnome', gnomecyber: 'Cybergnome', yacht: 'Gnome party yacht', duck: 'Rubber duck', goldcat: 'Golden cat', goldotter: 'Golden otter', kitty: 'Kitten',
   dragon: 'Dragon', mosasaur: 'Sea monster', ufo: 'UFO', robot: 'Giant robot', villain: 'Supervillain', reindeer: 'Flying reindeer',
@@ -342,7 +343,7 @@ export const CREATURES = {
   catapult: 'Catapult', thrower: 'Bank thrower', lasercat: 'Laser cat', foreman: 'Gingerbread Foreman', crew: 'Gingerbread crew',
   bison: 'Bison', zebra: 'Zebra herd', muskox: 'Musk ox', camel: 'Camel', sheep: 'Stampeding sheep', gelcube: 'Gelatinous Cube', rust: 'Rust Monster', termite: 'Termite swarm', pylon: 'Magnet pylon',
 };
-export const BOSSES = { kraken: 'Kraken Queen', flagship: 'Dread Flagship', robodam: 'Robo Dam', serpent: 'Storm Serpent', titan: 'Magma Titan', crab: 'Clockwork Crab', mimic: 'Mega Mimic', admiral: 'Phantom Admiral' };
+export const BOSSES = { kraken: 'Kraken Queen', flagship: 'Dread Flagship', robodam: 'Robo Dam', serpent: 'Storm Serpent', titan: 'Magma Titan', crab: 'Clockwork Crab', mimic: 'Mega Mimic', admiral: 'Phantom Admiral', jelly: 'Glass Empress', spider: 'Silk Queen', junk: 'Scrap Goliath', pumpkin: 'Pumpkin King' };
 export const BOOK_GOLD = 50; // for every new page in the book
 export function bookSee(id) {
   if (meta.book.seen[id]) return false;

@@ -980,3 +980,61 @@ body.onriver #v-build .dockq{background:linear-gradient(135deg,rgb(40 6 47/.88),
 .cpvs{display:flex;align-items:center;gap:8px;width:100%}.cpvs canvas{flex:1;min-width:0;height:min(46vh,240px);border-radius:12px;border:3px solid #6e4320;background:#2f86b0;touch-action:pan-y}
 .cpva{flex:none;width:44px;height:64px;border:0;border-radius:12px;background:var(--plank);color:#3b1f08;font:400 34px/1 "Lilita One",sans-serif}
 .cpvb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.cpvb .cb{min-height:44px;font-size:18px;padding:6px 20px}
+
+/* 🪵 Textures (img/): windows are planked frames with brass corners round dark sailcloth; tabs and buttons are painted wood
+   or brushed brass, with a lit top edge, a thick bottom edge, and they really press in. Colours still come from the rules
+   above: these only lay grain and light over them (background-image), so a new button colour needs nothing here. */
+:root{--grain:url(../img/grain.webp);--cloth:url(../img/canvas.webp);--brass:url(../img/brass.webp);--planks:url(../img/planks.webp);
+  --shine:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 38%,rgba(0,0,0,0) 52%,rgba(0,0,0,.2));
+  --corners:url(../img/corner-tl.webp) 0 0/44px 44px no-repeat,url(../img/corner-tr.webp) 100% 0/44px 44px no-repeat,url(../img/corner-bl.webp) 0 100%/44px 44px no-repeat,url(../img/corner-br.webp) 100% 100%/44px 44px no-repeat;
+  --up:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(0,0,0,.26),inset 0 0 0 1px rgba(0,0,0,.28),0 3px 0 rgba(20,10,2,.55),0 5px 8px rgba(0,8,16,.35);
+  --down:inset 0 3px 6px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.3),0 1px 0 rgba(20,10,2,.5);
+  --card:inset 0 1px 0 rgba(170,215,245,.22),inset 0 -2px 0 rgba(0,0,0,.28),inset 0 0 22px rgba(0,0,0,.22),0 3px 7px rgba(0,8,16,.35)}
+/* windows */
+.housing{background:var(--corners),linear-gradient(180deg,rgba(255,235,200,.16),rgba(60,25,0,.18)),var(--planks) 0 0/384px 144px;padding:16px;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,232,190,.55),inset 0 -3px 0 rgba(40,18,2,.5),inset 0 0 0 2px #5a3312}
+.inner{background:var(--cloth),radial-gradient(120% 90% at 50% 0,#12354b,#0a2231 60%,#081b28);border:3px solid #4a2a10;box-shadow:inset 0 5px 14px rgba(0,0,0,.65),inset 0 0 0 1px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,214,150,.45)}
+.mc,.sndpanel,.pk-box{border:12px solid transparent;border-radius:16px;background:var(--corners),var(--cloth) padding-box,linear-gradient(180deg,#15405a,#0a2434) padding-box,var(--planks) 0 0/384px 144px border-box;background-origin:border-box,border-box,border-box,border-box,padding-box,padding-box,border-box;box-shadow:0 18px 50px rgba(0,0,0,.65),inset 0 4px 14px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(30,14,2,.8),0 0 0 2px #4a2a10}
+.gbox{border:4px solid #7a4a20;box-shadow:inset 0 3px 12px rgba(0,20,40,.5),0 0 0 1.5px #3a1f0a,0 3px 8px rgba(0,8,16,.4)}
+/* a rope along the top of a window's heading */
+.fcard>h2:first-child,.fcard>h3:first-child,.mc>h2:first-child,.sndpanel>h3{padding-bottom:9px;background:url(../img/rope.webp) 0 100%/32px 6px repeat-x}
+/* tabs: painted boards hung on the window */
+.tabs button,.subtabs button{background-image:var(--shine),var(--grain);background-size:auto,300px 100px;text-shadow:0 1px 0 rgba(0,0,0,.45);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 0 0 1.5px rgba(30,12,0,.45),0 -2px 6px rgba(0,8,16,.25);transition:transform .1s,filter .15s}
+.tabs button.on,.subtabs button.on{text-shadow:0 1px 0 rgba(255,255,255,.4);filter:brightness(1.08)}.tabs button.on{transform:translateY(-2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),inset 0 0 0 1.5px rgba(80,40,0,.5),0 -4px 12px rgba(255,205,110,.35)}
+.tabs button::before{content:"";position:absolute;left:7px;right:7px;top:6px;height:5px;pointer-events:none;background:radial-gradient(circle at 2px 2px,#fff2c8 0 .8px,#c8913c 1px 2.2px,rgba(0,0,0,.45) 2.4px,transparent 2.9px) 0 0/5px 5px no-repeat,radial-gradient(circle at 2px 2px,#fff2c8 0 .8px,#c8913c 1px 2.2px,rgba(0,0,0,.45) 2.4px,transparent 2.9px) 100% 0/5px 5px no-repeat}.tabs button{position:relative}
+.tabs .launchtab{background:var(--shine),var(--grain) 0 0/300px 100px,linear-gradient(180deg,#2aa85a,#1a7a44)}.tabs .launchtab.on{background:var(--shine),var(--grain) 0 0/300px 100px,linear-gradient(180deg,#5aea8a,#2ac86a)}
+.tabs .funtab{background:var(--shine),var(--grain) 0 0/300px 100px,linear-gradient(180deg,#b8358a,#7a2a8a)}.tabs .funtab.on{background:var(--shine),var(--grain) 0 0/300px 100px,linear-gradient(180deg,#ff6fcf,#c04ab8)}
+.tabs .fishtab{background:var(--shine),var(--grain) 0 0/300px 100px,linear-gradient(180deg,#1a9ab0,#0e6a80)}.tabs .fishtab.on{background:var(--shine),var(--grain) 0 0/300px 100px,linear-gradient(180deg,#5ae0f0,#1ab8d0)}
+.subtabs{padding-bottom:4px}.subtabs button{box-shadow:var(--up)}
+/* buttons */
+.tb,.cb,.buy,.sndb,.sndt,.vdone,.course button,.resetb,.cpva,.plv,.idlebar button,.kai,.quit,.autotog{background-image:var(--shine),var(--grain);background-size:auto,300px 100px;box-shadow:var(--up);transition:transform .07s,box-shadow .07s,filter .15s}
+.big,.vdone{background:var(--shine),var(--brass),linear-gradient(#ffe07a,#f3a426 60%,#d98512);text-shadow:0 1px 0 rgba(255,245,200,.65);box-shadow:inset 0 2px 0 rgba(255,255,255,.75),inset 0 0 0 2px rgba(122,66,4,.55),inset 0 -5px 0 rgba(120,60,0,.35),0 5px 0 #8a4f08,0 9px 14px rgba(0,8,16,.4);position:relative;overflow:hidden}
+.big.hardgo,.course button.hard.on{background:var(--shine),var(--brass),linear-gradient(#ff8a5c,#d4321e);color:#fff;text-shadow:0 1px 2px rgba(70,8,0,.7);box-shadow:inset 0 2px 0 rgba(255,220,200,.7),inset 0 0 0 2px rgba(90,14,4,.5),inset 0 -5px 0 rgba(90,10,0,.35),0 5px 0 #7d1a0f,0 9px 14px rgba(0,8,16,.4)}
+.big:not([disabled])::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:26%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-140%);animation:sheen 5.5s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%,72%{transform:translateX(-140%)}100%{transform:translateX(520%)}}
+.buy,.cb{background-image:var(--shine),var(--brass)}
+.tb:active,.cb:active,.buy:active,.sndb:active,.sndt:active,.course button:active,.resetb:active,.cpva:active,.plv:active,.kai:active,.quit:active,.autotog:active,.subtabs button:active,.pb:active{transform:translateY(3px);box-shadow:var(--down)!important;filter:brightness(.94)}
+.big:active,.vdone:active{transform:translateY(4px);box-shadow:inset 0 3px 7px rgba(90,40,0,.55),0 1px 0 #8a4f08;filter:brightness(.96)}
+.tabs button:active{transform:translateY(2px)}
+button[disabled]{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(0,0,0,.3)!important}button[disabled]:active{transform:none!important}
+.course{box-shadow:inset 0 3px 8px rgba(0,0,0,.5),0 1px 0 rgba(150,200,235,.2);background-image:var(--cloth)}.course button:not(.on){background-image:none;box-shadow:none}
+/* cards and lists */
+.pack,.pc,.acard,.fcard,.quest,.day,.pb,.row,.gi,.rw,.petcard,.petnow,.ci,.chip,.idlebar,.bk,.bp,.photocard,.plv,.pk-card,.achl div,.status,.bonus{background-image:var(--cloth);box-shadow:var(--card)}
+.pack,.pc,.acard,.fcard,.petcard,.petnow,.ci,.idlebar,.photocard{border:1.5px solid rgba(196,146,82,.5);border-top-color:rgba(255,220,160,.6);border-bottom-color:rgba(92,54,18,.8)}
+.petcard{border:3px solid var(--rc)}.pb.on{box-shadow:var(--card),0 0 10px rgba(255,200,61,.45)}
+.pk-card{background-image:linear-gradient(180deg,rgba(255,255,255,.16),transparent 40%,rgba(0,0,0,.2)),var(--cloth),linear-gradient(180deg,#2a6488,#1a4462);transition:transform .08s,box-shadow .08s}.pk-card:active{transform:translateY(3px) scale(.985);box-shadow:var(--down)}
+.pk-card.uncommon{background-image:var(--cloth),linear-gradient(160deg,rgba(58,216,200,.4),rgba(10,31,46,.4)),linear-gradient(180deg,#1f5a70,#143c52)}.pk-card.ultra{background-image:var(--cloth),linear-gradient(160deg,rgba(255,122,217,.42),rgba(58,216,200,.38),rgba(255,226,90,.32)),linear-gradient(180deg,#2a4a68,#1a3450)}
+.day.now{box-shadow:var(--card),0 0 14px rgba(255,210,58,.5)}
+.chip{border-color:#a56b2f;background-color:#0d2a3b}.qbar,.achbar,.pk-timer{box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.12)}.qbar i,.achbar i,.pk-timer i{background-image:linear-gradient(180deg,rgba(255,255,255,.45),transparent 55%,rgba(0,0,0,.2)),linear-gradient(90deg,#ff6fcf,#ffd23a)}.achbar i{background-image:linear-gradient(180deg,rgba(255,255,255,.45),transparent 55%,rgba(0,0,0,.2)),linear-gradient(90deg,#ffb31f,#ffe14f)}
+.box{overflow:hidden}.box{box-shadow:0 10px 14px rgba(0,8,16,.45),inset 0 3px 0 rgba(255,255,255,.35),inset 0 -8px 14px rgba(0,0,0,.35)}.b0,.b1,.b3,.h1,.h2,.h4,.g3,.f4{background-image:var(--shine),var(--grain),linear-gradient(transparent,transparent)}.b0{background-color:#b5773d}.b1{background-color:#76838f}.b3{background-color:#3b2f2f}.h1{background-color:#7a803a}.h2{background-color:#8a5a2b}.h4{background-color:#535d66}.g3{background-color:#8f8572}.f4{background-color:#6fa0b4}
+.box::after{background:linear-gradient(#fff0a8,#e8ac24 45%,#a96f0c);box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 0 #fff}.box::before{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.18))}
+/* in a run */
+.stick{box-shadow:inset 0 0 0 1px rgba(0,0,0,.3),inset 0 6px 18px rgba(0,10,20,.4),0 2px 8px rgba(0,8,16,.3);border-color:rgba(222,172,98,.6)}.stick .knob{background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.85),rgba(214,226,236,.5) 45%,rgba(120,140,158,.55));box-shadow:0 4px 10px rgba(0,8,16,.5),inset 0 -4px 8px rgba(0,20,40,.35)}
+.actb{border-color:#c8913c;background:radial-gradient(circle at 40% 26%,#24506c,#0a2233 70%);box-shadow:0 0 0 2px rgba(40,20,4,.75),inset 0 2px 5px rgba(255,255,255,.28),inset 0 -5px 10px rgba(0,0,0,.45),0 4px 10px rgba(0,8,16,.45)}
+body.playing .runbar .sndb,body.playing .runbar .quit,body.playing .runbar .autotog{background-color:rgba(18,50,70,.86)!important;background-image:var(--shine),var(--cloth)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1.5px rgba(200,145,60,.75),0 3px 0 rgba(10,8,4,.6),0 5px 8px rgba(0,8,16,.35)!important}
+/* the river behind Build: same frame, still see-through */
+body.onriver #v-build{background:var(--corners),repeating-linear-gradient(0deg,rgb(201 138 75/calc(.08 + var(--firm)*.86)) 0 34px,rgb(185 123 62/calc(.08 + var(--firm)*.86)) 34px 36px)}
+body.onriver .idlebar,body.onriver .dockq{background-image:var(--cloth),linear-gradient(135deg,rgb(40 6 47/.5),rgb(14 6 40/.5))}body.onriver #v-build .idlebar{background-image:var(--cloth)}
+/* nobody has touched Build for a while: the menus melt away and the river comes into focus */
+body.onriver .top,body.onriver .tabs,body.onriver .subtabs,body.onriver .dock{transition:opacity .35s ease}
+body.bidle .top,body.bidle .tabs,body.bidle .subtabs,body.bidle .dock{opacity:0;transition:opacity 1.6s ease}
+#wakeglass{position:fixed;inset:0;z-index:50;touch-action:none}

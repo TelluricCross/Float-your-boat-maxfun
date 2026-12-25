@@ -1,6 +1,7 @@
 // Drawings for the supervillains of the lair stages (villain-data.js) and their new projectiles.
 // Each villain rides a hover platform, front view, like Doom Lagoon's villain.
 import { SUPERVILLAINS } from './villain-data.js';
+import { skin as texture } from './mobshade.js';
 
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 const ell = (g, x, y, rx, ry, a = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); };
@@ -19,6 +20,7 @@ export function drawSuperVillain(g, v, t) {
   } else {
     const plate = { magnet: '#5a6068', frost: '#8ac8e8', venom: '#3a5a2a', cinder: '#2a1a18', gearbolt: '#4a5a6a', confetti: '#ff3d8a', bullion: '#d4a52a', shade: '#1a1424', sweet: '#ffb8d8' }[sk] || '#4a4f5a';
     g.fillStyle = plate; ell(g, x, y + 10, 44, 16);
+    texture(g, sk === 'cinder' || sk === 'frost' ? 'rock' : sk === 'sweet' ? 'wet' : 'metal', x, y + 10, 46, 18, 50);
     g.fillStyle = 'rgba(255,255,255,.18)'; ell(g, x, y + 6, 38, 12);
     g.fillStyle = V.c3; g.globalAlpha *= 0.5 + Math.sin(t * 8) * 0.3; for (const ox of [-28, 0, 28]) circle(g, x + ox, y + 16, 4); g.globalAlpha = sk === 'shade' ? 0.85 : 1;
     if (sk === 'bullion') { g.fillStyle = '#ffd84a'; for (const [ox, oy] of [[-30, 2], [-22, 2], [-26, -3]]) { g.fillRect(x + ox - 4, y + oy, 8, 4); } }

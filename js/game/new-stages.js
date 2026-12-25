@@ -21,7 +21,7 @@ const stOf = x => stageAt(x - WORLD.START_X) || {};
 
 export function spawnZ(w, kind, x) {
   const st = stOf(x);
-  if (kind === 'starship') w.zships.push({ skin: st.shipSkin || 'saucer', x, y: centerY(x), state: 'wait', t: 0, need: SHIP.need, r: SPACESHIPS.has(st.shipSkin || 'saucer') ? 70 : 40, side: Math.random() < 0.5 ? -1 : 1, cool: 1.5, shots: 0, a: 0 });
+  if (kind === 'starship') w.zships.push({ skin: st.shipSkin || 'saucer', x, y: centerY(x), state: 'wait', t: 0, need: SHIP.need, r: SPACESHIPS.has(st.shipSkin || 'saucer') ? 130 : 46, side: Math.random() < 0.5 ? -1 : 1, cool: 1.5, shots: 0, a: 0 });
   if (kind === 'tosser') {
     const side = Math.random() < 0.5 ? -1 : 1, y = (side < 0 ? topBank(x) : bottomBank(x)) + side * 55;
     w.ztossers.push({ skin: st.tosser || 'troll', x, y, side, cool: rand(0.5, 2), arm: 0, t: 0, hits: 0 });
@@ -42,7 +42,7 @@ export function updateZ(run, dt, api) {
     if (m.state === 'fly' && (m.t > SHIP.life || !live || boat.x > span.b + 200)) m.state = 'leave';
     if (m.state === 'leave') { m.x += (boat.vx + 520) * dt; m.y += m.side * 260 * dt; if (m.t > SHIP.life + 8 || Math.abs(m.y - boat.y) > 1400) m.gone = true; m.a = Math.atan2(m.side * 260, 520); continue; }
     // strafing: swing from one side of the boat to the other, staying a little ahead
-    const swing = Math.sin(m.t * 0.55), tx = boat.x + 260 + Math.cos(m.t * 0.9) * 160, ty = boat.y + m.side * 240 * swing + Math.sin(m.t * 1.7) * 40;
+    const swing = Math.sin(m.t * 0.55), tx = boat.x + (m.r > 100 ? 350 : 260) + Math.cos(m.t * 0.9) * 160, ty = boat.y + m.side * 240 * swing + Math.sin(m.t * 1.7) * 40;
     const vx = (tx - m.x) * 2.2 + boat.vx, vy = (ty - m.y) * 2.2 + boat.vy;
     m.x += vx * dt; m.y += vy * dt; m.a = Math.atan2(vy, vx - boat.vx * 0.6);
     m.cool -= dt;

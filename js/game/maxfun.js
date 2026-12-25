@@ -20,6 +20,7 @@ import { sfx } from '../audio/sound.js';
 import { bumpStat, peakStat, say } from './narrator.js';
 import { Vessel } from './vessel.js';
 import { $, rand, fmt } from '../util.js';
+import { plate } from '../ui/plate.js';
 import { startPet, updatePet, drawPetInRun } from './pets.js';
 import { startBoss, updateBoss, drawBossUnder, drawBossBar, bossTargets, shootBoss, bossEscape, BOSS_KINDS } from './bosses.js';
 
@@ -128,7 +129,6 @@ export function funStart(run, opts, theApi, theHooks) {
   onNotice(t => { if (run && !run.over) api.toast(t); });
   startPet(run, opts.fishing ? meta.fish.pet : meta.pets.sel); // your pet swims along (fish pets only on the Fishing River; regular pets everywhere else)
   if (opts.fishing && run.pet) setTimeout(() => api?.toast?.(`🐠 ${run.pet.def.name} joins the fishing trip!`), 900);
-  if (run.fun.daily) questEvent('dailyRuns', 1);
 }
 
 // ⏯ picking a saved run back up (engine.js resumeRun): the saved run.fun, without counting a new daily run
@@ -242,7 +242,7 @@ function pickPerk(run, k) {
   if (F.doubleNow && !F.secondPick) { for (const x of choose(run)) if (others.length < 2 && x !== picked && !others.includes(x) && x !== 'reroll' && !F.perks[x]) others.push(x); } // (at least 2 to choose from)
   if (F.doubleNow && !F.secondPick && others.length) { F.secondPick = true; clearInterval(popTimer); api.toast(`${perk(run, k).icon} ${perk(run, k).name}: this stage!`); showPerks(run, F.pickTitle, { cards: others }); return; }
   if (F.secondPick) { F.secondPick = false; F.doubleNow = false; } // (lasts until the next pick screen, which is guaranteed a rare card)
-  if (k === 'keeper') { F.lock = true; F.combo = Math.max(F.combo, TIERS[0][0]); if (F.mult < 3) { F.mult = 3; F.bestMult = Math.max(F.bestMult, 3); questEvent('comboMult', 3); } }
+  if (k === 'keeper') { F.lock = true; F.combo = Math.max(F.combo, TIERS[0][0]); if (F.mult < 3) { F.mult = 3; F.bestMult = Math.max(F.bestMult, 3); } }
   api.toast(`${perk(run, k).icon} ${perk(run, k).name}: this stage!`);
   resume(run);
 }
@@ -335,13 +335,12 @@ function coinRain(run) {
 const TIERS = [[60, 3], [25, 2], [0, 1]]; // combo needed for each multiplier (tops out at x3)
 function comboAdd(run, n) {
   const F = run.fun;
-  F.combo += n;
+  F.combo += n; questEvent('combo', F.combo);
   const m = TIERS.find(([need]) => F.combo >= need)[1];
   peakStat('comboPeak', F.combo);
   if (m > F.mult) {
     F.mult = m; F.bestMult = Math.max(F.bestMult, m);
     api.toast(`COMBO x${m}!`); sfx.achievement();
-    questEvent('comboMult', m);
   }
 }
 // called for every real hit on your boat
@@ -386,7 +385,7 @@ function openBox(run, box) {
     boomFx(run, boat.x + 260, boat.y, 220, 'fire'); boomFx(run, boat.x + 520, boat.y - 160, 150, 'fire'); boomFx(run, boat.x + 420, boat.y + 190, 150, 'fire'); sfx.explosion(boat.x + 300, boat.y, true);
     api.shake(0.5); what = `a sponsored explosion (${n} obstacles gone)`;
   } else { if (run.act) for (const t of run.act.types) run.act.cd[t] = 0; what = 'all active blocks recharged'; }
-  F.boxesOpened++; questEvent('sponsor', 1); bumpStat('sponsorBoxes');
+  F.boxesOpened++; bumpStat('sponsorBoxes');
   for (let i = 0; i < 3; i++) api.burst(box.x, box.y, ['#ff4a6a', '#ffd23a', '#3ac8ff'][i], 12, true);
   api.ring(box.x, box.y); sfx.coin(5); sfx.achievement();
   api.toast(`🎁 ${box.sponsor}: ${what}!`);
@@ -399,9 +398,9 @@ export function funEvent(run, e, d = {}) {
   if (!F || run.over) return;
   switch (e) {
     case 'coin': comboAdd(run, 1); questEvent('coins', d.v || 1); if (P(run, 'loot')) F.lootPicked += d.got || d.v || 1; break;
-    case 'rock': comboAdd(run, 2); rate(run, 4); questEvent('rocks', 1); break;
-    case 'log': comboAdd(run, 1); rate(run, 2); questEvent('logs', 1); break;
-    case 'ship': comboAdd(run, 5); rate(run, 12); questEvent('ships', 1); break;
+    case 'rock': comboAdd(run, 2); rate(run, 4); questEvent('smash', 1); break;
+    case 'log': comboAdd(run, 1); rate(run, 2); questEvent('smash', 1); break;
+    case 'ship': comboAdd(run, 5); rate(run, 12); questEvent('smash', 1); break;
   }
 }
 
@@ -413,7 +412,7 @@ export function funStageChange(run, si, prevSi) {
   if (F.chillSeeAt != null && si >= F.chillSeeAt) { F.chillSeeAt = null; if (!meta.chillAhead) { meta.chillAhead = 1; saveMeta(); } } // they made it to Thanks Beta Testers!: stop forcing the card
   if (course()[si]?.theme === FIRST_CHILL && !meta.testerTreat) { meta.testerTreat = 1; saveMeta(); }
   questEvent('stages', 1);
-  if (F.stageHits === 0) { F.cleanStages++; questEvent('cleanStages', 1); api.toast('✨ Flawless stage!'); }
+  if (F.stageHits === 0) { F.cleanStages++; api.toast('✨ Flawless stage!'); }
   F.stageHits = 0;
   if (run.boss && run.boss.si === prevSi) run.fun.bossGold += bossEscape(run, api);
   expirePerks(run);
@@ -467,7 +466,7 @@ export function funFrame(run, dt) {
     minion: m => { comboAdd(run, 3); rate(run, 6); },
     defeated: (B, gold) => {
       const g = gold; // a flat bonus (River+ only boosts coins you pick up)
-      F.bossGold += g; F.bossKills++; bookBoss(B.kind); questEvent('boss', 1); bumpStat('bossKills'); rate(run, 40);
+      F.bossGold += g; F.bossKills++; bookBoss(B.kind); bumpStat('bossKills'); rate(run, 40);
       api.coins(B.x - 200, B.y, 10, Math.max(2, Math.round(stageValue(B.x, 'coinValue'))));
       hooks.flash('BOSS DEFEATED!', BOSS_KINDS[B.kind].name, run.fish ? '🎣 Back to fishing!' : '+' + fmt(g) + ' GOLD');
       if (F.daily && earnSpin('boss')) api.toast('🎡 +1 Reward Wheel spin!');
@@ -657,9 +656,9 @@ export function drawWakeBit(g, p, t) {
 }
 // a flag on its pole at (x0, y0), blowing towards the angle `back`
 const FLAG_SIZE = 2; // (they used to be 1: too small to make out on a phone)
-export function drawFlagAt(g, flag, x0, y0, back, t) {
+export function drawFlagAt(g, flag, x0, y0, back, t, deck = true) { // deck: false = up on a mast (no pole top or shadow under it)
   g.save(); g.translate(x0, y0 - 4);
-  { // its shadow, falling across the boat, then the pole
+  if (deck) { // its shadow, falling across the boat, then the pole
     g.save(); g.translate(7, 11); g.rotate(back); g.fillStyle = 'rgba(0,15,30,.26)'; g.beginPath();
     const w = 46 * FLAG_SIZE, h = 14 * FLAG_SIZE; for (let i = 0; i <= 10; i++) g.lineTo(w * i / 10, -h + Math.sin(t * 9 - i * 0.7) * 3 * i / 10 * FLAG_SIZE); for (let i = 10; i >= 0; i--) g.lineTo(w * i / 10, h + Math.sin(t * 9 - i * 0.7) * 3 * i / 10 * FLAG_SIZE); g.fill(); g.restore();
     g.fillStyle = '#5a3a1e'; g.beginPath(); g.arc(0, 0, 6.5, 0, 7); g.fill(); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(0, 0, 3.5, 0, 7); g.fill();
@@ -728,7 +727,7 @@ function compactCombo(g, run, panel, y) {
 export function funHud(g, run, W, H) {
   const F = run.fun;
   if (!F) return;
-  const panel = (x, y, w, h) => { g.fillStyle = 'rgba(10,31,46,.75)'; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); };
+  const panel = (x, y, w, h) => plate(g, x, y, w, h, Math.min(10, h / 2));
   // combo
   let y = run.hudTop || 80;
   const compact = document.body.dataset.hud && document.body.dataset.hud !== 'classic';
@@ -783,7 +782,7 @@ export function funEnd(run, win, dist) {
   if (run.pet) lines.push([run.pet.def.name + ' bonked', run.pet.hits + ' thing' + (run.pet.hits === 1 ? '' : 's')]);
   if (F.picks) lines.push(['Upgrades', F.history.map(k => perk(run, k).icon).join(' ')]);
   questEvent('dist', dist);
-  if (win) questEvent('win', 1);
+  questEvent('runs', 1);
   return { gold: F.bossGold, lines, lootMul: 1 + (run.picked > 0 ? 0.25 * Math.min(run.picked, F.lootPicked) / run.picked : 0) };
 }
 export { bossTargets, shootBoss };

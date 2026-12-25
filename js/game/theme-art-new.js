@@ -7,6 +7,8 @@ import { drawTreasureFloat, drawGoldCat } from './theme-art-z.js';
 import { drawCrewTube } from './candy.js';
 import { drawGnomeCritter } from './gnome-art.js';
 import { CHILL_ART } from './tricks-art.js';
+import { wear } from './creature-art.js';
+import { skin } from './mobshade.js';
 
 /* ---------- Gridiron Rapids ---------- */
 // Quarterback (or elf) on the bank, seen from above: helmet, shoulder pads, throwing arm
@@ -60,13 +62,14 @@ export function drawFootball(g, b, t) {
 // A sleigh pulled by two reindeer, flying across (seen from above, with a shadow on the water)
 export function drawReindeer(g, d, t) {
   if (d.skin === 'bee') return drawBee(g, d, t);
-  const dir = d.dir, bob = Math.sin(d.bob) * 3, K = 2.3; // drawn 2.3x bigger around its position
+  const dir = d.dir, bob = Math.sin(d.bob) * 3, K = 2.65; // drawn 2.65x bigger around its position
   g.save(); g.translate(d.x, d.y); g.scale(K, K); g.translate(-d.x, -d.y);
   g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(d.x + 30, d.y + 90, 60, 18, 0, 0, 7); g.fill();
   g.save(); g.translate(d.x, d.y - 40 + bob); g.rotate(dir > 0 ? Math.PI / 2 : -Math.PI / 2);
   // sleigh
   g.fillStyle = '#b02a2a'; g.beginPath(); g.roundRect(-70, -16, 34, 32, 8); g.fill();
   g.strokeStyle = '#ffd84a'; g.lineWidth = 3; g.beginPath(); g.moveTo(-72, -18); g.lineTo(-30, -18); g.moveTo(-72, 18); g.lineTo(-30, 18); g.stroke();
+  skin(g, 'wood', -52, 0, 26, 24, 40);
   g.fillStyle = '#7a4a1f'; g.fillRect(-64, -10, 18, 20);                 // sack
   g.fillStyle = '#c8342c'; circle(g, -46, 0, 8); g.fillStyle = '#ffffff'; circle(g, -46, 0, 3); // driver's hat
   // harness
@@ -79,6 +82,7 @@ export function drawReindeer(g, d, t) {
     g.fillStyle = '#6b4423'; g.fillRect(ox - 8, oy - 7 + leg, 3, 3); g.fillRect(ox + 5, oy + 4 - leg, 3, 3);
     g.fillStyle = '#8a5a2b'; circle(g, ox + 12, oy, 4.5);
     g.strokeStyle = '#d9c39a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ox + 11, oy - 3); g.lineTo(ox + 8, oy - 8); g.lineTo(ox + 5, oy - 9); g.moveTo(ox + 11, oy + 3); g.lineTo(ox + 8, oy + 8); g.lineTo(ox + 5, oy + 9); g.stroke();
+    skin(g, 'fur', ox + 2, oy, 16, 8, 24);
     g.fillStyle = ox === 34 ? '#ff2a2a' : '#2a1a10'; circle(g, ox + 16, oy, ox === 34 ? 2.6 : 1.4); // a red nose up front
   }
   g.restore();
@@ -94,6 +98,7 @@ export function drawVillain(g, v, t) {
   // hover chair
   g.fillStyle = '#4a4f5a'; g.beginPath(); g.ellipse(x, y + 10, 44, 16, 0, 0, 7); g.fill();
   g.fillStyle = '#6a707c'; g.beginPath(); g.ellipse(x, y + 6, 38, 12, 0, 0, 7); g.fill();
+  skin(g, 'metal', x, y + 10, 44, 17, 50);
   g.fillStyle = `rgba(255,61,240,${0.5 + Math.sin(t * 8) * 0.3})`; for (const ox of [-28, 0, 28]) circle(g, x + ox, y + 16, 4);
   // cape
   g.fillStyle = '#6b1a8f'; g.beginPath(); g.moveTo(x - 14, y - 18); g.quadraticCurveTo(x - 32 + Math.sin(t * 3) * 4, y + 6, x - 22, y + 10); g.lineTo(x + 22, y + 10); g.quadraticCurveTo(x + 32 + Math.sin(t * 3 + 1) * 4, y + 6, x + 14, y - 18); g.closePath(); g.fill();
@@ -183,6 +188,7 @@ export function drawKitty(g, k, t) {
   g.fillStyle = '#2a2a2a'; circle(g, 17, -3, 1.6); circle(g, 17, 3, 1.6);
   g.fillStyle = '#ffffff'; g.fillRect(9, -1.5, 3, 3);
   g.strokeStyle = '#f29a3a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(-14, 0); g.quadraticCurveTo(-20, 10 + Math.sin(k.phase) * 4, -26, 8); g.stroke(); // tail
+  skin(g, 'fur', 4, 0, 20, 14, 30);
   g.restore();
 }
 
@@ -247,7 +253,7 @@ export function drawTunnel(g, a, b, view, VW, VH, boat, t, topBank, bottomBank) 
 /* ---------- Robo Canal ---------- */
 // The giant robot, seen from above as it wades: two legs in the water, a boxy body, arms, a head with a glowing visor
 export function drawRobot(g, r, t) {
-  const k = 2.6, walk = Math.sin(r.step * 3) * 8, stomp = r.stompT ? r.stompT / 0.3 : 0;
+  const k = 3, walk = Math.sin(r.step * 3) * 8, stomp = r.stompT ? r.stompT / 0.3 : 0;
   g.save(); g.translate(r.x, r.y);
   g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(26, 30, 70 * k * 0.6, 40 * k * 0.6, 0, 0, 7); g.fill();
   g.scale(k, k);
@@ -273,6 +279,7 @@ export function drawRobot(g, r, t) {
   g.fillStyle = `rgba(61,240,255,${0.5 + glow * 0.5})`; g.fillRect(4, -6, 4, 12);
   g.strokeStyle = '#3a444e'; g.lineWidth = 2; g.beginPath(); g.moveTo(-4, -9); g.lineTo(-8, -15); g.stroke();
   g.fillStyle = '#ff3a3a'; g.beginPath(); g.arc(-8, -15, 2, 0, 7); g.fill();
+  skin(g, 'metal', 0, 0, 34, 42, 40);
   g.restore();
 }
 
@@ -333,17 +340,19 @@ export function drawCritter(g, c, t) {
     g.save(); g.filter = 'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.2)'; drawCritter(g, { ...c, gold: false }, t); g.restore();
     return;
   }
-  if (CHILL_ART[c.kind]) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(c.size, c.size); if (c.kind !== 'lantern' && c.kind !== 'dolphin') { g.fillStyle = 'rgba(0,40,60,.18)'; g.beginPath(); g.ellipse(3, 4, 22, 14, 0, 0, 7); g.fill(); } CHILL_ART[c.kind](g, t, c); g.restore(); return; }
+  if (CHILL_ART[c.kind]) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(c.size, c.size); if (c.kind !== 'lantern' && c.kind !== 'dolphin') { g.fillStyle = 'rgba(0,40,60,.18)'; g.beginPath(); g.ellipse(3, 4, 22, 14, 0, 0, 7); g.fill(); } CHILL_ART[c.kind](g, t, c); wear(g, c.kind); g.restore(); return; }
   const bob = Math.sin(c.bob * 1.5) * 0.04;
   g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.scale(c.size * (1 + bob), c.size * (1 + bob));
   g.fillStyle = 'rgba(0,40,60,.18)'; g.beginPath(); g.ellipse(3, 4, 22, 14, 0, 0, 7); g.fill();
   if (c.kind === 'otter') drawOtter(g, t, c);
   else drawPanda(g, t, c);
+  wear(g, c.kind);
   g.restore();
   if (c.pair) { // a buddy floating alongside, holding paws
     g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.translate(0, 34 * c.size); g.scale(c.size * 0.92, c.size * 0.92);
     g.fillStyle = 'rgba(0,40,60,.18)'; g.beginPath(); g.ellipse(3, 4, 22, 14, 0, 0, 7); g.fill();
     if (c.kind === 'otter') drawOtter(g, t, { ...c, mood: (c.mood + 1) % 3 }); else drawPanda(g, t, { ...c, mood: (c.mood + 1) % 3 });
+    wear(g, c.kind);
     g.restore();
     g.strokeStyle = c.kind === 'otter' ? '#7a4a24' : '#222'; g.lineWidth = 3 * c.size / 3; // the held paws
   }

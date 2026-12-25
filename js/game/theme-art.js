@@ -20,8 +20,10 @@ function healthBar(g, x, y, w, f) {
 }
 
 /* ---------- land decorations ---------- */
-import { drawCroc } from './theme-art-y.js';
-import { ROCK_X, DECOR_X, drawTopJaws, drawShark, drawStrike, drawSludge, drawDuckCritter, drawBubble } from './theme-art-x.js';
+import { croc as drawCroc, mosasaur, shark } from './creature-art.js';
+import { motherShip } from './ship-art.js';
+import { skin } from './mobshade.js';
+import { ROCK_X, DECOR_X, drawTopJaws, drawStrike, drawSludge, drawDuckCritter, drawBubble } from './theme-art-x.js';
 const DECOR = {
   river(g, x, y, r, c) {
     g.fillStyle = 'rgba(0,0,0,.18)'; circle(g, x + 5, y + 6, r);
@@ -282,7 +284,8 @@ const PLANETS = [['#e0a96d', '#b06b3a'], ['#6fb7e8', '#2f6fa8'], ['#b98ae6', '#6
 const GUMDROPS = ['#ff4f8b', '#7fd3ff', '#ffd23f', '#9b6bff', '#5fe0a0'];
 
 // cracks and a health bar on a damaged rock (for the rock styles drawn in theme-art-x.js)
-function finishRock(g, r) { const f = Math.max(0, r.hp) / r.max; if (f < 1) { cracks(g, r, f, 'rgba(30,30,35,.8)'); healthBar(g, r.x, r.y - r.R - 14, 40, f); } }
+const STONY = new Set(['dragon', 'space', 'prehistoric', 'medieval', 'viking', 'volcano', 'mine', 'jungle', undefined, 'river', 'castle', 'statue', 'pebble']);
+function finishRock(g, r) { if (STONY.has(r.style)) skin(g, 'rock', r.x, r.y, r.R, r.R, r.R * 2.6 + 20, 0.9); const f = Math.max(0, r.hp) / r.max; if (f < 1) { cracks(g, r, f, 'rgba(30,30,35,.8)'); healthBar(g, r.x, r.y - r.R - 14, 40, f); } }
 export function drawRock(g, r, t) {
   const f = Math.max(0, r.hp) / r.max;
   if (r.planet) {
@@ -468,6 +471,7 @@ export function drawFloater(g, l, t) {
     g.beginPath(); g.moveTo(-l.len / 2 + 10, -3); g.lineTo(l.len / 2 - 14, -3); g.moveTo(-l.len / 2 + 18, 4); g.lineTo(l.len / 2 - 8, 4); g.stroke();
     g.fillStyle = '#d4a06a'; g.beginPath(); g.ellipse(l.len / 2 - 3, 0, 3, l.rad - 1, 0, 0, 7); g.fill();
   }
+  skin(g, 'wood', 0, 0, (l.kind === 'barrel' ? l.rad : l.len / 2) * 1.2, l.rad * 1.3, l.rad * 3.4);
   g.restore();
   if (l.hp < l.max) healthBar(g, l.x, l.y - l.rad - 16, 44, l.hp / l.max);
 }
@@ -577,7 +581,7 @@ export function drawDragon(g, d, t) {
   }
   // tail: tapering links that sway, ending in a spade
   const tail = Array.from({ length: 9 }, (_, i) => [-22 - i * 5.4, Math.sin(t * 4 - i * 0.55) * i * 1.25]);
-  tail.forEach(([x, y], i) => { g.fillStyle = i % 2 ? '#a82218' : '#c42a1e'; circle(g, x, y, 7 - i * 0.62); });
+  tail.forEach(([x, y], i) => { const [x2, y2] = tail[Math.min(8, i + 1)]; g.fillStyle = i % 2 ? '#a82218' : '#c42a1e'; circle(g, x, y, 7 - i * 0.55); circle(g, (x + x2) / 2, (y + y2) / 2, 6.6 - i * 0.55); });
   const [tx, ty] = tail[8]; g.fillStyle = '#7a1414'; g.beginPath(); g.moveTo(tx + 2, ty); g.lineTo(tx - 5, ty - 7); g.lineTo(tx - 14, ty); g.lineTo(tx - 5, ty + 7); g.closePath(); g.fill();
   // legs tucked back
   g.fillStyle = '#9a1e16'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(-14, s * 10, 8, 4, s * 0.5, 0, 7); g.fill(); g.fillStyle = '#d8b88a'; circle(g, -21, s * 12.5, 1.3); circle(g, -20, s * 14.5, 1.3); g.fillStyle = '#9a1e16'; }
@@ -590,6 +594,7 @@ export function drawDragon(g, d, t) {
   g.fillStyle = '#d83a26'; g.beginPath(); g.moveTo(28, -6); g.quadraticCurveTo(36, -9.5, 42, -6); g.quadraticCurveTo(50, -5, 53, -2.6); g.lineTo(53, 2.6); g.quadraticCurveTo(50, 5, 42, 6); g.quadraticCurveTo(36, 9.5, 28, 6); g.closePath(); g.fill();
   g.fillStyle = '#8a1812'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(39, s * 6.4, 5, 1.6, s * 0.25, 0, 7); g.fill(); circle(g, 51, s * 1.6, 0.9); }
   g.fillStyle = '#ffd23f'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(40, s * 4.4, 2.6, 1.7, s * 0.25, 0, 7); g.fill(); } g.fillStyle = '#1a0a08'; g.fillRect(38.6, -4.9, 3, 0.9); g.fillRect(38.6, 4, 3, 0.9);
+  skin(g, 'scales', -6, 0, 62, 13, 26, 0.7); for (const s of [-1, 1]) skin(g, 'hide', -8, s * 38, 30, 30, 40, 0.75);
   g.restore();
 }
 
@@ -671,69 +676,37 @@ export function drawShipTop(g, ship, t) {
 }
 
 // UFO: shadow on the water, a spinning saucer with lights, and a lock-on ring while it charges
-export function drawUfo(g, u, t) {
-  const bob = Math.sin(u.bob * 2.5) * 5, x = u.x, y = u.y - 90 + bob;
-  g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(u.x + 20, u.y + 30, 50, 18, 0, 0, 7); g.fill();
-  g.fillStyle = '#7b8794'; g.beginPath(); g.ellipse(x, y, 54, 20, 0, 0, 7); g.fill();
-  g.fillStyle = '#aab6c2'; g.beginPath(); g.ellipse(x, y - 3, 50, 15, 0, 0, 7); g.fill();
-  g.fillStyle = 'rgba(140,255,200,.75)'; g.beginPath(); g.ellipse(x, y - 10, 22, 14, 0, Math.PI, 0); g.fill();
-  g.fillStyle = '#5aff7a'; circle(g, x - 5, y - 13, 3); circle(g, x + 6, y - 14, 3); // little alien eyes
-  for (let i = 0; i < 8; i++) {
-    const a = t * 3 + i * Math.PI / 4, lx = x + Math.cos(a) * 42, ly = y + Math.sin(a) * 12;
-    g.fillStyle = (i + Math.floor(t * 6)) % 2 ? '#ffe75a' : '#ff5ad1'; circle(g, lx, ly, 3);
-  }
+export function drawUfo(g, u, t) { // (as big as a dragon)
+  const bob = Math.sin(u.bob * 2.5) * 6, x = u.x, y = u.y - 175 + bob;
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(u.x + 30, u.y + 60, 140, 46, 0, 0, 7); g.fill();
+  g.save(); g.translate(x, y); g.rotate(Math.sin(u.bob * 1.3) * 0.05); motherShip(g, t, u); g.restore();
   if (u.need && u.lock > 0 && u.state === 'hunt') { // lock-on progress ring
     g.strokeStyle = '#ff4a4a'; g.lineWidth = 4;
-    g.beginPath(); g.arc(x, y + 34, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (u.lock / u.need)); g.stroke();
+    g.beginPath(); g.arc(x, y + 82, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (u.lock / u.need)); g.stroke();
   }
-  if (u.fizzle) { g.fillStyle = '#ffe75a'; g.font = '16px "Lilita One", sans-serif'; g.textAlign = 'center'; g.fillText('JAMMED!', x, y - 30); g.textAlign = 'left'; }
+  if (u.fizzle) { g.fillStyle = '#ffe75a'; g.font = '16px "Lilita One", sans-serif'; g.textAlign = 'center'; g.fillText('JAMMED!', x, y - 108); g.textAlign = 'left'; }
 }
 
 // Tractor beam from the UFO down to the boat
 export function drawBeam(g, u, boat, t) {
-  const bob = Math.sin(u.bob * 2.5) * 5, x = u.x, y = u.y - 80 + bob;
+  const bob = Math.sin(u.bob * 2.5) * 6, x = u.x, y = u.y - 142 + bob;
   const tx = u.state === 'carry' ? boat.x : u.x, ty = u.state === 'carry' ? boat.y : u.y + 40;
   const col = u.fizzle ? '255,230,90' : '235,255,140';
   const flick = u.fizzle ? 0.5 + Math.random() * 0.5 : 1;
   const gr = g.createLinearGradient(x, y, tx, ty);
   gr.addColorStop(0, `rgba(${col},${0.75 * flick})`); gr.addColorStop(1, `rgba(${col},${0.3 * flick})`);
   g.fillStyle = gr;
-  g.beginPath(); g.moveTo(x - 16, y); g.lineTo(x + 16, y); g.lineTo(tx + 120, ty); g.lineTo(tx - 120, ty); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(x - 46, y); g.lineTo(x + 46, y); g.lineTo(tx + 120, ty); g.lineTo(tx - 120, ty); g.closePath(); g.fill();
   g.strokeStyle = `rgba(255,255,255,${0.6 * flick})`; g.lineWidth = 2; g.stroke();
   g.strokeStyle = `rgba(${col},.8)`; g.lineWidth = 2.5;
-  for (let i = 0; i < 3; i++) { const f = ((t * 1.5 + i / 3) % 1); g.beginPath(); g.ellipse(x + (tx - x) * f, y + (ty - y) * f, 16 + 104 * f, 5 + 20 * f, 0, 0, 7); g.stroke(); }
+  for (let i = 0; i < 3; i++) { const f = ((t * 1.5 + i / 3) % 1); g.beginPath(); g.ellipse(x + (tx - x) * f, y + (ty - y) * f, 46 + 74 * f, 12 + 13 * f, 0, 0, 7); g.stroke(); }
 }
 
 // Mosasaur seen from above, half under water: long body, four flippers, tail fluke, snapping jaws
 export function drawMosasaur(g, m, t) {
   if (m.skin === 'croc') { drawCroc(g, m, t, (HAZARDS.mosasaur.size || 1) * 0.85, drawTopJaws); if (m.hp < m.max && m.alpha > 0.5) healthBar(g, m.x, m.y - 40 * (HAZARDS.mosasaur.size || 1), 90, m.hp / m.max); return; }
-  if (m.skin === 'shark') { drawShark(g, m, t, HAZARDS.mosasaur.size || 1); if (m.hp < m.max && m.alpha > 0.5) healthBar(g, m.x, m.y - 40 * (HAZARDS.mosasaur.size || 1), 90, m.hp / m.max); return; }
-  g.save(); g.globalAlpha = Math.max(0, m.alpha);
-  const k = HAZARDS.mosasaur.size || 1;
-  g.translate(m.x, m.y); g.rotate(m.a); g.scale(k, k);
-  const sw = Math.sin(m.swim), body = m.flash > 0 ? '#9ed6b8' : '#3f6f5a', belly = '#6f9a80';
-  g.fillStyle = 'rgba(0,30,40,.25)'; g.beginPath(); g.ellipse(6, 8, 70, 18, 0, 0, 7); g.fill();
-  const dark = m.flash > 0 ? '#7ab898' : '#2a5044', stripe = m.flash > 0 ? '#c8f0d8' : '#1e3c36';
-  // tail: tapering, swaying, with a forked fluke
-  g.lineCap = 'round'; for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? dark : body; const x = -34 - i * 5.6, y = sw * (i * i) * 0.32; circle(g, x, y, 10 - i * 0.95); }
-  const ex = -78, ey = sw * 17; g.fillStyle = dark; g.beginPath(); g.moveTo(ex + 6, ey); g.quadraticCurveTo(ex - 6, ey - 5, ex - 19, ey - 17); g.quadraticCurveTo(ex - 9, ey - 3, ex - 9, ey); g.quadraticCurveTo(ex - 9, ey + 3, ex - 17, ey + 14); g.quadraticCurveTo(ex - 6, ey + 5, ex + 6, ey); g.fill();
-  // flippers: broad paddles with finger bones showing through
-  for (const [fx, s] of [[18, 1], [18, -1], [-18, 1], [-18, -1]]) {
-    g.save(); g.translate(fx, s * 11); g.rotate(s * (0.7 + sw * 0.25 * (fx > 0 ? 1 : -1))); const L = fx > 0 ? 27 : 20;
-    g.fillStyle = dark; g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(-10, s * L * 0.6, -1, s * L); g.quadraticCurveTo(8, s * L * 0.7, 7, 0); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(150,200,175,.45)'; g.lineWidth = 1; for (const q of [-3.5, 0, 3.5]) { g.beginPath(); g.moveTo(q, s * 3); g.lineTo(q * 0.8 - 1, s * L * 0.8); g.stroke(); } g.restore();
-  }
-  // body: striped back, pale sides, scales and a bony ridge
-  g.fillStyle = belly; g.beginPath(); g.ellipse(0, 0, 44, 16, 0, 0, 7); g.fill();
-  g.fillStyle = body; g.beginPath(); g.ellipse(-1, 0, 43, 12.5, 0, 0, 7); g.fill();
-  g.fillStyle = stripe; for (let i = 0; i < 7; i++) { const x = -30 + i * 10, w = 11 * Math.sqrt(Math.max(0, 1 - (x / 44) ** 2)); g.beginPath(); g.moveTo(x - 2.4, -w); g.quadraticCurveTo(x + 2.5, 0, x - 2.4, w); g.lineTo(x + 1.6, w); g.quadraticCurveTo(x + 5.5, 0, x + 1.6, -w); g.closePath(); g.globalAlpha = Math.max(0, m.alpha) * 0.6; g.fill(); } g.globalAlpha = Math.max(0, m.alpha);
-  g.strokeStyle = 'rgba(15,40,34,.4)'; g.lineWidth = 0.8; for (let i = 0; i < 13; i++) for (const s of [-1, 1]) { g.beginPath(); g.arc(-32 + i * 5.2, s * (4.5 + (i % 2) * 3), 2.4, 1.9, 4.4); g.stroke(); }
-  g.fillStyle = '#9ac8ae'; for (let i = 0; i < 11; i++) { const x = 30 - i * 6.4; g.beginPath(); g.moveTo(x + 2.8, 0); g.lineTo(x - 1.6, -2); g.lineTo(x - 3.8, 0); g.lineTo(x - 1.6, 2); g.closePath(); g.fill(); }
-  g.fillStyle = body; g.beginPath(); g.moveTo(24, -11); g.quadraticCurveTo(34, -11.5, 40, -10); g.lineTo(40, 10); g.quadraticCurveTo(34, 11.5, 24, 11); g.closePath(); g.fill(); // neck
-  // head: the mouth opens toward you (seen from above) when it lunges
-  drawTopJaws(g, 34, 32, 10, m.jaw, body, belly);
-  for (const s of [-1, 1]) { g.fillStyle = dark; g.beginPath(); g.ellipse(41, s * 7.6, 5, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#ffdd55'; circle(g, 42, s * 7, 2.3); g.fillStyle = '#141008'; g.fillRect(40.6, s * 7 - 0.5, 3, 1); }
-  g.restore();
+  if (m.skin === 'shark') { shark(g, m, t, HAZARDS.mosasaur.size || 1); if (m.hp < m.max && m.alpha > 0.5) healthBar(g, m.x, m.y - 40 * (HAZARDS.mosasaur.size || 1), 90, m.hp / m.max); return; }
+  mosasaur(g, m, t, HAZARDS.mosasaur.size || 1);
   if (m.hp < m.max && m.alpha > 0.5) healthBar(g, m.x, m.y - 40 * (HAZARDS.mosasaur.size || 1), 90, m.hp / m.max);
 }
 
@@ -796,7 +769,7 @@ export function drawLob(g, l, t) {
 
 // A little viking (seen from above): round body, horned helmet, swinging axe. Leaps in an arc when boarding.
 export function drawViking(g, v, t) {
-  const h = v.h * 70, s = 1.5 * (1 + v.h * 0.5);
+  const h = v.h * 70, s = 1.72 * (1 + v.h * 0.5);
   g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(v.x + 2, v.y + 3, 7, 4, 0, 0, 7); g.fill();
   g.save(); g.translate(v.x, v.y - h); g.scale(s, s);
   // axe swings while chopping

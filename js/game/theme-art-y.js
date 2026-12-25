@@ -2,6 +2,7 @@
 // Honey Hollow, Clockwork Canal, Gold Rush Gulch, Nile Run and Digital Domain. Drawn from above, in world coordinates.
 // theme-art-x.js merges these into its tables and hands drawing over to the functions here.
 import { POWER } from '../power.js';
+import { skin } from './mobshade.js';
 
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 function blob(g, r, ox, oy, k) {
@@ -250,26 +251,9 @@ export function drawBallY(g, b, t) { // shuriken and sticks of dynamite in fligh
 }
 
 // Nile crocodile (Nile Run's mosasaur): long snout, knobbly back, swishing tail
-export function drawCroc(g, m, t, size, drawTopJaws) {
-  g.save(); g.globalAlpha = Math.max(0, m.alpha);
-  g.translate(m.x, m.y); g.rotate(m.a); g.scale(size, size);
-  const sw = Math.sin(m.swim), body = m.flash > 0 ? '#b8d89a' : '#4a6a2a', belly = '#a8b878';
-  g.fillStyle = 'rgba(0,30,20,.25)'; g.beginPath(); g.ellipse(6, 8, 72, 16, 0, 0, 7); g.fill();
-  g.strokeStyle = body; g.lineCap = 'round'; // tail
-  g.lineWidth = 12; g.beginPath(); g.moveTo(-26, 0); g.quadraticCurveTo(-50, sw * 10, -66, sw * 14); g.stroke();
-  g.lineWidth = 6; g.beginPath(); g.moveTo(-64, sw * 14); g.quadraticCurveTo(-78, sw * 16, -90, sw * 10); g.stroke();
-  for (const [lx, s] of [[16, 1], [16, -1], [-16, 1], [-16, -1]]) { g.save(); g.translate(lx, s * 11); g.rotate(s * (0.9 + sw * 0.3 * (lx > 0 ? 1 : -1))); g.fillStyle = body; g.fillRect(-3, 0, 6, s * 13); g.restore(); } // legs
-  g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, 34, 13, 0, 0, 7); g.fill();
-  g.fillStyle = '#3a5420'; for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) circle(g, i * 8, s * 4, 2.2); // knobbly scutes
-  drawTopJaws(g, 30, 34, 8, m.jaw, body, belly);
-  g.fillStyle = '#e8d84a'; circle(g, 34, -6, 2.4); circle(g, 34, 6, 2.4);
-  g.fillStyle = '#000'; g.fillRect(33.5, -7.5, 1, 3); g.fillRect(33.5, 4.5, 1, 3);
-  g.restore();
-}
-
 // Giant bee (Honey Hollow's flyer, dropping honey bombs)
 export function drawBee(g, d, t) {
-  const K = 2.6, dir = d.dir;
+  const K = 3, dir = d.dir;
   g.save(); g.translate(d.x, d.y); g.scale(K, K);
   g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(8, 22, 14, 6, 0, 0, 7); g.fill();
   g.rotate(dir > 0 ? Math.PI / 2 : -Math.PI / 2);
@@ -278,6 +262,7 @@ export function drawBee(g, d, t) {
   g.fillStyle = '#ffc21a'; g.beginPath(); g.ellipse(-2, 0, 12, 8, 0, 0, 7); g.fill();
   g.fillStyle = '#2a1a0a'; for (const x of [-8, -2, 4]) g.fillRect(x, -7.5, 2.6, 15);
   g.fillStyle = '#2a1a0a'; circle(g, 11, 0, 5.5); g.beginPath(); g.moveTo(-14, -1.5); g.lineTo(-19, 0); g.lineTo(-14, 1.5); g.fill(); // head and stinger
+  skin(g, 'fur', 0, 0, 18, 10, 26);
   g.fillStyle = '#fff'; circle(g, 13, -2.5, 1.4); circle(g, 13, 2.5, 1.4);
   g.restore();
 }

@@ -36,9 +36,8 @@ import { showScreen, openModal, closeModal, updateTopBar } from '../ui/shell.js'
 import { $, fmt, rand } from '../util.js';
 import { startNarrator, stopNarrator, narrate, tickNarrator, narratorWrapUp, bumpStat, onStat, peakStat as peakStatX } from './narrator.js';
 import { funStart, funResume, funFrame, funStep, funEvent, funHurt, funStageChange, funSecondWind, funEnd, funSaveGhost, funDmgMul, funRamMul, funSmash, funCoinMul } from './maxfun.js';
-import { meta, plusMods, plusWin, dailyThemes, dailyDone, earnSpin, dailyBest, questEvent } from '../meta.js';
+import { meta, plusMods, plusWin, dailyThemes, dailyDone, earnSpin, dailyBest } from '../meta.js';
 import { buildCourse } from '../config.js';
-onStat((stat, n) => { if (stat === 'activesUsed') questEvent('activesUsed', n); });
 
 const BLOCK_R = S * 0.52; // collision radius of one block
 let run = null, last = 0;

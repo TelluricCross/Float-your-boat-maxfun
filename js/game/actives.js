@@ -140,7 +140,7 @@ export function targets(run, api) {
   for (const m of w.mosasaurs) if (m.state !== 'wait' && m.state !== 'dive') out.push({ x: m.x, y: m.y, r: 22 * (HAZARDS.mosasaur.size || 1), mosa: m });
   // (dragons fly high overhead: cannonballs pass under them)
   for (const [k, list] of [['robot', w.robots], ['villain', w.villains], ['ufo', w.ufos], ['deer', w.reindeer], ['foreman', w.foremen]])
-    for (const m of list) if (m.state !== 'wait' && m.state !== 'leave') out.push({ x: m.x, y: m.y, r: k === 'robot' ? 90 : k === 'dragon' ? 45 * (HAZARDS.dragon.size || 1) : 60, flyer: m, k });
+    for (const m of list) if (m.state !== 'wait' && m.state !== 'leave') out.push({ x: m.x, y: m.y, r: k === 'robot' ? 104 : k === 'ufo' ? 130 : k === 'dragon' ? 45 * (HAZARDS.dragon.size || 1) : 69, flyer: m, k });
   for (const l of w.logs) if (!l.dead) out.push({ x: l.x, y: l.y, r: Math.max(l.rad, (l.len || 0) / 2), log: l });
   out.push(...bossTargets(run));
   for (const [k, list] of [['catapults', w.catapults], ['throwers', w.throwers], ['lasercats', w.lasercats]])

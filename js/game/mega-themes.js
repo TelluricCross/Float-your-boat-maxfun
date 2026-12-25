@@ -11,6 +11,7 @@ import { NEW_THEMES, NEW_LINES } from './new-themes.js';
 import { FISH_STAGES, FISH_STAGE_LINES } from './fish-stages.js';
 import { GNOME_THEMES, GNOME_TREASURE, GNOME_LINES } from './gnome-themes.js';
 import { MORE_THEMES, MORE_TREASURE, MORE_LINES } from './more-themes.js';
+import { S300, S300_TREASURE, S300_LINES } from './stages-300.js';
 const T = (name, rockStyle, decor, decor2, colors, hz = {}) => ({ name, rockStyle, decor, decor2, ...colors, ...hz });
 const C = (land, bank, water, deep, tree) => ({ land, bank, water, deep, tree });
 
@@ -131,6 +132,7 @@ Object.assign(MEGA_THEMES, {
 });
 Object.assign(MEGA_THEMES, NEW_THEMES); // 97 more stages (new-themes.js)
 Object.assign(MEGA_THEMES, GNOME_THEMES, GNOME_TREASURE); // 🎉 party gnome stages (gnome-themes.js): 2 chill, 3 treasure
+Object.assign(MEGA_THEMES, S300, S300_TREASURE); // 300 more (stages-300.js): 214 normal, 32 hard, 8 boss lairs, 31 chill, 15 treasure
 Object.assign(MEGA_THEMES, MORE_THEMES, MORE_TREASURE); // 100 more stages (more-themes.js): 66 normal, 12 hard, 8 boss lairs, 9 chill, 5 treasure
 Object.assign(MEGA_THEMES, FISH_STAGES); // the Fishing River's 10 stages (fish-stages.js): never in the random, hard or daily pools
 for (let k = 1; k <= 15; k++) MEGA_THEMES['procedural' + k] = { ...MEGA_THEMES.procedural, crazyOf: 'procedural' };
@@ -266,7 +268,7 @@ export const MEGA_LINES = {
   bumperbash: ["HARD STAGE: Bumper Bash. A river-sized pinball machine and you're the ball.", "Tilt! Tilt! Oh, you can't tilt a river. Just survive."],
   ...FISH_STAGE_LINES,
 };
-Object.assign(MEGA_LINES, NEW_LINES, GNOME_LINES, MORE_LINES);
+Object.assign(MEGA_LINES, NEW_LINES, GNOME_LINES, MORE_LINES, S300_LINES);
 Object.assign(MEGA_LINES, {
   magnetlair: ["Magnet Foundry. Baron Von Magnet finds your metal irresistible. Literally.", "Everything here sticks to everything else. Including bad decisions."],
   frostlair: ["Frostbyte Fortress. Doctor Frostbyte wants to put your boat on ice.", "Ice shards incoming. Dress warmly. Steer warmer."],

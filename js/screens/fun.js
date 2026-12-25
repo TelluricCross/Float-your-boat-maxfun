@@ -7,7 +7,7 @@ import { THEMES, PARTS, CORE, buildCourse } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, maxBlocks } from '../save.js';
 import { attached } from '../boat.js';
-import { meta, saveMeta, refreshQuests, questDef, questReward, QUEST_BONUS, STREAK_GOLD, dailyThemes, dailyBest, PLUS_MAX, plusMods,
+import { meta, saveMeta, refreshQuests, questDef, questReward, QUEST_BONUS, QUEST_N, STREAK_GOLD, dailyThemes, dailyBest, PLUS_MAX, plusMods,
   COSMETICS, buyCos, equipCos, CREATURES, BOSSES, bookCount, WHEEL, WHEEL_BOSS_MAX, spinWheel, spinsLeftToday } from '../meta.js';
 import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
 import { wireTiles, playBig } from '../ui/cospreview.js';
@@ -34,7 +34,7 @@ export function renderFun() {
     ${Q.list.map(q => { const def = questDef(q.id), f = Math.min(1, q.prog / q.need);
       return `<div class="quest${q.done ? ' done' : ''}"><div class="qt"><b>${def.text(q.need)}</b><span>${q.done ? '&#10003; Done' : price(questReward(q))}</span></div>
         <div class="qbar"><i style="width:${f * 100}%"></i></div><small>${fmt(Math.min(q.prog, q.need))} / ${fmt(q.need)}</small></div>`; }).join('')}
-    <p class="qbonus${Q.bonus ? ' done' : ''}">${Q.bonus ? '&#10003; All three done! Bonus collected.' : `Finish all three for a ${fmt(QUEST_BONUS)} gold bonus.`} New quests every day.</p></div>`;
+    <p class="qbonus${Q.bonus ? ' done' : ''}">${Q.bonus ? '&#10003; All ${QUEST_N} done! Bonus collected.' : `Finish all ${QUEST_N} for a <b>${fmt(QUEST_BONUS)} gold</b> bonus.`} New quests every day.</p></div>`;
   // 🎡 reward wheel
   const wheel = `<div class="fcard wheelc"><h2>&#127905; Reward Wheel</h2>
     <p class="small">Earn spins on the <b>Daily River</b>: reach the end for 1 spin, and beat its bosses for 1 more each (up to ${WHEEL_BOSS_MAX} a day). Rare <b>glowing</b> cosmetics can only be won here.</p>
@@ -249,7 +249,7 @@ export function showStreak(r) {
   openModal(`<h2>&#128293; Day ${r.streak} streak!</h2>
     <p>${r.streak > 1 ? 'You came back! ' : 'Welcome aboard! '}Here's <b>${fmt(r.gold)} gold</b>${r.pack ? ` and a free <b>${r.pack.name}</b>: ${Object.entries(r.got).map(([t, n]) => `${n} ${PARTS[t].name.toLowerCase()}`).join(', ')}` : ''}. Come back tomorrow for more.</p>
     <div class="days">${days}</div>
-    <p class="small">Today's 3 daily quests are waiting in the Daily tab.</p>
+    <p class="small">Today's ${QUEST_N} daily quests are waiting in the Daily tab.</p>
     <button class="big" id="mOk">Let's go!</button>`);
   $('mOk').onclick = closeModal;
   updateTopBar();

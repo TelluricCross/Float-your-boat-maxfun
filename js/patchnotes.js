@@ -1,6 +1,16 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '9.2', date: 'Dec 24, 2026', notes: [
+    '🗺️ 300 new stages: 214 regular, 32 hard, 31 chill, 15 treasure and 8 boss lairs.',
+    '👹 4 new bosses: Glass Empress, Silk Queen, Scrap Goliath and Pumpkin King.',
+    '🐾 Every pet is redrawn, with real fur, feathers and scales.',
+    '🦈 Sea creatures, flyers, bosses and ships have new textures. Monsters are bigger, and spaceships are huge.',
+    '🪵 Menus, tabs and buttons are now made of wood, canvas, brass and rope.',
+    '⛵ Leave the Build screen alone for 15 seconds and the menus fade away, so you can watch your boat sail with your paint, flag, wake and pet. Tap to bring them back.',
+    '📅 5 daily quests a day that any run can finish, and 10,000 gold for finishing all five.',
+    '🐛 Fixed: the realistic water could switch itself off.',
+  ] },
   { v: '9.1', date: 'Dec 24, 2026', notes: [
     '🌊 The Build screen has a view: your own boat sails down a river behind the menus. The menus turn solid while you touch them.',
     '⛵ Boats now push a real wave: white water peels off the front, spreads out and fades. Wake cosmetics ride on it.',

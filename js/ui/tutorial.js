@@ -75,7 +75,7 @@ const TOURS = {
   ],
   fun: [
     { target: '.fcard.streak', title: '🔥 Login streak', text: 'Play every day for more gold. Day 7 also gives a free block pack.' },
-    { target: '.fcard.quests', title: '📜 Daily quests', text: 'Three new quests every day. Finish all three for a bonus.' },
+    { target: '.fcard.quests', title: '📜 Daily quests', text: 'Five new quests every day, and any river will do. Finish all five for <b>10,000 gold</b>.' },
     { target: '.fcard.wheelc', title: '🎡 Reward Wheel', text: 'Spin it with spins earned on the <b>Daily River</b> (reach the end, and beat its bosses). Mostly gold, sometimes a cosmetic, and rarely a ✨ <b>glowing</b> cosmetic you can\'t get anywhere else.' },
     { target: '.fcard.style', title: '🎨 Boat style', text: 'Wake trails, flags and paint jobs. <b>Custom paint</b> opens a pixel editor so you can colour every block yourself. ✨ Glowing items come from the Reward Wheel.' },
     { target: '.fcard.bookc', title: '📖 Collection book', text: 'Every creature, boss and stage you\'ve met.' },

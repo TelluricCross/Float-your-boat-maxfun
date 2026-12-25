@@ -4,6 +4,8 @@
 
 import { Z_ROCKS } from './new-stages-art.js';
 import { POWER } from '../power.js';
+import { skin } from './mobshade.js';
+import { wear } from './creature-art.js';
 import { DECOR_Z, EDGE_Z, drawTreasureOverlay, drawWinParty } from './theme-art-z.js';
 import { sfx } from '../audio/sound.js';
 import { THEMES } from '../config.js';
@@ -234,6 +236,7 @@ export function drawDuck(g, x, y, s, a, t) {
   g.fillStyle = '#ff8a1a'; g.beginPath(); g.ellipse(24, 0, 7, 5, 0, 0, 7); g.fill();                 // beak
   g.fillStyle = '#1a1a1a'; circle(g, 14, -5, 2); circle(g, 14, 5, 2);
   g.fillStyle = '#fff'; circle(g, 14.6, -5.6, 0.7); circle(g, 14.6, 4.4, 0.7);
+  wear(g, 'duck');
   g.restore();
 }
 export function drawDuckCritter(g, c, t) {
@@ -317,23 +320,6 @@ export function drawTurret(g, c, t) {
 }
 
 // Megalodon: a giant shark (Megalodon Reef's mosasaur)
-export function drawShark(g, m, t, size) {
-  g.save(); g.globalAlpha = Math.max(0, m.alpha);
-  g.translate(m.x, m.y); g.rotate(m.a); g.scale(size, size);
-  const sw = Math.sin(m.swim), body = m.flash > 0 ? '#c8dce8' : '#5f7a8a', belly = '#d8e4ea';
-  g.fillStyle = 'rgba(0,30,40,.25)'; g.beginPath(); g.ellipse(6, 8, 70, 18, 0, 0, 7); g.fill();
-  g.fillStyle = body; // tail fin
-  g.beginPath(); g.moveTo(-40, sw * 6); g.lineTo(-78, sw * 14 - 22); g.lineTo(-66, sw * 12); g.lineTo(-78, sw * 14 + 18); g.closePath(); g.fill();
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(10, s * 10); g.lineTo(-8, s * 34); g.lineTo(-14, s * 12); g.closePath(); g.fill(); } // pectoral fins
-  g.beginPath(); g.ellipse(0, 0, 46, 15, 0, 0, 7); g.fill();                                            // body
-  g.fillStyle = belly; g.beginPath(); g.ellipse(4, 0, 34, 7, 0, 0, 7); g.fill();
-  g.fillStyle = body; g.beginPath(); g.moveTo(-4, 0); g.lineTo(-22, -3); g.lineTo(-20, 3); g.closePath(); g.fill(); // dorsal fin (from above)
-  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.2; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(26 - i * 4, -10); g.lineTo(24 - i * 4, -4); g.moveTo(26 - i * 4, 10); g.lineTo(24 - i * 4, 4); g.stroke(); } // gills
-  drawTopJaws(g, 36, 26, 12, m.jaw, body, belly); // the mouth opens toward you when it lunges
-  g.fillStyle = '#111'; circle(g, 38, -8, 2); circle(g, 38, 8, 2);
-  g.restore();
-}
-
 // Lava bombs and lightning bolts falling at the boat (they use the boulder warning ring)
 export function drawStrike(g, l, t) {
   if (l.kind === 'tentacle' || l.kind === 'anvil' || l.kind === 'honey') return drawStrikeY(g, l, t);

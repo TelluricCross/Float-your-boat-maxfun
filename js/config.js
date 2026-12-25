@@ -340,8 +340,9 @@ export const THEMES = {
 import { isSynth, parseSynth, buildSynth } from './synth-data.js';
 import { MEGA_THEMES, MEGA_RANDOM, HARD_THEMES } from './game/mega-themes.js';
 import { MORE_TREASURE_KEYS } from './game/more-themes.js';
+import { S300_TREASURE_KEYS } from './game/stages-300.js';
 Object.assign(THEMES, MEGA_THEMES);
-export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds', 'gnomeyachts', 'gnomebling', 'gnomeluau', ...MORE_TREASURE_KEYS];
+export const TREASURE_THEMES = ['incagold', 'treasury', 'goldotters', 'goldcats', 'diamonds', 'gnomeyachts', 'gnomebling', 'gnomeluau', ...MORE_TREASURE_KEYS, ...S300_TREASURE_KEYS];
 export const TREASURE_CHANCE = 0.1; // chance a run gets one treasure stage (at most one)
 // Map upgrades: each Chill block on your boat = +2% (max 20%), each Treasure block = +1% (max 10%) per eligible random stage
 export const STAGE_LUCK = { chill: { per: 0.02, max: 0.2 }, treasure: { per: 0.01, max: 0.1 } };
@@ -474,7 +475,7 @@ export const HAZARDS = {
   ufo:      { range: 150, lockTime: 1.6, jamPer: 0.7, jamMax: 6, carry: 1.7, dropDamage: 58, life: 22, rest: 5, seek: 1300 },
   // Mosasaurs stalk next to you, then lunge and bite. Blocks bite back a little (their ram); bone spikes a lot.
   // size = drawing and reach scale (3 = three times the original size)
-  mosasaur: { size: 4, hp: 170, stalk: [2, 3.5], lunge: 560, bite: 96, life: 30, coins: 3 },
+  mosasaur: { size: 4.6, hp: 170, stalk: [2, 3.5], lunge: 560, bite: 96, life: 30, coins: 3 },
   // Catapults on the banks lob boulders at where you're going to be. Boulders that miss become rocks.
   // ---- new stages ----
   // Gridiron Rapids: quarterbacks on the banks throw footballs straight at you (a hit also shoves the boat)

@@ -13,6 +13,8 @@
 //   fireRain  extra lava bombs on top of the stage's usual ones
 // Bison, rust monsters, termite swarms and pylons can be driven off by cannonballs and pets (see actives.js targets).
 import { boomFx } from './explosions.js';
+import { skin } from './mobshade.js';
+import { wear } from './creature-art.js';
 import { zGroundTile } from './new-stages-art.js';
 import { S, PARTS, HAZARDS, THEMES, WORLD } from '../config.js';
 import { topBank, bottomBank, centerY, halfWidth, stageSpan, course, stageIndex, tunnelAt } from '../world/river.js';
@@ -22,10 +24,10 @@ import { rand } from '../util.js';
 
 // Tuning (the hard stages are tuned to wreck about 10% of a typical boat each)
 export const MEGA = {
-  bison:   { herd: [2, 3], wake: 760, speed: 420, dmg: 7, shove: 300, r: 26, need: 2 },
+  bison:   { herd: [2, 3], wake: 760, speed: 420, dmg: 7, shove: 300, r: 30, need: 2 },
   gel:     { width: 320, dps: 2.4, inner: 0.25, drag: 0.4 },
   rust:    { wake: 900, speed: 260, latch: 2.6, rest: 2.4, bites: 3, metalDps: 8, otherDps: 0.6, reach: 1.5, need: 3 },
-  termite: { wake: 900, speed: 300, eat: 2.5, rest: 2.5, bites: 2, dps: 1.2, coreMul: 0.25, reach: 40, need: 1 },
+  termite: { wake: 900, speed: 300, eat: 2.5, rest: 2.5, bites: 2, dps: 1.2, coreMul: 0.25, reach: 46, need: 1 },
   pylon:   { range: 620, pull: 300, dps: 6, need: 3 },
   wall:    { hp: 360, R: 30 },
   acid:    { every: 3.4, warn: 1.1, dmg: 6, rad: 40, spread: 70 },
@@ -406,9 +408,10 @@ function drawHerd(g, m, t) {
   const moving = m.state === 'charge', dir = m.dir || -m.side, A = HERD[m.skin] || HERD.bison;
   for (const mb of m.members) {
     const x = m.x + mb.dx, y = m.y + mb.dy, gallop = moving ? Math.sin(t * 16 + mb.ph) : Math.sin(t * 2 + mb.ph) * 0.2;
-    g.save(); g.translate(x, y); g.rotate(dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    g.save(); g.translate(x, y); g.scale(1.15, 1.15); g.rotate(dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     if (moving) { g.fillStyle = m.skin === 'muskox' ? 'rgba(255,255,255,.55)' : 'rgba(200,170,120,.35)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(-34 - i * 12, (i - 1) * 10, 10 + i * 3, 0, 7); g.fill(); } }
     g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(6, 6, 36, 20, 0, 0, 7); g.fill();
+    wear(g, m.skin || 'bison');
     if (m.skin === 'muskox') { muskOx(g, t, mb.ph, moving); if (moving) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, 40, 24, 0, 0, 7); g.stroke(); } g.restore(); continue; }
     g.strokeStyle = A.legs; g.lineWidth = 5; g.lineCap = 'round';
     for (const [lx, ly, ph] of [[14, -14, 0], [14, 14, 2], [-16, -13, 1], [-16, 13, 3]]) { g.beginPath(); g.moveTo(lx, ly * 0.6); g.lineTo(lx + Math.sin(t * 16 + mb.ph + ph) * (moving ? 7 : 1), ly); g.stroke(); }
@@ -446,7 +449,7 @@ function drawHerd(g, m, t) {
 
 function drawRust(g, m, t) {
   if (m.state === 'wait') { g.fillStyle = 'rgba(120,60,20,.35)'; g.beginPath(); g.ellipse(m.x, m.y, 26, 12, 0, 0, 7); g.fill(); return; } // just a rusty slick on the water
-  g.save(); g.translate(m.x, m.y);
+  g.save(); g.translate(m.x, m.y); g.scale(1.15, 1.15);
   const chew = m.state === 'latch' ? Math.abs(Math.sin(t * 14)) : 0.2;
   g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(5, 7, 30, 22, 0, 0, 7); g.fill();
   g.strokeStyle = '#7a3a14'; g.lineWidth = 3; g.lineCap = 'round'; // little crab legs
@@ -455,6 +458,7 @@ function drawRust(g, m, t) {
   for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 6, -18); g.quadraticCurveTo(s * 20, -40 + Math.sin(t * 5 + s) * 6, s * 30, -44); g.stroke(); g.fillStyle = '#ffb060'; g.beginPath(); g.arc(s * 30, -44, 3, 0, 7); g.fill(); }
   const gr = g.createRadialGradient(-6, -8, 4, 0, 0, 26); gr.addColorStop(0, '#e8904a'); gr.addColorStop(1, '#8a3a14');
   g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, 24, 20, 0, 0, 7); g.fill();       // rusty shell
+  skin(g, 'rock', 0, 0, 26, 22, 44);
   g.fillStyle = '#5a2a10'; for (const [x, y] of [[-12, -6], [10, -8], [-4, 8], [13, 7], [0, -13]]) { g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); } // rivets
   g.fillStyle = '#2a0a04'; g.beginPath(); g.ellipse(0, 6, 9, 4 + chew * 5, 0, 0, 7); g.fill(); // mouth
   g.fillStyle = '#e6dcc8'; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 3.4 - 1.4, 3); g.lineTo(i * 3.4 + 1.4, 3); g.lineTo(i * 3.4, 6); g.fill(); }
@@ -470,7 +474,7 @@ function drawTermites(g, m, t) {
   g.fillStyle = 'rgba(90,60,20,.22)'; g.beginPath(); g.arc(m.x, m.y, 44 * busy, 0, 7); g.fill(); // the buzzing cloud
   for (const d of m.dots) {
     const a = d.a + t * d.s, x = m.x + Math.cos(a) * d.r * busy * 1.2, y = m.y + Math.sin(a * 1.3) * d.r * busy;
-    g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2);
+    g.save(); g.translate(x, y); g.scale(1.15, 1.15); g.rotate(a + Math.PI / 2);
     g.fillStyle = 'rgba(255,255,255,.6)'; const fl = Math.sin(t * 50 + d.a) * 0.5;
     g.beginPath(); g.ellipse(-4, -1, 5, 2.2, -0.6 + fl, 0, 7); g.ellipse(4, -1, 5, 2.2, 0.6 - fl, 0, 7); g.fill();
     g.fillStyle = '#c8904a'; g.beginPath(); g.ellipse(0, 3, 3, 5, 0, 0, 7); g.fill();
