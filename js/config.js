@@ -97,7 +97,7 @@ export const PARTS = synthProxy({ // (a Proxy: synthesized blocks are built from
   spring:   { name: 'Tow magnet',     hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'spring',
               d: 'Pulls every coin and sponsor box within about two screens straight to your boat. Each extra copy: 30% more reach and 20% faster recharge.', tag: 'Active' },
   horn:     { name: 'Ghost Horn',        hp: 35,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'horn',
-              d: 'Fog rolls in and a ghost pirate ship rises from the water to sail beside you for 15 seconds. Ghosts phase through rocks and logs. It fires glowing cannonballs that hit harder and pass through up to 3 targets, and a 7-ball broadside at bosses and enemy ships. Its crew grabs coins (or fish) it sails through, and clingers on your boat flee in terror. Recharges in 35 seconds. Each extra copy (3 max on a boat) adds another ship: one on each side, then one leading the way.', maxOnBoat: 3, tag: 'Active' },
+              d: 'Fog rolls in and a ghost pirate ship rises from the water to sail beside you for 15 seconds. Ghosts phase through rocks and logs. It fires glowing cannonballs that hit harder and pass through up to 3 targets, and a 7-ball broadside at bosses and enemy ships. Its crew grabs coins (or fish) it sails through, and clingers on your boat flee in terror. Recharges in 23 seconds. Each extra copy (3 max on a boat) adds another ship: one on each side, then one leading the way.', maxOnBoat: 3, tag: 'Active' },
   revive:   { name: 'Revive block',   hp: 45,  mass: 1.2, ram: 1,   bounce: 0.2,  impact: 0.8,  heat: 0.8, drag: { along: 1, side: 1 }, unlock: 0, active: 'revive', maxOnBoat: 3,
               d: 'Press to bring back a block your boat lost (destroyed, not broken off), good as new, in its old spot. Recharges in 60 seconds. Each extra copy (3 max on a boat) brings back one more block at a time.', tag: 'Active' },
   repair:   { name: 'Repair bench',   hp: 49,  mass: 1.6, ram: 1,   bounce: 0.2,  impact: 0.7,  heat: 1,   drag: { along: 1, side: 1 }, unlock: 0, active: 'repair',
@@ -395,7 +395,7 @@ export const ACTIVES = {
   booster: { cd: 6,  speed: 720, side: 560, time: 2 },
   bubble:  { cd: 22, time: 6, hp: 160 },   // a solid bubble: lasts up to `time` s, pops after soaking up `hp` damage
   spring:  { cd: 14, reach: 2200, speed: 1100 }, // Tow magnet (kept the id 'spring'): pulls coins and sponsor boxes within `reach` px
-  horn:    { cd: 35, time: 15, noStackCd: true }, // extra Ghost Horns add more ships, not a faster recharge
+  horn:    { cd: 23, time: 15, noStackCd: true }, // extra Ghost Horns add more ships, not a faster recharge
   revive:  { cd: 60, noStackCd: true },  // brings back 1 destroyed block per Revive block on the boat (3 max)
   repair:  { cd: 20, n: 10, more: 5 },     // fully repairs n random damaged blocks (+more per extra bench)
   // lumber launcher: n wood blocks fanned out over `spread` radians (each side), flying for `fly` seconds before they land
