@@ -1125,7 +1125,7 @@ function endRun(why, win = false) {
 
   const kind = win ? 'win' : why.includes('core') ? 'core' : why.includes('stuck') ? 'stuck' : 'quit';
   const wrap = narratorWrapUp(kind, dist > prevBest, dist, { unlocks });
-  const line = (a, b) => `<div class="line"><span>${a}</span><b>${b}</b></div>`;
+  const line = (a, b) => `<div class="line"><span>${a}</span><b${String(b).replace(/&\w+;/g, '-').length <= 24 ? ' class="s"' : ''}>${b}</b></div>`; // (s: a short amount, always kept on one line)
   setTimeout(() => {
     stopNarrator();
     openModal(`<h2>${win ? 'Treasure found!' : run.endless ? `Endless River: stage ${si + 1}` : 'Run over'}</h2><p class="why">${why}</p>
@@ -1135,11 +1135,11 @@ function endRun(why, win = false) {
       ${snapsHtml()}
       ${line('Distance', fmt(dist) + ' m' + (dist > prevBest ? ' (new best!)' : ''))}
       ${line('Course', C.slice(0, si + 1).map(s => s.name).join(' &rarr; '))}
-      ${fishing ? `<div class="hardopen catchrow"><b>🎣 Today's catch: ${caught} fish</b> <span>${Object.entries(run.fish.catch).sort((a, b) => FISH_BY_ID[b[0]].r - FISH_BY_ID[a[0]].r).map(([id, n]) => `${FISH_BY_ID[id].name} ×${n}`).join(' · ') || 'nothing this time'}</span><br><small>Added to your Fish Hold. Fill orders on the Harbor Board in the Fishing tab.</small></div>` : line('Coins picked up', '+' + run.picked)}
+      ${fishing ? `<div class="hardopen catchrow"><b>🎣 Today's catch: ${caught} fish</b> <span>${Object.entries(run.fish.catch).sort((a, b) => FISH_BY_ID[b[0]].r - FISH_BY_ID[a[0]].r).map(([id, n]) => `${FISH_BY_ID[id].name} ×${n}`).join(' · ') || 'nothing this time'}</span><br><small>Added to your Fish Hold. Fill orders on the Harbor Board in the Fishing tab.</small></div>` : line('Coins picked up', '+' + fmt(run.picked))}
       ${taperCut > 0 ? line('Endless River: gold past stage 10 pays less (70% / 50% / 35%)', '&minus;' + fmt(taperCut) + ' (already taken off)') : ''}
       ${run.treasureGold ? line('Treasure stage', '+' + fmt(run.treasureGold) + ' gold') : ''}
-      ${wheelBonus ? line('No-steering bonus (+' + Math.round(REWARDS.noWheelCoins * 100) + '%)', '+' + wheelBonus) : ''}
-      ${treasure ? line(firstTreasure ? 'Treasure (first time!)' : 'Treasure', '+' + treasure) : ''}
+      ${wheelBonus ? line('No-steering bonus (+' + Math.round(REWARDS.noWheelCoins * 100) + '%)', '+' + fmt(wheelBonus)) : ''}
+      ${treasure ? line(firstTreasure ? 'Treasure (first time!)' : 'Treasure', '+' + fmt(treasure)) : ''}
       ${finish ? line(`Finished all ${course().length} stages`, '+' + fmt(finish)) : ''}
       ${fishing ? '' : fe.lines.map(([a, b]) => line(a, b)).join('')}
       ${pickedBoost > 0 ? line([mods.L ? 'River+' + mods.L : '', fe.lootMul > 1 ? 'Treasure Nose' : ''].filter(Boolean).join(' + ') + ' (+' + Math.round(pickedBoost * 100) + '% on coins picked up)', '+' + fmt(boosted - run.picked)) : ''}

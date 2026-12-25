@@ -137,8 +137,8 @@ canvas.ico{width:30px;height:30px;flex:none}
 .rwb canvas.ico{width:28px;height:28px}
 .line{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px dashed #2c5c7a;padding:4px 0;font-weight:700}
 .line span{flex:0 1 auto;min-width:0}
-.line b{color:var(--gold);text-align:right;min-width:0;overflow-wrap:anywhere} /* long values (the Course list) wrap instead of running over the label */
-.line b:only-child,.line b{white-space:normal}
+.line b{color:var(--gold);text-align:right;min-width:0;overflow-wrap:break-word} /* long values (the Course list) wrap instead of running over the label */
+.line b:only-child,.line b{white-space:normal}.line b.s{white-space:nowrap;flex:0 0 auto}
 
 /* ---------- phone / app layout ---------- */
 /* While playing, the river fills the screen */
