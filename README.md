@@ -75,7 +75,7 @@ It has its own save (`fyb-max-fun-v1`). The first time it opens, it copies your 
 - New block in the Shop: **Coin magnet** (6,000 gold) pulls in coins around it.
 
 **Pets** (`js/game/pets.js`, `js/screens/pets.js`; the Pets tab, and the Mystery Pet Box in the Shop)
-- 101 pets in 4 rarities (including the Goth Sloth): Common, Rare, Epic and Legendary. Rarer pets bonk harder and more often.
+- 103 pets in 4 rarities (including the Goth Sloth): Common, Rare, Epic and Legendary. Rarer pets bonk harder and more often.
 - Your chosen pet stays just ahead of your boat. Swimmers swim (the otters float on their backs); the rest ride inner tubes or dinghies.
 - Every few seconds it zips off and bonks the nearest obstacle or attacker ahead: rocks, logs, ships, monsters, bank shooters and boss minions. Obstacles (rocks, walls, logs, barrels) break in one bonk. It never touches friendly creatures, can't be hurt, and has no collision.
 - The Mystery Pet Box costs 10,000 gold and gives a random pet you don't have yet; you never get the same pet twice. Choose your companion in the Pets tab, or sail without one.
@@ -359,3 +359,4 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 10.0-r4 (silent): the wakes behind the Build menus toned down to about two thirds (js/ui/riverbg.js wake).
 - 10.1: places to sail behind the Build menus (🌅 View button, save.bgScene): the usual river or Thanks Beta Testers! seen from the side (js/ui/scenes.js: SCENES, one entry per place).
 - 10.2: every chill stage is a view behind the Build menus (js/ui/scenes-chill.js: RECIPES, one line per stage; js/ui/scene-props.js: what stands on the shore). A new chill stage needs a RECIPES line to show up in the picker.
+- 10.2-r1 (silent): chill stage Mackinac Menagerie (c_michigan): peacocks and white tigers on ice floes (js/game/royal-art.js), both also pets from the Mystery Pet Box (Peacock: epic, Cheer Squad; White Tiger: legendary, Mighty Roar), Michigan in winter (js/game/michigan-art.js: state outline, landmarks, Mackinac Bridge over the river and on the horizon). Stage words `bridge` and `snowfall`, lily look `ice`. Also a View (scenes-chill.js), 50 places.

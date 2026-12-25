@@ -10,7 +10,7 @@ export const PALETTES = { // land, bank, water, deep water, trees
   mint: '#c8f0dc #f2fff8 #5ac8c0 #46b0a8 #3ab88a', lilac: '#d4c4f4 #f2ecff #8a9cf0 #7284da #a47af0', stone: '#7a7e78 #aaaca0 #3c7c94 #2c667c #6a7a5a', steel: '#4e565e #7e8892 #346c88 #26566e #8a98a6',
   toy: '#ffe0a0 #fff6dc #4ab4f0 #389cd8 #ff5a5a', gold: '#5e4e28 #947c40 #2f7a7c #226264 #ffcf3a', nile: '#d8b470 #f0d69c #349aa0 #26828a #5a9a4a', storm: '#46566a #6a7c92 #22587e #184566 #a8b8cc',
   graves: '#2a342e #465248 #274a50 #1b393e #4a6a5a', mush: '#5a3f6a #8a6a9c #3e6ca8 #2f588e #e85a7a', crystal: '#2e2648 #524478 #4660c0 #344ca4 #c88aff', tea: '#dfe8c8 #fbf8e8 #b98a5c #a07448 #c8607a',
-  rose: '#f4c4d0 #ffecf0 #6ab0dc #5498c4 #e84a7a', sunset: '#d8845a #ffc494 #7a6ab8 #62549e #c8405a', moss: '#4c6a44 #90a070 #347a74 #26625e #3a5a34', ink: '#20222a #40444e #20384a #142a3a #8a8e9a',
+  rose: '#f4c4d0 #ffecf0 #6ab0dc #5498c4 #e84a7a', sunset: '#d8845a #ffc494 #7a6ab8 #62549e #c8405a', moss: '#4c6a44 #90a070 #347a74 #26625e #3a5a34', mackinac: '#e6eef6 #ffffff #2f8fb8 #1f7099 #2f6a4e', ink: '#20222a #40444e #20384a #142a3a #8a8e9a',
 };
 export const STAGES_300 = `
 # ---- up in the air: ramps ----
@@ -320,6 +320,7 @@ c_turtlestars|Turtle Constellation|space crystal #ffe25a|night|CHILL|turtle16 la
 c_ottersnow|Otter Snow Day|arctic snowman #ff5a5a|snow|CHILL|otter16|Otter Snow Day. School is cancelled. Swimming is not.
 c_pandamist|Panda Mist Mountain|ninja bamboo #8ad86a|moss|CHILL|panda16 lily.04|Panda Mist Mountain. They ate the sign. This is where it was.
 c_everybody|Pet Parade|toybox balloon #ff5a8a|toy|CHILL|pets20:kitty,puppy,bunny,duck,panda,fox,penguin,axolotl,unicorn,dragon,octopus,capybara|Pet Parade. Everybody came. They heard you were driving and came anyway.
+c_michigan|Mackinac Menagerie|arctic michigan #e8323c|mackinac|CHILL|pets38:peacock,whitetiger,peacock,whitetiger,peacock,whitetiger,peacock,whitetiger,mi_light,mi_sign,mi_shanty,mi_deer lily.06:ice bridge snowfall|Mackinac Menagerie. Peacocks and white tigers, up north, in January. Ope, just gonna sneak right past ya.
 # ---- TREASURE ----
 t_moneytree|Money Tree Meadow|river cypress #ffd23a|meadow|TREASURE|pin14:pot fount6 lily.03:coins|Money does not grow on trees. It grows near them. Bump the pots.
 t_kingsransom|A King's Ransom|castle jewels #ffd23a|stone|TREASURE|pin20:chest|A King's Ransom. The king is fine. He said keep it. He said it quite quickly.
@@ -347,7 +348,7 @@ const COUNT = { ramp: ['rampCount', 'rampSkin'], hoop: ['hoopCount', 'hoopSkin']
   turtle: ['turtleCount'], otter: ['otterCount'], panda: ['pandaCount'], goldcat: ['goldcatCount'] };
 const RATE = { rocks: ['rocks'], float: ['floaters'], lily: ['lilies', 'lilySkin'], jets: ['jets'], cats: ['laserCats', 'laserKind'], sticky: ['sticky'], choc: ['choc', 'zoneSkin'], lava: ['lava'], cute: ['cute'], mosa: ['mosasaurs', 'monsterSkin'], pirate: ['pirates'], viking: ['vikings'], navy: ['battleships'],
   ghosts: ['ghosts'], dragons: ['dragons'], throw: ['throwers', 'throwerKind'], cata: ['catapults'], elf: ['elves'], toys: ['toys'], holes: ['holes'], planets: ['planets'], acid: ['acid'], fire: ['fireRain'], bolts: ['bolts'], coins: ['coins'] };
-const SWITCH = { wind: { wind: true }, dark: { dark: true }, glitch: { glitch: true }, cold: { cold: true }, posts: { posts: true }, spiked: { spikedBanks: true }, barrels: { barrels: true }, narrow: { half: 420, bend: 1.25 }, fast: { flowMul: 1.12 }, slow: { flowMul: 0.92 } };
+const SWITCH = { wind: { wind: true }, dark: { dark: true }, glitch: { glitch: true }, cold: { cold: true }, posts: { posts: true }, spiked: { spikedBanks: true }, barrels: { barrels: true }, narrow: { half: 420, bend: 1.25 }, fast: { flowMul: 1.12 }, slow: { flowMul: 0.92 }, bridge: { bridge: true }, snowfall: { snowfall: true } };
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 function nudge(hex, dh, dl) { // turn a colour a little round the wheel and make it a little lighter or darker
   const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; let h = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4, l = (M + m) / 2; const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;

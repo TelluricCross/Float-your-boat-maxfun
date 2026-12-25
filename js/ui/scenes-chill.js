@@ -7,6 +7,7 @@ import { THEMES } from '../config.js';
 import { PET_BY_ID, drawPet } from '../game/pets.js';
 import { gnome34 } from '../game/gnome34.js';
 import { PROPS, dk, lt, blend, hash } from './scene-props.js';
+import { bridgeSide, pancake } from '../game/michigan-art.js'; // (it also adds its landmarks to PROPS)
 
 const { sin, cos, PI, abs, floor, max, min } = Math, TAU = PI * 2;
 const V = (icon, sky, far, trees, decor, mark, who, fx, o = {}) => ({ icon, sky, far, trees, decor, mark, who, fx, ...o });
@@ -47,6 +48,7 @@ const RECIPES = {
   c_turtlestars: V('🌌', 'space', 'spires', ['crystal'], ['crystal', 'rocks', 'planet'], ['planet', 'crystal'], ['turtle', 'crystalturtle'], ['comets', 'sparkle'], { lights: 'star' }),
   c_ottersnow: V('⛄', 'snow', 'peaks', ['snowpine'], ['snowman', 'snowpine', 'rocks'], ['igloo', 'snowman'], ['otter', 'seaotter'], ['snow', 'snow']),
   c_pandamist: V('⛰️', 'mist', 'karst', ['bamboo'], ['toro', 'bamboo', 'rocks'], ['torii', 'pagoda'], ['panda', 'redpanda'], ['mist', 'leaves'], { lily: 1 }),
+  c_michigan: V('🦚', 'snow', 'mackinac', ['snowpine'], ['iceshanty', 'deer', 'petoskey', 'mitten', 'snowpine'], ['bigred', 'misign'], ['peacock', 'whitetiger'], ['snow', 'snow'], { lily: 'ice', low: 0.62 }),
   c_everybody: V('🎉', 'bath', 'castles', ['candytree', 'balloon'], ['balloon', 'flag', 'teacup'], ['hotair', 'slide'], ['kitty', 'puppy', 'bunny', 'panda', 'penguin', 'unicorn', 'dragon', 'capybara'], ['confetti', 'hearts']),
   capysprings: V('♨️', 'day', 'karst', ['bamboo', 'round'], ['hotspring', 'toro', 'rocks'], ['hotspring', 'pagoda'], ['capybara'], ['steam', 'steam'], { lily: 1 }),
   turtletide: V('🐢', 'day', 'islands', ['palm'], ['coral', 'rocks', 'bush'], ['hammock', 'sandcastle'], ['turtle', 'crystalturtle', 'crab'], ['gulls', 'bubbles'], { lily: 'bubble' }),
@@ -81,6 +83,7 @@ const peak = (g, x, y, w, h, c, snow) => { const q = g.createLinearGradient(x - 
 const shadow = (g, name, x, y, s, c, n = 0) => { g.save(); g.translate(x, y); g.scale(s, s); PROPS[name](g, c, c, n); g.restore(); };
 // what's on the horizon: c = far colour, c2 = nearer
 const FAR = {
+  mackinac(g, w, h, c, c2) { ridge(g, w, h, h * 0.8, h * 0.1, [2, 3, 5], 1.2, lt(c, 0.1)); g.fillStyle = '#a9d2e6'; g.fillRect(0, h * 0.77, w, h); for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(hash(i) * (w - 90), h * (0.79 + hash(i * 3) * 0.16), 24 + hash(i * 5) * 60, 2.4); } bridgeSide(g, 0, w, h * 0.5, h * 0.8, h * 0.84); },
   hills(g, w, h, c, c2) { ridge(g, w, h, h * 0.62, h * 0.6, [2, 3, 5], 1.2, c); ridge(g, w, h, h * 0.86, h * 0.42, [3, 4, 7], 2.6, c2); },
   fields(g, w, h, c, c2) { FAR.hills(g, w, h, c, c2); g.save(); g.globalAlpha = 0.4; for (let i = 0; i < 14; i++) dot(g, i % 2 ? '#ffe28a' : lt(c2, 0.3), 40 + i * w / 14, h * (0.8 + hash(i) * 0.12), 46, 8, -0.1); g.restore(); },
   peaks(g, w, h, c, c2) { for (let i = 0; i < 8; i++) peak(g, 70 + i * (w - 140) / 7, h, 120 + hash(i) * 70, h * (0.5 + hash(i * 3 + 1) * 0.46), c, true); ridge(g, w, h, h * 0.92, h * 0.36, [3, 5, 8], 0.7, c2); },
@@ -102,7 +105,7 @@ const FARW = 1200, NEARW = 1760;
 function shore(R, th, H, dark) {
   const h = H * 0.44, base = h * 0.94; return strip('near' + th.name, NEARW, h, g => { ridge(g, NEARW, h, base - H * 0.012, H * 0.05, [3, 5, 8], 1.7, dk(th.land, 0.12));
     const put = (name, x, y, s, n) => { g.save(); g.translate(x, y); g.scale(s, s); PROPS[name](g, th.decor2 || th.tree, th.tree, n); g.restore(); }, list = [];
-    for (let i = 0; i < 20; i++) list.push([R.trees[floor(hash(i * 3.3 + 2) * R.trees.length)], 50 + i * (NEARW - 100) / 19 + (hash(i) - 0.5) * 40, base - H * (0.012 + hash(i * 5) * 0.022), H * (0.15 + hash(i * 7) * 0.09), i]); for (const p of list) put(...p); g.fillStyle = th.land; g.fillRect(0, base - H * 0.012, NEARW, h);
+    for (let i = 0; i < 20; i++) list.push([R.trees[floor(hash(i * 3.3 + 2) * R.trees.length)], 50 + i * (NEARW - 100) / 19 + (hash(i) - 0.5) * 40, base - H * (0.012 + hash(i * 5) * 0.022), H * (0.15 + hash(i * 7) * 0.09) * (R.low || 1), i]); for (const p of list) put(...p); g.fillStyle = th.land; g.fillRect(0, base - H * 0.012, NEARW, h);
     R.mark.forEach((m, i) => put(m, NEARW * (0.24 + i * 0.5), base, H * (m === 'hotair' ? 0.27 : 0.21), i)); for (let i = 0; i < 11; i++) { const x = 70 + i * (NEARW - 140) / 10; if (R.mark.some((_, k) => abs(x - NEARW * (0.24 + k * 0.5)) < H * 0.3)) continue; put(R.decor[i % R.decor.length], x + (hash(i * 9) - 0.5) * 40, base + H * 0.004, H * (0.105 + hash(i * 11) * 0.045), i); }
     g.fillStyle = th.bank; g.fillRect(0, base, NEARW, h - base); g.fillStyle = lt(th.bank, 0.35); g.fillRect(0, base, NEARW, 1.6); for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? dk(th.bank, 0.14) : lt(th.land, 0.15); g.fillRect(hash(i) * NEARW, base + 2 + hash(i * 3) * (h - base - 4), 5 + hash(i * 5) * 12, 2); }
     if (dark) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(10,16,54,.36)'; g.fillRect(0, 0, NEARW, h); g.globalCompositeOperation = 'source-over'; } }); // (night falls on the shore)
@@ -175,7 +178,7 @@ function view(id, R) {
       const wat = g.createLinearGradient(0, H * 0.672, 0, H); wat.addColorStop(0, lt(W1, 0.16)); wat.addColorStop(0.35, W1); wat.addColorStop(1, dk(W2, 0.2)); g.fillStyle = wat; g.fillRect(0, H * 0.676, W, H); row(E, 104, 66 * slow, 60, (x, i) => { g.fillStyle = `rgba(255,255,255,${dark ? 0.16 : 0.36})`; g.fillRect(x + hash(i) * 70, H * (0.688 + hash(i + 0.4) * 0.08), 24 + hash(i * 3) * 40, 2.6); });
     },
     mid(E) {
-      const { g, H, T } = E; if (R.lily) row(E, R.lily === 2 ? 74 : 122, 58 * slow, 40, (x, i) => { const y = H * (0.71 + hash(i * 2) * 0.045); if (R.lily === 'bubble') { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, 6 + hash(i) * 7, 0, TAU); g.stroke(); dot(g, 'rgba(255,255,255,.2)', x, y, 6 + hash(i) * 7); dot(g, '#ffffff', x - 3, y - 4, 1.8); } else { dot(g, light('#2f7a3c'), x + 1, y + 1.6, 17, 5); dot(g, light('#5cb85a'), x, y, 16, 4.4); if (hash(i * 3) > 0.4) { for (let k = -2; k < 3; k++) dot(g, k % 2 ? '#ffffff' : '#ffb0d4', x + k * 3, y - 5 + abs(k), 2.6, 5, k * 0.35); dot(g, '#ffd84a', x, y - 4, 2, 1.6); } } });
+      const { g, H, T } = E; if (R.lily) row(E, R.lily === 2 ? 74 : 122, 58 * slow, 40, (x, i) => { const y = H * (0.71 + hash(i * 2) * 0.045); if (R.lily === 'ice') { g.save(); g.translate(x, y); g.scale(1, 0.34); pancake(g, { x: 0, y: 0, a: 0, r: 13 + hash(i) * 12, hue: abs(i) % 5 }, 0); g.restore(); } else if (R.lily === 'bubble') { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, 6 + hash(i) * 7, 0, TAU); g.stroke(); dot(g, 'rgba(255,255,255,.2)', x, y, 6 + hash(i) * 7); dot(g, '#ffffff', x - 3, y - 4, 1.8); } else { dot(g, light('#2f7a3c'), x + 1, y + 1.6, 17, 5); dot(g, light('#5cb85a'), x, y, 16, 4.4); if (hash(i * 3) > 0.4) { for (let k = -2; k < 3; k++) dot(g, k % 2 ? '#ffffff' : '#ffb0d4', x + k * 3, y - 5 + abs(k), 2.6, 5, k * 0.35); dot(g, '#ffd84a', x, y - 4, 2, 1.6); } } });
       if (R.hoops) row(E, 560, 58 * slow, 120, x => { const r = H * 0.13, y = H * 0.745; const Cs = R.hoops === 'prism' ? ['#ff6a8a', '#ffd23a', '#5ad8ff', '#b06aff'] : R.hoops === 'neon' ? ['#3df0ff', '#ffffff'] : ['#ffffff', '#a8e8ff', '#ffc8e8']; Cs.forEach((q, i) => { g.strokeStyle = q; g.lineWidth = H * 0.0115; g.globalAlpha = 0.92; g.beginPath(); g.ellipse(x, y - r * 0.5, r * 0.62 - i * H * 0.011, r - i * H * 0.011, 0, PI * 0.8, PI * 2.2); g.stroke(); }); g.globalAlpha = 1; });
       if (R.lights) row(E, R.lights === 2 ? 92 : 168, 60 * slow, 40, (x, i) => light1(E, R, x + hash(i) * 50, H * (0.715 + hash(i * 3) * 0.04), H * 0.03, i)); row(E, 188, 54 * slow, 110, (x, i) => swimmer(E, R, x + hash(i * 4.1) * 60, H * (0.742 + hash(i * 2.7) * 0.022), H * 0.0036, i)); for (const n of new Set(R.fx)) if (!['comets', 'fireworks', 'skylanterns'].includes(n)) AIR[n](E, false);
     },

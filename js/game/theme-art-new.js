@@ -1,5 +1,6 @@
 // Drawings for the newer stages' characters and the tunnels between stages.
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+import { pancake } from './michigan-art.js';
 import { drawShadowOrb } from './villain-art.js';
 import { drawVillain34 } from './villain34.js';
 import { SUPERVILLAINS } from './villain-data.js';
@@ -306,7 +307,7 @@ export function drawWallTowers(g, wl, topBank, bottomBank, t = 0) {
 /* ---------- chill stages ---------- */
 // Lily pad, sometimes with a flower on it
 export function drawLily(g, l, t) {
-  if (l.skin === 'bubble') return drawBubble(g, l, t);
+  if (l.skin === 'bubble') return drawBubble(g, l, t); if (l.skin === 'ice') return pancake(g, l, t);
   if (['goldbar', 'diamond', 'idol', 'coins'].includes(l.skin)) return drawTreasureFloat(g, l, t);
   g.save(); g.translate(l.x, l.y); g.rotate(l.a + Math.sin(t * 0.5 + l.x) * 0.05);
   g.fillStyle = '#4f9f4a'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, l.r, 0.35, Math.PI * 2 - 0.05); g.closePath(); g.fill();

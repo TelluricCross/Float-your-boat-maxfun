@@ -1,7 +1,7 @@
 // Max Fun pets: a companion that swims (or floats, or paddles along in an inner tube or dinghy) just ahead of your boat.
 // Every few seconds it zips off and bonks the nearest obstacle or attacker ahead: rocks, logs, ships, monsters, bank
 // shooters, boss minions. Obstacles (rocks, walls, logs, barrels) break in one bonk. It never hurts friendly creatures, can't be hurt, and nothing collides with it.
-// 100 pets, 4 rarities. Each comes from the Mystery Pet Box in the Shop (never the same pet twice); pick yours in the Pets tab.
+// 103 pets, 4 rarities. Each comes from the Mystery Pet Box in the Shop (never the same pet twice); pick yours in the Pets tab.
 import { boomFx } from './explosions.js';
 import { targets, hitTarget } from './actives.js';
 import { sfx } from '../audio/sound.js';
@@ -18,7 +18,7 @@ export const RARITY = [
 ];
 export const PET_BOX = { cost: 10000 };
 
-// ride: swim (paddling, head above water), back (floating on its back), tube (in an inner tube), dinghy (in a little boat)
+// ride: swim (paddling, head above water), back (floating on its back), tube (in an inner tube), dinghy (in a little boat), ice (on an ice floe)
 // ears: round, pointy, long, floppy, tiny, none     face: cat, dog, bear, pig, beak, bill, fish, none
 // pattern: mask, patches, stripes, spots, stars, sprinkles, blaze, none     extra: things added on top
 const P = (id, name, r, ride, body, belly, accent, ears, face, pattern = 'none', extra = []) => ({ id, name, r, ride, body, belly, accent, ears, face, pattern, extra });
@@ -125,6 +125,8 @@ export const PETS = [
   P('crystalturtle', 'Crystal Turtle', 2, 'swim', '#8ae0ff', '#e6faff', '#3ab0e8', 'none', 'none', 'none', ['turtleshell', 'gem']),
   P('pixelcat', 'Pixel Cat', 2, 'tube', '#5ad8a0', '#c8ffe6', '#1a6a4a', 'pointy', 'cat', 'pixel', ['roboeyes']),
   P('tanuki', 'Tanuki', 2, 'dinghy', '#8a6a4a', '#e6d0b0', '#2a1e14', 'round', 'bear', 'mask', ['leaf']),
+  P('peacock', 'Peacock', 2, 'ice', '#1f5ad8', '#5ad0ff', '#1f9a6a', 'none', 'none'), // (these two are drawn in royal-art.js, and live in the stage Mackinac Menagerie too)
+  P('whitetiger', 'White Tiger', 3, 'ice', '#fbfcff', '#ffffff', '#2c2f3c', 'round', 'cat'),
   P('rainbowdragon', 'Rainbow Dragon', 3, 'swim', '#ff8ad6', '#fff0fa', '#8a5aff', 'pointy', 'dog', 'none', ['horns', 'wings', 'rainbowmane', 'sparkle']),
   P('sunlion', 'Sun Lion', 3, 'dinghy', '#ffc83a', '#fff2c0', '#ff7a1a', 'round', 'cat', 'none', ['mane', 'flames', 'crown', 'sparkle']),
   P('moonbunny', 'Moon Bunny', 3, 'tube', '#eef0ff', '#ffffff', '#9a8aff', 'long', 'cat', 'stars', ['moon', 'sparkle']),
@@ -141,7 +143,7 @@ export const PET_BY_ID = Object.fromEntries([...PETS, ...FISH_PET_DEFS].map(p =>
 
 /* ---------- drawing (pet-art.js draws each kind; here: who rides how) ---------- */
 const has = (p, e) => p.extra.includes(e);
-const TALL = { pangolin: 0.88, giraffe: 0.82, llama: 0.83, moose: 0.84, bunny: 0.86, moonbunny: 0.86, unicorn: 0.86, donkey: 0.87, dragon: 0.88, icedragon: 0.88, diamonddragon: 0.88, rainbowdragon: 0.88 }; // on cards, long necks and ears shrink to fit (opts.card)
+const TALL = { peacock: 0.9, whitetiger: 0.95, pangolin: 0.88, giraffe: 0.82, llama: 0.83, moose: 0.84, bunny: 0.86, moonbunny: 0.86, unicorn: 0.86, donkey: 0.87, dragon: 0.88, icedragon: 0.88, diamonddragon: 0.88, rainbowdragon: 0.88 }; // on cards, long necks and ears shrink to fit (opts.card)
 export function drawPet(g, p, x, y, k, t, opts = {}) {
   t = Math.max(0, t); // (a screen's first picture can come a hair before its clock starts)
   if (opts.card && TALL[p.id]) { y += (1 - TALL[p.id]) * k * 19; k *= TALL[p.id]; }

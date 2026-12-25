@@ -357,6 +357,9 @@ export function ghostPlankArt(g) {
 export function drawOverlayX(g, run, theme, W, H, at) {
   drawOverlayY(g, run, theme, W, H, at);
   if (THEMES[theme]?.treasure) drawTreasureOverlay(g, run, W, H);
+  if (THEMES[theme]?.snowfall) { // big soft flakes in three layers, drifting on the wind
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); const rnd = q => { const s = Math.sin(q) * 43758.5; return s - Math.floor(s); }; for (let i = 0; i < 90; i++) { const k = i % 3, r = 1.3 + k * 0.9, x = ((rnd(i * 12.9 + 1) * (W + 40) - run.t * (26 + k * 34) + Math.sin(run.t * 0.9 + i) * 16) % (W + 40) + W + 40) % (W + 40) - 20, y = (rnd(i * 78.2 + 2) * (H + 20) + run.t * (34 + k * 30)) % (H + 20) - 10; g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); } g.fill();
+  }
   if (run.won) drawWinParty(g, run, W, H, () => sfx.firework());
   else if (run.fireworksUntil > run.t || run.party?.length) drawWinParty(g, run, W, H, () => sfx.firework(), { fireworksOnly: true, spawn: run.fireworksUntil > run.t }); // CRAZY STAGE!
   const X = run.x || {};

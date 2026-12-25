@@ -7,6 +7,7 @@ import { drawYachts, drawGoldToss } from './gnome-art.js';
 import { drawBoss } from './bosses.js';
 import { drawTricksUnder, drawTricksTop, drawTricksGlow, tricksUp } from './tricks-art.js';
 import { drawForeman, drawChocSwirls } from './candy.js';
+import { bridgeOver } from './michigan-art.js';
 import { drawMega, drawSpikedBanks, drawGround } from './mega-hazards.js';
 import { funDrawUnder, funDrawOver, funHud, funPaint } from './maxfun.js';
 import { POWER } from '../power.js';
@@ -182,6 +183,7 @@ export function render(run, dt) {
   drawActives(g, run);
   funDrawOver(g, run);
   for (const c of run.world.lasercats) if (c.state !== 'idle') drawLaser(g, c, run.t, c.kind === 'turret' ? '61,240,255' : undefined);
+  drawBridges(run, x0, x1);
   // the ones that fly or stand over the boat: a second layer, only when there are any
   lit = overhead(run) ? mobLayer(main) : null; if (lit) { g = lit; resetLines(); }
   for (const r of run.world.robots) if (r.state !== 'wait' && r.x > x0 - 400 && r.x < x1 + 400) drawRobot(g, r, run.t);
@@ -242,6 +244,11 @@ function riverPath(x0, x1, top, bot, pad) {
   g.closePath();
 }
 
+// the Mackinac Bridge, once in the middle of its stage; it goes faint while you are under it
+function drawBridges(run, x0, x1) {
+  const C = course(); for (let i = 0; i < C.length; i++) { if (!THEMES[C[i].theme]?.bridge) continue; const x = (C[i].start + ((C[i + 1]?.start ?? GOAL) - C[i].start) * 0.5) * PX + WORLD.START_X; if (x < x0 - 260 || x > x1 + 260) continue;
+    const near = Math.abs(run.boat.x - x), a = clamp((near - 170) / 260, 0, 1); bridgeOver(g, x, topBank(x), bottomBank(x), run.t, 0.34 + 0.66 * a); resetLines(); }
+}
 const overhead = run => { const w = run.world, up = o => o.state !== 'wait'; return w.robots.some(up) || w.foremen.length || w.boarders.length || w.fireballs.length || w.dragons.length || w.lobs.length || w.ufos.some(up) || w.balls.length || w.missiles.length || w.kitties.some(up) || w.reindeer.some(up) || w.villains.some(up) || w.mega?.length || w.zships?.length || tricksUp(w) || run.boss; };
 // What the realistic water foams around: x, y, radius, how strongly, wake length (5 numbers each)
 const dry = x => !!THEMES[course()[stageIndex((x - WORLD.START_X) / PX)]?.theme]?.ground;
