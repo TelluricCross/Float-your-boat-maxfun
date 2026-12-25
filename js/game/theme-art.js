@@ -9,6 +9,7 @@ import { candyDecor, drawGumdrop } from './candy.js';
 import { installMegaDecor } from './mega-art.js';
 import { MEGA_ROCKS } from './mega-hazards.js';
 import { TRICK_ROCKS } from './tricks-art.js';
+import { PRINT_ROCKS } from './print-art.js';
 import { FISH_ROCKS } from './fishrun.js';
 
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -246,7 +247,7 @@ Object.assign(DECOR, {
 });
 
 Object.assign(DECOR, DECOR_X);
-installMegaDecor(DECOR); Object.assign(ROCK_X, MEGA_ROCKS, FISH_ROCKS, TRICK_ROCKS);
+installMegaDecor(DECOR); Object.assign(ROCK_X, MEGA_ROCKS, FISH_ROCKS, TRICK_ROCKS, PRINT_ROCKS);
 DECOR.candy = candyDecor; // Candy Factory: lollipop trees, gumdrop bushes, candy-cane smokestacks, the Gingerbread Crew
 export function drawDecor(g, x0, x1, tree, t) {
   for (let i = Math.floor(x0 / 70); i <= x1 / 70; i++) {

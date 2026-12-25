@@ -5,6 +5,7 @@
 // The engine passes an `api` with its damage and effect helpers:
 //   hit(block, dmg, at, shake), burst(x, y, color, n, big), ring(x, y), toast(text), shake(s),
 //   narrate(event, data), damageRock(rock, n), coins(x, y, n), blockR
+import { FILAMENT } from './print-art.js';
 import { villainSay } from './villain-lines.js';
 import { boomFx } from './explosions.js';
 import { Z_SHOT_FX } from './new-stages-art.js';
@@ -381,6 +382,7 @@ function updateLobs(run, dt, api) {
     else if (l.kind === 'gumdrop') { api.burst(l.tx, l.ty, l.color || '#ff4f8b', 8, true); boomFx(run, l.tx, l.ty, l.rad * 1.1, 'candy'); sfx.boom(l.tx, l.ty); sfx.splat(l.tx, l.ty); }
     else if (Z_SHOT_FX[l.kind]) { for (const c of Z_SHOT_FX[l.kind]) api.burst(l.tx, l.ty, c, l.kind === 'firework' ? 10 : 9, true); boomFx(run, l.tx, l.ty, l.rad * 1.1, l.kind === 'firework' ? 'party' : hits ? 'dust' : 'water'); (l.kind === 'firework' ? sfx.explosion : sfx.boulderLand)(l.tx, l.ty, hits > 0); }
     else if (l.kind === 'magnet') { api.burst(l.tx, l.ty, '#c8242c', 12, true); api.burst(l.tx, l.ty, '#e8eef4', 10, true); sfx.clang(l.tx, l.ty); }
+    else if (l.kind === 'print') { for (let i = -1; i < 2; i++) api.burst(l.tx, l.ty, FILAMENT[(l.ci + i + 6) % 6], i ? 5 : 12, true); boomFx(run, l.tx, l.ty, l.rad * 1.15, hits ? 'fire' : 'water'); (hits ? sfx.explosion : sfx.splash)(l.tx, l.ty); }
     else if (l.kind === 'ice') { api.burst(l.tx, l.ty, '#bfe8ff', 12, true); boomFx(run, l.tx, l.ty, l.rad * 1.1, 'ice'); sfx.clang(l.tx, l.ty); }
     else if (l.kind === 'coin') { api.burst(l.tx, l.ty, '#ffd84a', 12, true); boomFx(run, l.tx, l.ty, l.rad, 'gold'); sfx.coin?.(3); }
     else if (l.kind === 'honey') { api.burst(l.tx, l.ty, '#ffb21a', 14, true); sfx.splat(l.tx, l.ty); }
@@ -395,6 +397,8 @@ function updateLobs(run, dt, api) {
     } else { boomFx(run, l.tx, l.ty, l.rad * 1.1, hits ? 'dust' : 'water'); sfx.boulderLand(l.tx, l.ty, hits > 0); }
     if (hits) api.shake(0.3);
     api.narrate(l.kind, { hit: hits > 0, roof, broke });
+    // one of Maestro Filament's big prints that misses floats on as an obstacle
+    if (l.kind === 'print' && l.big && !hits && l.ty > topBank(l.tx) + 40 && l.ty < bottomBank(l.tx) - 40 && !w.rocks.some(r => Math.abs(r.x - l.tx) < 100 && Math.abs(r.y - l.ty) < 100)) w.rocks.push({ x: l.tx, y: l.ty, R: 34, pts: Array(9).fill(1), hp: 80, max: 80, style: 'printed', hue: l.ci, model: l.model, ci: l.ci });
     // a boulder that misses lands in the river and stays there as a rock
     if (l.kind === 'boulder' && !hits && l.ty > topBank(l.tx) + 40 && l.ty < bottomBank(l.tx) - 40 &&
         !w.rocks.some(r => Math.abs(r.x - l.tx) < 90 && Math.abs(r.y - l.ty) < 90)) {

@@ -1,9 +1,12 @@
 // 🌅 Where your boat sails behind the Build screen (riverbg.js): the usual river, or one of the chill stages seen from the side.
 // A scene gives: back (sky, land and water), mid (what passes behind your boat), front (what passes in front of it, and the near
 // waves), and tint (the light that falls on the boat; none = daylight). To add one: write it here and put it in SCENES.
-// They all get E = { g, W, H, T (seconds) }.
+// They all get E = { g, W, H, T (seconds), live (false: a little picture for the picker), clear (true: the menus have faded away),
+// bow (where the front of your boat is) }. A scene can also have ship: { at, size } (where your boat goes, and how big) and jolt(E) (a knock it gets).
 import { gnome34, NEON } from '../game/gnome34.js';
 import { CHILL_SCENES } from './scenes-chill.js';
+import { windowGnome } from './windowgnome.js';
+import { PRINT_VIEW } from './scene-print.js';
 
 const TAU = Math.PI * 2, { sin, cos, abs, max, min, floor, PI } = Math;
 const hash = n => { const s = sin(n * 127.1) * 43758.5453; return s - floor(s); };
@@ -108,9 +111,9 @@ const beta = {
   front(E) { // in front of it: a coin trail, one or two up close, the speedboat, and the waves
     const { g, W, H, T } = E, wave = (y, amp, len, sp, col, c) => { const f = x => { const u = (x + T * sp) / len; return y + sin(u) * amp + sin(u * 2.1 + T) * amp * 0.5; }; g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, f(x)); g.lineTo(W, H); g.fill(); g.lineWidth = 1.6; g.strokeStyle = c; g.beginPath(); for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, f(x)); g.stroke(); };
     wave(H * 0.825, 4, 46, 95, 'rgba(38,48,140,.9)', 'rgba(120,220,255,.6)'); row(E, 640, 105, 200, (x, n) => { for (let i = 0; i < 6; i++) { const cx = x + i * 27, cy = H * 0.862 - sin(i / 5 * PI) * H * 0.03 + sin(T * 3 + i) * 2, w = abs(cos(T * 3.2 + i * 0.5)) * 8.5 + 1; halo(g, '#ffd23a', cx, cy, 17, 0.4); dot(g, '#8a5a0a', cx, cy, w + 1, 9.5); dot(g, '#ffd23a', cx, cy, w, 8.5); if (w > 5) dot(g, '#fff2a0', cx - w * 0.3, cy - 2.6, w * 0.24, 2.4); } }); // (double coins)
-    const L = W + 1000, a = T * 92; speedboat(g, (a % L) - 300, H * 0.888, H * 0.0025, floor(a / L) * 3 + 2, T); wave(H * 0.897, 5, 62, 150, 'rgba(26,32,108,.94)', 'rgba(255,90,216,.55)'); row(E, 830, 128, 180, (x, n) => ringer(g, x + 420, H * 0.955, H * 0.0031, n * 5 + 3, T)); wave(H * 0.965, 6, 80, 220, '#12164e', 'rgba(122,255,190,.5)');
+    const L = W + 1000, a = T * 92; speedboat(g, (a % L) - 300, H * 0.888, H * 0.0025, floor(a / L) * 3 + 2, T); wave(H * 0.897, 5, 62, 150, 'rgba(26,32,108,.94)', 'rgba(255,90,216,.55)'); row(E, 830, 128, 180, (x, n) => ringer(g, x + 420, H * 0.955, H * 0.0031, n * 5 + 3, T)); wave(H * 0.965, 6, 80, 220, '#12164e', 'rgba(122,255,190,.5)'); windowGnome(E);
   },
 };
 
-export const SCENES = { river: { name: 'The River', icon: '🏞️' }, gnomecyber: beta, ...CHILL_SCENES };
+export const SCENES = { river: { name: 'The River', icon: '🏞️' }, gnomecyber: beta, printlair: PRINT_VIEW, ...CHILL_SCENES };
 export const sceneOf = id => (Object.hasOwn(SCENES, id) ? SCENES[id] : SCENES.river);

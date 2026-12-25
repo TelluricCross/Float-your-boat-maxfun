@@ -392,6 +392,23 @@ export const sfx = {
     const p = place(x, y), t = now(), o = out(p.vol * 0.6, p.pan);
     for (let i = 0; i < 4; i++) { noise(t + i * 0.16, 0.06, o, { freq: 1300, q: 3, vol: 0.6 }); osc('sine', 260, t + i * 0.16, 0.05, o, { vol: 0.25 }); }
   },
+  glass() { // a beak on a window: one small bright tap
+    if (!ready() || !sfxOn()) return; const t = now(), o = out(0.3), k = r(0.96, 1.05);
+    noise(t, 0.02, o, { freq: 5200, q: 1.2, vol: 0.9, a: 0.001 }); osc('sine', 2350 * k, t, 0.07, o, { to: 2100 * k, vol: 0.5, a: 0.001 }); osc('triangle', 940 * k, t, 0.05, o, { vol: 0.4, a: 0.001 });
+  },
+  spray() { // one squirt from a spray bottle
+    if (!ready() || !sfxOn()) return; const t = now(), o = out(0.24); noise(t, 0.16, o, { type: 'highpass', freq: 3600, to: 6500, vol: 0.9, a: 0.012 }); osc('triangle', 520, t, 0.04, o, { to: 300, vol: 0.3 });
+  },
+  wipe(n = 0) { // a cloth squeaking over wet glass
+    if (!ready() || !sfxOn()) return; const t = now(), o = out(0.13), k = r(0.94, 1.06) * (n % 2 ? 1.16 : 1); osc('sine', 880 * k, t, 0.2, o, { to: 1500 * k, vol: 0.7, a: 0.03 }); noise(t, 0.22, o, { freq: 2600, q: 0.8, vol: 0.35, a: 0.04 });
+  },
+  shine() { // spotless: ting!
+    if (!ready() || !sfxOn()) return; const t = now(), o = out(0.2); for (const [f, at] of [[1568, 0], [2093, 0.08], [3136, 0.16]]) osc('sine', f, t + at, 0.6, o, { vol: 0.5, a: 0.004 });
+  },
+  cardinal() { // cheer, cheer, birdy-birdy: slow falling whistles, then quick ones
+    if (!ready() || !sfxOn() || !allow('cardinal', 1)) return; const t = now() + 0.1, o = out(0.16);
+    for (const [at, len, hi, lo] of [[0, 0.34, 4300, 2000], [0.42, 0.34, 4300, 2000], [0.86, 0.13, 2300, 3300], [1.03, 0.13, 2300, 3300], [1.2, 0.13, 2300, 3300], [1.37, 0.13, 2300, 3300]]) osc('sine', hi, t + at, len, o, { to: lo, vol: 0.55, a: 0.03 });
+  },
   // ---- stages added in 3.0 ----
   zap(x, y) { // lightning charging up: a rising crackle
     if (!ready() || !sfxOn() || !allow('zap', 2)) return;

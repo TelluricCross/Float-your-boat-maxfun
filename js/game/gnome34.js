@@ -181,3 +181,11 @@ export function deckGnome34(g, x, y, hat, k, t, throwing, extra = {}) {
   gnome34(g, x, y + 3 * k, k * 0.32, hat, t, { hat, skin: hat, shirt: extra.shirt && extra.shirt !== '#ffd2b0' ? extra.shirt : null, trunks: '#2f6fd4',
     shades: extra.shades ? '#111' : null, chain: extra.chain, lei: extra.lei, captain: extra.captain, arms: throwing ? 'throw' : 'wave', shadow: true });
 }
+/* ---------- 🐾 the Cyber Gnome pet: riding a hoverboard, facing you (about 46 units tall, the board at y = 15) ---------- */
+export function hoverGnome(g, t) {
+  const tilt = Math.sin(t * 2.5) * 0.07, up = Math.sin(t * 5) * 0.8; g.save(); g.lineCap = 'round'; for (let i = 0; i < 2; i++) { const p = (t * 0.8 + i * 0.5) % 1; g.strokeStyle = `rgba(61,240,255,${0.6 * (1 - p)})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 19, 13 + p * 13, 3.6 + p * 4, 0, 0, 7); g.stroke(); }
+  const q = g.createRadialGradient(0, 18, 0, 0, 18, 22); q.addColorStop(0, 'rgba(122,255,240,.75)'); q.addColorStop(1, 'rgba(61,240,255,0)'); g.save(); g.translate(0, 18); g.scale(1, 0.34); g.translate(0, -18); g.fillStyle = q; circle(g, 0, 18, 22); g.restore(); g.translate(0, up); g.rotate(tilt);
+  for (const s of [-1, 1]) { const f = 4.4 + Math.sin(t * 25 + s) * 0.8; g.fillStyle = 'rgba(61,240,255,.6)'; ell(g, s * 12.5, 16.6, 3.4, f); g.fillStyle = '#ffffff'; ell(g, s * 12.5, 15.6, 1.7, f * 0.6); }
+  const b = g.createLinearGradient(0, 8, 0, 15); b.addColorStop(0, '#4a4a78'); b.addColorStop(1, '#14142a'); g.fillStyle = b; g.strokeStyle = '#ff3df0'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-22, 10.4); g.quadraticCurveTo(-24.6, 7.4, -21, 8.2); g.lineTo(21, 8.2); g.quadraticCurveTo(24.6, 7.4, 22, 10.4); g.quadraticCurveTo(15, 15.8, 0, 15.8); g.quadraticCurveTo(-15, 15.8, -22, 10.4); g.closePath(); g.fill(); g.stroke();
+  for (let i = -3; i <= 3; i++) { g.fillStyle = (Math.floor(t * 6) + i + 9) % 4 ? '#7aff5a' : '#ffffff'; ell(g, i * 4.6, 13 - Math.abs(i) * 0.36, 1.1, 0.8); } gnome34(g, 0, 11, 0.5, 0, t, { cyber: true, shadow: false }); g.restore();
+}

@@ -128,6 +128,7 @@ Object.assign(MEGA_THEMES, {
   octavialair: T("Octavia's Dome", 'reef', 'coral', '#ffd23a', C('#1e2c4a', '#3a5a7a', '#1a6ab0', '#105298', '#c85ab8'), { rocks: 0.09, villainCount: 3, villainSkin: 'octavia', lilies: 0.03, lilySkin: 'bubble' }),
   bullionlair: T('Bullion Vault', 'goldrush', 'crate', '#ffd84a', C('#3a3020', '#6a5a38', '#3a6a7a', '#2a5262', '#d4a52a'), { rocks: 0.1, villainCount: 3, villainSkin: 'bullion' }),
   shadelair:  T('Shadow Spire', 'haunted', 'lair', '#6a4a9a', C('#14101e', '#2a2238', '#1e2440', '#141a32', '#b48cff'), { rocks: 0.08, villainCount: 3, villainSkin: 'shade', dark: true }),
+  printlair:  T('Filament Foundry', 'scifi', 'printer', '#ff8a2a', C('#33424e', '#5c7284', '#1f98a6', '#167684', '#ff8a2a'), { rocks: 0.07, villainCount: 3, villainSkin: 'filament' }),
   sweetlair:  T('Sugar Rush Lab', 'candy', 'cupcake', '#7ad8ff', C('#ffe6f0', '#fff6fa', '#c88ae0', '#a870c8', '#ff7ab8'), { rocks: 0.1, villainCount: 3, villainSkin: 'sweet' }),
 });
 Object.assign(MEGA_THEMES, NEW_THEMES); // 97 more stages (new-themes.js)
@@ -279,5 +280,6 @@ Object.assign(MEGA_LINES, {
   octavialair: ["Octavia's Dome. Queen Octavia has eight arms and all of them want your boat.", "Tentacles from below. Royalty from above. Panic in the middle."],
   bullionlair: ["Bullion Vault. Baron Bullion pays his debts in sacks of gold. Thrown at your face.", "Money can't buy happiness. It can dent a hull, though."],
   shadelair: ["Shadow Spire. The Shade hunts in the dark. Those glowing orbs? They're looking for you.", "Can't see a thing. The Shade can see you fine."],
+  printlair: ["Filament Foundry. Maestro Filament 3D prints boats, barrels and sharks, and then he throws them at you.", "He could print anything in the world. He chose ammunition."],
   sweetlair: ["Sugar Rush Lab. Doctor Sweettooth's gumdrop bombs are sweet, sticky and very explosive.", "Mind your fillings. And your hull."],
 });

@@ -3,6 +3,7 @@
 import { skin, lightSprite } from './mobshade.js';
 import { saver } from '../power.js';
 import { drawPeacock, drawWhiteTiger } from './royal-art.js'; // (stage animals on ice floes)
+import { hoverGnome } from './gnome34.js';
 import { HEADS, HEAD_SKIN, HOOFED, SHORT, BODIES, CLAWED, turtle, ray, penguin, pangolin } from './pet-heads.js'; // (animals with a head or build of their own)
 const PI = Math.PI, TAU = PI * 2;
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
@@ -283,11 +284,11 @@ function gothSloth(g, p, t) { const hy = -7; for (const s of [-1, 1]) curve(g, d
 
 /* ---------- which build each pet has ---------- */
 const BIRD = new Set(['duck', 'penguin', 'chick', 'owl', 'puffin', 'phoenix', 'parrot', 'flamingo', 'swan', 'pelican', 'toucan', 'goldenduck']);
-const KIND = { peacock: (g, p, t) => drawPeacock(g, t), whitetiger: (g, p, t) => drawWhiteTiger(g, t), platypus: furry, goldfish: fish, clownfish: fish, koi: fish, puffer: fish, fp_puffer: fish, fp_sword: fish, narwhal: whale, starwhale: whale, shark: whale, manatee: whale, octopus, kraken: octopus, jelly, crab, turtle, crystalturtle: turtle, penguin, pangolin, stingray: ray, snail, seahorse, ghost: soft, lavaslime: soft, frog: soft, frogprince: soft, axolotl: soft, cloudpuff: soft, bee: bug, ladybug: bug, gothsloth: gothSloth };
+const KIND = { cybergnome: (g, p, t) => hoverGnome(g, t), peacock: (g, p, t) => drawPeacock(g, t), whitetiger: (g, p, t) => drawWhiteTiger(g, t), platypus: furry, goldfish: fish, clownfish: fish, koi: fish, puffer: fish, fp_puffer: fish, fp_sword: fish, narwhal: whale, starwhale: whale, shark: whale, manatee: whale, octopus, kraken: octopus, jelly, crab, turtle, crystalturtle: turtle, penguin, pangolin, stingray: ray, snail, seahorse, ghost: soft, lavaslime: soft, frog: soft, frogprince: soft, axolotl: soft, cloudpuff: soft, bee: bug, ladybug: bug, gothsloth: gothSloth };
 const SIDE = new Set([fish, whale, seahorse]);
 export function drawKind(g, p, t, water) {
   const f = KIND[p.id] || (BIRD.has(p.id) ? bird : furry), side = SIDE.has(f); g.lineCap = 'round'; g.lineJoin = 'round';
-  if (water && p.ride !== 'dinghy' && p.ride !== 'ice') ripples(g, t); if (water && p.ride === 'dinghy') { ripples(g, t, 21, 14); }
+  if (water && p.ride !== 'dinghy' && p.ride !== 'ice' && p.ride !== 'hover') ripples(g, t); if (water && p.ride === 'dinghy') { ripples(g, t, 21, 14); }
   if (p.ride === 'tube') tube(g, p, PI, TAU); if (p.ride === 'dinghy') dinghyBack(g);
   if (has(p, 'ghost')) g.globalAlpha *= 0.92; g.save(); if (f === furry && p.id === 'platypus') { const q = { ...p, face: 'dog' }; furry(g, q, t); g.save(); g.translate(0, -1); g.rotate(Math.sin(t * 0.8 + p.id.length) * 0.07); g.fillStyle = '#26262c'; ell(g, 0, -1.4, 8.6, 3.4); g.fillStyle = '#4e4e58'; ell(g, 0, -2.4, 8, 2.8); g.fillStyle = '#1a1a1e'; for (const s of [-1, 1]) ell(g, s * 1.8, -3, 0.6, 0.8); g.restore(); } else f(g, p, t); g.restore();
   if (p.ride === 'tube') { tube(g, p, 0, PI); skin(g, 'wet', 0, 11, 20, 5, 40, 0.5); } if (p.ride === 'dinghy') { dinghyFront(g, p, t); skin(g, 'wood', 0, 12.4, 21, 7, 30, 0.8); }

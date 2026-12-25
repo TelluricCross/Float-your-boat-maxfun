@@ -17,7 +17,7 @@ import { drawPet, PET_BY_ID } from '../game/pets.js';
 const SHARP = 1.3, FPS = 20, STEADY = 1300; // blur, frames a second, how long the menus stay solid after a touch (ms)
 const IDLE = 8200; // nobody touches Build for this long: the menus fade away and the picture comes into focus (body.bidle). With the 1.8 s that takes, it is all there after 10 s
 const SOFT = 0.3; let K = SOFT, foc = 0; // painted at this share of the screen's size; foc: 0 = out of focus behind the menus, 1 = sharp
-let cv, g, W = 0, H = 0, T = 0;
+let cv, g, W = 0, H = 0, T = 0, posing = false; // posing: painting a little picture for the picker, not the real view
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const tile = (x0, gap, span, f) => { for (let i = Math.floor((x0 - span) / gap); i * gap < x0 + W + span; i++) f(i * gap - x0, hash(i), hash(i + 0.37), i); };
 function hills(off, base, amp, len, col) { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 12; x += 12) { const u = (x + off) / len; g.lineTo(x, base - amp * (0.5 + 0.32 * Math.sin(u) + 0.2 * Math.sin(u * 2.3 + 1) + 0.12 * Math.sin(u * 5.1))); } g.lineTo(W, H); g.fill(); }
@@ -67,10 +67,10 @@ function day(t) {
 }
 // everything, in order: the scene's far side, your boat with its wake and pet, the scene's near side
 function all(t, id) {
-  T = t; const here = sceneOf(id), E = { g, W, H, T }; g.save(); if (here.back) { here.back(E); here.mid(E); } else day(t); g.restore();
-  const V = shipFor(design().length), P = shipSize(V, ease(foc)), half = V.half * P, bx = W * 0.5, by = H * 0.8, S = Math.min(P * 0.8, H * 0.08); g.fillStyle = 'rgba(8,50,80,.3)'; g.beginPath(); g.ellipse(bx, by + P * 0.24, half * 1.04, P * 0.42, 0, 0, 7); g.fill(); boat(bx, by, P, V, here.tint);
+  T = t; const here = sceneOf(id), E = { g, W, H, T, live: !posing, clear: foc >= 1 }, V = shipFor(design().length), Y = here.ship || { at: 0.5, size: 1 }, P = shipSize(V, ease(foc)) * Y.size, half = V.half * P, by = H * 0.8; E.bow = W * Y.at + half * 0.92; const bx = W * Y.at - (here.jolt ? here.jolt(E) : 0); g.save(); if (here.back) { here.back(E); here.mid(E); } else day(t); g.restore();
+  const S = Math.min(P * 0.8, H * 0.08); g.fillStyle = 'rgba(8,50,80,.3)'; g.beginPath(); g.ellipse(bx, by + P * 0.24, half * 1.04, P * 0.42, 0, 0, 7); g.fill(); boat(bx, by, P, V, here.tint);
   for (let i = 0; i < 9; i++) { const k = (t * 0.55 + i / 9) % 1; g.fillStyle = `rgba(255,255,255,${0.75 * (1 - k)})`; g.beginPath(); g.ellipse(bx - half - k * S * 7, by + S * 0.12 + Math.sin(i * 3) * 4, S * (0.35 + k * 0.7), S * 0.22, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(bx + half * (V.half < 5 ? 1 : 0.87) + S * 0.9 - k * S * 2.4, by + S * 0.05 - Math.sin(k * 3.1) * S * 0.5, S * 0.3 * (1 - k * 0.5), S * 0.22, 0, 0, 7); g.fill(); }
-  wake(bx - half * 0.98, bx + half * 0.8, by, t); const pet = PET_BY_ID[meta.pets.sel], Z = H * 0.055 * (1 + 0.42 * ease(foc)); if (pet) drawPet(g, pet, Math.min(bx + half + P * (V.half < 5 ? 1.6 : 0.4) + Z * 2.4, W - Z * 1.7), by - Z * (pet.ride === 'swim' ? 0.55 : pet.ride === 'back' ? 0.3 : 1.05), Z * 3 / 40, t); // (and your pet, out in front)
+  wake(bx - half * 0.98, bx + half * 0.8, by, t); const pet = PET_BY_ID[meta.pets.sel], Z = H * 0.055 * (1 + 0.42 * ease(foc)); if (pet) drawPet(g, pet, here.ship ? bx - half * 0.15 : Math.min(bx + half + P * (V.half < 5 ? 1.6 : 0.4) + Z * 2.4, W - Z * 1.7), by + (here.ship ? Z * 0.62 : 0) - Z * (pet.ride === 'swim' ? 0.55 : pet.ride === 'back' ? 0.3 : 1.05), Z * 3 / 40, t); // (and your pet, out in front; alongside where something's coming at the bow)
   if (here.front) { g.save(); here.front(E); g.restore(); return; }
   wave(H * 0.825, 4, 46, 95, 'rgba(50,150,196,.92)'); wave(H * 0.88, 5, 62, 150, 'rgba(34,122,172,.95)'); wave(H * 0.945, 6, 80, 220, '#175f90');
 }
@@ -82,7 +82,7 @@ function paint(t) {
 }
 
 // 🌅 the picker (the View button under the boat grid): a picture of your boat in each place. Choosing one shows it straight away
-function snap(c, id) { const was = [g, K, foc]; g = c.getContext('2d'); W = innerWidth; H = innerHeight; K = c.width / W; c.height = Math.round(H * K); foc = 1; g.setTransform(K, 0, 0, K, 0, 0); try { all(7.3 + performance.now() / 1000, id); } finally { [g, K, foc] = was; } }
+function snap(c, id) { const was = [g, K, foc]; g = c.getContext('2d'); W = innerWidth; H = innerHeight; K = c.width / W; c.height = Math.round(H * K); foc = 1; posing = true; g.setTransform(K, 0, 0, K, 0, 0); try { all(7.3 + performance.now() / 1000, id); } finally { [g, K, foc] = was; posing = false; } }
 export function pickScene() {
   const now = sceneOf(save.bgScene), n = Object.keys(SCENES).length; openModal(`<h2>🌅 Pick a view</h2><p class="info">Your boat sails here behind the Build screen. Leave the menus alone for 10 seconds to watch. There are ${n} places to choose from.</p><button class="tb" id="anyScene">🎲 Surprise me</button><div class="scenes">${Object.entries(SCENES).map(([id, S]) => `<button class="scene${S === now ? ' on' : ''}" data-scene="${id}"><canvas width="480" height="222"></canvas><b>${S.icon} ${S.name}</b><span>${S === now ? '✓ Here now' : ''}</span></button>`).join('')}</div><button class="big" data-close>Close</button>`);
   const go = id => { eyes.disconnect(); forgetStrips(); save.bgScene = id; persist(); closeModal(); last = 0; if (on) setTimeout(() => sleep(true), 60); }, cards = [...document.querySelectorAll('#mc .scene')];

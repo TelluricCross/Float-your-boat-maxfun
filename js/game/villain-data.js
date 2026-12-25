@@ -13,6 +13,7 @@ export const SUPERVILLAINS = {
   octavia: { name: 'Queen Octavia',      shot: 'tentacle', dmg: 34, rad: 36, every: 2.9, c1: '#7a2a8a', c2: '#c85ab8', c3: '#ffd23a', say: '#c84a9a' },
   bullion: { name: 'Baron Bullion',      shot: 'coin',     dmg: 32, rad: 34, every: 2.6, c1: '#2a2a2e', c2: '#d4a52a', c3: '#fff2a0', say: '#e0a01a' },
   shade:   { name: 'The Shade',          shot: 'missile',  every: 2.6, c1: '#14101e', c2: '#2a2238', c3: '#b48cff', say: '#8a5af0' },
+  filament:{ name: 'Maestro Filament',   shot: 'print',    dmg: 34, rad: 38, every: 2.7, c1: '#7a4ab0', c2: '#f4efe6', c3: '#ff8a2a', say: '#ff7a1a' },
   sweet:   { name: 'Doctor Sweettooth',  shot: 'gumdrop',  dmg: 32, rad: 36, every: 2.6, c1: '#ff7ab8', c2: '#ffffff', c3: '#e8323c', say: '#ff5a9a' },
 };
-export const SV_SHOTS = new Set(['magnet', 'ice', 'coin']); // lob kinds drawn by villain-art.js
+export const SV_SHOTS = new Set(['magnet', 'ice', 'coin', 'print']); // lob kinds drawn by villain-art.js

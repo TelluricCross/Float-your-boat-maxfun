@@ -62,6 +62,12 @@ const L = {
     taunt: ['I have been standing behind you since stage one.', 'I know what you forgot to pack.', 'There is nobody in this cloak. Not even me.', 'The night has a thousand eyes. Two are mine.', 'I am afraid of nothing. And moths.', 'I practised that laugh all week.', 'Your shadow says hello. It works for me now.', 'It is very hard to find a night light out here.'],
     hit: ['Did you feel that? Good.', 'The dark sends its regards.', 'Now you know how the candle felt.'], ouch: ['Ah! Bright! Too bright!', 'You hit me? But I am mostly fog!', 'That tickled. In a haunting way.'],
     leave: ['I was never here.', 'Sleep well. Or don\'t.', 'It is almost sunrise. Awkward. Bye.'] },
+  filament: {
+    intro: ['Maestro Filament! Artist! Visionary! Slightly melted!', 'Ah, a boat! I was just printing one. Smaller. Angrier.', 'Welcome to my gallery! Everything must go. AT YOU.'],
+    fire: ['Fresh off the bed!', 'Mind out, it is still warm!', 'My finest work! CATCH!', 'Three hours to print, one second to throw!', 'Limited edition! One per boat!', 'Zero supports! Zero mercy!', 'Special delivery, some assembly NOT required!'],
+    taunt: ['I printed this moustache myself.', 'My hair is ninety percent infill.', 'It said four minutes left. That was yesterday.', 'I do not make mistakes. I make spaghetti.', 'Your boat has terrible layer lines.', 'I levelled the bed this morning. I feel INVINCIBLE.', 'I once printed a printer. It is my nephew now.', 'You were built? By HAND? How rustic.', 'First layer looks good. The first layer always looks good.', 'I am out of orange. Somebody will pay for that.'],
+    hit: ['Perfect adhesion!', 'It sticks! At last, something sticks!', 'Magnifique! Print it again!'], ouch: ['You have ruined the first layer!', 'My nozzle! It is CLOGGED!', 'Eleven hours of printing, GONE!'],
+    leave: ['I must go. It is stringing again.', 'Print failed! I shall return at a higher temperature!', 'Paused! Not cancelled! PAUSED!'] },
   sweet: {
     intro: ['Doctor Sweettooth! And how are WE today? Sticky?', 'Say aaah! No, louder. Scream it.', 'You are overdue for a check-up, my little gumdrop.'],
     fire: ['SWEET DREAMS!', 'Open wide!', 'Sugar rush!', 'This will only hurt a lot!', 'A spoonful of doom!', 'Candy is dandy! This is not!'],

@@ -7,6 +7,7 @@ import { THEMES } from '../config.js';
 import { PET_BY_ID, drawPet } from '../game/pets.js';
 import { gnome34 } from '../game/gnome34.js';
 import { PROPS, dk, lt, blend, hash } from './scene-props.js';
+import { cardinal } from './cardinal.js';
 import { bridgeSide, pancake } from '../game/michigan-art.js'; // (it also adds its landmarks to PROPS)
 
 const { sin, cos, PI, abs, floor, max, min } = Math, TAU = PI * 2;
@@ -48,7 +49,7 @@ const RECIPES = {
   c_turtlestars: V('🌌', 'space', 'spires', ['crystal'], ['crystal', 'rocks', 'planet'], ['planet', 'crystal'], ['turtle', 'crystalturtle'], ['comets', 'sparkle'], { lights: 'star' }),
   c_ottersnow: V('⛄', 'snow', 'peaks', ['snowpine'], ['snowman', 'snowpine', 'rocks'], ['igloo', 'snowman'], ['otter', 'seaotter'], ['snow', 'snow']),
   c_pandamist: V('⛰️', 'mist', 'karst', ['bamboo'], ['toro', 'bamboo', 'rocks'], ['torii', 'pagoda'], ['panda', 'redpanda'], ['mist', 'leaves'], { lily: 1 }),
-  c_michigan: V('🦚', 'snow', 'mackinac', ['snowpine'], ['iceshanty', 'deer', 'petoskey', 'mitten', 'snowpine'], ['bigred', 'misign'], ['peacock', 'whitetiger'], ['snow', 'snow'], { lily: 'ice', low: 0.62 }),
+  c_michigan: V('🦚', 'snow', 'mackinac', ['snowpine'], ['iceshanty', 'deer', 'petoskey', 'mitten', 'snowpine'], ['bigred', 'misign'], ['peacock', 'whitetiger'], ['snow', 'snow'], { lily: 'ice', low: 0.62, bird: 1 }),
   c_everybody: V('🎉', 'bath', 'castles', ['candytree', 'balloon'], ['balloon', 'flag', 'teacup'], ['hotair', 'slide'], ['kitty', 'puppy', 'bunny', 'panda', 'penguin', 'unicorn', 'dragon', 'capybara'], ['confetti', 'hearts']),
   capysprings: V('♨️', 'day', 'karst', ['bamboo', 'round'], ['hotspring', 'toro', 'rocks'], ['hotspring', 'pagoda'], ['capybara'], ['steam', 'steam'], { lily: 1 }),
   turtletide: V('🐢', 'day', 'islands', ['palm'], ['coral', 'rocks', 'bush'], ['hammock', 'sandcastle'], ['turtle', 'crystalturtle', 'crab'], ['gulls', 'bubbles'], { lily: 'bubble' }),
@@ -180,12 +181,12 @@ function view(id, R) {
     mid(E) {
       const { g, H, T } = E; if (R.lily) row(E, R.lily === 2 ? 74 : 122, 58 * slow, 40, (x, i) => { const y = H * (0.71 + hash(i * 2) * 0.045); if (R.lily === 'ice') { g.save(); g.translate(x, y); g.scale(1, 0.34); pancake(g, { x: 0, y: 0, a: 0, r: 13 + hash(i) * 12, hue: abs(i) % 5 }, 0); g.restore(); } else if (R.lily === 'bubble') { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, 6 + hash(i) * 7, 0, TAU); g.stroke(); dot(g, 'rgba(255,255,255,.2)', x, y, 6 + hash(i) * 7); dot(g, '#ffffff', x - 3, y - 4, 1.8); } else { dot(g, light('#2f7a3c'), x + 1, y + 1.6, 17, 5); dot(g, light('#5cb85a'), x, y, 16, 4.4); if (hash(i * 3) > 0.4) { for (let k = -2; k < 3; k++) dot(g, k % 2 ? '#ffffff' : '#ffb0d4', x + k * 3, y - 5 + abs(k), 2.6, 5, k * 0.35); dot(g, '#ffd84a', x, y - 4, 2, 1.6); } } });
       if (R.hoops) row(E, 560, 58 * slow, 120, x => { const r = H * 0.13, y = H * 0.745; const Cs = R.hoops === 'prism' ? ['#ff6a8a', '#ffd23a', '#5ad8ff', '#b06aff'] : R.hoops === 'neon' ? ['#3df0ff', '#ffffff'] : ['#ffffff', '#a8e8ff', '#ffc8e8']; Cs.forEach((q, i) => { g.strokeStyle = q; g.lineWidth = H * 0.0115; g.globalAlpha = 0.92; g.beginPath(); g.ellipse(x, y - r * 0.5, r * 0.62 - i * H * 0.011, r - i * H * 0.011, 0, PI * 0.8, PI * 2.2); g.stroke(); }); g.globalAlpha = 1; });
-      if (R.lights) row(E, R.lights === 2 ? 92 : 168, 60 * slow, 40, (x, i) => light1(E, R, x + hash(i) * 50, H * (0.715 + hash(i * 3) * 0.04), H * 0.03, i)); row(E, 188, 54 * slow, 110, (x, i) => swimmer(E, R, x + hash(i * 4.1) * 60, H * (0.742 + hash(i * 2.7) * 0.022), H * 0.0036, i)); for (const n of new Set(R.fx)) if (!['comets', 'fireworks', 'skylanterns'].includes(n)) AIR[n](E, false);
+      if (R.lights) row(E, R.lights === 2 ? 92 : 168, 60 * slow, 40, (x, i) => light1(E, R, x + hash(i) * 50, H * (0.715 + hash(i * 3) * 0.04), H * 0.03, i)); row(E, 188, 54 * slow, 110, (x, i) => swimmer(E, R, x + hash(i * 4.1) * 60, H * (0.742 + hash(i * 2.7) * 0.022), H * 0.0036, i)); for (const n of new Set(R.fx)) if (!['comets', 'fireworks', 'skylanterns'].includes(n)) AIR[n](E, false); if (R.bird) cardinal(E, true);
     },
     front(E) {
       const { g, W, H, T } = E, wave = (y, amp, len, sp, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 10; x += 10) { const u = (x + T * sp * slow) / len; g.lineTo(x, y + sin(u) * amp + sin(u * 2.1 + T) * amp * 0.5); } g.lineTo(W, H); g.fill(); }; const m = blend(W1, W2, 0.5);
       wave(H * 0.825, 4, 46, 95, m); row(E, 700, 104 * slow, 200, x => { for (let i = 0; i < 6; i++) { const cx = x + 380 + i * 27, cy = H * 0.862 - sin(i / 5 * PI) * H * 0.03 + sin(T * 3 + i) * 2, w = abs(cos(T * 3.2 + i * 0.5)) * 8 + 1; dot(g, '#8a5a0a', cx, cy, w + 1, 9); dot(g, '#ffd23a', cx, cy, w, 8); if (w > 5) dot(g, '#fff2a0', cx - w * 0.3, cy - 2.6, w * 0.24, 2.4); } });
-      wave(H * 0.892, 5, 62, 150, W2); if (R.lights) row(E, 460, 126 * slow, 50, (x, i) => light1(E, R, x + 200, H * 0.915, H * 0.052, i + 7)); row(E, 470, 122 * slow, 190, (x, i) => swimmer(E, R, x, H * 0.928, H * 0.0054, i + 101)); wave(H * 0.965, 6, 80, 220, dk(W2, 0.22)); for (const n of new Set(R.fx)) if (!['comets', 'fireworks', 'gulls', 'birds', 'bats'].includes(n)) AIR[n](E, true);
+      wave(H * 0.892, 5, 62, 150, W2); if (R.lights) row(E, 460, 126 * slow, 50, (x, i) => light1(E, R, x + 200, H * 0.915, H * 0.052, i + 7)); row(E, 470, 122 * slow, 190, (x, i) => swimmer(E, R, x, H * 0.928, H * 0.0054, i + 101)); wave(H * 0.965, 6, 80, 220, dk(W2, 0.22)); for (const n of new Set(R.fx)) if (!['comets', 'fireworks', 'gulls', 'birds', 'bats'].includes(n)) AIR[n](E, true); if (R.bird) cardinal(E, false);
     } };
 }
 // a light floating on the water: a paper lantern, a will-o'-the-wisp or a fallen star

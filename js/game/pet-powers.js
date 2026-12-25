@@ -73,7 +73,7 @@ export const TRICKS = {
 const WHO = {
   fire: 'dragon rainbowdragon phoenix devilpup lavaslime sunlion', frost: 'icedragon penguin polarbear arcticfox snowleopard husky walrus puffin seal', coins: 'otter goldotter seaotter raccoon tanuki squirrel chipmunk hamster goldfish clownfish',
   shield: 'turtle crystalturtle pangolin snail hedgehog crab ladybug puffer diamonddragon', heal: 'beaver koala unicorn angelcat axolotl bunny lamb candybear manatee capybara fawn', ram: 'moose goat zebra donkey hippo elephant narwhal shark calf',
-  zap: 'robopup jelly pixelcat stingray bee', grab: 'octopus kraken', gust: 'owl swan flamingo pelican toucan cloudpuff chick', lucky: 'duck goldenduck frog frogprince koi piglet kitty', roar: 'whitetiger lion tiger wolf bearcub panda fox',
+  zap: 'cybergnome robopup jelly pixelcat stingray bee', grab: 'octopus kraken', gust: 'owl swan flamingo pelican toucan cloudpuff chick', lucky: 'duck goldenduck frog frogprince koi piglet kitty', roar: 'whitetiger lion tiger wolf bearcub panda fox',
   cheer: 'peacock puppy corgi shiba dalmatian parrot mouse platypus llama', quick: 'meerkat lemur redpanda seahorse giraffe sloth', drain: 'vampbat ghost gothsloth', stars: 'galaxycat moonbunny starwhale',
 };
 const OF = {}; for (const [k, l] of Object.entries(WHO)) for (const id of l.split(' ')) OF[id] = k;

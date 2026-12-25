@@ -4,6 +4,7 @@ import { pancake } from './michigan-art.js';
 import { drawShadowOrb } from './villain-art.js';
 import { drawVillain34 } from './villain34.js';
 import { SUPERVILLAINS } from './villain-data.js';
+import { MODELS } from './print-art.js';
 import { drawVillainTalk, mouth } from './villain-lines.js';
 import { drawBankerX, drawBallX, drawTurret, drawDuckCritter, drawBubble } from './theme-art-x.js';
 import { drawBee, drawServerTowers } from './theme-art-y.js';
@@ -94,12 +95,13 @@ export function drawReindeer(g, d, t) {
 }
 
 /* ---------- Doom Lagoon ---------- */
-// The supervillains (Doom Lagoon's Lord Mwahaha and the ten lair villains) hover high over the river: their shadow falls on the
+// The supervillains (Doom Lagoon's Lord Mwahaha and the lair villains) hover high over the river: their shadow falls on the
 // water where they really are, and they float above it
 const GROW = 1.12, high = v => (v.side < 0 ? 18 : 74); // (lower on the upper side of the river, so their heads stay in the picture)
+const printing = v => { const n = v.made || 0, all = SUPERVILLAINS.filament.every; return { k: v.state === 'hunt' ? 1.12 * (1 - v.cool / all) : 0, m: (n * 5 + (v.tag || 0)) % MODELS.length, c: (n + (v.tag || 0)) % 6 }; }; // (what's in Maestro Filament's printer, and how far along it is)
 export function drawVillain(g, v, t) {
   const bob = Math.sin(v.bob * 2) * 5, H = high(v); g.fillStyle = 'rgba(0,10,25,.28)'; g.beginPath(); g.ellipse(v.x + 16, v.y + 100 - H, 70 - bob, 20 - bob * 0.3, 0, 0, 7); g.fill();
-  g.save(); g.translate(v.x, v.y - H + bob); g.scale(GROW, GROW); drawVillain34(g, v.skin || 'doom', 0, 0, t, { cool: v.state === 'hunt' ? v.cool : 9, fired: v.fired, talk: mouth(v, t), lean: v.lean || 0 }); g.restore();
+  g.save(); g.translate(v.x, v.y - H + bob); g.scale(GROW, GROW); drawVillain34(g, v.skin || 'doom', 0, 0, t, { cool: v.state === 'hunt' ? v.cool : 9, fired: v.fired, talk: mouth(v, t), lean: v.lean || 0, print: v.skin === 'filament' ? printing(v) : null }); g.restore();
 }
 const INK = { ink: '#1a1024', paper: '#fffaf0', text: '#24142e' }, DOOM = { ...INK, trim: '#c03ae0' };
 export function drawVillainBubble(g, v, box) { const V = SUPERVILLAINS[v.skin]; drawVillainTalk(g, v, [v.x - 10, v.y - high(v) - 138, v.y + 110 - high(v)], !V ? DOOM : v.skin === 'shade' ? { ink: '#07050e', paper: '#1c1530', text: '#e4d6ff', trim: V.say } : { ...INK, trim: V.say }, box); }

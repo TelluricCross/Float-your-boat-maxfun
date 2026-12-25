@@ -1,11 +1,13 @@
 // Drawings for what the supervillains throw, and the scenery of their lairs. (The villains themselves: villain34.js)
 
+import { drawPrintShot, PRINT_DECOR } from './print-art.js';
 const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 const ell = (g, x, y, rx, ry, a = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); };
 const tri = (g, ax, ay, bx, by, cx, cy) => { g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(cx, cy); g.closePath(); g.fill(); };
 
 // new lob kinds: a spinning horseshoe magnet, an ice shard, a sack of gold coins
 export function drawSvShot(g, l, t) {
+  if (l.kind === 'print') return drawPrintShot(g, l, t);
   const f = Math.min(1, l.t / l.dur), x = l.x0 + (l.tx - l.x0) * f, y = l.y0 + (l.ty - l.y0) * f, h = Math.sin(f * Math.PI) * 200;
   g.fillStyle = 'rgba(0,0,0,.25)'; ell(g, x, y, 12, 6);
   g.save(); g.translate(x, y - h); g.rotate(l.spin + t * 6);
@@ -31,7 +33,7 @@ export function drawShadowOrb(g, m, t) {
 }
 
 // Lair scenery for the stage banks (used through mega-art.js)
-export const LAIR_DECOR = {
+export const LAIR_DECOR = { ...PRINT_DECOR,
   // an evil spire with a glowing window
   lair(g, x, y, r, c, h, t, c2) {
     g.fillStyle = 'rgba(0,0,0,.2)'; ell(g, x + 6, y + 8, r * 0.7, r * 0.4);

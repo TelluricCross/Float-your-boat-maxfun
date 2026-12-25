@@ -13,6 +13,7 @@ import { rand } from '../util.js';
 import { sfx } from '../audio/sound.js';
 import { lob } from './monsters.js';
 import { SUPERVILLAINS } from './villain-data.js';
+import { MODELS } from './print-art.js';
 import { villainSay, updateTalk } from './villain-lines.js';
 import { spawnForeman, updateForemen } from './candy.js';
 import { spawnMega, updateMega, MEGA_KINDS } from './mega-hazards.js';
@@ -289,11 +290,16 @@ function jamCount(boat) {
   return boat._jam2;
 }
 
+// Maestro Filament throws whatever he has just printed. Every third one is a big one, aimed at the water ahead of you: it stays there (monsters.js)
+function fling(run, v, l) {
+  const boat = run.boat; v.made = v.made || 0; l.model = (v.made * 5 + v.tag) % MODELS.length; l.ci = (v.made + v.tag) % 6; l.big = v.made % 3 === 2; l.y0 = v.y - 50; l.x0 = v.x - 50; v.made++;
+  if (l.big) { l.dur = 1.3; l.tx = boat.x + boat.vx * 1.3 + rand(330, 460); l.ty = Math.max(topBank(l.tx) + 90, Math.min(bottomBank(l.tx) - 90, boat.y + boat.vy * 1.3 + rand(-150, 150))); }
+}
 function updateVillains(run, dt, api) {
   const boat = run.boat, V = H.villain, w = run.world;
   for (const v of w.villains) {
     v.bob += dt;
-    if (v.state === 'wait') { if (boat.x > v.x - 1300 && live(run)) { v.state = 'hunt'; if (w.villains.some(o => o !== v && o.state === 'hunt' && o.side === v.side)) v.side = -v.side; v.x = boat.x + 900; v.y = boat.y - 400; sfx.laugh(v.x, v.y); api.toast(`🦹 ${v.skin ? SUPERVILLAINS[v.skin].name : 'Lord Mwahaha'} appears!`); villainSay(v, 'intro'); } continue; }
+    v.tag ??= Math.floor(rand(0, 60)); if (v.state === 'wait') { if (boat.x > v.x - 1300 && live(run)) { v.state = 'hunt'; if (w.villains.some(o => o !== v && o.state === 'hunt' && o.side === v.side)) v.side = -v.side; v.x = boat.x + 900; v.y = boat.y - 400; sfx.laugh(v.x, v.y); api.toast(`🦹 ${v.skin ? SUPERVILLAINS[v.skin].name : 'Lord Mwahaha'} appears!`); villainSay(v, 'intro'); } continue; }
     v.t += dt; v.fired = (v.fired ?? 9) + dt; updateTalk(v, dt);
     if ((v.shot || 0) > (v.shotSeen || 0)) { v.shotSeen = v.shot; if (v.state === 'hunt' || !v.byed) villainSay(v, 'ouch'); if (v.state !== 'hunt') v.byed = true; } // (cannonballs and pets)
     if (v.state === 'leave') { v.x += (boat.vx + 400) * dt; v.y -= 250 * dt; if (v.t > V.life + 8) v.gone = true; continue; }
@@ -308,7 +314,7 @@ function updateVillains(run, dt, api) {
       const SV = v.skin && SUPERVILLAINS[v.skin];
       v.cool = (SV ? SV.every : V.every) * rand(0.85, 1.15);
       if (SV && SV.shot !== 'missile') { // a lair villain's signature attack: arcs onto your outer blocks
-        lob(run, SV.shot, v.x - 60, v.y - 70, 1.1, SV.dmg, SV.rad, 30); w.lobs[w.lobs.length - 1].by = v;
+        lob(run, SV.shot, v.x - 60, v.y - 70, 1.1, SV.dmg, SV.rad, 30); w.lobs[w.lobs.length - 1].by = v; if (SV.shot === 'print') fling(run, v, w.lobs[w.lobs.length - 1]);
         ({ ice: () => sfx.whistle?.(v.x, v.y), bolt: () => sfx.zap(v.x, v.y), tentacle: () => sfx.splash(v.x, v.y) }[SV.shot] || (() => sfx.whistle?.(v.x, v.y)))();
       } else {
         const a = Math.atan2(boat.y - v.y, boat.x - v.x) + rand(-0.8, 0.8);
