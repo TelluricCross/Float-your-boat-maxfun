@@ -1,6 +1,14 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '10.0', date: 'Dec 24, 2026', notes: [
+    '🐾 Pets have powers! Every pet has its own trick, from Fire Breath to Treasure Fetch, and levels up to 10 as you sail with it.',
+    '🗺️ World map: 12 regions, each with its own boss. Sail the stages you haven\'t beaten and collect prizes on the way. Everything you\'ve already beaten counts.',
+    '📅 Weekly events: a new twist every Monday, each with a cosmetic you can\'t get anywhere else.',
+    '🏆 Boss trophies: beat a boss and put its figurehead on the front of your boat. Beat it 10 times for a gold mount.',
+    '👻 Race other players\' ghosts on the Daily River, in their own boats. (Opening soon.)',
+    '🐛 Fixed: dragons could show up blank on the Pets page, and a messy line under finished daily quests.',
+  ] },
   { v: '9.2', date: 'Dec 24, 2026', notes: [
     '🗺️ 300 new stages: 214 regular, 32 hard, 31 chill, 15 treasure and 8 boss lairs.',
     '👹 4 new bosses: Glass Empress, Silk Queen, Scrap Goliath and Pumpkin King.',

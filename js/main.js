@@ -20,6 +20,7 @@ import { setMusicStyle } from './audio/music.js';
 import './audio/real.js'; // (swaps the sound effects for real recordings)
 import { renderFun, renderLaunch, initFun, showStreak, funDot } from './screens/fun.js';
 import { renderPets, initPets } from './screens/pets.js';
+import { renderMap, initMap } from './screens/map.js';
 import { renderPhotos } from './screens/photos.js';
 import { renderRanks } from './screens/ranks.js';
 import { startTutorial, maybeStartTutorial, tabTour, initTabTours } from './ui/tutorial.js';
@@ -40,6 +41,7 @@ registerScreen('launch', { show: renderLaunch });
 registerScreen('fishing', { show: renderFishing });
 registerScreen('synth', { show: renderSynth });
 registerScreen('pets', { show: renderPets });
+registerScreen('map', { show: renderMap });
 registerScreen('shop', { show: renderShop });
 registerScreen('parts', { show: renderParts });
 registerScreen('ach', { show: renderAchievements });
@@ -94,7 +96,7 @@ initShop();
 initFun(launchRun);
 initFishing(launchRun); fishDotUpdate();
 initSynth();
-initPets();
+initPets(); initMap(launchRun);
 initInput(() => askQuit());
 $('kQuit').onclick = e => { e.preventDefault(); e.stopPropagation(); askQuit(); };
 // ⏸ Pause: freezes the run (and the music) behind a Paused screen. Also pauses by itself if you switch away from the game.

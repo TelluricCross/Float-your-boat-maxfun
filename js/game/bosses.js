@@ -291,6 +291,8 @@ function drawMinion(g, m, t) {
   g.restore();
 }
 
+// just the boss's own picture (its trophy: trophies.js)
+export function drawBossArt(g, kind, t) { const B = { kind, t, n: 0, hp: 1, max: 1, flash: 0, fade: 1, marks: [], minions: [], x: 0, y: 0 }; if (BOSS_ART[kind]) { g.save(); BOSS_ART[kind](g, t, B); g.restore(); wear(g, kind); } else (kind === 'kraken' ? kraken : kind === 'flagship' ? flagship : robo)(g, t, B); }
 export function drawBoss(g, run) {
   const B = run.boss;
   if (!B) return;

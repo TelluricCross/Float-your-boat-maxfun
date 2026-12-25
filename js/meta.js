@@ -6,6 +6,7 @@ import { wheelCons } from './consumables.js';
 import { save, persist, addParts, owned, rollPack, packOpen, setPlusLevel } from './save.js';
 import { PARTS, THEMES, ACTIVE_SHOP, PACKS, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
 import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
+import { levelOf } from './game/pet-powers.js';
 import { limitHard, placeLairs } from './game/mega-themes.js';
 import { placeProcedural } from './game/procedural.js';
 
@@ -15,17 +16,20 @@ export const meta = {
   streak: 0, lastDay: '', streakPeak: 0,
   quests: { day: '', list: [], bonus: false },
   daily: { day: '', best: 0, runs: 0 },
-  cos: { owned: [], trail: '', flag: '', paint: '' },
+  cos: { owned: [], trail: '', flag: '', paint: '', trophy: '' },
   plus: 0, plusSel: 0, plusWins: [0, 0, 0, 0, 0, 0],
   book: { seen: {}, bosses: {} },
   blueprints: [null, null, null, null, null],
-  pets: { owned: [], sel: '' },
+  pets: { owned: [], sel: '', xp: {} }, // xp: what each pet has learned (its level: game/pet-powers.js levelOf)
   wheel: { spins: 0, day: '', fin: false, bosses: 0, total: 0 },
   // 🎣 fishing (fishing.js): runs used today + bonus runs, the Fish Hold, pearls, the Harbor Board, fish pets
   fish: { day: '', used: 0, bonus: 0, rerolls: 0, week: '', hold: {}, pearls: 0, pearlsEver: 0, orders: [], next: 0, filled: 0,
     legendDone: 0, demand: {}, pets: [], pet: '', koiPity: 0, caught: 0, best: 0, boxes: 0 },
   chillAhead: 0, // how many times the ⭐ Chill Ahead card has been picked (the very first one always gives Thanks Beta Testers!)
   testerTreat: 0, // 1 once a guaranteed Thanks Beta Testers! has been reached (engine.js)
+  map: {}, // 🗺️ how many prizes each region has paid out (regions.js)
+  rivals: { day: '', up: 0, beat: [], last: '', friends: {} }, // 👻 Daily River ghosts (rivals.js): how far your shared one got today, who you've beaten today, the day it's from, your friends { player id: name }
+  event: { week: 0, stages: 0, got: 0 }, // 📅 this week's event: stages cleared in it, prizes collected (events.js)
   idle: { last: 0, bank: 0, best: 0 }, // ⛵ the idle boat (idle.js): when it last counted, the gold waiting, your best run payout
 };
 
@@ -63,7 +67,7 @@ function load() {
   if (plain(s.cos)) {
     const all = Object.values(COSMETICS).flatMap(k => Object.keys(k));
     meta.cos.owned = Array.isArray(s.cos.owned) ? [...new Set(s.cos.owned.filter(id => word(id) && all.includes(id)))] : [];
-    for (const k of ['trail', 'flag', 'paint']) meta.cos[k] = word(s.cos[k]) && has(COSMETICS[k], s.cos[k]) && meta.cos.owned.includes(s.cos[k]) ? s.cos[k] : '';
+    for (const k of ['trail', 'flag', 'paint', 'trophy']) meta.cos[k] = word(s.cos[k]) && has(COSMETICS[k], s.cos[k]) && meta.cos.owned.includes(s.cos[k]) ? s.cos[k] : '';
     // the pixel editor's colours, one per build-grid square ("column,row": "#rrggbb")
     meta.cos.pix = {};
     if (plain(s.cos.pix)) for (const [k, v] of Object.entries(s.cos.pix).slice(0, 600)) if (/^\d{1,2},\d{1,2}$/.test(k) && /^#[0-9a-f]{6}$/i.test(v)) meta.cos.pix[k] = v;
@@ -87,8 +91,12 @@ function load() {
   if (plain(s.pets)) {
     meta.pets.owned = Array.isArray(s.pets.owned) ? [...new Set(s.pets.owned.filter(id => word(id) && has(PET_BY_ID, id)))] : [];
     meta.pets.sel = word(s.pets.sel) && meta.pets.owned.includes(s.pets.sel) ? s.pets.sel : '';
+    meta.pets.xp = {}; if (plain(s.pets.xp)) for (const id of meta.pets.owned) if (has(s.pets.xp, id)) meta.pets.xp[id] = int(s.pets.xp[id], 0, 1e6);
   }
   meta.chillAhead = num(s.chillAhead, 0, 1e6, 0); meta.testerTreat = num(s.testerTreat, 0, 1, 0);
+  if (plain(s.map)) for (const [k, v] of Object.entries(s.map)) if (/^[a-z]{3,10}$/.test(k)) meta.map[k] = int(v, 0, 4);
+  if (plain(s.rivals)) { const R = s.rivals, id = v => typeof v === 'string' && /^[\w-]{4,128}$/.test(v) && !BAD.includes(v); meta.rivals = { day: day(R.day), up: int(R.up, 0, 1e6), beat: Array.isArray(R.beat) ? R.beat.filter(id).slice(0, 200) : [], last: day(R.last), friends: {} }; if (plain(R.friends)) for (const [k, v] of Object.entries(R.friends).slice(0, 100)) if (id(k)) meta.rivals.friends[k] = String(v).replace(/[^\p{L}\p{N} _.\-]/gu, '').slice(0, 16); }
+  if (plain(s.event)) meta.event = { week: int(s.event.week, 0, 1e5), stages: int(s.event.stages, 0, 1e5), got: int(s.event.got, 0, 3) };
   if (plain(s.idle)) meta.idle = { last: num(s.idle.last, 0, 1e14, 0), bank: num(s.idle.bank, 0, 1e8, 0), best: num(s.idle.best, 0, 1e8, 0) };
   if (Array.isArray(s.blueprints)) meta.blueprints = Array.from({ length: 5 }, (_, i) => {
     const b = s.blueprints[i];
@@ -241,6 +249,10 @@ export const COSMETICS = {
     // 🎣 from Tackle Boxes only (fish: true)
     schoolwake: { name: 'School of fish wake', fish: true },
     jumpwake:   { name: 'Leaping fish wake', fish: true },
+    // 📅 only from a weekly event (event: true)
+    gemw:    { name: 'Gemstone wake', event: true },
+    pawsw:   { name: 'Paw print wake', event: true },
+    hatsw:   { name: 'Gnome hat wake', event: true },
     koiwake:    { name: '✨ Golden Koi wake', fish: true, glow: true },
   },
   flag: {
@@ -255,6 +267,8 @@ export const COSMETICS = {
     moonf:   { name: 'Moon and stars', cost: 11000 },
     prismf:  { name: 'Prism flag', wheel: true },
     glowf:   { name: 'Radiant banner', wheel: true },
+    duckf:    { name: 'Rubber duck flag', event: true },
+    skullf:   { name: 'Boss hunter flag', event: true },
     fishbone: { name: 'Fish-bone flag', fish: true },
     anchorf:  { name: 'Anchor flag', fish: true },
     lanternf: { name: '✨ Lantern-fish flag', fish: true, glow: true },
@@ -275,9 +289,25 @@ export const COSMETICS = {
     holo:    { name: 'Holographic', wheel: true, anim: 'holo' },
     pearl:   { name: 'Shimmering pearl', wheel: true, anim: 'pearl' },
     neon:    { name: 'Neon glow', wheel: true, anim: 'neon' },
+    disco:        { name: 'Disco floor', event: true, anim: 'disco' },
     seaweed:      { name: 'Seaweed green', fish: true, color: '#3a8a52' },
     scales:       { name: 'Fish scales', fish: true, anim: 'scales' },
     shimmerscale: { name: '✨ Shimmering scales', fish: true, anim: 'shimmer', glow: true },
+  },
+  // 🏆 beat the boss to get its trophy (boss: which one; drawn by game/trophies.js)
+  trophy: {
+    t_kraken: { name: 'Kraken Queen trophy', boss: 'kraken' },
+    t_flagship: { name: 'Dread Flagship trophy', boss: 'flagship' },
+    t_robodam: { name: 'Robo Dam trophy', boss: 'robodam' },
+    t_serpent: { name: 'Storm Serpent trophy', boss: 'serpent' },
+    t_titan: { name: 'Magma Titan trophy', boss: 'titan' },
+    t_crab: { name: 'Clockwork Crab trophy', boss: 'crab' },
+    t_mimic: { name: 'Mega Mimic trophy', boss: 'mimic' },
+    t_admiral: { name: 'Phantom Admiral trophy', boss: 'admiral' },
+    t_jelly: { name: 'Glass Empress trophy', boss: 'jelly' },
+    t_spider: { name: 'Silk Queen trophy', boss: 'spider' },
+    t_junk: { name: 'Scrap Goliath trophy', boss: 'junk' },
+    t_pumpkin: { name: 'Pumpkin King trophy', boss: 'pumpkin' },
   },
 };
 
@@ -306,7 +336,7 @@ export function earnSpin(kind) {
   meta.wheel.spins++; saveMeta(); return true;
 }
 export const spinsLeftToday = () => { wheelDay(); return (meta.wheel.fin ? 0 : 1) + (WHEEL_BOSS_MAX - meta.wheel.bosses); };
-const notOwned = rare => Object.entries(COSMETICS).flatMap(([k, list]) => Object.entries(list).filter(([id, c]) => !!c.wheel === rare && !c.custom && !c.fish && !meta.cos.owned.includes(id)).map(([id]) => [k, id]));
+const notOwned = rare => Object.entries(COSMETICS).flatMap(([k, list]) => Object.entries(list).filter(([id, c]) => !!c.wheel === rare && !c.custom && !c.fish && !c.boss && !c.event && !meta.cos.owned.includes(id)).map(([id]) => [k, id]));
 // Uses a spin: picks a slice and gives its prize. Returns { i (slice index), text, kind, id } or null.
 export function spinWheel(rng = Math.random) {
   if (meta.wheel.spins <= 0) return null;
@@ -325,7 +355,7 @@ export function spinWheel(rng = Math.random) {
 }
 export function buyCos(kind, id) {
   const c = COSMETICS[kind]?.[id];
-  if (!c || c.wheel || c.fish || meta.cos.owned.includes(id) || save.coins < c.cost) return false; // (wheel-only and Tackle Box cosmetics can't be bought)
+  if (!c || c.wheel || c.fish || c.boss || c.event || meta.cos.owned.includes(id) || save.coins < c.cost) return false; // (wheel-only and Tackle Box cosmetics can't be bought)
   save.coins -= c.cost; meta.cos.owned.push(id); meta.cos[kind] = id;
   persist(); saveMeta(); return true;
 }
@@ -351,7 +381,10 @@ export function bookSee(id) {
   notice(`New in your collection book: ${CREATURES[id] || id}! +${BOOK_GOLD} gold`);
   return true;
 }
-export function bookBoss(id) { meta.book.bosses[id] = (meta.book.bosses[id] || 0) + 1; saveMeta(); }
+export function bookBoss(id) { // returns true if this win earned its trophy (put on your boat right away if it has none)
+  meta.book.bosses[id] = (meta.book.bosses[id] || 0) + 1; const t = 't_' + id, first = !!COSMETICS.trophy[t] && !meta.cos.owned.includes(t); if (first) { meta.cos.owned.push(t); if (!meta.cos.trophy) meta.cos.trophy = t; } saveMeta(); return first;
+}
+export const GOLD_AT = 10, trophyGold = id => (meta.book.bosses[String(id).slice(2)] || 0) >= GOLD_AT; // (a gold mount for beating it this many times)
 export function bookCount() {
   const stages = Object.keys(THEMES).filter(t => save.seen?.[t]).length, creatures = Object.keys(CREATURES).filter(k => meta.book.seen[k]).length;
   const bosses = Object.keys(BOSSES).filter(k => meta.book.bosses[k]).length;
@@ -367,6 +400,10 @@ export function buyPetBox() {
   save.coins -= PET_BOX.cost; meta.pets.owned.push(p.id);
   if (!meta.pets.sel) meta.pets.sel = p.id;
   persist(); saveMeta(); return p;
+}
+export const petLv = id => levelOf(meta.pets.xp[id]); // { lv, have, need }
+export function petLearn(id, xp) { // after a run; returns its new { lv, have, need, up } (up: it went up a level)
+  if (!meta.pets.owned.includes(id)) return null; const was = petLv(id).lv; meta.pets.xp[id] = Math.min(1e6, (meta.pets.xp[id] || 0) + Math.max(0, Math.round(xp))); saveMeta(); const now = petLv(id); return { ...now, up: now.lv > was };
 }
 export function choosePet(id) { meta.pets.sel = id && meta.pets.owned.includes(id) ? id : ''; saveMeta(); }
 
@@ -389,6 +426,7 @@ export function loadBlueprint(i, GW, GH) {
 }
 
 load();
+for (const k of Object.keys(BOSSES)) if (meta.book.bosses[k] && COSMETICS.trophy['t_' + k] && !meta.cos.owned.includes('t_' + k)) meta.cos.owned.push('t_' + k); // (bosses beaten before there were trophies count too)
 // players who already reached the treasure (here or in 3.0) start with River+1 open
 if ((save.treasures || 0) > 0 && meta.plus < 1) { meta.plus = 1; saveMeta(); }
 refreshQuests();

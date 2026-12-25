@@ -7,6 +7,7 @@ import { targets, hitTarget } from './actives.js';
 import { sfx } from '../audio/sound.js';
 import { rand } from '../util.js';
 import { skin } from './mobshade.js';
+import { trickOf, strength, recharge, updateTrick, chargeStep, drawTricks, MAX_LV } from './pet-powers.js';
 import { setPets, drawKind, litPet, star4, eyePair, fluff, fur, dk, lt, blush, smile, ripples, onTop, circle, ell, curve } from './pet-art.js';
 
 export const RARITY = [
@@ -142,6 +143,7 @@ export const PET_BY_ID = Object.fromEntries([...PETS, ...FISH_PET_DEFS].map(p =>
 const has = (p, e) => p.extra.includes(e);
 const TALL = { pangolin: 0.88, giraffe: 0.82, llama: 0.83, moose: 0.84, bunny: 0.86, moonbunny: 0.86, unicorn: 0.86, donkey: 0.87, dragon: 0.88, icedragon: 0.88, diamonddragon: 0.88, rainbowdragon: 0.88 }; // on cards, long necks and ears shrink to fit (opts.card)
 export function drawPet(g, p, x, y, k, t, opts = {}) {
+  t = Math.max(0, t); // (a screen's first picture can come a hair before its clock starts)
   if (opts.card && TALL[p.id]) { y += (1 - TALL[p.id]) * k * 19; k *= TALL[p.id]; }
   const bob = opts.still ? 0 : Math.sin(t * 2.5 + p.id.length) * 1.2;
   g.save(); g.translate(x, y + bob); g.scale(k, k);
@@ -214,19 +216,21 @@ function drawBack(g, p, t, water) {
 
 /* ---------- in the run ---------- */
 const PET_K = 2.2; // drawing scale: about as big as the otters on the river
-export function startPet(run, id) {
+export function startPet(run, id, lv = 1) { // lv: its level (meta.js petLv)
   const def = PET_BY_ID[id];
   if (!def) { run.pet = null; return; }
   const b = run.boat;
-  run.pet = { def, x: b.x + 260, y: b.y, t: 0, cd: 1.5, dash: null, hits: 0, face: 1 };
+  run.pet = { def, x: b.x + 260, y: b.y, t: 0, cd: 1.5, dash: null, hits: 0, face: 1, lv, trick: trickOf(def), tricks: 0 };
+  if (run.pet.trick) { run.pet.k = strength(def, lv); run.pet.pwMax = recharge(def, lv); run.pet.pw = run.pet.pwMax * 0.45; }
 }
-export function updatePet(run, dt, api) {
+export function updatePet(run, dt, api, H = {}) { // H: what its trick may do (pet-powers.js updateTrick)
   const P = run.pet, boat = run.boat;
   if (!P) return;
   P.t += dt;
   const R0 = RARITY[P.def.r], R = run.fun?.perks?.petpow ? { ...R0, power: R0.power * 2, cd: R0.cd / 2 } : R0; // (Pet Power upgrade)
   const sp = Math.hypot(boat.vx, boat.vy), fx = sp > 30 ? boat.vx / sp : 1, fy = sp > 30 ? boat.vy / sp : 0;
   const live = !run.over && boat.blocks.length;
+  updateTrick(run, P, dt, api, H); if (live && chargeStep(run, P, dt, api)) return;
   if (P.dash) { // zipping to a target
     const d = P.dash, o = d.o, dx = o.x - P.x, dy = o.y - P.y, dist = Math.hypot(dx, dy);
     d.t += dt;
@@ -266,11 +270,17 @@ export function updatePet(run, dt, api) {
 export function drawPetInRun(g, run) {
   const P = run.pet;
   if (!P) return;
+  drawTricks(g, run);
   if (P.dash) { g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(P.x, P.y); g.lineTo(P.x - (P.dash.o.x - P.x) * 0.15, P.y - (P.dash.o.y - P.y) * 0.15); g.stroke(); }
   const squash = P.bounce > 0 ? 1 + Math.sin(P.bounce * 20) * 0.08 : 1;
   g.save(); g.translate(P.x, P.y); g.scale(P.face * squash, 1 / squash);
+  if (P.lv >= MAX_LV) { const a = 0.3 + 0.12 * Math.sin(P.t * 3), gr = g.createRadialGradient(0, 4, 10, 0, 4, 78); gr.addColorStop(0, `rgba(255,220,90,${a})`); gr.addColorStop(1, 'rgba(255,190,40,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 4, 78, 0, 7); g.fill(); } // (a level 10 pet glows)
   drawPet(g, P.def, 0, 0, PET_K, P.t);
   g.restore();
+  if (P.trick) { // how charged its trick is, and the trick's picture when it goes off
+    const u = 1 - Math.max(0, P.pw) / P.pwMax; g.save(); g.translate(P.x, P.y + 58); g.fillStyle = 'rgba(6,24,38,.55)'; g.beginPath(); g.roundRect(-24, -4, 48, 8, 4); g.fill(); g.fillStyle = u >= 1 ? '#8affa0' : '#ffd23a'; g.beginPath(); g.roundRect(-22.5, -2.5, Math.max(3, 45 * Math.min(1, u)), 5, 2.5); g.fill();
+    if (P.pop > 0) { const k = 1.5 - P.pop, s = Math.min(1, k * 6) * (P.pop < 0.3 ? P.pop / 0.3 : 1); g.globalAlpha = Math.min(1, P.pop * 3); g.font = `${Math.round(34 * s) + 2}px sans-serif`; g.textAlign = 'center'; g.fillText(P.trick.icon, 0, -118 - k * 16); } g.restore();
+  }
 }
 
 // Rolling the Mystery Pet Box: a pet you don't have yet, rarer ones less often

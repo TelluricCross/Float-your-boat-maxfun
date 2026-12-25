@@ -377,6 +377,10 @@ function animPaint(kind, b, t) {
     if (kind === 'shimmer') { const sw = Math.sin(t * 2.4 - (b.c + b.r) * 0.5); if (sw > 0.55) { g.globalAlpha = base * (sw - 0.55) * 1.8; g.fillStyle = '#ffffff'; g.fillRect(-H, -H, S, S); } }
     g.globalAlpha = base; return;
   }
+  if (kind === 'disco') { // 📅 Combo Fever's prize: squares of light that flick from colour to colour
+    const beat = Math.floor(t * 3), q = S / 2; for (let i = 0; i < 4; i++) { const n = b.c * 2 + (i & 1), m = b.r * 2 + (i >> 1); g.globalAlpha = base * 0.6; g.fillStyle = `hsl(${((n * 73 + m * 131 + beat * 57) % 12) * 30},95%,58%)`; g.fillRect(-H + (i & 1) * q, -H + (i >> 1) * q, q - 0.6, q - 0.6); }
+    const sh = Math.sin(t * 5 + (b.c - b.r) * 1.1); if (sh > 0.6) { g.globalAlpha = base * (sh - 0.6) * 1.5; g.fillStyle = '#ffffff'; g.fillRect(-H, -H, S, S); } g.globalAlpha = base; return;
+  }
   if (kind === 'holo') { g.globalAlpha = base * 0.45; g.fillStyle = `hsl(${(t * 70 + (b.c + b.r) * 22) % 360},95%,62%)`; g.fillRect(-H, -H, S, S); }
   else if (kind === 'pearl') {
     g.globalAlpha = base * 0.5; g.fillStyle = '#f6eefa'; g.fillRect(-H, -H, S, S);

@@ -1,6 +1,6 @@
 // Service worker: stores the game on the phone so it opens instantly and plays offline.
 // Bump VERSION whenever you change any game file, so phones fetch the new version.
-const VERSION = 'float-your-boat-max-fun-9.2'; // '-rN' = a hidden update (same version shown, phones still fetch it)
+const VERSION = 'float-your-boat-max-fun-10.0'; // '-rN' = a hidden update (same version shown, phones still fetch it)
 const FILES = [
   './',
   'css/styles.css',
@@ -37,7 +37,7 @@ const FILES = [
   'js/game/mega-art.js',
   'js/game/mega-hazards.js',
   'js/game/procedural.js',
-  'js/screens/pets.js',
+  'js/screens/pets.js', 'js/screens/map.js', 'js/regions.js', 'js/events.js', 'js/rivals.js',
   'js/screens/photos.js',
   'js/screens/ranks.js',
   'js/ui/tutorial.js',
@@ -96,7 +96,7 @@ const FILES = [
   'js/screens/parts.js',
   'js/screens/shop.js',
   'js/ui/cospreview.js',
-  'js/ui/riverbg.js', 'js/game/creature-art.js', 'js/game/ship-art.js', 'js/game/pet-art.js', 'js/game/pet-heads.js', 'js/game/stages-300.js', 'js/game/bosses-new-art.js', 'js/ui/plate.js', 'img/brass.webp', 'img/canvas.webp', 'img/corner-bl.webp', 'img/corner-br.webp', 'img/corner-tl.webp', 'img/corner-tr.webp', 'img/grain.webp', 'img/planks.webp', 'img/rope.webp',
+  'js/ui/riverbg.js', 'js/game/creature-art.js', 'js/game/ship-art.js', 'js/game/pet-art.js', 'js/game/pet-heads.js', 'js/game/pet-powers.js', 'js/game/stages-300.js', 'js/game/bosses-new-art.js', 'js/ui/plate.js', 'img/brass.webp', 'img/canvas.webp', 'img/corner-bl.webp', 'img/corner-br.webp', 'img/corner-tl.webp', 'img/corner-tr.webp', 'img/grain.webp', 'img/planks.webp', 'img/rope.webp',
   'js/ui/shell.js',
   'js/ui/bag.js',
   'js/ui/idlebar.js',
@@ -109,7 +109,7 @@ const FILES = [
   'js/game/water.js',
   'js/game/wake.js',
   'js/game/mobshade.js',
-  'js/game/explosions.js', 'js/game/more-themes.js', 'js/game/tricks.js', 'js/game/tricks-art.js', 'js/game/bosses-art.js',
+  'js/game/explosions.js', 'js/game/more-themes.js', 'js/game/tricks.js', 'js/game/tricks-art.js', 'js/game/trophies.js', 'js/game/bosses-art.js',
   'js/util.js',
   'js/world/river.js',
   'js/world/spawner.js',

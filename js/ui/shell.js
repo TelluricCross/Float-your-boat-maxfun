@@ -7,8 +7,8 @@ const screens = {}; // name -> { show() }
 let current = 'build';
 // The 6 tabs. A tab with more than one screen shows a row of sub-tabs under the tab bar.
 // (Photos isn't on a tab: it opens from ⚙ Settings.)
-export const GROUPS = { build: ['build', 'parts', 'pets', 'synth'], launch: ['launch'], fun: ['fun'], fishing: ['fishing'], shop: ['shop'], log: ['ach', 'ranks'] };
-const SUB = { build: '&#128296; Build', parts: '&#128230; Parts', shop: '&#128722; Shop', pets: '&#128062; Pets', synth: '&#9879;&#65039; Synth', ach: '&#127941; Achievements', ranks: '&#127942; Ranks', photos: '&#128247; Photos' };
+export const GROUPS = { build: ['build', 'parts', 'pets', 'synth'], launch: ['launch', 'map'], fun: ['fun'], fishing: ['fishing'], shop: ['shop'], log: ['ach', 'ranks'] };
+const SUB = { launch: '&#128640; Set sail', map: '&#128506;&#65039; World map', build: '&#128296; Build', parts: '&#128230; Parts', shop: '&#128722; Shop', pets: '&#128062; Pets', synth: '&#9879;&#65039; Synth', ach: '&#127941; Achievements', ranks: '&#127942; Ranks', photos: '&#128247; Photos' };
 export const groupOf = n => Object.keys(GROUPS).find(g => GROUPS[g].includes(n));
 const last = {}; // tab -> the sub-tab you were on last
 
@@ -17,7 +17,7 @@ export const currentScreen = () => current;
 
 export function showScreen(name) {
   current = name;
-  for (const n of ['build', 'launch', 'fun', 'fishing', 'shop', 'pets', 'synth', 'parts', 'ach', 'photos', 'ranks', 'play']) $('v-' + n).hidden = n !== name;
+  for (const n of ['build', 'launch', 'map', 'fun', 'fishing', 'shop', 'pets', 'synth', 'parts', 'ach', 'photos', 'ranks', 'play']) $('v-' + n).hidden = n !== name;
   const g = groupOf(name); if (g) last[g] = name;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === g));
   $('tabs').style.visibility = name === 'play' ? 'hidden' : 'visible';

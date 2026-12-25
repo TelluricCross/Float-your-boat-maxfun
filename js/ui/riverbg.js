@@ -7,7 +7,8 @@ import { drawBlock } from '../art.js';
 import { save } from '../save.js';
 import { CORE } from '../config.js';
 import { saver } from '../power.js';
-import { meta } from '../meta.js';
+import { meta, trophyGold } from '../meta.js';
+import { drawTrophy } from '../game/trophies.js';
 import { drawWakeBit, drawFlagAt, paintOf } from '../game/maxfun.js';
 import { paintBlockOn } from '../game/render.js';
 import { drawPet, PET_BY_ID } from '../game/pets.js';
@@ -35,7 +36,7 @@ function boat(x, y, S) {
   const rows = [...new Set(D.map(b => b.r))].sort((p, q) => q - p), near = rows[0], at = (r, c) => D.find(b => b.r === r && b.c === c) || D.filter(b => b.c === c).sort((p, q) => Math.abs(p.r - r) - Math.abs(q.r - r))[0];
   const paint = paintOf(meta.cos.paint); if (paint?.anim === 'neon') for (let c = 0; c < n; c++) for (const [r, lift] of [[mid, 1], [near, 0]]) { const b = at(r, c + c0); if (b) paintBlockOn(g, paint, b, T, L + (c + 0.5) * S, -S * (0.5 + lift) + S * 0.35, S, true); } // (its glow on the water)
   for (let c = 0; c < n; c++) for (const [r, lift] of [[mid, 1], [near, 0]]) { const b = at(r, c + c0); if (!b) continue; const bx = L + c * S, y0 = -S * (1 + lift) + S * 0.35; drawBlock(g, b.t, bx, y0, S, 1, 0.3); paintBlockOn(g, paint, b, T, bx + S / 2, y0 + S / 2, S); }
-  g.fillStyle = '#5e3a1c'; g.beginPath(); g.moveTo(L + w, -S * 1.6); g.lineTo(L + w + S * 1.1, -S * 1.5); g.lineTo(L + w, S * 0.35); g.fill();
+  g.fillStyle = '#5e3a1c'; g.beginPath(); g.moveTo(L + w, -S * 1.6); g.lineTo(L + w + S * 1.1, -S * 1.5); g.lineTo(L + w, S * 0.35); g.fill(); if (meta.cos.trophy) drawTrophy(g, meta.cos.trophy, L + w + S * 0.95, -S * 1.5, 0, T, S * 2.7, trophyGold(meta.cos.trophy));
   g.restore();
 }
 // your wake, seen from the side: it streams away behind the boat, a far wave and a near one, each bit hopping a little

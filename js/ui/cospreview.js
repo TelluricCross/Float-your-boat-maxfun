@@ -1,6 +1,6 @@
 // 👁 Previews of the boat cosmetics (Daily tab, Boat style): a small moving picture on every tile, and a big one on your own
 // boat when you tap it, whether you own it or not. Everything is drawn by the same code as in a run, so it looks the same.
-import { COSMETICS, meta } from '../meta.js';
+import { COSMETICS, meta, trophyGold } from '../meta.js';
 import { S, CORE } from '../config.js';
 import { save } from '../save.js';
 import { attached } from '../boat.js';
@@ -8,6 +8,7 @@ import { saver } from '../power.js';
 import { Vessel } from '../game/vessel.js';
 import { drawBoatOn } from '../game/render.js';
 import { drawWakeBit, drawFlagAt, paintOf } from '../game/maxfun.js';
+import { drawTrophy, bowOf } from '../game/trophies.js';
 import { newWake, stepWake, drawWake } from '../game/wake.js';
 
 const SPEED = 380; // how fast the boat sails, px a second
@@ -30,7 +31,7 @@ export function makeScene(design, style, narrow = 0.36) {
     g.save(); g.translate(W * at, H / 2); g.scale(zoom, zoom); g.translate(-boat.x, 0); const half = W / zoom, tall = H / zoom;
     g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); for (let i = Math.floor((boat.x - half) / 90); i * 90 < boat.x + half; i++) { const y = ((Math.abs(Math.sin(i * 91.7)) * 997) % 1 - 0.5) * tall; g.moveTo(i * 90, y); g.lineTo(i * 90 + 34, y); } g.stroke();
     drawWake(g, wake, t, drawWakeBit); g.globalAlpha = 1;
-    drawBoatOn(g, boat, t, paint); const core = boat.core(); if (style.flag && core) { const p = boat.pos(core); drawFlagAt(g, style.flag, p.x, p.y, Math.PI, t); } g.restore();
+    drawBoatOn(g, boat, t, paint); if (style.trophy) { const q = bowOf(boat); drawTrophy(g, style.trophy, q.x, q.y, boat.a, t, 62, trophyGold(style.trophy)); } const core = boat.core(); if (style.flag && core) { const p = boat.pos(core); drawFlagAt(g, style.flag, p.x, p.y, Math.PI, t); } g.restore();
   } };
 }
 const run = (sc, sec) => { for (let i = 0; i < sec * 30; i++) sc.step(1 / 30); };
@@ -38,7 +39,7 @@ function size(cv) { const d = Math.min(2, devicePixelRatio || 1), w = Math.round
 
 /* ---------- the tiles ---------- */
 let tiles = [], watch = null, ticking = false, last = 0;
-function drawTile(o) { const d = size(o.cv), g = o.cv.getContext('2d'), W = o.cv.width, H = o.cv.height; if (!W) return; g.setTransform(1, 0, 0, 1, 0, 0); const z = d * (o.k === 'flag' ? 0.68 : o.k === 'paint' ? 0.62 : 0.34); o.sc.draw(g, W, H, z, o.k === 'flag' ? 0.64 : o.k === 'paint' ? 0.5 : 0.78); }
+function drawTile(o) { const d = size(o.cv), g = o.cv.getContext('2d'), W = o.cv.width, H = o.cv.height; if (!W) return; g.setTransform(1, 0, 0, 1, 0, 0); const z = d * (o.k === 'trophy' ? 0.92 : o.k === 'flag' ? 0.68 : o.k === 'paint' ? 0.62 : 0.34); o.sc.draw(g, W, H, z, o.k === 'trophy' ? 0.34 : o.k === 'flag' ? 0.64 : o.k === 'paint' ? 0.5 : 0.78); }
 function tick(now) {
   tiles = tiles.filter(o => o.cv.isConnected); if (!tiles.length || saver()) { ticking = false; return; }
   requestAnimationFrame(tick); if (now - last < 62 || document.hidden || !document.getElementById('modal').hidden) return;
@@ -53,7 +54,7 @@ export function wireTiles(root) { // every <canvas data-cosk data-cosid> inside 
 /* ---------- the big one ---------- */
 // Plays on canvas cv until it leaves the page: your boat, with everything you have equipped plus this one
 export function playBig(cv, k, id) {
-  const mine = [...attached(save.design)], sc = makeScene(mine.length > 1 ? mine : SMALL, { trail: meta.cos.trail, flag: meta.cos.flag, paint: meta.cos.paint, [k]: id }, 0.7); run(sc, 1.6); let was = 0;
+  const mine = [...attached(save.design)], sc = makeScene(mine.length > 1 ? mine : SMALL, { trail: meta.cos.trail, flag: meta.cos.flag, paint: meta.cos.paint, trophy: meta.cos.trophy, [k]: id }, 0.7); run(sc, 1.6); let was = 0;
   const w = sc.box.x1 - sc.box.x0, h = sc.box.y1 - sc.box.y0;
   const frame = now => {
     if (!cv.isConnected || cv.dataset.cosid !== id || document.getElementById('modal').hidden) return; requestAnimationFrame(frame); if (now - was < 1000 / (saver() ? 15 : 45)) return;

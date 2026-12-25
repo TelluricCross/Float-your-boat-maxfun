@@ -8,15 +8,19 @@ import { $, fmt } from '../util.js';
 import { save, maxBlocks } from '../save.js';
 import { attached } from '../boat.js';
 import { meta, saveMeta, refreshQuests, questDef, questReward, QUEST_BONUS, QUEST_N, STREAK_GOLD, dailyThemes, dailyBest, PLUS_MAX, plusMods,
-  COSMETICS, buyCos, equipCos, CREATURES, BOSSES, bookCount, WHEEL, WHEEL_BOSS_MAX, spinWheel, spinsLeftToday } from '../meta.js';
-import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
+  COSMETICS, GOLD_AT, buyCos, equipCos, CREATURES, BOSSES, bookCount, WHEEL, WHEEL_BOSS_MAX, spinWheel, spinsLeftToday } from '../meta.js';
+import { updateTopBar, openModal, closeModal, showScreen, currentScreen } from '../ui/shell.js';
 import { wireTiles, playBig } from '../ui/cospreview.js';
 import { peakStat, takeEarned } from '../game/narrator.js';
+import { eventNow, eventNext, eventDaysLeft, eventState, eventPrizeName, TIERS } from '../events.js';
+import { worldCount } from '../regions.js';
+import { raceList, fetchRival, isFriend, toggleFriend, rivalState, PRIZE, PRIZES_A_DAY } from '../rivals.js';
+import { lbName } from '../leaderboard.js';
 
 // the button on a cosmetic: Equip, its price, or where it comes from
 function cosBtn(k, id) {
   const c = COSMETICS[k][id], own = meta.cos.owned.includes(id), on = meta.cos[k] === id;
-  return `${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.fish ? `<button class="cb" disabled>${id === 'harborf' ? '👑 Harbor Master' : '🎣 Tackle Boxes'}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}`;
+  return `${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.boss ? `<button class="cb" disabled>🔒 Beat this boss</button>` : c.event ? '<button class="cb" disabled>📅 Weekly event</button>' : c.fish ? `<button class="cb" disabled>${id === 'harborf' ? '👑 Harbor Master' : '🎣 Tackle Boxes'}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}`;
 }
 let launch = () => false;
 const price = c => `<span class="coin"></span>${fmt(c)}`;
@@ -34,7 +38,7 @@ export function renderFun() {
     ${Q.list.map(q => { const def = questDef(q.id), f = Math.min(1, q.prog / q.need);
       return `<div class="quest${q.done ? ' done' : ''}"><div class="qt"><b>${def.text(q.need)}</b><span>${q.done ? '&#10003; Done' : price(questReward(q))}</span></div>
         <div class="qbar"><i style="width:${f * 100}%"></i></div><small>${fmt(Math.min(q.prog, q.need))} / ${fmt(q.need)}</small></div>`; }).join('')}
-    <p class="qbonus${Q.bonus ? ' done' : ''}">${Q.bonus ? '&#10003; All ${QUEST_N} done! Bonus collected.' : `Finish all ${QUEST_N} for a <b>${fmt(QUEST_BONUS)} gold</b> bonus.`} New quests every day.</p></div>`;
+    <p class="qbonus${Q.bonus ? ' done' : ''}">${Q.bonus ? `&#10003; All ${QUEST_N} done! Bonus collected.` : `Finish all ${QUEST_N} for a <b>${fmt(QUEST_BONUS)} gold</b> bonus.`} New quests every day.</p></div>`;
   // 🎡 reward wheel
   const wheel = `<div class="fcard wheelc"><h2>&#127905; Reward Wheel</h2>
     <p class="small">Earn spins on the <b>Daily River</b>: reach the end for 1 spin, and beat its bosses for 1 more each (up to ${WHEEL_BOSS_MAX} a day). Rare <b>glowing</b> cosmetics can only be won here.</p>
@@ -42,9 +46,10 @@ export function renderFun() {
     <p>Spins: <b>${meta.wheel.spins}</b> &middot; still to earn today: ${spinsLeftToday()}</p>
     <button class="big" id="spinBtn" ${meta.wheel.spins ? '' : 'disabled'}>${meta.wheel.spins ? 'Spin the wheel!' : 'No spins yet'}</button></div>`;
   // cosmetics
-  const groups = { trail: 'Wake trails', flag: 'Flags', paint: 'Paint jobs' };
+  const groups = { trail: 'Wake trails', flag: 'Flags', paint: 'Paint jobs', trophy: '🏆 Boss trophies' };
+  const about = { trophy: `Beat a boss to win its trophy for the front of your boat. Beat it ${GOLD_AT} times for a gold mount.` };
   const style = `<div class="fcard style"><h2>&#127912; Boat style</h2><p class="small">Show off. Cosmetics change how your boat looks, nothing else. <b>👁 Tap any picture</b> to try it on your own boat, even if you don't have it yet.</p>
-    ${Object.entries(groups).map(([k, title]) => `<h3>${title}</h3><div class="cos">${Object.entries(COSMETICS[k]).map(([id, c]) => {
+    ${Object.entries(groups).map(([k, title]) => `<h3${k === 'trophy' ? ' id="trophyHead"' : ''}>${title}</h3>${about[k] ? `<p class="small">${about[k]}</p>` : ''}<div class="cos">${Object.entries(COSMETICS[k]).map(([id, c]) => {
       const on = meta.cos[k] === id;
       return `<div class="ci${on ? ' on' : ''}${c.wheel || c.glow ? ' rare' : ''}${c.fish && !c.glow ? ' fishc' : ''}"><button class="cosb" data-pk="${k}" data-pid="${id}" aria-label="Preview ${c.name}"><canvas data-cosk="${k}" data-cosid="${id}"></canvas><i>👁</i></button><b>${c.wheel ? '✨ ' : ''}${c.name}</b>
         ${cosBtn(k, id)}</div>`;
@@ -65,10 +70,26 @@ export function renderFun() {
   funDot();
 }
 
+/* ---------- 👻 who to race on the Daily River ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let rival = null, rivalDay = ''; // the ghost picked for your next Daily River runs (just for today)
+export function openRivals() {
+  openModal(`<div class="rivals"><h2>👻 Race a ghost</h2><p class="info">Everyone's best run on today's Daily River. Beat a player's distance for <b>${PRIZE} gold</b> (up to ${PRIZES_A_DAY} players a day). Tap ⭐ to keep your friends at the top.</p>
+    ${lbName() ? '' : '<p class="note">Pick a name in 🏆 Captain\'s Log → Ranks to put your own ghost up for others.</p>'}
+    <div class="rlist" id="rvList"><p class="info">Looking for ghosts…</p></div><button class="big" id="rvX">Close</button></div>`);
+  const close = () => { closeModal(); if (currentScreen() === 'launch') renderLaunch(); }; $('rvX').onclick = close;
+  const beat = new Set(rivalState().beat); raceList().then(L => { const box = $('rvList'); if (!box) return;
+    const draw = () => { box.innerHTML = `<div class="rv${rival ? '' : ' on'}"><button class="rvgo" data-i="-1"><b>Your own best</b><span>${dailyBest() ? fmt(dailyBest()) + ' m' : 'none yet today'}</span></button></div>` + (L.length ? L.map((e, i) => `<div class="rv${rival?.id === e.id ? ' on' : ''}"><button class="rvstar${isFriend(e.id) ? ' on' : ''}" data-f="${i}" aria-label="Friend" aria-pressed="${isFriend(e.id)}">★</button><button class="rvgo" data-i="${i}"><b>${esc(e.name)}${beat.has(e.id) ? ' ✓' : ''}</b><span>${fmt(e.score)} m</span></button></div>`).join('') : '<p class="info">Nobody else has sailed today\'s river yet. Yours could be the ghost to beat!</p>'); }; draw();
+    box.onclick = async ev => { const f = ev.target.closest('[data-f]'), g = ev.target.closest('[data-i]'); if (f) { const e = L[+f.dataset.f]; toggleFriend(e.id, e.name); draw(); return; } if (!g) return; const e = L[+g.dataset.i]; if (!e) { rival = null; close(); return; }
+      g.querySelector('span').textContent = 'Loading…'; let R = null; try { R = await fetchRival(e); } catch {} if (!$('rvList')) return; if (!R) { g.querySelector('span').textContent = "Couldn't load it. Try again?"; return; } rival = R; rivalDay = new Date().toDateString(); close(); }; })
+    .catch(err => { const box = $('rvList'); if (box) box.innerHTML = `<p class="info">${/setup step/.test(err.message) ? 'Racing other players opens soon. For now, race your own best!' : 'Couldn\'t reach the ghosts. Check your connection and try again.'}</p>`; }); // (setup step: the database rules don't have ghosts yet)
+}
+
 /* ---------- 🚀 the Launch tab: every way to set sail ---------- */
 export const boatOk = () => { const set = attached(save.design); return save.design.some(b => b.t === CORE) && save.design.length <= maxBlocks() && set.size > 0; };
 export const FIX = () => 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).';
 export function renderLaunch() {
+  if (rival && rivalDay !== new Date().toDateString()) rival = null; // (yesterday's river is gone)
   const L = meta.plusSel, lvName = L ? 'River+' + L : 'Normal', m = plusMods(L);
   const chip = `<span class="lvchip${L ? ' plus' : ''}">&#9973; ${lvName}</span>`;
   // river difficulty: tap to choose (it doesn't launch); every launch below plays at it
@@ -89,11 +110,25 @@ export function renderLaunch() {
   // daily river
   const C = buildCourse(dailyThemes());
   const daily = `<div class="fcard dailyr"><h2>&#127754; Daily River</h2>${chip}
-    <p class="small">Today's course is the same for everyone. Race your own ghost from today's best run.</p>
+    <p class="small">Today's course is the same for everyone. Race your own ghost from today's best run, or another player's.</p>
+    <button class="tb rivalb" id="pickRival">👻 Racing: <b>${rival ? esc(rival.name) + ', ' + fmt(rival.score) + ' m' : dailyBest() ? 'your own best' : 'nobody yet'}</b> <u>Change</u></button>
     <div class="course">${C.map((s, i) => `<span class="${THEMES[s.theme]?.treasure ? 'tre' : ''}">${i + 1}. ${save.seen?.[s.theme] ? s.name : i === 0 ? s.name : '???'}</span>`).join('')}</div>
     <p>Today's best: <b>${fmt(dailyBest())} m</b></p>
     <button class="big" id="playDaily">Sail the Daily River</button>${bagLine()}
     <div class="msg" id="dailyMsg"></div></div>`;
+  // 📅 this week's event, and the World map
+  const E = eventNow(), S = eventState(), dl = eventDaysLeft(), top = TIERS[TIERS.length - 1].need, own = meta.cos.owned.includes(E.prize) && S.got < TIERS.length;
+  const eventc = `<div class="fcard eventc" style="--ec:${E.col}"><h2>${E.icon} Weekly event: ${E.name}</h2>${chip}
+    <p class="info">${E.text}</p>
+    <div class="evbar"><div class="qbar"><i style="width:${Math.min(1, S.stages / top) * 100}%"></i></div>${TIERS.map((T, i) => `<span class="${i < S.got ? 'got' : ''}" style="left:${T.need / top * 100}%"><b>${i < S.got ? '✓' : T.need}</b></span>`).join('')}</div>
+    <p class="evp">${TIERS.map((T, i) => `<span class="${i < S.got ? 'got' : ''}">${i < S.got ? '✓ ' : ''}${T.need} stages: <b>${T.text || (own ? '8,000 gold' : eventPrizeName(E))}</b></span>`).join('')}</p>
+    <p class="info">${S.stages} stage${S.stages === 1 ? '' : 's'} cleared &middot; ${dl === 1 ? 'last day!' : dl + ' days left'} &middot; next week: ${eventNext().icon} ${eventNext().name}. Not on the leaderboards.</p>
+    <button class="big" id="playEvent">Join the ${E.name}</button>${bagLine()}
+    <div class="msg" id="eventMsg"></div></div>`;
+  const wc = worldCount(), mapc = `<div class="fcard mapc"><h2>&#128506;&#65039; World map</h2>
+    <p class="info">12 regions, each with its own boss, ${fmt(wc.total)} stages in all. Pick a region and sail the stages you're missing, with prizes along the way.</p>
+    <div class="qbar"><i style="width:${wc.have / wc.total * 100}%"></i></div><p><b>${fmt(wc.have)}</b> of ${fmt(wc.total)} stages beaten</p>
+    <button class="big" id="goMap">Open the map</button></div>`;
   // endless river
   const endless = `<div class="fcard endlessr"><h2>&#9854; Endless River</h2>${chip}
     <p class="small">Just like a normal run, but it doesn't stop at stage 10: hard stages, bosses and Crazy Stages keep coming until your boat sinks. Has its own leaderboard.</p>
@@ -118,12 +153,15 @@ export function renderLaunch() {
   const sv = savedRun(), I = sv?.info || {};
   const resume = sv ? `<div class="fcard resumec"><h2>⏯ Your saved run</h2><p class="small"><b>${I.mode || 'Run'}</b>: stage ${(I.si ?? 0) + 1} (${I.stage || ''}), ${(I.dist || 0).toLocaleString()} m, ${I.mode === 'Fishing River' ? `🐟 ${I.fishN || 0} fish` : `🪙 ${(I.gold || 0).toLocaleString()} picked up`}.</p>
     <button class="big" id="resumeRun">▶ Resume run</button><button class="tb danger" id="endSaved" style="margin-top:6px;width:100%">End it (get paid for how far you got)</button></div>` : '';
-  $('launchbox').innerHTML = `<div class="fgrid">${resume}${diff}${consc}${river}${daily}${endless}${buildr}${fishr}</div>`;
+  $('launchbox').innerHTML = `<div class="fgrid">${resume}${diff}${consc}${river}${eventc}${mapc}${daily}${endless}${buildr}${fishr}</div>`;
   if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; }
   wireBag($('launchbox'), renderLaunch);
   $('goFishTab').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click();
   $('playRiver').onclick = () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({}); };
-  $('playDaily').onclick = () => { if (!boatOk()) { $('dailyMsg').textContent = FIX(); return; } launch({ daily: true }); };
+  $('goMap').onclick = () => showScreen('map');
+  $('playEvent').onclick = () => { if (!boatOk()) { $('eventMsg').textContent = FIX(); return; } launch({ event: E.id }); };
+  $('playDaily').onclick = () => { if (!boatOk()) { $('dailyMsg').textContent = FIX(); return; } launch({ daily: true, rival }); };
+  $('pickRival').onclick = openRivals;
   $('playBuild').onclick = () => launch({ build: true, endless: true }); // endless, like the Endless River (no boat needed: you start with a core)
   $('playEndless').onclick = () => { if (!boatOk()) { $('endlessMsg').textContent = FIX(); return; } launch({ endless: true }); };
 }
@@ -157,7 +195,7 @@ function useCos(b, quiet = false) {
 function openPreview(k, id) {
   const ids = Object.keys(COSMETICS[k]), c = COSMETICS[k][id], i = ids.indexOf(id), go = d => openPreview(k, ids[(i + d + ids.length) % ids.length]);
   openModal(`<div class="cpv"><h2>${c.wheel ? '✨ ' : ''}${c.name}</h2><div class="cpvs"><button class="cpva" id="cpPrev" aria-label="Previous">‹</button><canvas id="cpBig" aria-label="Your boat with ${c.name}"></canvas><button class="cpva" id="cpNext" aria-label="Next">›</button></div>
-    <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.fish ? (id === 'harborf' ? ' &middot; For reaching 👑 Harbor Master' : ' &middot; Only from 🎣 Tackle Boxes') : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
+    <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.boss ? ` &middot; ${meta.book.bosses[c.boss] ? 'Beaten ' + meta.book.bosses[c.boss] + ' time' + (meta.book.bosses[c.boss] === 1 ? '' : 's') : 'Beat the ' + BOSSES[c.boss] + ' to win it'}` : c.event ? ' &middot; Only from a 📅 Weekly event' : c.fish ? (id === 'harborf' ? ' &middot; For reaching 👑 Harbor Master' : ' &middot; Only from 🎣 Tackle Boxes') : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
     <div class="cpvb">${cosBtn(k, id)}<button class="tb" id="cpClose">Close</button></div></div>`);
   playBig($('cpBig'), k, id); $('cpPrev').onclick = () => go(-1); $('cpNext').onclick = () => go(1); $('cpClose').onclick = closeModal;
   const b = document.querySelector('.cpvb .cb'); if (b) b.onclick = () => { const earned = useCos(b, true); if (earned.length) showEarned(earned); else openPreview(k, id); };

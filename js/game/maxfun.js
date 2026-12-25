@@ -10,7 +10,7 @@
 //   collection notes every creature you meet for the collection book
 import { boomFx } from './explosions.js';
 import { PARTS, S, WORLD, GOAL, ACTIVES, CORE, THEMES, ENDLESS, SPECIAL_SHOP, RANDOM_THEMES, buildCourse } from '../config.js';
-import { meta, saveMeta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, onNotice, today, earnSpin } from '../meta.js';
+import { petLv, petLearn, meta, saveMeta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, trophyGold, onNotice, today, earnSpin } from '../meta.js';
 import { replanStage } from '../world/spawner.js';
 import { newWake, stepWake, drawWake } from './wake.js';
 import { centerY, halfWidth, topBank, bottomBank, stageValue, course, currentAt, stageIndex } from '../world/river.js';
@@ -21,7 +21,13 @@ import { bumpStat, peakStat, say } from './narrator.js';
 import { Vessel } from './vessel.js';
 import { $, rand, fmt } from '../util.js';
 import { plate } from '../ui/plate.js';
-import { startPet, updatePet, drawPetInRun } from './pets.js';
+import { drawTrophy, bowOf } from './trophies.js';
+import { REGION } from '../regions.js';
+import { eventStage, RUSH } from '../events.js';
+import { startPet, updatePet, drawPetInRun, drawPet, PET_BY_ID } from './pets.js';
+import { shareGhost, beatRival } from '../rivals.js';
+import { paintBlockOn } from './render.js';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 import { startBoss, updateBoss, drawBossUnder, drawBossBar, bossTargets, shootBoss, bossEscape, BOSS_KINDS } from './bosses.js';
 
 /* ---------- upgrades ---------- */
@@ -38,7 +44,7 @@ export const PERKS = {
   reinforce:{ icon: '🧱', name: 'Reinforce', desc: '5 of your low or mid tier blocks upgrade to the top tier of their kind for this stage: wood to Yggdrasil wood, metal to alien alloy, rubber to fire resistant rubber, warded plates to enhanced warded plates.', max: 1, ok: r => r.boat.blocks.some(b => REINFORCE[baseOf(b.t)]) },
   reroll:   { icon: '🎲', name: 'Reroll', desc: 'Swap these cards for 3 new ones.', max: 1, ok: r => !r.fun.rerolling && !r.fun.secondPick },
   double:   { icon: '✌️', name: 'Double Pick', desc: 'The next pick screen lets you choose 2 cards instead of 1.', max: 1, ok: r => !r.fun.doublePending && !r.fun.doubleNow },
-  petpow:   { icon: '🐾', name: 'Pet Power', desc: 'Your pet hits twice as hard and twice as often.', max: 1, ok: r => !!r.pet },
+  petpow:   { icon: '🐾', name: 'Pet Power', desc: 'Your pet hits twice as hard and twice as often, and its trick recharges twice as fast.', max: 1, ok: r => !!r.pet },
 };
 // (cut in 8.2: Deck Cannon, Padded Hull, Spiked Ram, Coin Rain, Treasure Nose, Log Smasher, Tailwind, Crowd Favorite, Auto Bubble;
 //  Bigger Volley + Rapid Fire became Gunnery, Thick Hull became Patch Crew)
@@ -77,7 +83,7 @@ const FIRST_CHILL = 'gnomecyber'; // (the first Chill Ahead a player ever picks 
 // Until a player reaches Thanks Beta Testers! through Chill Ahead, it's on every pick screen where it can work (every run),
 // and the pick timer never takes it for them. Tapping it but sinking before the stage starts doesn't count: it comes back
 // next run. After that it's a normal rare card.
-const isBossStage = (run, i) => (run.endless ? (i + 1) % 5 === 0 : (i === 4 || i === 9 || i === 14));
+const isBossStage = (run, i) => (run.fun?.event === 'bosses' && RUSH.includes(i)) || (run.endless ? (i + 1) % 5 === 0 : (i === 4 || i === 9 || i === 14));
 function chillNextOk(run) {
   const C = course(), n = (run.fun.curSi ?? -1) + 1, nx = C[n];
   if (!nx || n >= C.length - 1 || run.fun.daily || run.fish || isBossStage(run, n)) return false;
@@ -124,10 +130,10 @@ export function funStart(run, opts, theApi, theHooks) {
     daily: !!opts.daily, mods: plusMods(opts.fishing ? 0 : meta.plusSel), perks: {}, picks: 0,
     history: [], lootPicked: 0, combo: 0, mult: 1, bestMult: 1, keep: 0, rating: 0, boxes: [], boxesOpened: 0, loot: {}, bossGold: 0, bossKills: 0,
     stageHits: 0, cleanStages: 0, bubbleT: 10, rec: [], recT: 0, seenT: 0, queue: [], trail: [], trailT: 0,
-    ghost: opts.build || opts.fishing ? null : loadGhost(!!opts.daily), dockDone: false,
+    event: opts.event || '', region: opts.region || '', ghost: opts.build || opts.fishing || opts.event || opts.region ? null : opts.daily && opts.rival ? rivalGhost(opts.rival) : loadGhost(!!opts.daily), dockDone: false,
   };
   onNotice(t => { if (run && !run.over) api.toast(t); });
-  startPet(run, opts.fishing ? meta.fish.pet : meta.pets.sel); // your pet swims along (fish pets only on the Fishing River; regular pets everywhere else)
+  startPet(run, opts.fishing ? meta.fish.pet : meta.pets.sel, opts.fishing ? 1 : petLv(meta.pets.sel).lv); // your pet swims along (fish pets only on the Fishing River; regular pets everywhere else)
   if (opts.fishing && run.pet) setTimeout(() => api?.toast?.(`🐠 ${run.pet.def.name} joins the fishing trip!`), 900);
 }
 
@@ -136,7 +142,7 @@ export function funResume(run, fun, petId, theApi, theHooks) {
   api = theApi; hooks = theHooks;
   run.fun = fun || { mods: plusMods(0), perks: {}, picks: 0, history: [], lootPicked: 0, combo: 0, mult: 1, bestMult: 1, keep: 0, rating: 0, boxes: [], boxesOpened: 0, loot: {}, bossGold: 0, bossKills: 0, stageHits: 0, cleanStages: 0, bubbleT: 10, rec: [], recT: 0, seenT: 0, queue: [], trail: [], trailT: 0, ghost: null, dockDone: false };
   onNotice(t => { if (run && !run.over) api.toast(t); });
-  if (petId) startPet(run, petId);
+  if (petId) startPet(run, petId, petLv(petId).lv);
 }
 
 /* ---------- the pause screen: dock and upgrade picks ---------- */
@@ -334,7 +340,7 @@ function coinRain(run) {
 /* ---------- combo ---------- */
 const TIERS = [[60, 3], [25, 2], [0, 1]]; // combo needed for each multiplier (tops out at x3)
 function comboAdd(run, n) {
-  const F = run.fun;
+  const F = run.fun; if (F.event === 'combo') n *= 2;
   F.combo += n; questEvent('combo', F.combo);
   const m = TIERS.find(([need]) => F.combo >= need)[1];
   peakStat('comboPeak', F.combo);
@@ -412,6 +418,7 @@ export function funStageChange(run, si, prevSi) {
   if (F.chillSeeAt != null && si >= F.chillSeeAt) { F.chillSeeAt = null; if (!meta.chillAhead) { meta.chillAhead = 1; saveMeta(); } } // they made it to Thanks Beta Testers!: stop forcing the card
   if (course()[si]?.theme === FIRST_CHILL && !meta.testerTreat) { meta.testerTreat = 1; saveMeta(); }
   questEvent('stages', 1);
+  if (F.event) { const w = eventStage(F.event); if (w) setTimeout(() => { if (!run.over) { api.toast(`📅 Event prize: ${w}!`); sfx.achievement(); } }, 700); }
   if (F.stageHits === 0) { F.cleanStages++; api.toast('✨ Flawless stage!'); }
   F.stageHits = 0;
   if (run.boss && run.boss.si === prevSi) run.fun.bossGold += bossEscape(run, api);
@@ -420,9 +427,9 @@ export function funStageChange(run, si, prevSi) {
   const th = course()[si].theme;
   if (THEMES[th]?.hard) { F.hardFlash = { title: 'HARD STAGE!', name: THEMES[th].name + ': wrecks ' + THEMES[th].wrecks, sub: '' }; bumpStat('hardStages'); }
   if (THEMES[th]?.procedural) F.hardFlash = { title: 'CRAZY STAGE!', name: 'Anything can happen', sub: '', fireworks: true };
-  if ((run.endless ? (si + 1) % 5 === 0 : (si === 4 || si === 9 || si === 14)) && !THEMES[th]?.treasure) { // (stage 15 only exists on River+5) // bosses: stages 5 and 10 (and every 5th on the Endless River)
+  if (isBossStage(run, si) && !THEMES[th]?.treasure) { // (stage 15 only exists on River+5) // bosses: stages 5 and 10 (and every 5th on the Endless River)
     const kinds = Object.keys(BOSS_KINDS).filter(k => k !== F.lastBoss);
-    F.lastBoss = THEMES[th]?.boss || kinds[Math.floor(Math.random() * kinds.length)]; // (a boss lair always has its own)
+    F.lastBoss = THEMES[th]?.boss || REGION[F.region]?.boss || kinds[Math.floor(Math.random() * kinds.length)]; // (a boss lair always has its own)
     F.bossAt = { t: run.t + 3, si, kind: F.lastBoss };
   }
   if (si === 5 && run.cons?.pit && !F.pitDone) { F.pitDone = true; document.querySelector('#buffs .buff[data-c="pit"]')?.classList.add('used'); for (const b of run.boat.blocks) { b.hp = b.max; b.dormant = false; } api.toast('🔧 PIT STOP! Every block fully repaired.'); } // (Pit Stop consumable)
@@ -443,7 +450,7 @@ export function funSecondWind(run, core) {
 
 /* ---------- every physics step ---------- */
 export function funStep(run, dt) {
-  const n = P(run, 'turbo'), boat = run.boat;
+  const n = P(run, 'turbo') + (run.gust > run.t ? 1.5 : 0), boat = run.boat; // (a pet's Tailwind blows too)
   if (!n || run.over || !boat.blocks.length || boat.lift || boat.fall) return;
   const c = currentAt(boat.x, boat.y, run.world.active), cs = Math.hypot(c.x, c.y) || 1;
   boat.vx += c.x / cs * 70 * n * dt; boat.vy += c.y / cs * 70 * n * dt;
@@ -460,13 +467,13 @@ export function funFrame(run, dt) {
     hooks.flash('BOSS FIGHT!', BOSS_KINDS[run.boss.kind].name, 'Destroy its minions!');
     say(`Oh good, the ${BOSS_KINDS[run.boss.kind].name.toLowerCase()} is here. I booked it myself. Smash its little helpers and it falls apart. Or don't, and I get a new boat to sink.`);
   }
-  updatePet(run, dt, api);
+  updatePet(run, dt, api, { combo: n => { comboAdd(run, n); F.keep = Math.max(F.keep, 1); }, fast: (P(run, 'petpow') ? 2 : 1) * (F.event === 'pets' ? 2 : 1) });
   if (run.boss) updateBoss(run, dt, api, {
     dmgMul: () => funDmgMul(run), ramMul: () => funRamMul(run),
     minion: m => { comboAdd(run, 3); rate(run, 6); },
     defeated: (B, gold) => {
       const g = gold; // a flat bonus (River+ only boosts coins you pick up)
-      F.bossGold += g; F.bossKills++; bookBoss(B.kind); bumpStat('bossKills'); rate(run, 40);
+      F.bossGold += g; F.bossKills++; if (bookBoss(B.kind)) setTimeout(() => { if (!run.over) api.toast(`🏆 New trophy: ${BOSS_KINDS[B.kind].name}! See ★ Daily → Boat style`); }, 2600); bumpStat('bossKills'); rate(run, 40);
       api.coins(B.x - 200, B.y, 10, Math.max(2, Math.round(stageValue(B.x, 'coinValue'))));
       hooks.flash('BOSS DEFEATED!', BOSS_KINDS[B.kind].name, run.fish ? '🎣 Back to fishing!' : '+' + fmt(g) + ' GOLD');
       if (F.daily && earnSpin('boss')) api.toast('🎡 +1 Reward Wheel spin!');
@@ -499,6 +506,8 @@ export function funFrame(run, dt) {
       if (d < R && d > 1) { const sp = ((500 + 300 * mag) * (1 - d / R * 0.5) + chase) * dt; c.x += dx / d * Math.min(sp, d); c.y += dy / d * Math.min(sp, d); }
     }
   }
+  // 📅 ducks and gnomes tip you when you sail close (Duck Parade, Gnome Invasion)
+  if (F.event === 'ducks' || F.event === 'gnomes') for (const c of w.critters) if (!c.tip && (F.event === 'ducks' ? c.kind === 'duck' : c.kind.startsWith('gnome')) && Math.abs(c.x - boat.x) < 210 && Math.abs(c.y - boat.y) < 190) { c.tip = true; api.coins(c.x, c.y, 3, Math.max(1, Math.round(stageValue(c.x, 'coinValue')))); api.burst(c.x, c.y, '#ffd84a', 8); }
   // self-repair
   // auto bubble
   if (P(run, 'bubble') && run.act) { F.bubbleT -= dt; if (F.bubbleT <= 0) { F.bubbleT = 10; run.act.bubble = Math.max(run.act.bubble, 2); sfx.bubble?.(boat.x, boat.y); } }
@@ -544,23 +553,33 @@ function loadGhost(daily) {
   if (!design.length || path.length < 6) return null;
   return { dist: g.dist, path, shape: new Vessel(design) };
 }
+// 👻 another player's run (rivals.js), ready to sail beside you
+const rivalGhost = R => ({ dist: R.score, path: R.path, step: R.step, shape: new Vessel(R.design), rival: { id: R.id, name: R.name }, look: R.look, paint: paintOf(R.look.paint) });
 export function funSaveGhost(run, dist, design) {
   const F = run.fun;
   if (!F || F.rec.length < 12 || run.endless) return false; // (no ghost for the Endless River)
-  if (F.ghost && F.ghost.dist >= dist) return false;
+  if (F.ghost?.rival ? (loadGhost(true)?.dist || 0) >= dist : F.ghost && F.ghost.dist >= dist) return false;
   try { localStorage.setItem(F.daily ? GHOST_DAILY : GHOST_KEY, JSON.stringify({ dist, day: today(), path: F.rec, design })); } catch (e) { return false; }
   return true;
 }
 function ghostAt(run) {
   const G = run.fun.ghost;
   if (!G) return null;
-  const f = run.t / GHOST_STEP, i = Math.floor(f), n = G.path.length / 3;
+  const f = run.t / (G.step || GHOST_STEP), i = Math.floor(f), n = G.path.length / 3;
   if (i >= n - 1) { const k = (n - 1) * 3; return { x: G.path[k], y: G.path[k + 1], a: G.path[k + 2], done: true }; }
   const k = i * 3, q = f - i;
   return { x: G.path[k] + (G.path[k + 3] - G.path[k]) * q, y: G.path[k + 1] + (G.path[k + 4] - G.path[k + 1]) * q, a: G.path[k + 2] + (G.path[k + 5] - G.path[k + 2]) * q };
 }
 
 /* ---------- drawing ---------- */
+// a rival's boat: see-through, but in its own paint and flag, with its trophy, its pet out in front and its name over it
+function drawRival(g, run, gp, drawBlock) {
+  const G = run.fun.ghost, L = G.look, t = run.t; if (Math.abs(gp.x - run.boat.x) > 1700) return; const sh = G.shape; sh.x = gp.x; sh.y = gp.y; sh.a = gp.a; g.save(); g.globalAlpha = 0.5;
+  for (const b of sh.blocks) { const p = sh.pos(b); g.save(); g.translate(p.x, p.y); g.rotate(gp.a); drawBlock(g, b.t, -S / 2, -S / 2, S, 1, t); if (typeof G.paint === 'string') { g.globalAlpha = 0.3; g.fillStyle = G.paint; g.fillRect(-S / 2, -S / 2, S, S); } g.restore(); if (G.paint?.anim) paintBlockOn(g, G.paint, b, t, p.x, p.y, S); }
+  const q = bowOf(sh), core = sh.core(); if (L.trophy && q) drawTrophy(g, L.trophy, q.x, q.y, gp.a, t); if (L.flag && core) { const p = sh.pos(core); drawFlagAt(g, L.flag, p.x, p.y, Math.PI, t); }
+  if (L.pet) { g.globalAlpha = 0.6; drawPet(g, PET_BY_ID[L.pet], gp.x + 235, gp.y + Math.sin(t * 0.8) * 60, 2, t); }
+  g.globalAlpha = 1; g.font = '19px "Lilita One", sans-serif'; g.textAlign = 'center'; const top = gp.y - 26 - Math.max(...sh.blocks.map(b => Math.hypot(b.lx, b.ly))); g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(6,24,38,.8)'; g.strokeText('👻 ' + G.rival.name, gp.x, top); g.fillStyle = '#bff5ff'; g.fillText('👻 ' + G.rival.name, gp.x, top); g.restore();
+}
 const BOX_COL = [['#ff4a6a', '#ffd23a'], ['#3ac8ff', '#ffffff'], ['#7aff6a', '#c87aff'], ['#ffd23a', '#ff4a6a']];
 export function funDrawUnder(g, run, drawBlock) {
   const F = run.fun;
@@ -568,7 +587,8 @@ export function funDrawUnder(g, run, drawBlock) {
   if (run.wake) drawWake(g, run.wake, run.t, drawWakeBit, !run.realWater);
   // ghost boat
   const gp = ghostAt(run);
-  if (gp && F.ghost) {
+  if (gp && F.ghost?.rival) drawRival(g, run, gp, drawBlock);
+  else if (gp && F.ghost && Math.abs(gp.x - run.boat.x) < 1700) {
     const sh = F.ghost.shape, c = Math.cos(gp.a), s = Math.sin(gp.a);
     g.save(); g.globalAlpha = 0.32;
     for (const b of sh.blocks) {
@@ -646,6 +666,9 @@ export function drawWakeBit(g, p, t) {
   else if (p.k === 'music') { g.fillStyle = `rgba(255,255,255,${a})`; const r = 3.5 * p.s; g.beginPath(); g.ellipse(p.x, p.y, r, r * 0.75, -0.4, 0, 7); g.fill(); g.fillRect(p.x + r * 0.7, p.y - r * 3, 1.8, r * 3); if (p.h % 2 < 1) g.fillRect(p.x + r * 0.7, p.y - r * 3, r * 1.6, 2); }
   else if (p.k === 'confetti') { g.save(); g.translate(p.x, p.y); g.rotate(p.a + t * 4); g.fillStyle = `hsla(${(p.a * 60) % 360},90%,60%,${a})`; g.fillRect(-3 * p.s, -1.5 * p.s, 6 * p.s, 3 * p.s); g.restore(); }
   else if (p.k === 'lightning') { g.strokeStyle = `rgba(180,230,255,${a})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(p.x, p.y - 8 * p.s); g.lineTo(p.x + 3 * p.s, p.y - 1); g.lineTo(p.x - 2 * p.s, p.y + 1); g.lineTo(p.x + 2 * p.s, p.y + 8 * p.s); g.stroke(); }
+  else if (p.k === 'gemw') { const r = 7 * p.s, tw = 0.5 + 0.5 * Math.sin(t * 7 + p.a * 5), h = [350, 200, 140, 285, 45][Math.floor(p.a * 3) % 5]; g.save(); g.translate(p.x, p.y); g.rotate(Math.sin(t * 2 + p.a) * 0.4); g.globalAlpha = Math.min(1, a * 1.5); for (const [c, q] of [[`hsl(${h},80%,34%)`, 1.18], [`hsl(${h},90%,58%)`, 1]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-r * q, -r * 0.3 * q); g.lineTo(-r * 0.5 * q, -r * 0.9 * q); g.lineTo(r * 0.5 * q, -r * 0.9 * q); g.lineTo(r * q, -r * 0.3 * q); g.lineTo(0, r * q); g.fill(); } g.fillStyle = `rgba(255,255,255,${0.35 + tw * 0.5})`; g.beginPath(); g.moveTo(-r * 0.5, -r * 0.8); g.lineTo(r * 0.15, -r * 0.8); g.lineTo(-r * 0.1, -r * 0.3); g.lineTo(-r * 0.8, -r * 0.3); g.fill(); g.restore(); }
+  else if (p.k === 'pawsw') { const r = 4.6 * p.s; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = `rgba(255,150,205,${a})`; g.beginPath(); g.ellipse(0, r * 0.4, r, r * 0.8, 0, 0, 7); g.fill(); for (const [x, y] of [[-1.1, -0.5], [-0.42, -1.05], [0.42, -1.05], [1.1, -0.5]]) { g.beginPath(); g.ellipse(x * r, y * r, r * 0.33, r * 0.43, x * 0.3, 0, 7); g.fill(); } g.restore(); }
+  else if (p.k === 'hatsw') { const r = 8 * p.s, c = ['#e8323c', '#2fa84a', '#2f76d8', '#9b3fd4'][Math.floor(p.a * 2) % 4]; g.save(); g.translate(p.x, p.y + Math.sin(t * 4 + p.a) * 2); g.rotate(Math.sin(t * 2 + p.a) * 0.35); g.globalAlpha = Math.min(1, a * 1.5); g.fillStyle = '#5a1a14'; g.beginPath(); g.moveTo(-r * 0.85, r * 0.7); g.quadraticCurveTo(-r * 0.2, -r * 0.4, r * 0.4, -r * 1.35); g.quadraticCurveTo(r * 0.5, 0, r * 0.85, r * 0.7); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(-r * 0.7, r * 0.58); g.quadraticCurveTo(-r * 0.1, -r * 0.35, r * 0.36, -r * 1.12); g.quadraticCurveTo(r * 0.42, 0, r * 0.7, r * 0.58); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(0, r * 0.66, r * 0.88, r * 0.24, 0, 0, 7); g.fill(); g.restore(); }
   else if (p.k === 'coinw') { g.fillStyle = `rgba(255,210,58,${a})`; g.beginPath(); g.ellipse(p.x, p.y, 5 * p.s * Math.abs(Math.cos(t * 6 + p.a)) + 1, 5 * p.s, 0, 0, 7); g.fill(); }
   else if (p.k === 'fire') { g.fillStyle = `rgba(255,${120 + a * 120},40,${a * 0.85})`; g.beginPath(); g.arc(p.x, p.y, 4 + a * 10 * p.s, 0, 7); g.fill(); }
   else if (p.k === 'rainbow') { g.fillStyle = `hsla(${p.h},95%,62%,${a * 0.8})`; g.beginPath(); g.arc(p.x, p.y, (4 + (1 - a) * 8) * p.s, 0, 7); g.fill(); }
@@ -686,6 +709,8 @@ export function drawFlagAt(g, flag, x0, y0, back, t, deck = true) { // deck: fal
   } else if (flag === 'jolly') { g.fillStyle = '#111'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#eee'; g.beginPath(); g.arc(22, -2, 7, 0, 7); g.fill(); g.fillRect(18, 3, 8, 5); g.strokeStyle = '#eee'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, -10); g.lineTo(32, 8); g.moveTo(32, -10); g.lineTo(12, 8); g.stroke(); }
   else if (flag === 'checker') { for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(i * 6, -15 + j * 6, 6, 6); } }
   else if (flag === 'rainbowf') { ['#ff3b3b', '#ff9a2e', '#ffd23a', '#4ade5a', '#3a9aff', '#9a5aff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, -15 + i * 5, 50, 5); }); }
+  else if (flag === 'duckf') { g.fillStyle = '#3ab8e8'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#8adcf4'; for (let x = -4; x < 50; x += 9) { g.beginPath(); g.arc(x + (t * 6) % 9, 13, 6, 0, 7); g.fill(); } g.fillStyle = '#ffd23a'; g.beginPath(); g.ellipse(22, 4, 10, 6.4, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(13, 3); g.lineTo(8, -3); g.lineTo(18, 0); g.fill(); g.beginPath(); g.arc(29, -4, 5.6, 0, 7); g.fill(); g.fillStyle = '#ff8a1a'; g.beginPath(); g.moveTo(33.4, -5.4); g.lineTo(40, -3.4); g.lineTo(33.4, -1.4); g.fill(); g.fillStyle = '#1a1a1e'; g.beginPath(); g.arc(30.6, -5.4, 1.1, 0, 7); g.fill(); g.fillStyle = '#f0a81a'; g.beginPath(); g.ellipse(20, 3.4, 4.6, 2.6, 0.2, 0, 7); g.fill(); }
+  else if (flag === 'skullf') { g.fillStyle = '#7a0f1a'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.fillRect(0, -14, 50, 2.4); g.fillRect(0, 11.6, 50, 2.4); g.fillStyle = '#fff2dc'; g.beginPath(); g.arc(24, 0, 7.4, 0, 7); g.fill(); g.fillRect(20, 4, 8, 5); g.fillStyle = '#7a0f1a'; g.beginPath(); g.arc(21.2, 0.6, 2.1, 0, 7); g.arc(26.8, 0.6, 2.1, 0, 7); g.fill(); g.fillRect(21.8, 6, 0.9, 3); g.fillRect(23.6, 6, 0.9, 3); g.fillRect(25.4, 6, 0.9, 3); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(17, -5); g.lineTo(16, -11); g.lineTo(20.4, -8); g.lineTo(24, -12); g.lineTo(27.6, -8); g.lineTo(32, -11); g.lineTo(31, -5); g.fill(); }
   else if (flag === 'heartf') { g.fillStyle = '#ff9ac8'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#e8323c'; heart(g, 24, 0, 9); }
   else if (flag === 'wavef') { g.fillStyle = '#2a8fe8'; g.fillRect(0, -20, 50, 40); g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (const yy of [-6, 4]) { g.beginPath(); for (let x = 0; x <= 50; x += 2) g.lineTo(x, yy + Math.sin(x * 0.3 + t * 4) * 3); g.stroke(); } }
   else if (flag === 'boltf') { g.fillStyle = '#1a1a2e'; g.fillRect(0, -20, 50, 40); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(26, -13); g.lineTo(16, 2); g.lineTo(24, 2); g.lineTo(20, 13); g.lineTo(32, -3); g.lineTo(24, -3); g.closePath(); g.fill(); }
@@ -700,6 +725,7 @@ export const funPaint = () => paintOf(meta.cos.paint);
 export function funDrawOver(g, run) {
   const F = run.fun, boat = run.boat;
   if (!F) return;
+  if (meta.cos.trophy && boat.blocks.length) { const q = bowOf(boat); if (q) drawTrophy(g, meta.cos.trophy, q.x, q.y, boat.a, run.t, 62, trophyGold(meta.cos.trophy)); } // 🏆 on the bow
   const flag = meta.cos.flag, core = boat.core(); // flag on the ship core, streaming back from where the boat is heading
   if (flag && !save.flagOff && core && boat.blocks.length) { // (⚙ Settings can hide it)
     const p = boat.pos(core), sp = Math.hypot(boat.vx, boat.vy), back = sp > 20 ? Math.atan2(-boat.vy, -boat.vx) : boat.a + Math.PI;
@@ -759,7 +785,7 @@ export function funHud(g, run, W, H) {
   if (F.mods.L) tags.push('River+' + F.mods.L);
   if (F.daily) tags.push('Daily River');
   const gp = ghostAt(run);
-  if (gp && F.ghost && run.boat.blocks.length) { const d = Math.round((run.boat.x - gp.x) / WORLD.PX); tags.push(gp.done ? `Ghost finished at ${fmt(F.ghost.dist)} m` : d >= 0 ? `Ghost: ${fmt(d)} m behind you` : `Ghost: ${fmt(-d)} m ahead`); }
+  if (gp && F.ghost && run.boat.blocks.length) { const d = Math.round((run.boat.x - gp.x) / WORLD.PX); const who = F.ghost.rival?.name || 'Ghost'; if (F.ghost.rival && !run.over) { const lead = d > 4 ? 1 : d < -4 ? -1 : F.lead || 0; if (F.lead && lead !== F.lead) api.toast(lead > 0 ? `💨 You passed ${who}!` : `${who} got past you!`); F.lead = lead; } tags.push(gp.done ? `${who} finished at ${fmt(F.ghost.dist)} m` : d >= 0 ? `${who}: ${fmt(d)} m behind you` : `${who}: ${fmt(-d)} m ahead`); }
   let tagW = 0;
   if (tags.length) { g.font = '800 12px Nunito, sans-serif'; const t = tags.join(' · '); tagW = g.measureText(t).width + 16; panel(12, y, tagW, 22); g.fillStyle = '#bfe6ff'; g.fillText(t, 20, y + 15); }
   // the 🎒 boost icons (an HTML row) sit on that line, just right of the River+/Ghost tag, so they never cover it (or the steering stick)
@@ -780,7 +806,13 @@ export function funEnd(run, win, dist) {
   if (F.boxesOpened) lines.push(['Sponsor boxes opened', String(F.boxesOpened)]);
   if (F.bestMult > 1) lines.push(['Best combo', 'x' + F.bestMult]);
   if (run.pet) lines.push([run.pet.def.name + ' bonked', run.pet.hits + ' thing' + (run.pet.hits === 1 ? '' : 's')]);
+  if (run.pet?.trick) { // the pet learns from every trip
+    const T = run.pet.trick, xp = Math.round((dist / 100 + 25 * F.bossKills) * (F.event === 'pets' ? 2 : 1)), r = petLearn(run.pet.def.id, xp); if (run.pet.tricks) lines.push([`${T.icon} ${T.name}`, run.pet.tricks + ' time' + (run.pet.tricks === 1 ? '' : 's')]);
+    if (r) lines.push([run.pet.def.name, r.up ? `⬆️ Level ${r.lv}!` : r.need ? `Level ${r.lv} · +${xp} XP` : 'Level ' + r.lv + ' (max)']);
+  }
   if (F.picks) lines.push(['Upgrades', F.history.map(k => perk(run, k).icon).join(' ')]);
+  if (F.ghost?.rival) { const R = F.ghost.rival, won = dist > F.ghost.dist, gold = won ? beatRival(R.id) : 0; lines.push([won ? `👻 You beat ${esc(R.name)}!` : `👻 ${esc(R.name)} got to`, won ? (gold ? '+' + fmt(gold) + ' gold' : 'again!') : fmt(F.ghost.dist) + ' m']); }
+  if (F.daily) shareGhost(F.rec, run.design, dist, run.pet?.def.id); // (your best of the day goes up for others to race)
   questEvent('dist', dist);
   questEvent('runs', 1);
   return { gold: F.bossGold, lines, lootMul: 1 + (run.picked > 0 ? 0.25 * Math.min(run.picked, F.lootPicked) / run.picked : 0) };

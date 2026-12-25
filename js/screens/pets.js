@@ -2,7 +2,8 @@
 // comes with you on your runs. The box is also sold in the Shop (see shop.js).
 import { $, fmt } from '../util.js';
 import { save } from '../save.js';
-import { meta, buyPetBox, choosePet } from '../meta.js';
+import { meta, buyPetBox, choosePet, petLv } from '../meta.js';
+import { trickOf, strength, recharge, MAX_LV } from '../game/pet-powers.js';
 import { PETS, RARITY, PET_BOX, PET_BY_ID, drawPet } from '../game/pets.js';
 import { updateTopBar, openModal, closeModal, currentScreen } from '../ui/shell.js';
 import { peakStat, takeEarned } from '../game/narrator.js';
@@ -11,6 +12,12 @@ import { sfx } from '../audio/sound.js';
 const price = c => `<span class="coin"></span>${fmt(c)}`;
 let anim = 0;
 
+// what a pet's trick does at its level, and how close it is to the next one
+function trickCard(p) {
+  const T = trickOf(p), L = petLv(p.id); if (!T) return '';
+  return `<div class="pettrick"><b>${T.icon} ${T.name}</b><span>${T.desc(strength(p, L.lv))} Every ${Math.round(recharge(p, L.lv))} s.</span></div>
+    <div class="petlv"><b>Level ${L.lv}</b><div class="qbar"><i style="width:${L.need ? L.have / L.need * 100 : 100}%"></i></div><small>${L.need ? `${fmt(L.have)} / ${fmt(L.need)} XP` : 'Top level!'}</small></div>`;
+}
 export function boxCard() {
   const n = meta.pets.owned.length, all = n >= PETS.length;
   return `<div class="pack petboxcard">
@@ -30,16 +37,17 @@ export function renderPets() {
       <div class="petnow"><canvas id="petNow" width="220" height="180"></canvas>
         <div><h2>${sel ? sel.name : 'No pet yet'}</h2>
         <p>${sel ? `<b style="color:${RARITY[sel.r].col}">${RARITY[sel.r].name}</b> · bonks every ${RARITY[sel.r].cd} s · power ${'★'.repeat(sel.r + 1)}` : 'Open a Mystery Pet Box to get your first pet.'}</p>
-        ${sel ? '<button class="tb sm petnone">Sail without a pet</button>' : ''}</div></div>
+        ${sel ? trickCard(sel) + '<button class="tb sm petnone">Sail without a pet</button>' : ''}</div></div>
       ${boxCard()}
     </div>
-    <p class="small petodds">Box odds: ${odds} (of the pets you haven't found yet). Rarer pets bonk harder and more often.</p>
+    <p class="small petodds">Box odds: ${odds} (of the pets you haven't found yet). Rarer pets bonk harder and more often, and so do their tricks.</p>
+    <p class="info">✨ <b>Every pet has its own trick</b>, and uses it by itself during a run. Take a pet along to level it up (sailing far and beating bosses teach it the most): each level up to ${MAX_LV} makes its trick stronger and faster.</p>
     <p class="small petrule">🐾 <b>Regular pets join every run except the Fishing River.</b> Fish pets (from Tackle Boxes in the 🎣 Fishing tab) only join the Fishing River, and you can have one of each equipped.</p>
     <div class="petgrid">${PETS.map(p => {
       const own = meta.pets.owned.includes(p.id), on = meta.pets.sel === p.id, R = RARITY[p.r];
       return `<button class="petcard${own ? '' : ' locked'}${on ? ' on' : ''}" data-pet="${p.id}" ${own ? '' : 'disabled'} style="--rc:${own ? R.col : 'rgba(255,255,255,.15)'}">
         <canvas width="150" height="120" data-draw="${p.id}"></canvas>
-        <b>${own ? p.name : '???'}</b><small>${own ? (on ? '&#10003; With you' : R.name) : 'Not found yet'}</small></button>`;
+        ${own && trickOf(p) ? `<i class="pettag" title="${trickOf(p).name}">${trickOf(p).icon}</i><i class="petl${petLv(p.id).lv >= MAX_LV ? ' max' : ''}">Lv ${petLv(p.id).lv}</i>` : ''}<b>${own ? p.name : '???'}</b><small>${own ? (on ? '&#10003; With you' : R.name) : 'Not found yet'}</small></button>`;
     }).join('')}</div>`;
   for (const c of $('petbox').querySelectorAll('canvas[data-draw]')) {
     const p = PET_BY_ID[c.dataset.draw], own = meta.pets.owned.includes(p.id);
@@ -69,6 +77,7 @@ export function openPetBox(after = () => {}) {
   openModal(`<h2>New pet!</h2>
     <div class="petreveal" style="--rc:${R.col}"><canvas id="petReveal" width="240" height="190"></canvas></div>
     <p class="petrname"><b>${p.name}</b> <span style="color:${R.col}">${R.name}</span></p>
+    ${trickOf(p) ? `<p class="petrtrick"><b>${trickOf(p).icon} ${trickOf(p).name}</b><br>${trickOf(p).desc(strength(p, 1))}</p>` : ''}
     <p class="small">${meta.pets.sel === p.id ? 'Your new pet will come with you on your next run.' : 'Choose it on the 🐾 Pets page (in 🔨 Build) to bring it on your runs.'} Found ${meta.pets.owned.length} of ${PETS.length}.</p>
     ${earned.map(a => `<div class="achl"><div><b>Achievement: ${a.title}</b> <span>${a.desc} +${a.gold || 0} gold</span></div></div>`).join('')}
     <div class="petrbtns">${meta.pets.sel !== p.id ? '<button class="big" id="mTake">Bring it along</button>' : ''}<button class="big" id="mOk">Yay!</button></div>`);

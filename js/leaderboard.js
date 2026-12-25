@@ -140,6 +140,14 @@ export function flushPending() {
   })().finally(() => { flushing = null; });
   return flushing;
 }
+// --- plain documents, for the Daily River ghosts (rivals.js). Yours is the one with your player id.
+export async function writeDoc(board, e) { const tk = await token(), fields = {}; for (const [k, v] of Object.entries(e)) fields[k] = val(v); const r = await fetch(`${base()}/${board}/${st.uid}?key=${FIREBASE.apiKey}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ fields }) }); if (!r.ok) throw new Error(await why(r, 'Could not save your ghost')); }
+export async function dropDoc(board) { const tk = await token(); await fetch(`${base()}/${board}/${st.uid}?key=${FIREBASE.apiKey}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tk } }); }
+export async function readDoc(board, id) { const r = await fetch(`${base()}/${board}/${encodeURIComponent(id)}?key=${FIREBASE.apiKey}`); if (!r.ok) throw new Error(await why(r, 'Could not load that ghost')); return fromDoc(await r.json()); }
+export async function listDocs(board, fields, n) { // just these fields of the top n, by score
+  const r = await fetch(`${base()}:runQuery?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { select: { fields: fields.map(f => ({ fieldPath: f })) }, from: [{ collectionId: board }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } }) });
+  if (!r.ok) throw new Error(await why(r, 'Could not load the ghosts')); return (await r.json()).filter(x => x.document).map(x => fromDoc(x.document));
+}
 // renaming: update your name on today's boards right away
 export async function renameEverywhere() {
   if (!lbReady() || !st.name || !st.uid) return;

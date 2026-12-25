@@ -1,6 +1,8 @@
 // The Ranks tab: online leaderboards. Daily River (today's shared course), This week and All time by distance,
 // Most gold in one run, and the Endless River. Each entry shows the River+ difficulty it was played on.
 import { $, fmt } from '../util.js';
+import { showScreen } from '../ui/shell.js';
+import { openRivals } from './fun.js';
 import { LEVELS, lbReady, lbName, lbUid, lbStatus, setLbName, cleanName, nameProblem, topOf, dayBoard, weekBoard, flushPending, renameEverywhere } from '../leaderboard.js';
 
 const BOARDS = [
@@ -31,10 +33,12 @@ export function renderRanks() {
     <div class="lblevels"><span class="small">Difficulty:</span>${['all', 0, ...Array.from({ length: LEVELS }, (_, k) => k + 1)].map(L =>
       `<button class="lblv${L === level ? ' on' : ''}" data-lv="${L}">${L === 'all' ? 'All' : L ? 'River+' + L : 'Normal'}</button>`).join('')}</div>
     <p class="small">${B.note}${level === 'all' ? ' Showing each player\'s best run on any difficulty.' : ''}</p>
+    ${B.id === 'daily' ? '<button class="tb" id="lbRace">👻 Race one of these players</button>' : ''}
     <div class="lbstatus" id="lbStatus"></div>
     <div class="lblist" id="lbList"><p class="small">Loading…</p></div>`;
   box.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { tab = b.dataset.lb; renderRanks(); });
   box.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = b.dataset.lv === 'all' ? 'all' : +b.dataset.lv; renderRanks(); });
+  if ($('lbRace')) $('lbRace').onclick = () => { showScreen('launch'); openRivals(); };
   const f = $('lbForm');
   f.onsubmit = async e => { e.preventDefault(); const n = cleanName($('lbInput').value); const bad = nameProblem(n); if (bad) { $('lbMsg').textContent = bad; return; }
     const was = lbName(); if (n === was) { renderRanks(); return; }
