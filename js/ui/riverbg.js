@@ -1,16 +1,14 @@
-// 🌊 Behind the Build screen: your boat, made of the blocks on the grid, sailing down an endless river, seen from the side
+// 🌊 Behind the Build screen: your boat (ships.js: your blocks built into a real one, with its crew at work) sailing down an endless river, seen from the side
 // and out of focus. It's painted small and stretched (that's part of the blur, and keeps it cheap), 20 times a second,
 // only while the Build screen is showing. Battery saver and reduced motion get a still picture.
 // The boat wears what you have equipped: its paint, your flag on the mast, your wake behind it, and your pet swims ahead.
 // The Build menus are see-through glass over it, and turn nearly solid while you touch them (body.bfocus, styles.css).
-import { drawBlock } from '../art.js';
+import { drawShip, shipFor } from './ships.js';
 import { save } from '../save.js';
 import { CORE } from '../config.js';
 import { saver } from '../power.js';
 import { meta, trophyGold } from '../meta.js';
-import { drawTrophy } from '../game/trophies.js';
-import { drawWakeBit, drawFlagAt, paintOf } from '../game/maxfun.js';
-import { paintBlockOn } from '../game/render.js';
+import { drawWakeBit, paintOf } from '../game/maxfun.js';
 import { drawPet, PET_BY_ID } from '../game/pets.js';
 const SHARP = 1.3, FPS = 20, STEADY = 1300; // blur, frames a second, how long the menus stay solid after a touch (ms)
 const IDLE = 15000; // nobody touches Build for this long: the menus fade away and the picture comes into focus (body.bidle)
@@ -24,20 +22,12 @@ function tree(x, y, s, k) {
   if (k < 0.45) { for (let i = 0; i < 3; i++) { g.fillStyle = i % 2 ? '#2f7a4c' : '#27693f'; g.beginPath(); g.moveTo(x - s * (0.34 - i * 0.07), y - s * (0.25 + i * 0.25)); g.lineTo(x, y - s * (0.72 + i * 0.25)); g.lineTo(x + s * (0.34 - i * 0.07), y - s * (0.25 + i * 0.25)); g.fill(); } }
   else { for (const [dx, dy, r, c] of [[-0.2, -0.55, 0.26, '#3f8f45'], [0.2, -0.52, 0.25, '#3a8540'], [0, -0.76, 0.3, '#57a84e'], [-0.08, -0.84, 0.15, '#74bf5e']]) { g.fillStyle = c; g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, 7); g.fill(); } }
 }
-function boat(x, y, S) {
-  const D = save.design.length ? save.design : [{ c: 0, r: 0, t: CORE }], c0 = Math.min(...D.map(b => b.c)), c1 = Math.max(...D.map(b => b.c)), n = c1 - c0 + 1, mid = Math.round(D.reduce((s, b) => s + b.r, 0) / D.length);
-  const bob = Math.sin(T * 1.5) * S * 0.12, a = Math.sin(T * 1.1 + 0.6) * 0.028; g.save(); g.translate(x, y + bob); g.rotate(a); const w = n * S, L = -w / 2;
-  g.strokeStyle = '#6a4526'; g.lineWidth = S * 0.2; g.beginPath(); g.moveTo(-S * 0.2, -S * 1.8); g.lineTo(-S * 0.2, -S * 7.4); g.stroke(); // mast
-  const puff = S * (0.55 + 0.14 * Math.sin(T * 1.9)); g.fillStyle = '#fff3dc'; g.beginPath(); g.moveTo(0, -S * 7.1); g.quadraticCurveTo(S * 2.9 + puff, -S * 4.9, 0, -S * 2.6); g.closePath(); g.fill(); g.fillStyle = '#e8483a'; g.beginPath(); g.moveTo(S * 0.05, -S * 5.6); g.quadraticCurveTo(S * 1.9 + puff * 0.8, -S * 4.9, S * 0.05, -S * 4.1); g.closePath(); g.fill();
-  g.fillStyle = '#f0dcb4'; g.beginPath(); g.moveTo(-S * 0.42, -S * 6.7); g.quadraticCurveTo(-S * 1.9 + puff * 0.4, -S * 4.4, -S * 2.6, -S * 2.6); g.lineTo(-S * 0.42, -S * 2.6); g.fill();
-  if (meta.cos.flag) { g.save(); g.translate(-S * 0.24, -S * 6.75); const k = S * 3.3 / 92; g.scale(k, k); drawFlagAt(g, meta.cos.flag, 0, 4, Math.PI, T, false); g.restore(); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(-S * 0.2, -S * 7.5, S * 0.2, 0, 7); g.fill(); } // your flag, or a plain pennant
-  else { g.fillStyle = '#ffc83d'; g.beginPath(); g.moveTo(-S * 0.2, -S * 7.4); g.quadraticCurveTo(-S * 1.1, -S * 7.7 + Math.sin(T * 6) * S * 0.12, -S * 1.8, -S * 7.2 + Math.sin(T * 6 + 1) * S * 0.2); g.lineTo(-S * 0.2, -S * 6.9); g.fill(); }
-  // your own blocks: the row nearest you, with your middle row behind it
-  const rows = [...new Set(D.map(b => b.r))].sort((p, q) => q - p), near = rows[0], at = (r, c) => D.find(b => b.r === r && b.c === c) || D.filter(b => b.c === c).sort((p, q) => Math.abs(p.r - r) - Math.abs(q.r - r))[0];
-  const paint = paintOf(meta.cos.paint); if (paint?.anim === 'neon') for (let c = 0; c < n; c++) for (const [r, lift] of [[mid, 1], [near, 0]]) { const b = at(r, c + c0); if (b) paintBlockOn(g, paint, b, T, L + (c + 0.5) * S, -S * (0.5 + lift) + S * 0.35, S, true); } // (its glow on the water)
-  for (let c = 0; c < n; c++) for (const [r, lift] of [[mid, 1], [near, 0]]) { const b = at(r, c + c0); if (!b) continue; const bx = L + c * S, y0 = -S * (1 + lift) + S * 0.35; drawBlock(g, b.t, bx, y0, S, 1, 0.3); paintBlockOn(g, paint, b, T, bx + S / 2, y0 + S / 2, S); }
-  g.fillStyle = '#5e3a1c'; g.beginPath(); g.moveTo(L + w, -S * 1.6); g.lineTo(L + w + S * 1.1, -S * 1.5); g.lineTo(L + w, S * 0.35); g.fill(); if (meta.cos.trophy) drawTrophy(g, meta.cos.trophy, L + w + S * 0.95, -S * 1.5, 0, T, S * 2.7, trophyGold(meta.cos.trophy));
-  g.restore();
+// how big the boat is painted: P = one sailor's height. (Sized so the whole boat fits, however big it is)
+const design = () => (save.design.length ? save.design : [{ c: 0, r: 0, t: CORE }]);
+function shipSize(V, k = 1) { return Math.min(H * 0.735 / (V.tall + (V.half > 6 ? 0.3 : 0.6)), W * 0.66 / (V.half * 2), H * 0.17) * (0.72 + 0.28 * k); }
+function boat(x, y, P, V) {
+  g.save(); g.translate(x, y + Math.sin(T * 1.2) * P * 0.07); g.rotate(Math.sin(T * 0.9 + 0.6) * 0.016 * (V.half < 5 ? 1.7 : 1)); const full = shipSize(V) * (canBlur ? Math.min(1.5, devicePixelRatio || 1, 1500 / W) : 1);
+  drawShip(g, design(), { P, px: Math.max(8, full), t: T, paint: paintOf(meta.cos.paint), flag: meta.cos.flag, trophy: meta.cos.trophy ? [meta.cos.trophy, trophyGold(meta.cos.trophy)] : null }); g.restore();
 }
 // your wake, seen from the side: it streams away behind the boat, a far wave and a near one, each bit hopping a little
 const FISHY = { schoolwake: 1, jumpwake: 1, koiwake: 1 };
@@ -58,9 +48,9 @@ function paint(t) {
   tile(t * 46, 74, 60, (x, a, b) => tree(x + a * 46, H * 0.655 + b * 6, 52 + b * 46, a)); g.fillStyle = '#d8bf86'; g.fillRect(0, H * 0.645, W, H * 0.03);
   const wat = g.createLinearGradient(0, H * 0.665, 0, H); wat.addColorStop(0, '#5cc0dc'); wat.addColorStop(1, '#1a6fa0'); g.fillStyle = wat; g.fillRect(0, H * 0.665, W, H);
   tile(t * 70, 120, 60, (x, a, b) => { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x + a * 80, H * (0.685 + b * 0.07), 26 + b * 40, 3); });
-  const cols = save.design.map(b => b.c), n = cols.length ? Math.max(...cols) - Math.min(...cols) + 1 : 1, S = Math.min(Math.max(17, H * 0.056), W * 0.42 / Math.max(6, n)) * (1 + 0.42 * ease(foc)), half = n * S / 2, bx = W * 0.5, by = H * 0.8; g.fillStyle = 'rgba(8,50,80,.3)'; g.beginPath(); g.ellipse(bx, by + S * 0.3, half + S * 1.8, S * 0.7, 0, 0, 7); g.fill(); boat(bx, by, S);
-  for (let i = 0; i < 9; i++) { const k = (t * 0.55 + i / 9) % 1; g.fillStyle = `rgba(255,255,255,${0.75 * (1 - k)})`; g.beginPath(); g.ellipse(bx - half - k * S * 7, by + S * 0.12 + Math.sin(i * 3) * 4, S * (0.35 + k * 0.7), S * 0.22, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(bx + half + S * 0.9 - k * S * 2.4, by + S * 0.05 - Math.sin(k * 3.1) * S * 0.5, S * 0.3 * (1 - k * 0.5), S * 0.22, 0, 0, 7); g.fill(); }
-  wake(bx - half, by, S, t); const pet = PET_BY_ID[meta.pets.sel]; if (pet) drawPet(g, pet, Math.min(bx + half + S * 4.8, W - S * 2.2), by - S * (pet.ride === 'swim' ? 0.55 : pet.ride === 'back' ? 0.3 : 1.05), S * 3.1 / 40, t); // (and your pet, out in front)
+  const V = shipFor(design().length), P = shipSize(V, ease(foc)), half = V.half * P, bx = W * 0.5, by = H * 0.8, S = Math.min(P * 0.8, H * 0.08); g.fillStyle = 'rgba(8,50,80,.3)'; g.beginPath(); g.ellipse(bx, by + P * 0.24, half * 1.04, P * 0.42, 0, 0, 7); g.fill(); boat(bx, by, P, V);
+  for (let i = 0; i < 9; i++) { const k = (t * 0.55 + i / 9) % 1; g.fillStyle = `rgba(255,255,255,${0.75 * (1 - k)})`; g.beginPath(); g.ellipse(bx - half - k * S * 7, by + S * 0.12 + Math.sin(i * 3) * 4, S * (0.35 + k * 0.7), S * 0.22, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(bx + half * (V.half < 5 ? 1 : 0.87) + S * 0.9 - k * S * 2.4, by + S * 0.05 - Math.sin(k * 3.1) * S * 0.5, S * 0.3 * (1 - k * 0.5), S * 0.22, 0, 0, 7); g.fill(); }
+  wake(bx - half, by, S, t); const pet = PET_BY_ID[meta.pets.sel], Z = H * 0.055 * (1 + 0.42 * ease(foc)); if (pet) drawPet(g, pet, Math.min(bx + half + P * (V.half < 5 ? 1.6 : 0.4) + Z * 2.4, W - Z * 1.7), by - Z * (pet.ride === 'swim' ? 0.55 : pet.ride === 'back' ? 0.3 : 1.05), Z * 3 / 40, t); // (and your pet, out in front)
   wave(H * 0.825, 4, 46, 95, 'rgba(50,150,196,.92)'); wave(H * 0.88, 5, 62, 150, 'rgba(34,122,172,.95)'); wave(H * 0.945, 6, 80, 220, '#175f90');
   if (canBlur && foc < 0.98) { g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${SHARP / SOFT * K * (1 - ease(foc))}px)`; g.drawImage(cv, 0, 0); g.filter = 'none'; }
 }
