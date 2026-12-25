@@ -1061,7 +1061,7 @@ body.bidle .top,body.bidle .tabs,body.bidle .subtabs,body.bidle .dock{opacity:0;
 .rivalb{width:100%;text-align:left;margin-bottom:8px;font-size:15px}.rivalb u{float:right;opacity:.85}.rivals{max-width:520px}.rlist{max-height:46vh;overflow:auto;margin:8px 0;display:flex;flex-direction:column;gap:6px}.rv{display:flex;gap:6px}.rv button{min-height:46px;border-radius:10px;border:2px solid rgba(255,255,255,.16);background:rgba(6,24,38,.55);color:var(--ink);font:700 16px Nunito;cursor:pointer}.rvgo{flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 14px}.rvgo span{color:var(--gold);white-space:nowrap}.rv.on .rvgo{border-color:#5ae8ff;background:#17506c}.rvstar{width:46px;font-size:22px!important;color:rgba(255,255,255,.3)!important}.rvstar.on{color:#ffd23a!important}
 .info{font-size:14px;line-height:1.35;color:#c9dbe6;margin:4px 0 8px}.rgbtns .big{width:auto;flex:1 1 240px}
 /* 🌅 choosing the picture behind the Build screen (riverbg.js pickScene) */
-.scenes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:10px 0 14px}
+#anyScene{margin:2px 0 4px}.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:10px 0 14px}
 .scene{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;padding:8px;border-radius:14px;border:3px solid rgba(240,184,112,.5);background:rgba(7,28,43,.7);color:#fff6e4;text-align:left;font:inherit;cursor:pointer}
-.scene canvas{grid-column:1/-1;width:100%;height:auto;border-radius:8px;display:block}
+.scene canvas{grid-column:1/-1;width:100%;height:auto;aspect-ratio:480/222;background:#1a5b80;border-radius:8px;display:block}
 .scene span{font-size:12px;color:#ffd84a}.scene.on{border-color:#ffd84a;box-shadow:0 0 0 3px rgba(255,216,74,.3)}.scene:focus-visible{outline:3px solid #fff}

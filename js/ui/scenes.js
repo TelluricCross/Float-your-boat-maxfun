@@ -3,6 +3,7 @@
 // waves), and tint (the light that falls on the boat; none = daylight). To add one: write it here and put it in SCENES.
 // They all get E = { g, W, H, T (seconds) }.
 import { gnome34, NEON } from '../game/gnome34.js';
+import { CHILL_SCENES } from './scenes-chill.js';
 
 const TAU = Math.PI * 2, { sin, cos, abs, max, min, floor, PI } = Math;
 const hash = n => { const s = sin(n * 127.1) * 43758.5453; return s - floor(s); };
@@ -111,5 +112,5 @@ const beta = {
   },
 };
 
-export const SCENES = { river: { name: 'The River', icon: '🏞️' }, gnomecyber: beta };
+export const SCENES = { river: { name: 'The River', icon: '🏞️' }, gnomecyber: beta, ...CHILL_SCENES };
 export const sceneOf = id => (Object.hasOwn(SCENES, id) ? SCENES[id] : SCENES.river);

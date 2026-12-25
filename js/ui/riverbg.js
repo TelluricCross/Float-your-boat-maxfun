@@ -6,6 +6,7 @@
 import { drawShip, shipFor } from './ships.js';
 import { PIECES, drawPiece } from './wakeart.js';
 import { SCENES, sceneOf } from './scenes.js';
+import { forgetStrips } from './scenes-chill.js';
 import { save, persist } from '../save.js';
 import { openModal, closeModal } from './shell.js';
 import { CORE } from '../config.js';
@@ -83,9 +84,14 @@ function paint(t) {
 // 🌅 the picker (the View button under the boat grid): a picture of your boat in each place. Choosing one shows it straight away
 function snap(c, id) { const was = [g, K, foc]; g = c.getContext('2d'); W = innerWidth; H = innerHeight; K = c.width / W; c.height = Math.round(H * K); foc = 1; g.setTransform(K, 0, 0, K, 0, 0); try { all(7.3 + performance.now() / 1000, id); } finally { [g, K, foc] = was; } }
 export function pickScene() {
-  const now = sceneOf(save.bgScene); openModal(`<h2>🌅 Pick a view</h2><p class="info">Your boat sails here behind the Build screen. Leave the menus alone for 10 seconds to watch.</p><div class="scenes">${Object.entries(SCENES).map(([id, S]) => `<button class="scene${S === now ? ' on' : ''}" data-scene="${id}"><canvas width="520" height="240"></canvas><b>${S.icon} ${S.name}</b><span>${S === now ? '✓ Sailing here' : 'Sail here'}</span></button>`).join('')}</div><button class="big" data-close>Close</button>`);
-  for (const b of document.querySelectorAll('#mc .scene')) { const c = b.querySelector('canvas'); snap(c, b.dataset.scene); b.onclick = () => { save.bgScene = b.dataset.scene; persist(); closeModal(); last = 0; if (on) setTimeout(() => sleep(true), 60); }; }
-  document.querySelector('#mc [data-close]').onclick = closeModal;
+  const now = sceneOf(save.bgScene), n = Object.keys(SCENES).length; openModal(`<h2>🌅 Pick a view</h2><p class="info">Your boat sails here behind the Build screen. Leave the menus alone for 10 seconds to watch. There are ${n} places to choose from.</p><button class="tb" id="anyScene">🎲 Surprise me</button><div class="scenes">${Object.entries(SCENES).map(([id, S]) => `<button class="scene${S === now ? ' on' : ''}" data-scene="${id}"><canvas width="480" height="222"></canvas><b>${S.icon} ${S.name}</b><span>${S === now ? '✓ Here now' : ''}</span></button>`).join('')}</div><button class="big" data-close>Close</button>`);
+  const go = id => { eyes.disconnect(); forgetStrips(); save.bgScene = id; persist(); closeModal(); last = 0; if (on) setTimeout(() => sleep(true), 60); }, cards = [...document.querySelectorAll('#mc .scene')];
+  // the little pictures are painted as they scroll into view, one at a time, so the list opens at once
+  const todo = []; let busyNow = false; const next = () => { const c = todo.shift(); if (!c || !c.isConnected || document.getElementById('modal').hidden) { busyNow = false; todo.length = 0; return; } snap(c.querySelector('canvas'), c.dataset.scene); setTimeout(next, 30); };
+  const eyes = new IntersectionObserver(L => { for (const e of L) if (e.isIntersecting) { eyes.unobserve(e.target); todo.push(e.target); } if (todo.length && !busyNow) { busyNow = true; setTimeout(next, 0); } }, { rootMargin: '160px' });
+  for (const b of cards) { eyes.observe(b); b.onclick = () => go(b.dataset.scene); }
+  document.getElementById('anyScene').onclick = () => { const L = Object.keys(SCENES).filter(id => SCENES[id] !== now); go(L[Math.floor(Math.random() * L.length)]); };
+  document.querySelector('#mc [data-close]').onclick = () => { eyes.disconnect(); forgetStrips(); closeModal(); };
 }
 
 let canBlur = true, on = false, last = 0, calm = 0, alone = 0, fade = 0;

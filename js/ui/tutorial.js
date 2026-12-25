@@ -53,7 +53,7 @@ const TOURS = {
     { id: 'build-synth7', added: '7.0', news: true, target: '#subtabs [data-sub="synth"]', title: '⚗️ New: Block Synthesizing!', text: 'Combine two blocks into a brand-new one: a <b>base</b> block plus a <b>trait</b> block. There are thousands to discover, and sometimes a rare third block joins in. Tap <b>⚗️ Synth</b> to try it.' },
     { id: 'build-pets6', added: '6.0', target: '.bpets', title: '🐾 Your 2 pet spots', text: 'Your <b>pet</b> joins every run except the Fishing River; your <b>fishing buddy</b> joins only the Fishing River. Tap a spot to change it.' },
     { id: 'build-idle10', added: '10.0', target: '#bc', title: '🌅 Watch your boat sail', text: 'Leave this screen alone for <b>10 seconds</b> and the menus fade away, so you can watch your boat go by with its paint, flag, wake, trophy and pet. Tap anywhere to bring them back.' },
-    { id: 'build-view101', added: '10.1', target: '#tView', title: '🌅 Pick a view', text: 'Tap here to choose where your boat sails behind this screen: the river, or <b>Thanks Beta Testers!</b> with its neon city and cybergnomes.' },
+    { id: 'build-view101', added: '10.1', target: '#tView', title: '🌅 Pick a view', text: 'Tap here to choose where your boat sails behind this screen: the river, or <b>any chill stage</b>, from Otter Lagoon to the neon city of Thanks Beta Testers! Can\'t decide? Tap <b>🎲 Surprise me</b>.' },
     { target: '#bps', title: 'Blueprints', text: 'Save up to 5 boat designs and load them back any time.' },
     { target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side for the steering stick. (You can change it later in ⚙ Settings, which also has the patch notes.)', html: STEER_HTML },
   ],

@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '10.2', date: 'Dec 25, 2026', notes: [
+    '🌅 47 more views! Your boat can now sail through every chill stage behind the Build screen, each with its own shore, sky and animals. Tap 🌅 View under the boat grid, or 🎲 Surprise me.',
+  ] },
   { v: '10.1', date: 'Dec 25, 2026', notes: [
     '🌅 Pick a view! Your boat can now sail through Thanks Beta Testers! behind the Build screen, with a neon city, a drone show and waving cybergnomes. Tap 🌅 View under the boat grid to choose. The river is still there too.',
   ] },
