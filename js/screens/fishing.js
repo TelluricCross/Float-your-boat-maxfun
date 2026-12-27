@@ -20,7 +20,7 @@ export function renderFishing() {
     ${selected().length ? `<p class="info">🎒 Bringing: <b>${selected().map(id => CONS_BY_ID[id].icon + ' ' + CONS_BY_ID[id].name).join(', ')}</b></p>` : ''}
     <p>Runs left today: <b>${runs}</b> <small>(${FISH_RUNS} free a day${f.bonus ? `, ${f.bonus} bonus saved` : ''})</small></p>
     <button class="big" id="goFish" ${runs ? '' : 'disabled'}>${runs ? 'Cast off!' : 'Come back tomorrow'}</button>
-    <button class="tb" id="goDock" style="width:100%">⚓ Back to your harbor</button>
+    <button class="tb" id="goDock" style="width:100%">🚤 Back to your fishing boat</button>
     <p class="msg" id="fishMsg"></p></div>`;
   const pet = `<div class="fcard fishpet"><h2>🐠 Fishing buddy</h2>
     <p class="info">These pets come only on the Fishing River, and help you find rarer fish. They're gifts for levelling up your harbor.</p>
@@ -35,7 +35,7 @@ export function initFishing(startRun) {
   launch = startRun;
   $('fishbox').addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t || t.disabled) return;
-    if (t.id === 'goDock') return showScreen('dock');
+    if (t.id === 'goDock') return showScreen('fleet');
     if (t.id === 'goFish') { if (!boatOk()) { $('fishMsg').textContent = FIX(); return; } if (!useFishRun()) return renderFishing(); launch({ fishing: true }); return; } // (the boat is checked before the run is used up)
     if (t.dataset.fpet !== undefined) { meta.fish.pet = t.dataset.fpet; saveMeta(); renderFishing(); }
   });

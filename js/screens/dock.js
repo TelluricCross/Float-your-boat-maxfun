@@ -2,7 +2,7 @@
 // by, or haul everything in. Build mode: pick something from the row at the bottom, tap a bright square. (Rules: js/dock.js.)
 import { $, fmt } from '../util.js';
 import { save, persist } from '../save.js';
-import { showScreen, openModal, closeModal, updateTopBar, groupOf } from '../ui/shell.js';
+import { showScreen, openModal, closeModal, updateTopBar } from '../ui/shell.js';
 import { sfx } from '../audio/sound.js';
 import { drawBlock } from '../art.js';
 import { S as BLOCK } from '../config.js';
@@ -14,7 +14,7 @@ import { U, LAND, MW, MH, TOWN, paintPlace, drawPlace, drawLight, drawSurf, draw
 
 const TEST = false; // true shows a 🧪 test menu (skip time, extra gold and levels). Always false in a release.
 const KITS = ['plank', 'net', 'pot', 'rod', 'lantern', 'trawler'], MAXK = 1.5;
-let on = false, back = 'build', mode = 'look', tool = 'net', sel = null, moving = false, V = null, cam = null, place = null, boat = null, last = 0, t = 0, busy = false, lastTick = 0, N = {}, glideId = 0;
+let on = false, back = 'fleet', mode = 'look', tool = 'net', sel = null, moving = false, V = null, cam = null, place = null, boat = null, last = 0, t = 0, busy = false, lastTick = 0, N = {}, glideId = 0;
 let fly = [], pops = [], rings = [], cards = [];
 
 /* ---------- the camera ---------- */
@@ -261,10 +261,10 @@ export function renderDock() {
   hint(''); last = 0; requestAnimationFrame(loop); if (D.level() <= D.dock.seen) { const G = D.takeGifts(); if (G.length) { openModal(`<div class="dksum"><h2>🎁 Harbor gifts</h2><p class="dkw">For reaching level ${D.level()}:</p><ul class="dkopen">${G.map(q => `<li>${D.giftName(q)}</li>`).join('')}</ul><p class="small dkw">Looks go to Boat style on the Daily tab.</p><button class="big" id="mOk">Nice!</button></div>`); $('mOk').onclick = closeModal; } }
 }
 function shut() { on = false; place = null; document.body.classList.remove('dockopen'); clearTimeout(cardT); }
-export function dockDot() { const d = $('fishDot'); if (d) d.hidden = !D.anyNews(); }
+export function dockDot() {} // (the Fishing tab's dot is the fishing boat's now: fleet.js fishDot)
 const jump = h => { if (busy) return; D.dock.skip += h * D.H; D.tick(); D.saveDock(); bar(); chips(); hint(`It's now ${new Date(D.clock()).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}.`, 2.5); };
 export function initDock() {
-  addEventListener('screenshow', e => { if (e.detail !== 'dock' && on) shut(); if (e.detail !== 'dock' && e.detail !== 'play' && groupOf(e.detail) !== 'fishing') back = e.detail; });
+  addEventListener('screenshow', e => { if (e.detail !== 'dock' && on) shut(); });
   addEventListener('resize', () => on && size()); gestures($('dkc')); dockDot(); setInterval(() => { if (!on && !document.hidden) dockDot(); }, 60000);
   $('dkchips').addEventListener('click', e => { const a = e.target.closest('button')?.dataset.chip; if (!a || busy) return; if (a === 'sky') { const w = D.weather(); ask(`<b>${w.icon} ${w.name} today.</b> ${w.says} Tomorrow brings something else.`); } else if (a === 'school') askSchool(); else if (a === 'x') treasure(); else if (a === 'river') showScreen('fishing');
     else if (TEST) ask('<b>Test menu</b> (not in the real game)', [['+1 hour', () => jump(1)], ['+6 hours', () => jump(6)], ['Tomorrow 8 am', () => { const d = new Date(D.clock()); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); jump((d.getTime() - D.clock()) / D.H); }], ['+5,000 gold', () => { save.coins += 5000; persist(); bar(); }], ['+1 level', () => { D.xp(D.needFor(D.level() + 1) - D.dock.xp); D.saveDock(); levelUp(); }]]); });

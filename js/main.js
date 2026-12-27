@@ -4,7 +4,8 @@ import { moveIn } from './fishing.js';
 import { receive } from './dock.js';
 import { openNext, isOpen } from './unlocks.js';
 import { moveOut } from './idle.js';
-import { renderDock, initDock, dockDot } from './screens/dock.js';
+import { renderDock, initDock } from './screens/dock.js';
+import { renderFleet, initFleet } from './screens/fleet.js';
 import { renderSynth, initSynth } from './screens/synth.js';
 import { showPatchNotes } from './patchnotes.js';
 import { showBackup } from './ui/backup.js';
@@ -44,6 +45,7 @@ registerScreen('build', { show: () => { leaveFull(); renderBuild(); $('dockq').t
 registerScreen('fun', { show: renderFun });
 registerScreen('launch', { show: renderLaunch });
 registerScreen('dock', { show: renderDock });
+registerScreen('fleet', { show: renderFleet });
 registerScreen('fishing', { show: renderFishing });
 registerScreen('synth', { show: renderSynth });
 registerScreen('pets', { show: renderPets });
@@ -100,7 +102,7 @@ const launchRun = opts => { goFull(); return startRun(opts); };
 initBuild(launchRun);
 initShop();
 initFun(launchRun);
-initFishing(launchRun); initDock();
+initFishing(launchRun); initDock(); initFleet();
 initSynth();
 const idleLeft = moveOut(); // ⛵ the idle boat now sails from the harbor: pay what it still had
 initPets(); initMap(launchRun);

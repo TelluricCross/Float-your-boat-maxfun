@@ -6,7 +6,7 @@ import { SLOTS } from './config.js';
 
 export const STEPS = [ // stages: stages beaten in one run; runs: ...or this many runs sailed
   { id: 'fun',     icon: '★',  name: 'the Daily tab',      stages: 1, runs: 1,  go: 'fun',    what: 'Quests, a login streak and looks for your boat.' },
-  { id: 'harbor',  icon: '⚓', name: 'your fishing harbor', stages: 2, runs: 3,  go: 'dock',   what: 'Build a dock that catches fish while you\'re away. It\'s in the 🎣 Fishing tab.' },
+  { id: 'harbor',  icon: '🎣', name: 'your fishing boat', stages: 2, runs: 3,  go: 'fleet',  what: 'Build a little boat, send it out, and see what comes back. It\'s in the 🎣 Fishing tab.' },
   { id: 'pets',    icon: '🐾', name: 'Pets',               stages: 3, runs: 5,  go: 'pets',   what: 'A friend that swims along and does tricks. Find them on the Build tab, and more in the Shop.' },
   { id: 'log',     icon: '🏆', name: 'the Captain\'s Log',  stages: 4, runs: 7,  go: 'ach',    what: 'Silly achievements that pay gold, and leaderboards.' },
   { id: 'daily',   icon: '🌊', name: 'the Daily River',    stages: 5, runs: 9,  go: 'launch', what: 'The same river for everyone, new every day. Find it on the Launch tab.' },
@@ -15,7 +15,7 @@ export const STEPS = [ // stages: stages beaten in one run; runs: ...or this man
   { id: 'event',   icon: '📅', name: 'weekly events',      stages: 8, runs: 18, go: 'launch', what: 'A new twist every Monday, with special prizes.' },
   { id: 'endless', icon: '♾',  name: 'the Endless River and Build-as-You-Go', stages: 9, runs: 22, go: 'launch', what: 'Two rivers that never end. Find them under More ways to sail.' },
 ];
-const SCREEN = { fun: 'fun', dock: 'harbor', fishing: 'harbor', pets: 'pets', ach: 'log', ranks: 'log', synth: 'synth', map: 'map' };
+const SCREEN = { fun: 'fun', fleet: 'harbor', dock: 'harbor', fishing: 'harbor', pets: 'pets', ach: 'log', ranks: 'log', synth: 'synth', map: 'map' };
 export const beaten = () => (save.treasures ? 10 : SLOTS.filter((s, i) => i && save.best >= s.start).length);
 export const sailed = () => save.stats?.runs || 0;
 export const isOpen = id => { const i = STEPS.findIndex(s => s.id === id); return !save.slow || i < 0 || (save.opened || 0) > i; };
