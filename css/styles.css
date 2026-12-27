@@ -1070,7 +1070,7 @@ body.bidle .top,body.bidle .tabs,body.bidle .subtabs,body.bidle .dock{opacity:0;
 .fo,.po,.ti,.bchip{display:none}
 .sndset #helpBtn{position:relative}#helpBtn .dot{position:absolute;top:-3px;right:-2px;width:11px;height:11px;border-radius:50%;background:#ffd23a;box-shadow:0 0 6px #ffd23a}
 /* the Build tab: your boat up close, a Build button and Launch; the parts list lives in the builder */
-body.bphone:not(.bfull) .pal,body.bphone:not(.bfull) #tErase,body.bphone:not(.bfull) #tUndo,body.bphone:not(.bfull) #tClear{display:none}
+body.bphone:not(.bfull) .pal,body.bphone:not(.bfull) #tErase,body.bphone:not(.bfull) #tUndo,body.bphone:not(.bfull) #tClear,body.bphone:not(.bfull) #tAuto{display:none}
 body.bphone:not(.bfull) .po{display:block}
 body.bphone:not(.bfull) #bc{margin:0 auto;max-width:none;max-height:none;cursor:pointer;touch-action:manipulation}
 body.bphone .tools #tEdit{flex:1 1 150px;background:linear-gradient(#ffd75e,#f5a623);color:#4a2600;border-color:#fff2a8;font:400 18px "Lilita One",Nunito,sans-serif;min-height:48px}
@@ -1085,7 +1085,8 @@ body.bphone .tools #tGo{background:linear-gradient(#5aea8a,#2ac86a);color:#06361
   body.bphone:not(.bfull) #v-build .stats{grid-column:2;grid-row:2/4}body.bphone:not(.bfull) .stats .big{display:none}
   body.bphone:not(.bfull) #v-build .bps,body.bphone:not(.bfull) #v-build .msg{grid-column:1;margin:0}
   body.bphone:not(.bfull) #v-build .dockq b{flex:none;white-space:nowrap}
-  body.bphone:not(.bfull) #v-build{display:grid;gap:6px}
+  body.bphone:not(.bfull) #v-build{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px;align-items:center}
+  body.bphone:not(.bfull) #v-build .goal{margin:0;height:46px;padding:2px 8px}
   body.bphone:not(.bfull) #v-build .inner{grid-column:1/-1}
   body.bphone:not(.bfull) #v-build .dockq,body.bphone:not(.bfull) #v-build .idlebar{margin:0;height:46px}
   body.bphone:not(.bfull) #v-build .dockq{display:flex;align-items:center;gap:6px;white-space:normal;overflow:hidden}
@@ -1095,7 +1096,7 @@ body.bphone .tools #tGo{background:linear-gradient(#5aea8a,#2ac86a);color:#06361
 }
 /* the builder itself */
 body.bfull{overflow:hidden}
-body.bfull .top,body.bfull .tabs,body.bfull .subtabs,body.bfull .dockq,body.bfull .idlebar,body.bfull .rotbar,body.bfull #riverbg{display:none!important}
+body.bfull .top,body.bfull .tabs,body.bfull .subtabs,body.bfull .dockq,body.bfull .goal,body.bfull .rotbar,body.bfull #riverbg{display:none!important}
 body.bfull #v-build{position:fixed;inset:0;z-index:40;border:0;border-radius:0;box-shadow:none;margin:0;
   padding:8px calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));background:linear-gradient(160deg,#123f5c,#0a2436)}
 body.bfull #v-build>.inner{height:100%;padding:0;border:0;background:none;box-shadow:none}
@@ -1113,7 +1114,8 @@ body.bfull #v-build .msg:empty{display:none}
 body.bfull #v-build .tools{grid-column:3;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:space-between;margin:0}
 body.bfull .tools .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;padding:2px;font-size:11px;line-height:1.1}
 body.bfull .tools .ti{display:block;font-style:normal;font-size:20px;line-height:1.1}
-body.bfull .tools #tDone,body.bfull .tools #tGo,body.bfull .tools #tClear{grid-column:1/-1}
+body.bfull .tools #tDone,body.bfull .tools #tGo,body.bfull .tools #tClear,body.bfull .tools #tAuto{grid-column:1/-1}
+body.bfull .tools #tAuto{min-height:40px;font-size:13px;background:linear-gradient(160deg,#6a4ad8,#b04ac8);color:#fff;border-color:#e0c8ff}
 body.bfull .tools #tDone{font:400 18px "Lilita One",Nunito,sans-serif}
 body.bfull .tools #tClear{min-height:34px;font-size:12px}
 body.bfull .tools #tGo{min-height:58px;font-size:20px}
@@ -1139,6 +1141,7 @@ body.bfull .stats .big{display:none}
   body.bfull #v-build .gbox,body.bfull #v-build .msg,body.bfull.bstats #v-build .stats{grid-column:1}
   body.bfull #v-build .tools{grid-column:1;grid-row:2;grid-template-columns:repeat(5,1fr)}
   body.bfull .tools #tDone,body.bfull .tools #tGo,body.bfull .tools #tClear{grid-column:auto;min-height:50px;font-size:13px}
+  body.bfull .tools #tAuto{order:9;grid-column:1/-1}
   body.bfull #v-build .pal{grid-column:1;grid-row:3;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
   body.bfull .tools #tClear{display:none}
   body.bfull .tools #tDone{order:9}body.bfull .tools #tGo{order:10;grid-column:1/-1;font-size:20px}
@@ -1197,3 +1200,17 @@ body.dockopen .mc{max-width:640px;padding:12px 16px}.dktabs{display:flex;gap:5px
 .dkorder{background:rgba(10,31,46,.6);border:2px solid #24506c;border-radius:12px;padding:8px 10px;display:grid;gap:6px}.dkorder.done{opacity:.65}.dkoh{display:flex;justify-content:space-between;gap:8px;font-size:15px}.dkoh span{color:var(--gold);font-weight:800;font-size:13px;white-space:nowrap}.dkneeds{display:flex;flex-wrap:wrap;gap:7px}.dkneed{display:grid;justify-items:center;border:2px solid #3a5a70;border-radius:10px;padding:2px 8px;background:#123a54;line-height:1.15;font-size:12px}.dkneed canvas{width:66px;height:40px}.dkneed small{color:#ff9a8a;font-weight:800}.dkneed.ok{border-color:#5fe0a0}.dkneed.ok small{color:#7affc8}.dkbtns{display:flex;gap:8px}.dkbtns .tb{min-height:42px;padding:4px 18px}.dkbtns .go{flex:1}.tb:disabled{opacity:.5}
 .dkprize{flex:1;min-width:74px;display:grid;justify-items:center;align-content:center;border-radius:10px;background:rgba(255,255,255,.07);font-size:12px;font-weight:700;padding:4px}.dkprize small{color:var(--gold)}.dkprize.won{background:#1d6a48}button.dkf{font:inherit;color:inherit;cursor:pointer}.dktrips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dktrips .tb{display:grid;gap:3px;justify-items:center;padding:9px 5px;line-height:1.2;font-size:13px}.dktrips span{color:#bcd6e6}.dktrips small{color:var(--gold);font-size:12px}
 @media (max-width:820px){.dkbar .dkk{padding:2px 3px}.dkbar.kit .dkgold{font-size:15px}}@media (max-width:480px){.dktrips{grid-template-columns:1fr}.dktabs button{font-size:11px}}
+
+/* 🎯 the next goal card */
+.goal{display:flex;align-items:center;gap:10px;width:calc(100% - 20px);margin:6px 10px 2px;padding:6px 12px;border:2px solid #d8a24a;border-radius:12px;background:linear-gradient(90deg,#4a3a1c,#0f2a3c);color:#fff4d8;text-align:left;font-size:14px;line-height:1.2}
+.goalic{font-size:24px;line-height:1;flex:none}.goaltx{flex:1;display:grid;gap:2px}.goaltx small{font-size:11px;font-weight:800;color:var(--gold)}.goaltx em{font-style:normal;opacity:.75;font-size:12px}.goaln{font-size:12px;font-weight:800;color:#ffe9b0;white-space:nowrap}
+.goalbar{display:block;height:6px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden}.goalbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ffb02e,#ffe27a)}
+.goal.inrun{width:auto;margin:8px 0}
+@media (max-height:560px){.goaltx>span:nth-of-type(1){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}#v-build .goal .goaln{display:none}#v-build .goaltx small{display:none}}
+.opened{font-size:19px;margin-bottom:4px}.opened+p{margin-top:0}
+/* 🚀 Launch: the River, today's special, and more */
+#launchbox .info,#fishbox .info{display:block;margin:0 0 8px;font-size:14px;line-height:1.35;color:#d8ecf8}
+.riverl .diffc{margin-top:14px}.riverl .diffc h3{font-size:16px;color:#ffe9b0;margin:0 0 6px}.riverl .diffc h3 small{font:700 12px Nunito,sans-serif;color:var(--mute)}.riverl .consl{margin-top:12px}
+.special{position:relative;border-color:#ffd23a!important}.special::before{content:"Today's special";position:absolute;right:12px;top:-11px;background:#ffd23a;color:#3a2300;font:800 12px Nunito,sans-serif;border-radius:9px;padding:2px 10px}
+.morec{padding:10px 12px}.morebtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px}.morebtn b{background:rgba(0,0,0,.35);border-radius:9px;padding:0 9px;font-size:14px}
+.ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}.way{display:flex;align-items:center;gap:10px;text-align:left;line-height:1.2}.way i{font-style:normal;font-size:24px}.way b,.way small{display:block}.way small{font-size:12px;color:var(--mute)}.way.on{border-color:var(--gold)}

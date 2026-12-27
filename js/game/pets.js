@@ -133,7 +133,7 @@ export const PETS = [
   P('moonbunny', 'Moon Bunny', 3, 'tube', '#eef0ff', '#ffffff', '#9a8aff', 'long', 'cat', 'stars', ['moon', 'sparkle']),
   P('goldenduck', 'Golden Duck', 3, 'swim', '#ffcc2a', '#fff2a0', '#ff8a1a', 'none', 'bill', 'none', ['crown', 'sparkle']),
 ];
-// 🎣 Fish pets: from Tackle Boxes only, and they only come on the Fishing River (fishing.js FISH_PETS has their boosts).
+// 🎣 Fish pets: gifts for harbor levels, and they only come on the Fishing River (fishing.js FISH_PETS has their boosts).
 // Not in PETS, so they're never in the Mystery Pet Box or the Pets tab.
 export const FISH_PET_DEFS = [
   P('fp_puffer', 'Puffer', 1, 'swim', '#ffd25a', '#fff2c0', '#c8a020', 'none', 'fish', 'spots', ['spikes', 'finears']),

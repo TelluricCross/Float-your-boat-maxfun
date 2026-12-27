@@ -16,11 +16,14 @@ import { eventNow, eventNext, eventDaysLeft, eventState, eventPrizeName, TIERS }
 import { worldCount } from '../regions.js';
 import { raceList, fetchRival, isFriend, toggleFriend, rivalState, PRIZE, PRIZES_A_DAY } from '../rivals.js';
 import { lbName } from '../leaderboard.js';
+import { isOpen } from '../unlocks.js';
+import { GIFTS } from '../dock.js';
+const giftLevel = id => Object.keys(GIFTS).find(l => GIFTS[l] === id);
 
 // the button on a cosmetic: Equip, its price, or where it comes from
 function cosBtn(k, id) {
   const c = COSMETICS[k][id], own = meta.cos.owned.includes(id), on = meta.cos[k] === id;
-  return `${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.boss ? `<button class="cb" disabled>🔒 Beat this boss</button>` : c.event ? '<button class="cb" disabled>📅 Weekly event</button>' : c.fish ? `<button class="cb" disabled>${id === 'harborf' ? '👑 Harbor Master' : '🎣 Tackle Boxes'}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}`;
+  return `${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.boss ? `<button class="cb" disabled>🔒 Beat this boss</button>` : c.event ? '<button class="cb" disabled>📅 Weekly event</button>' : c.fish ? `<button class="cb" disabled>⚓ Harbor level ${giftLevel(id)}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}`;
 }
 let launch = () => false;
 const price = c => `<span class="coin"></span>${fmt(c)}`;
@@ -88,6 +91,9 @@ export function openRivals() {
 /* ---------- 🚀 the Launch tab: every way to set sail ---------- */
 export const boatOk = () => { const set = attached(save.design); return save.design.some(b => b.t === CORE) && save.design.length <= maxBlocks() && set.size > 0; };
 export const FIX = () => 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).';
+// The page shows the River, today's special, and everything else under one button. Which special: by the day of the week.
+const SPECIAL = ['event', 'event', 'daily', 'map', 'daily', 'build', 'endless']; // Sunday to Saturday
+let more = false, way = ''; // more: the list is open; way: the one picked from it
 export function renderLaunch() {
   if (rival && rivalDay !== new Date().toDateString()) rival = null; // (yesterday's river is gone)
   const L = meta.plusSel, lvName = L ? 'River+' + L : 'Normal', m = plusMods(L);
@@ -98,14 +104,13 @@ export function renderLaunch() {
     return `<button class="plv${L === l ? ' on' : ''}" data-plus="${l}" ${open ? '' : 'disabled'}>
       <b>${l ? 'River+' + l : 'Normal'}</b><span class="stars">${stars ? '&#9733;'.repeat(Math.min(5, stars)) + (stars > 5 ? ' ' + stars : '') : open ? 'no wins yet' : '&#128274; locked'}</span></button>`;
   }).join('');
-  const diff = `<div class="fcard plus diffc"><h2>&#9881; River difficulty</h2>
-    <p class="small">Tap to choose a difficulty: every launch below plays at it. Win the river at a level to unlock the next <b>River+</b>. Stars count your wins.</p>
+  const diff = !meta.plus ? '' : `<div class="plus diffc"><h3>&#9881; Difficulty <small>(for every river)</small></h3>
     <div class="plvs">${lv}</div>
     <p class="lvinfo">${L ? `<b>${lvName}</b>: ${10 + L} stages &middot; +${Math.round((m.haz - 1) * 100)}% hazards &middot; hits +${Math.round((m.dmg - 1) * 100)}% &middot; coins picked up +${Math.round((m.gold - 1) * 100)}%` : '<b>Normal</b>: the river as usual (10 stages)'}</p></div>`;
   // the regular river
-  const river = `<div class="fcard riverl"><h2>&#9973; River</h2>${chip}
-    <p class="small">The regular river: ${10 + L} stages${L ? '' : ''} from the start to the treasure, with bosses along the way. Win it to earn a star${L < PLUS_MAX ? ' and unlock the next difficulty' : ''}.</p>
-    <button class="big" id="playRiver">Sail the river</button>${bagLine()}
+  const river = bag => `<div class="fcard riverl"><h2>&#9973; River</h2>${meta.plus ? chip : ''}
+    <p class="info">${10 + L} stages to the treasure, with bosses along the way.${meta.plus ? '' : ' Win it to unlock harder rivers.'}</p>
+    <button class="big" id="playRiver">Sail the river</button>${diff}${bag}
     <div class="msg" id="plusMsg"></div></div>`;
   // daily river
   const C = buildCourse(dailyThemes());
@@ -143,27 +148,35 @@ export function renderLaunch() {
   // the Fishing River lives in its own tab
   // 🎒 consumables to bring on the next run (consumables.js)
   const sel = selectedCons(), mine = CONSUMABLES.filter(c => ownedCons(c.id) > 0);
-  const consc = `<div class="fcard consl"><h2>🎒 Consumables</h2>
-    ${bagHTML()}
-    <p class="small">Up to ${MAX_PER_RUN} one-run boosts, used up when your next run starts (only the ones that work there: 🪣 Chum Bucket is for the Fishing River; 🗺️ Treasure Map and 💰 Lucky Doubloon for everything else). Get more in the 🛒 Shop or on the Reward Wheel. Runs with consumables don't count on the Endless leaderboards.</p></div>`;
+  const consc = mine.length ? `<div class="consl">${bagHTML()}</div>` : '';
   const fishr = `<div class="fcard fishl"><h2>&#127907; Fishing River</h2><span class="lvchip">&#9973; Always Normal</span>
-    <p class="small">Catch fish instead of coins, then fill orders on the Harbor Board for Pearls. 2 runs a day. Everything fishing is in the <b>Fishing</b> tab.</p>
+    <p class="info">Catch fish for your harbor instead of coins. 2 runs a day.</p>
     <button class="big" id="goFishTab">Go fishing</button></div>`;
   // ⏯ a run left to finish later
   const sv = savedRun(), I = sv?.info || {};
   const resume = sv ? `<div class="fcard resumec"><h2>⏯ Your saved run</h2><p class="small"><b>${I.mode || 'Run'}</b>: stage ${(I.si ?? 0) + 1} (${I.stage || ''}), ${(I.dist || 0).toLocaleString()} m, ${I.mode === 'Fishing River' ? `🐟 ${I.fishN || 0} fish` : `🪙 ${(I.gold || 0).toLocaleString()} picked up`}.</p>
     <button class="big" id="resumeRun">▶ Resume run</button><button class="tb danger" id="endSaved" style="margin-top:6px;width:100%">End it (get paid for how far you got)</button></div>` : '';
-  $('launchbox').innerHTML = `<div class="fgrid">${resume}${diff}${consc}${river}${eventc}${mapc}${daily}${endless}${buildr}${fishr}</div>`;
+  const WAYS = { daily: ['daily', '🌊', 'Daily River', 'Same course for everyone', daily], event: ['event', E.icon, E.name, 'This week\'s event', eventc], map: ['map', '🗺️', 'World map', '12 regions, 12 bosses', mapc],
+    endless: ['endless', '♾', 'Endless River', 'Until your boat sinks', endless], build: ['endless', '🧱', 'Build-as-You-Go', 'Start with just a core', buildr], fish: ['harbor', '🎣', 'Fishing River', 'Catch fish for your harbor', fishr] };
+  const ways = Object.keys(WAYS).filter(k => isOpen(WAYS[k][0])), want = SPECIAL[new Date().getDay()], special = ways.includes(want) ? want : ways.includes('daily') ? 'daily' : '', rest = ways.filter(k => k !== special);
+  if (!rest.includes(way)) way = '';
+  const moreBox = rest.length ? `<div class="fcard morec"><button class="tb morebtn" id="moreBtn" aria-expanded="${more}">⛵ More ways to sail <b>${rest.length}</b><span>${more ? '▴' : '▾'}</span></button>
+    ${more ? `<div class="ways">${rest.map(k => `<button class="tb way${way === k ? ' on' : ''}" data-way="${k}"><i>${WAYS[k][1]}</i><span><b>${WAYS[k][2]}</b><small>${WAYS[k][3]}</small></span></button>`).join('')}</div>` : ''}</div>` : '';
+  const tagged = special ? WAYS[special][4].replace('<div class="fcard ', '<div class="fcard special ') : '';
+  $('launchbox').innerHTML = `<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
+  if ($('moreBtn')) $('moreBtn').onclick = () => { more = !more; way = ''; renderLaunch(); if (more) document.querySelector('.morec')?.scrollIntoView({ block: 'nearest' }); };
+  for (const b of $('launchbox').querySelectorAll('[data-way]')) b.onclick = () => { way = way === b.dataset.way ? '' : b.dataset.way; renderLaunch(); document.querySelector(way ? '.onew' : '.morec')?.scrollIntoView({ block: 'nearest' }); };
+  const go = (id, f) => { if ($(id)) $(id).onclick = f; }; // (only the cards that are showing)
   if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; }
   wireBag($('launchbox'), renderLaunch);
-  $('goFishTab').onclick = () => showScreen('fishing');
-  $('playRiver').onclick = () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({}); };
-  $('goMap').onclick = () => showScreen('map');
-  $('playEvent').onclick = () => { if (!boatOk()) { $('eventMsg').textContent = FIX(); return; } launch({ event: E.id }); };
-  $('playDaily').onclick = () => { if (!boatOk()) { $('dailyMsg').textContent = FIX(); return; } launch({ daily: true, rival }); };
-  $('pickRival').onclick = openRivals;
-  $('playBuild').onclick = () => launch({ build: true, endless: true }); // endless, like the Endless River (no boat needed: you start with a core)
-  $('playEndless').onclick = () => { if (!boatOk()) { $('endlessMsg').textContent = FIX(); return; } launch({ endless: true }); };
+  go('goFishTab', () => showScreen('fishing'));
+  go('playRiver', () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({}); });
+  go('goMap', () => showScreen('map'));
+  go('playEvent', () => { if (!boatOk()) { $('eventMsg').textContent = FIX(); return; } launch({ event: E.id }); });
+  go('playDaily', () => { if (!boatOk()) { $('dailyMsg').textContent = FIX(); return; } launch({ daily: true, rival }); });
+  go('pickRival', openRivals);
+  go('playBuild', () => launch({ build: true, endless: true })); // endless, like the Endless River (no boat needed: you start with a core)
+  go('playEndless', () => { if (!boatOk()) { $('endlessMsg').textContent = FIX(); return; } launch({ endless: true }); });
 }
 
 export function funDot() { const dot = $('funDot'); if (dot) dot.hidden = meta.quests.list.every(q => q.done); }
@@ -195,7 +208,7 @@ function useCos(b, quiet = false) {
 function openPreview(k, id) {
   const ids = Object.keys(COSMETICS[k]), c = COSMETICS[k][id], i = ids.indexOf(id), go = d => openPreview(k, ids[(i + d + ids.length) % ids.length]);
   openModal(`<div class="cpv"><h2>${c.wheel ? '✨ ' : ''}${c.name}</h2><div class="cpvs"><button class="cpva" id="cpPrev" aria-label="Previous">‹</button><canvas id="cpBig" aria-label="Your boat with ${c.name}"></canvas><button class="cpva" id="cpNext" aria-label="Next">›</button></div>
-    <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.boss ? ` &middot; ${meta.book.bosses[c.boss] ? 'Beaten ' + meta.book.bosses[c.boss] + ' time' + (meta.book.bosses[c.boss] === 1 ? '' : 's') : 'Beat the ' + BOSSES[c.boss] + ' to win it'}` : c.event ? ' &middot; Only from a 📅 Weekly event' : c.fish ? (id === 'harborf' ? ' &middot; For reaching 👑 Harbor Master' : ' &middot; Only from 🎣 Tackle Boxes') : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
+    <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.boss ? ` &middot; ${meta.book.bosses[c.boss] ? 'Beaten ' + meta.book.bosses[c.boss] + ' time' + (meta.book.bosses[c.boss] === 1 ? '' : 's') : 'Beat the ' + BOSSES[c.boss] + ' to win it'}` : c.event ? ' &middot; Only from a 📅 Weekly event' : c.fish ? ` &middot; A gift for reaching ⚓ harbor level ${giftLevel(id)}` : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
     <div class="cpvb">${cosBtn(k, id)}<button class="tb" id="cpClose">Close</button></div></div>`);
   playBig($('cpBig'), k, id); $('cpPrev').onclick = () => go(-1); $('cpNext').onclick = () => go(1); $('cpClose').onclick = closeModal;
   const b = document.querySelector('.cpvb .cb'); if (b) b.onclick = () => { const earned = useCos(b, true); if (earned.length) showEarned(earned); else openPreview(k, id); };

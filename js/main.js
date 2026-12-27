@@ -1,5 +1,8 @@
 // App entry point: wires the screens, the shell and the game together.
-import { renderFishing, initFishing, fishDotUpdate } from './screens/fishing.js';
+import { renderFishing, initFishing } from './screens/fishing.js';
+import { moveIn } from './fishing.js';
+import { receive } from './dock.js';
+import { openNext, isOpen } from './unlocks.js';
 import { moveOut } from './idle.js';
 import { renderDock, initDock, dockDot } from './screens/dock.js';
 import { renderSynth, initSynth } from './screens/synth.js';
@@ -7,7 +10,7 @@ import { showPatchNotes } from './patchnotes.js';
 import { showBackup } from './ui/backup.js';
 import { applyHudLayout } from './ui/hudlayout.js';
 applyHudLayout('a'); // 🧭 the run screen keeps its right side clear (8.2)
-import { initShell, registerScreen, showScreen, openModal, closeModal, currentScreen, updateTopBar } from './ui/shell.js';
+import { initShell, registerScreen, showScreen, openModal, closeModal, currentScreen, updateTopBar, showTabs } from './ui/shell.js';
 import { initBuild, renderBuild } from './screens/build.js';
 import { initShop, renderShop } from './screens/shop.js';
 import { renderParts } from './screens/parts.js';
@@ -58,7 +61,7 @@ $('tutAgain').onclick = () => { $('sndpanel').hidden = true; startTutorial(); };
 $('patchBtn').onclick = () => { $('sndpanel').hidden = true; showPatchNotes(); };
 $('backupBtn').onclick = () => { $('sndpanel').hidden = true; showBackup(); };
 const newbie = isNewPlayer(); // a brand-new player goes straight into the tutorial; the daily reward and the name question wait until they're back from their first run
-if (!newbie) askName(); // no leaderboard name yet: ask for one
+if (!newbie && isOpen('log')) askName(); // no leaderboard name yet: ask for one (new games: once the Captain's Log opens)
 maybeStartTutorial();
 registerScreen('play', {});
 
@@ -97,7 +100,7 @@ const launchRun = opts => { goFull(); return startRun(opts); };
 initBuild(launchRun);
 initShop();
 initFun(launchRun);
-initFishing(launchRun); fishDotUpdate(); initDock();
+initFishing(launchRun); initDock();
 initSynth();
 const idleLeft = moveOut(); // ⛵ the idle boat now sails from the harbor: pay what it still had
 initPets(); initMap(launchRun);
@@ -235,10 +238,24 @@ showScreen('build');
 const streak = checkStreak();
 if (streak) peakStat('streakPeak', meta.streakPeak);
 // a run left unfinished comes first; the streak reward pops up after that choice
-const greet = () => { if (streak) showStreak(streak); else if (idleLeft) idleNote(); if (streak && idleLeft) { const b = $('mOk'), f = b.onclick; b.onclick = () => { f(); idleNote(); }; } };
-function idleNote() { openModal(`<h2>⛵ Your idle boat has moved</h2><p>It now sails from your harbor in the <b>🎣 Fishing</b> tab, as Voyages (harbor level 5). The <b>${idleLeft.toLocaleString()} gold</b> it had waiting is already yours.</p><button class="big" id="mOk">OK</button>`); $('mOk').onclick = closeModal; updateTopBar(); }
+// Pop-ups in the menus wait their turn: one at a time, never during a run, the tutorial or another pop-up
+const queue = []; let pumping = false;
+function later(f) { queue.push(f); if (pumping) return; pumping = true; const pump = () => { if (document.body.classList.contains('playing') || document.querySelector('.tut') || !$('modal').hidden) return setTimeout(pump, 350); const q = queue.shift(); if (q) q(); if (queue.length) setTimeout(pump, 500); else pumping = false; }; setTimeout(pump, 350); }
+const note = (title, text) => () => { openModal(`<h2>${title}</h2><p>${text}</p><button class="big" id="mOk">OK</button>`); $('mOk').onclick = closeModal; updateTopBar(); };
+const pearls = moveIn(); if (pearls) receive(pearls.hold); // 🐚 Pearls turned into gold, and the Fish Hold's fish moved to the harbor
+function greet() {
+  if (streak) later(() => showStreak(streak));
+  if (idleLeft) later(note('⛵ Your idle boat has moved', `It now sails from your harbor in the <b>🎣 Fishing</b> tab, as Voyages (harbor level 5). The <b>${idleLeft.toLocaleString()} gold</b> it had waiting is already yours.`));
+  if (pearls) later(note('🐚 Pearls are now gold', `Fishing is simpler: no more Pearls or Tackle Boxes.${pearls.gold ? ` Your Pearls became <b>${pearls.gold.toLocaleString()} gold</b>.` : ''}${pearls.n ? ` The ${pearls.n} fish in your Fish Hold are in your harbor's store.` : ''} Fishing looks and fish pets are now gifts for harbor levels.`));
+}
 if (!offerResume(() => setTimeout(greet, 400)) && !newbie) greet();
-if (newbie) { let sailed = false; const back = e => { if (e.detail === 'play') sailed = true; else if (sailed && e.detail === 'build') { removeEventListener('screenshow', back); setTimeout(() => { greet(); askName(); }, 500); } }; addEventListener('screenshow', back); }
+// 🔓 back from a run: a new game opens its next thing (unlocks.js). The first time, that's the Daily tab, together with the login streak
+let sailed = false, first = newbie;
+addEventListener('screenshow', e => {
+  if (e.detail === 'play') { sailed = true; return; } if (!sailed) return; sailed = false; const s = openNext(), hello = first; first = false; showTabs(); if (hello) greet();
+  if (s && !(hello && streak)) later(() => { openModal(`<h2>${s.icon} New!</h2><p class="opened">You've opened <b>${s.name}</b>.</p><p>${s.what}</p><button class="big" id="mGo">Show me</button><button class="tb" id="mOk" style="width:100%">Later</button>`); $('mGo').onclick = () => { closeModal(); showScreen(s.go); }; $('mOk').onclick = closeModal; });
+  if (s?.id === 'log') askName();
+});
 funDot();
 document.fonts?.ready.then(() => { if (!$('v-build').hidden) renderBuild(); });
 

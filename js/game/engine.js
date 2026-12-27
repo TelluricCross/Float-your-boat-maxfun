@@ -19,7 +19,9 @@ import { fenceMobs } from './fence.js';
 import { initActives, updateActives, hideActives, allyStep } from './actives.js';
 import { BUILD, buildStart, buildStep } from './buildrun.js';
 import { FISHRUN, fishStart, fishStep, catchFish } from './fishrun.js';
-import { fishThemes, landCatch, FISH_BY_ID, holdCount } from '../fishing.js';
+import { fishThemes, landCatch, FISH_BY_ID } from '../fishing.js';
+import { receive, stored } from '../dock.js';
+import { goalLine } from '../goal.js';
 import { POWER } from '../power.js';
 import { sfx, setListener } from '../audio/sound.js';
 import { riverSound } from '../audio/samples.js';
@@ -1093,8 +1095,8 @@ function endRun(why, win = false) {
   const finish = win && !fishing ? REWARDS.finish : 0; // reaching the end of all 10 stages pays out automatically
   const fe = funEnd(run, win, dist);
   if (fishing) { run.picked = 0; fe.gold = 0; fe.lines = []; fe.lootMul = 1; }
-  const caught = fishing ? landCatch(run.fish.catch, run.fish.koi) : 0; // into the Fish Hold
-  if (fishing) { bumpStat('fishCaught', caught); if (run.fish.koi) bumpStat('koiCaught'); peakStatX('holdPeak', holdCount()); }
+  const caught = fishing ? landCatch(run.fish.catch, run.fish.koi) : 0, landed = fishing ? receive(run.fish.catch) : null; // into the harbor's store
+  if (fishing) { bumpStat('fishCaught', caught); if (run.fish.koi) bumpStat('koiCaught'); peakStatX('holdPeak', stored()); }
   // Endless River: gold earned past stage 10 is tapered (ENDLESS.taper) so long runs can't farm gold
   let taperCut = 0;
   if (run.endless) {
@@ -1138,7 +1140,7 @@ function endRun(why, win = false) {
       ${snapsHtml()}
       ${line('Distance', fmt(dist) + ' m' + (dist > prevBest ? ' (new best!)' : ''))}
       ${line('Course', C.slice(0, si + 1).map(s => s.name).join(' &rarr; '))}
-      ${fishing ? `<div class="hardopen catchrow"><b>🎣 Today's catch: ${caught} fish</b> <span>${Object.entries(run.fish.catch).sort((a, b) => FISH_BY_ID[b[0]].r - FISH_BY_ID[a[0]].r).map(([id, n]) => `${FISH_BY_ID[id].name} ×${n}`).join(' · ') || 'nothing this time'}</span><br><small>Added to your Fish Hold. Fill orders on the Harbor Board in the Fishing tab.</small></div>` : line('Coins picked up', '+' + fmt(run.picked))}
+      ${fishing ? `<div class="hardopen catchrow"><b>🎣 Today's catch: ${caught} fish</b> <span>${Object.entries(run.fish.catch).sort((a, b) => FISH_BY_ID[b[0]].r - FISH_BY_ID[a[0]].r).map(([id, n]) => `${FISH_BY_ID[id].name} ×${n}`).join(' · ') || 'nothing this time'}</span><br><small>They're in your harbor's store, worth about ${fmt(landed.fish.reduce((s, q) => s + q.p, 0))} gold. Hand-caught fish sell for 3 times as much.</small></div>` : line('Coins picked up', '+' + fmt(run.picked))}
       ${taperCut > 0 ? line('Endless River: gold past stage 10 pays less (70% / 50% / 35%)', '&minus;' + fmt(taperCut) + ' (already taken off)') : ''}
       ${run.treasureGold ? line('Treasure stage', '+' + fmt(run.treasureGold) + ' gold') : ''}
       ${wheelBonus ? line('No-steering bonus (+' + Math.round(REWARDS.noWheelCoins * 100) + '%)', '+' + fmt(wheelBonus)) : ''}
@@ -1158,6 +1160,7 @@ function endRun(why, win = false) {
         ${free.map((r, k) => `<div class="rw"><span class="rwn">${C[r.stage].name}</span><div class="rwi">${Object.entries(r.got).map(([t, n]) =>
           `<span class="rwb" style="animation-delay:${k * 0.2}s"><canvas class="ico" data-t="${t}"></canvas>+${n} ${PARTS[t].name.toLowerCase()}</span>`).join('')}</div></div>`).join('')}` : ''}
       ${newPacks.length ? `<div class="hardopen"><b>New block pack${newPacks.length > 1 ? 's' : ''} in the Shop:</b> ${newPacks.map(p => p.name).join(', ')}</div>` : ''}
+      ${goalLine()}
       <button class="big" id="mOk">Back to the dock</button>`);
     $('mOk').onclick = () => { const fishOver = !!run?.fish; const toMap = !!run?.opts?.region; closeModal(); run = null; showScreen(fishOver ? 'fishing' : toMap ? 'map' : 'build'); };
   }, 1100);

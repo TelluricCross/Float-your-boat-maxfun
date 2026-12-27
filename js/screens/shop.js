@@ -10,6 +10,7 @@ import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
 import { paintIcons } from '../art.js';
 import { sfx } from '../audio/sound.js';
 import { boxCard, openPetBox } from './pets.js';
+import { isOpen } from '../unlocks.js';
 
 const ACTIVE_LIST = Object.keys(ACTIVE_SHOP);
 const price = c => `<span class="coin"></span>${fmt(c)}`;
@@ -57,7 +58,7 @@ export function renderShop() {
   }).join('');
   // block packs first: they're the main thing to buy
   $('packs').innerHTML = `<h2 class="shead" id="packHead">Block packs</h2><p class="note">Packs are the only way to get new blocks. Reach further stages to open better packs. ✨ Every block has a ${Math.round(SHINY_CHANCE * 100)}% chance to come out <b>shiny</b> (10% more health and ram damage).</p>${packs}
-    <h2 class="shead">Pets</h2>${boxCard()}
+    ${isOpen('pets') ? `<h2 class="shead">Pets</h2>${boxCard()}` : ''}
     <h2 class="shead">Upgrades</h2>${slotCard}${boatCard}
     <h2 class="shead" id="consHead">🎒 Consumables</h2><p class="note consnote">One-run boosts. Pick up to ${MAX_PER_RUN} to bring (here, or on the Build or 🚀 Launch tab); they're used up when your next run starts. Runs with consumables don't count on the Endless leaderboards.</p>
     ${bagHTML()}

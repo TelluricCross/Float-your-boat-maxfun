@@ -81,7 +81,7 @@ function load() {
     if (plain(f.hold)) for (const [k, v] of Object.entries(f.hold)) if (/^[a-z]{2,12}$/.test(k)) m.hold[k] = num(v, 1e6);
     if (plain(f.demand)) for (const [k, v] of Object.entries(f.demand)) if (/^[a-z]{2,12}$/.test(k) && plain(v)) m.demand[k] = { v: Math.min(1, Math.max(0.6, Number(v.v) || 1)), t: num(v.t, 1e14) };
     if (Array.isArray(f.pets)) m.pets = f.pets.filter(p => ['fp_puffer', 'fp_sword', 'fp_koi'].includes(p)).slice(0, 3);
-    m.pet = m.pets.includes(f.pet) ? f.pet : '';
+    m.pet = m.pets.includes(f.pet) ? f.pet : ''; m.moved = f.moved === true;
     if (Array.isArray(f.orders)) m.orders = f.orders.filter(o => plain(o) && plain(o.need) && ['small', 'medium', 'big'].includes(o.size)).slice(0, 5)
       .map(o => ({ id: String(o.id).slice(0, 8), who: String(o.who).slice(0, 40), size: o.size, need: Object.fromEntries(Object.entries(o.need).filter(([k]) => /^[a-z]{2,12}$/.test(k)).map(([k, v]) => [k, int(v, 1, 99)])) }));
   }
@@ -246,7 +246,7 @@ export const COSMETICS = {
     aurora:  { name: 'Aurora wake', wheel: true },
     phoenix: { name: 'Phoenix wake', wheel: true },
     galaxy:  { name: 'Galaxy wake', wheel: true },
-    // 🎣 from Tackle Boxes only (fish: true)
+    // 🎣 gifts for harbor levels (fish: true; which level: dock.js GIFTS)
     schoolwake: { name: 'School of fish wake', fish: true },
     jumpwake:   { name: 'Leaping fish wake', fish: true },
     // 📅 only from a weekly event (event: true)
@@ -355,7 +355,7 @@ export function spinWheel(rng = Math.random) {
 }
 export function buyCos(kind, id) {
   const c = COSMETICS[kind]?.[id];
-  if (!c || c.wheel || c.fish || c.boss || c.event || meta.cos.owned.includes(id) || save.coins < c.cost) return false; // (wheel-only and Tackle Box cosmetics can't be bought)
+  if (!c || c.wheel || c.fish || c.boss || c.event || meta.cos.owned.includes(id) || save.coins < c.cost) return false; // (wheel-only and harbor gifts can't be bought)
   save.coins -= c.cost; meta.cos.owned.push(id); meta.cos[kind] = id;
   persist(); saveMeta(); return true;
 }

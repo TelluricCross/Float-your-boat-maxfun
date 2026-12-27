@@ -11,7 +11,7 @@ import { save, persist, addParts, packOpen } from './save.js';
 import { PACKS, PARTS, SHINY, SHINY_CHANCE } from './config.js';
 import { rate as riverRate } from './idle.js';
 import { boatStats, attached } from './boat.js';
-import { seeded } from './meta.js';
+import { seeded, meta, saveMeta, COSMETICS } from './meta.js';
 
 export const COLS = 26, ROWS = 16, HOURS = 6, H = 36e5;
 export const ZONES = [ // x: how much more things cost here
@@ -190,9 +190,9 @@ function roll(q, c, r, t) {
   else if (pl && Math.random() < HOME) f = pick(CATCH.filter(x => x.home === pl.id));
   else if ((lit(c, r) || weather(t).night) && Math.random() < NIGHT) f = CATCH.find(x => x.kit === 'night' && x.z === z);
   else { const k = q.k === 'trawler' ? (Math.random() < 0.75 ? 'net' : 'rod') : q.k; f = pick(CATCH.filter(x => x.kit === k && x.z === z)); }
-  const u = (Math.random() + Math.random() + Math.random()) / 3, big = Math.random() < 0.06 ? 1 - Math.random() * 0.15 : u; // (mostly middling, now and then a whopper)
-  return [f.id, Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * big) * 10) / 10];
+  return [f.id, size(f)];
 }
+function size(f) { const u = (Math.random() + Math.random() + Math.random()) / 3, big = Math.random() < 0.06 ? 1 - Math.random() * 0.15 : u; return Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * big) * 10) / 10; } // (mostly middling, now and then a whopper)
 // bring everything up to date. Cheap: call it any time.
 export function tick() {
   const now = clock(); let more = false;
@@ -217,18 +217,25 @@ export const room = () => 100 + 50 * level();
 export const stored = () => Object.values(dock.store).reduce((n, q) => n + q.n, 0);
 function gold(n) { save.coins += n; persist(); dock.earned += n; }
 export function xp(n) { const a = level(); dock.xp += n; return level() > a; }
-// empty one net, pot, rod or trawler into the store (what doesn't fit is sold on the spot)
+// empty one net, pot, rod or trawler into the store
 export function haul(c, r) {
-  const q = at(c, r), out = { fish: [], over: 0, fresh: [], record: [], week: 0, xp: 0 }; if (!q?.got?.length) return out;
-  if (isFull(c, r)) q.last = clock(); const wk = weekFish(); let space = room() - stored();
-  for (const [id, cm] of q.got) {
-    const f = BY_ID[id], p = priceOf(f, cm); out.fish.push({ f, cm, p }); out.xp += [0.2, 0.5, 2, 15][f.r]; if (space-- > 0) { const s = dock.store[id] || (dock.store[id] = { n: 0, v: 0 }); s.n++; s.v += p; } else out.over += p;
+  const q = at(c, r); if (!q?.got?.length) return stow([]); if (isFull(c, r)) q.last = clock();
+  const L = q.got; q.got = []; return stow(L);
+}
+// what you catch by hand on the Fishing River sells for 3 times as much
+export const RIVER = 3;
+export function receive(catchMap) { const L = []; for (const [k, n] of Object.entries(catchMap)) { const f = BY_ID[k === 'swordfish' ? 'sword' : k]; if (f) for (let i = 0; i < Math.min(n || 0, 2000); i++) L.push([f.id, size(f)]); } return stow(L, RIVER); }
+// put fish in the store (what doesn't fit is sold on the spot), and note new kinds, records and the weekly contest
+function stow(L, times = 1) {
+  const out = { fish: [], over: 0, fresh: [], record: [], week: 0, xp: 0 }; if (!L.length) return out; const wk = weekFish(); let space = room() - stored();
+  for (const [id, cm] of L) {
+    const f = BY_ID[id], p = priceOf(f, cm) * times; out.fish.push({ f, cm, p }); out.xp += [0.2, 0.5, 2, 15][f.r]; if (space-- > 0) { const s = dock.store[id] || (dock.store[id] = { n: 0, v: 0 }); s.n++; s.v += p; } else out.over += p;
     if (!dock.count[id]) { out.fresh.push(id); out.xp += 8; } else if (cm > dock.rec[id]) { const o = out.record.find(x => x.id === id); if (o) o.cm = cm; else out.record.push({ id, cm }); }
     dock.count[id] = (dock.count[id] || 0) + 1; dock.rec[id] = Math.max(dock.rec[id] || 0, cm);
     if (wk && id === wk.id && cm > dock.week.best) dock.week.best = cm;
   }
   if (wk) { const done = PRIZES.filter(p => dock.week.best >= sizeFor(wk, p.at)).length; while (dock.week.won < done) out.week += contestPay(dock.week.won++); }
-  dock.caught += q.got.length; q.got = []; if (out.over + out.week) gold(out.over + out.week); xp(out.xp); saveDock(); return out;
+  dock.caught += L.length; if (out.over + out.week) gold(out.over + out.week); xp(out.xp); saveDock(); return out;
 }
 const wanted = () => { const w = {}; for (const o of dock.orders.list) if (!o.done) for (const [id, n] of Object.entries(o.need)) w[id] = (w[id] || 0) + n; return w; };
 // what selling would pay (keep: leave enough for the open orders)
@@ -259,6 +266,15 @@ function giveBlocks(n, tier) {
 export const blockNames = got => Object.entries(got).map(([t, n]) => `${n} ${PARTS[t].name.toLowerCase()}`).join(', ');
 export const chestReady = () => !dock.orders.chest && dock.orders.list.length > 0 && dock.orders.list.every(o => o.done);
 export function openChest() { if (!chestReady()) return null; dock.orders.chest = true; const g = 100 + 60 * level(), got = giveBlocks(2, Math.floor(level() / 4)); gold(g); xp(20); saveDock(); return { gold: g, got }; }
+
+/* ---------- gifts for reaching a level: fishing looks for your boat, and the fish pets ---------- */
+export const GIFTS = { 3: 'schoolwake', 4: 'fp_puffer', 5: 'fishbone', 6: 'seaweed', 7: 'jumpwake', 8: 'fp_sword', 9: 'anchorf', 10: 'scales', 11: 'harborf', 12: 'lanternf', 14: 'koiwake', 15: 'fp_koi', 17: 'shimmerscale' };
+const PET = { fp_puffer: 'Puffer', fp_sword: 'Swordfish', fp_koi: 'Golden Koi' }, cosName = id => { for (const k in COSMETICS) if (COSMETICS[k][id]) return COSMETICS[k][id].name; return id; };
+export const giftName = id => (PET[id] ? `🐠 ${PET[id]}, a fishing buddy` : `🎨 ${cosName(id)}`);
+export function takeGifts() { // everything up to your level that you don't have yet
+  const out = []; for (const [l, id] of Object.entries(GIFTS)) { if (+l > level()) continue; const L = PET[id] ? meta.fish.pets : meta.cos.owned; if (L.includes(id)) continue; L.push(id); if (PET[id] && !meta.fish.pet) meta.fish.pet = id; out.push(id); }
+  if (out.length) saveMeta(); return out;
+}
 
 /* ---------- the smokehouse: 10 of a kind, 2 hours, worth half as much again ---------- */
 export const SMOKE = { n: 10, hours: 2, x: 1.5 };

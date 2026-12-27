@@ -1,11 +1,11 @@
-// ⚗️ The Synth page (a page of the Build tab): pick a base block and a trait block, synthesize, wait (or skip with Pearls),
+// ⚗️ The Synth page (a page of the Build tab): pick a base block and a trait block, synthesize, wait (or skip with gold),
 // then collect. Below it, the Synth Codex: every result you've discovered. Rules: synth-data.js, machine: synth.js.
 import { $, fmt } from '../util.js';
 import { PARTS, ORDER } from '../config.js';
 import { save, owned } from '../save.js';
 import { meta } from '../meta.js';
 import { paintIcons } from '../art.js';
-import { openModal, closeModal } from '../ui/shell.js';
+import { openModal, closeModal, updateTopBar } from '../ui/shell.js';
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
 import { showEarned } from './fun.js';
 import { TRAITS, SYN, parseSynth, isSynth, LEGENDS, LEGEND_TOTAL, legendOf, legendKey } from '../synth-data.js';
@@ -36,7 +36,7 @@ export function renderSynth() {
       <p class="synout">${done ? `<b>${name(j.out)}</b>` : `Making: <b>${PARTS[shown].legend ? '??? Something special…' : name(shown)}</b>`}</p>
       ${done ? `<button class="big" id="synCollect">Collect</button>` : `<div class="synbar"><i style="width:${Math.round(prog * 100)}%"></i></div>
       <p class="syntime">Done in <b id="synLeft">${clock(leftMs())}</b></p>
-      <button class="tb" id="synSkip" ${(meta.fish?.pearls || 0) >= skipCost() ? '' : 'disabled'}>Finish now for 🐚 ${skipCost()}</button> <span class="small">You have 🐚 ${fmt(meta.fish?.pearls || 0)}</span>`}
+      <button class="tb" id="synSkip" ${save.coins >= skipCost() ? '' : 'disabled'}>Finish now for 🪙 ${fmt(skipCost())}</button>`}
     </div>`;
   } else {
     const P = plan(pick.base, pick.trait, pick.drop), B = pick.base && parseSynth(pick.base);
@@ -105,7 +105,7 @@ export function initSynth() {
     if (b.dataset.drop !== undefined) { pick.drop = +b.dataset.drop; return renderSynth(); }
     if (b.dataset.info) return info(b.dataset.info);
     if (b.id === 'synGo') { if (start(pick.base, pick.trait, pick.drop)) { pick = { base: null, trait: null, drop: -1 }; renderSynth(); } return; }
-    if (b.id === 'synSkip') { if (skip()) { renderSynth(); synthDotUpdate(); } return; }
+    if (b.id === 'synSkip') { if (skip()) { updateTopBar(); renderSynth(); synthDotUpdate(); } return; }
     if (b.id === 'synCollect') {
       const r = collect(); if (!r) return;
       bumpStat('synths'); if (r.rare) bumpStat('synthRare');

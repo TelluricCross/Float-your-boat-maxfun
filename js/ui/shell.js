@@ -2,6 +2,7 @@
 import { $, fmt } from '../util.js';
 import { save } from '../save.js';
 import { paintIcons } from '../art.js';
+import { screenOpen } from '../unlocks.js';
 
 const screens = {}; // name -> { show() }
 let current = 'build';
@@ -21,7 +22,7 @@ export function showScreen(name) {
   const g = groupOf(name); if (g) last[g] = name;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === g));
   $('tabs').style.visibility = name === 'play' ? 'hidden' : 'visible';
-  const subs = g ? GROUPS[g] : name === 'photos' ? ['photos'] : [];
+  showTabs(); const subs = g ? GROUPS[g].filter(screenOpen) : name === 'photos' ? ['photos'] : [];
   $('subtabs').hidden = subs.length < 2 && name !== 'photos';
   $('subtabs').innerHTML = subs.map(n => `<button data-sub="${n}" class="${n === name ? 'on' : ''}">${SUB[n]}</button>`).join('');
   document.body.classList.toggle('playing', name === 'play');
@@ -29,6 +30,9 @@ export function showScreen(name) {
   screens[name]?.show?.();
   dispatchEvent(new CustomEvent('screenshow', { detail: name })); // (the tutorial listens: first visit -> that screen's tour)
 }
+
+// tabs with nothing open in them yet stay hidden (unlocks.js)
+export function showTabs() { document.querySelectorAll('#tabs button').forEach(b => { b.hidden = !GROUPS[b.dataset.tab].some(screenOpen); }); }
 
 export function updateTopBar() {
   $('coins').textContent = fmt(save.coins);
@@ -46,7 +50,7 @@ export function closeModal() { $('modal').hidden = true; }
 export function initShell() {
   $('tabs').addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (b) showScreen(last[b.dataset.tab] || GROUPS[b.dataset.tab][0]);
+    if (b) showScreen(last[b.dataset.tab] || GROUPS[b.dataset.tab].find(screenOpen));
   });
   $('subtabs').addEventListener('click', e => { const b = e.target.closest('button[data-sub]'); if (b) showScreen(b.dataset.sub); });
   updateTopBar();

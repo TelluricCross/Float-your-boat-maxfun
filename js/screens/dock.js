@@ -7,6 +7,8 @@ import { sfx } from '../audio/sound.js';
 import { drawBlock } from '../art.js';
 import { S as BLOCK } from '../config.js';
 import { saver } from '../power.js';
+import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
+import { showEarned } from './fun.js';
 import * as D from '../dock.js';
 import { U, LAND, MW, MH, TOWN, paintPlace, drawPlace, drawLight, drawSurf, drawHouse, drawSign, drawDrift, drawX, drawSchool, drawFolk, drawCat, drawRope, drawPlank, drawKit, drawCatch, drawSky } from '../dock-art.js';
 
@@ -168,11 +170,12 @@ function pull(c, r) {
   for (const id of out.fresh) cards.push({ id, kind: 'New catch!', cm: D.dock.rec[id] }); for (const q of out.record) cards.push({ id: q.id, kind: 'New record!', cm: q.cm });
   if (sum) { sum.fish.push(...out.fish); sum.fresh.push(...out.fresh); sum.record.push(...out.record.map(q => q.id)); sum.over += out.over; sum.week += out.week; } else if (out.week) pops.push({ s: `Big fish prize +${fmt(out.week)}`, x, y: y - 40, t: 0, col: '#7affc8' });
 }
-function after() { D.dock.hauls++; D.saveDock(); bar(); dockDot(); if (!sum) { showCards(); if (!cards.length) levelUp(); } }
+function after() { D.dock.hauls++; peakStat('holdPeak', D.stored()); D.saveDock(); bar(); dockDot(); if (!sum) { showCards(); if (!cards.length) levelUp(); } }
 function levelUp() { // one box for every level gained since last time
-  const lv = D.level(); if (lv <= D.dock.seen || busy) return false; const L = []; for (let l = D.dock.seen + 1; l <= lv; l++) L.push(...(D.OPENS[l] || [])); D.dock.seen = lv; D.saveDock(); sfx.achievement?.(); bar(); chips();
-  openModal(`<div class="dksum"><h2>⚓ Harbor level ${lv}!</h2>${L.length ? `<p class="dkw">Now open:</p><ul class="dkopen">${L.map(s => `<li>${s}</li>`).join('')}<li>${D.gearMax()} gear spots</li></ul>` : `<p class="dkw">${D.gearMax()} gear spots, more room in the store, and better pay for treasure.</p>`}<button class="big" id="mOk">Great!</button></div>`); $('mOk').onclick = closeModal; return true;
+  const lv = D.level(); if (lv <= D.dock.seen || busy) return false; const L = [], G = D.takeGifts(); for (let l = D.dock.seen + 1; l <= lv; l++) L.push(...(D.OPENS[l] || [])); D.dock.seen = lv; D.saveDock(); sfx.achievement?.(); bar(); chips();
+  openModal(`<div class="dksum"><h2>⚓ Harbor level ${lv}!</h2>${L.length ? `<p class="dkw">Now open:</p><ul class="dkopen">${L.map(s => `<li>${s}</li>`).join('')}<li>${D.gearMax()} gear spots</li></ul>${gifts(G)}` : `<p class="dkw">${D.gearMax()} gear spots, more room in the store, and better pay for treasure.</p>${gifts(G)}`}<button class="big" id="mOk">Great!</button></div>`); $('mOk').onclick = closeModal; return true;
 }
+const gifts = G => (G.length ? `<p class="dkw good">🎁 A gift: ${G.map(D.giftName).join(', ')}</p>` : '');
 const cm = v => (v >= 100 ? (v / 100).toFixed(2) + ' m' : v + ' cm'), pic = id => `<canvas class="dkpic" data-fish="${id}" width="150" height="90"></canvas>`;
 function paintPics(root, dark = () => false) { for (const cv of root.querySelectorAll('canvas[data-fish]')) { const g = cv.getContext('2d'), id = cv.dataset.fish; g.clearRect(0, 0, cv.width, cv.height); drawCatch(g, id, cv.width * 0.5, cv.height * 0.54, Math.min(cv.width / 60, cv.height / 42), 1); if (dark(id)) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a2030'; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; } } }
 let cardT = 0;
@@ -222,7 +225,7 @@ function wall() {
   return `<p class="dkw"><b>${Object.keys(D.dock.count).length} of ${D.CATCH.length} kinds.</b> ${open ? `Visitors pay ${fmt(Math.round(D.tankRate()))} gold an hour to see them.` : 'At level 6 they move into the aquarium and visitors pay to see them.'}</p>${open ? `<button class="big" data-do="tank" ${g ? '' : 'disabled'}>Collect ${fmt(g)} gold</button>` : ''}${D.ZONES.map((z, i) => `<h3>${z.name}</h3><div class="dkgrid">${D.CATCH.filter(f => f.z === i).map(f => `<div class="dkf${got(f.id) ? '' : ' no'}" style="border-color:${got(f.id) ? D.RARITY[f.r].col : '#24506c'}">${pic(f.id)}<b>${got(f.id) ? f.name : '???'}</b><small>${got(f.id) ? cm(D.dock.rec[f.id]) : where(f)}</small></div>`).join('')}</div>`).join('')}`;
 }
 function act(a, v) {
-  if (a === 'fill') { if (D.fill(+v)) sfx.coin?.(7); } else if (a === 'swap') D.swap(+v); else if (a === 'sell') { D.sellAll(); sfx.coin?.(7); } else if (a === 'sell1') { D.sell(v); sfx.coin?.(5); } else if (a === 'smoke') { D.smoke(v); sfx.hit?.('wood', 20); } else if (a === 'smoked') { D.takeSmoked(); sfx.coin?.(7); } else if (a === 'tank') { D.takeTank(); sfx.coin?.(7); }
+  if (a === 'fill') { if (D.fill(+v)) { sfx.coin?.(7); bumpStat('ordersFilled'); const e = takeEarned(); if (e.length) return showEarned(e); } } else if (a === 'swap') D.swap(+v); else if (a === 'sell') { D.sellAll(); sfx.coin?.(7); } else if (a === 'sell1') { D.sell(v); sfx.coin?.(5); } else if (a === 'smoke') { D.smoke(v); sfx.hit?.('wood', 20); } else if (a === 'smoked') { D.takeSmoked(); sfx.coin?.(7); } else if (a === 'tank') { D.takeTank(); sfx.coin?.(7); }
   else if (a === 'sail') { D.sail(+v); sfx.splash?.(); } else if (a === 'chest') return prize('🎁 Bonus chest', D.openChest()); else if (a === 'welcome') { const q = D.welcome(); return prize(`⛵ ${q.name}`, q); } bar(); town(tab);
 }
 
@@ -243,10 +246,10 @@ export function harborRect(c, r) { const q = $('dkc').getBoundingClientRect(), z
 /* ---------- opening and closing ---------- */
 export function renderDock() {
   document.body.classList.add('dockopen'); on = true; mode = 'look'; sel = null; moving = false; busy = false; fly = []; pops = []; rings = []; cards = []; sum = null; place = place || paintPlace(); boat = paintBoat(); D.tick(); size(); N = D.news(); bar(); chips(); $('dknews').hidden = $('dkask').hidden = true;
-  hint(''); last = 0; requestAnimationFrame(loop);
+  hint(''); last = 0; requestAnimationFrame(loop); if (D.level() <= D.dock.seen) { const G = D.takeGifts(); if (G.length) { openModal(`<div class="dksum"><h2>🎁 Harbor gifts</h2><p class="dkw">For reaching level ${D.level()}:</p><ul class="dkopen">${G.map(q => `<li>${D.giftName(q)}</li>`).join('')}</ul><p class="small dkw">Looks go to Boat style on the Daily tab.</p><button class="big" id="mOk">Nice!</button></div>`); $('mOk').onclick = closeModal; } }
 }
 function shut() { on = false; place = null; document.body.classList.remove('dockopen'); clearTimeout(cardT); }
-export function dockDot() { const d = $('fishDot'); if (d && D.anyNews()) d.hidden = false; }
+export function dockDot() { const d = $('fishDot'); if (d) d.hidden = !D.anyNews(); }
 const jump = h => { if (busy) return; D.dock.skip += h * D.H; D.tick(); D.saveDock(); bar(); chips(); hint(`It's now ${new Date(D.clock()).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}.`, 2.5); };
 export function initDock() {
   addEventListener('screenshow', e => { if (e.detail !== 'dock' && on) shut(); if (e.detail !== 'dock' && e.detail !== 'play' && groupOf(e.detail) !== 'fishing') back = e.detail; });

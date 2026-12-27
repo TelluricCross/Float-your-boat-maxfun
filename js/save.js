@@ -44,7 +44,7 @@ function sanitize(s) {
     coins: int(s.coins, 0, 1e9), best: num(s.best, 0, 1e6), treasures: int(s.treasures, 0, 1e6),
     slots: int(s.slots, 1, 3, 1), musicVol: int(s.musicVol, 0, 100, 100), sfxVol: int(s.sfxVol, 0, 100, 100),
     musicOff: bool(s.musicOff), sfxOff: bool(s.sfxOff), narratorOff: bool(s.narratorOff), saver: bool(s.saver), flagOff: bool(s.flagOff), bgScene: word(s.bgScene) ? s.bgScene : 'river', captionSpeed: int(s.captionSpeed, 8, 40, 20),
-    gotHelm: true, imported: bool(s.imported), boatTier: int(s.boatTier, 0, BOAT_TIERS.length - 1, 0), inv: {}, design: [], achievements: [], achievedAt: {}, stats: {}, lineBags: {},
+    gotHelm: true, slow: bool(s.slow), opened: int(s.opened, 0, 9, 0), imported: bool(s.imported), boatTier: int(s.boatTier, 0, BOAT_TIERS.length - 1, 0), inv: {}, design: [], achievements: [], achievedAt: {}, stats: {}, lineBags: {},
   };
   out.bestEndless = num(s.bestEndless, 0, 1e7); // furthest on the Endless River
   out.bestBuild = num(s.bestBuild, 0, 1e6); // furthest in Build-as-You-Go

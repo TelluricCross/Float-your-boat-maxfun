@@ -10,6 +10,10 @@ import { drawBlock, paintIcons } from '../art.js';
 import { meta, saveBlueprint, loadBlueprint, clearBlueprint } from '../meta.js';
 import { PET_BY_ID, drawPet } from '../game/pets.js';
 import { showScreen } from '../ui/shell.js';
+import { renderGoal } from '../goal.js';
+import { autoBuild } from '../autobuild.js';
+import { isOpen } from '../unlocks.js';
+import { CONSUMABLES, ownedCons } from '../consumables.js';
 
 let tool = 'wood', erasing = false, painting = false, msgTimer, onLaunch = () => {};
 const undo = [];
@@ -169,7 +173,7 @@ function renderStats() {
   else if (cover < 5) { status = `Your core is exposed (${cover} of 8 sides covered). Surround it with blocks to protect it.`; cls = 'warn'; }
   else { status = 'Ready to drift! Your boat floats with the current.'; cls = 'ok'; }
   if (core && loose) status += ` ${loose} loose block${loose > 1 ? 's' : ''} will fall off.`;
-  $('stats').innerHTML = bagHTML() + `<h3>Boat stats</h3>
+  $('stats').innerHTML = (CONSUMABLES.some(c => ownedCons(c.id)) ? bagHTML() : '') + `<h3>Boat stats</h3>
     <div class="row${save.design.length >= maxBlocks() ? ' full' : ''}"><span>Blocks</span><b>${save.design.length} / ${maxBlocks()}</b></div>
     <div class="row" title="Heavier boats are slower to push around: harder to steer, harder for currents and hits to shove"><span>Mass (weight)</span><b>${st.mass.toFixed(1)}</b></div>
     <div class="row"><span>Total health</span><b>${Math.ceil(st.hp - 1e-9).toLocaleString()}</b></div>
@@ -193,15 +197,16 @@ function renderStats() {
     const pc = $(id), p = PET_BY_ID[pid]; if (!pc || !p) continue;
     const g = pc.getContext('2d'); g.clearRect(0, 0, pc.width, pc.height); drawPet(g, p, pc.width / 2, pc.height / 2 + 4, 1.3, 0, { card: true });
   }
-  $('bpet0').onclick = () => showScreen('pets');
-  $('bpet1').onclick = () => showScreen('fishing'); // (fish pets are picked on the Fishing River page)
+  if ($('bpet0')) $('bpet0').onclick = () => showScreen('pets');
+  if ($('bpet1')) $('bpet1').onclick = () => showScreen('fishing'); // (fish pets are picked on the Fishing River page)
   wireBag($('stats'), renderStats);
 }
 // your 2 pet spots: the regular pet (every run but fishing) and the fishing buddy (Fishing River only). Tap one to change it.
 function petCard() {
   const p = PET_BY_ID[meta.pets.sel], f = PET_BY_ID[meta.fish?.pet];
   const spot = (n, pet, label, where, empty) => `<button class="bpet" id="bpet${n}"><canvas id="bpetc${n}" width="76" height="56"></canvas><span>${label}</span><b>${pet ? pet.name : empty}</b><small>${where}</small></button>`;
-  return `<div class="bpets">${spot(0, p, '🐾 Pet', 'Every run but fishing', 'None: pick one')}${spot(1, f, '🐠 Fishing buddy', 'Fishing River only', 'None yet')}</div>`;
+  const a = isOpen('pets') ? spot(0, p, '🐾 Pet', 'Every run but fishing', 'None: pick one') : '', b = isOpen('harbor') && meta.fish?.pets.length ? spot(1, f, '🐠 Fishing buddy', 'Fishing River only', 'None yet') : ''; // (the fishing buddy's spot shows once you have one)
+  return a || b ? `<div class="bpets">${a}${b}</div>` : '';
 }
 
 let palHooked = false;
@@ -212,7 +217,7 @@ export function renderBuild() {
   document.body.classList.toggle('bphone', PHONE.matches); if (full && !PHONE.matches) { full = false; document.body.classList.remove('bfull', 'bstats'); }
   ensureWheels(); hookPal();
   for (let i = 1; i <= 2; i++) document.body.classList.toggle('boat' + i, (save.boatTier || 0) === i); // bigger build area for bigger boats
-  renderPalette(); drawGrid(); renderStats(); renderBlueprints();
+  renderPalette(); drawGrid(); renderStats(); renderBlueprints(); renderGoal();
 }
 
 // Blueprints (Max Fun): 5 slots to save boat designs and load them back later
@@ -332,5 +337,6 @@ export function initBuild(launch) {
   $('tZoom').onclick = () => { if (!view) return; const v = view; if (zoomedOut()) glide(fitView(v.W, v.H)); else glide(clampView({ ...v, z: 0 })); view.pinched = false; };
   addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.querySelector('.tut')) closeBuilder(); });
   $('tUndo').onclick = () => { if (undo.length) { save.design = JSON.parse(undo.pop()); fitDesignToInv(); changed(); } };
+  $('tAuto').onclick = () => { const d = autoBuild(); if (d.length < 2) return flash('You need some blocks first: open a pack in the Shop.'); undo.push(JSON.stringify(save.design)); save.design = d; erasing = false; $('tErase').classList.remove('on'); changed(); if (full && view) { view.pinched = false; glide(fitView(view.W, view.H)); } flash('Built from your best blocks! Undo brings your old boat back.'); };
   $('tClear').onclick = () => { undo.push(JSON.stringify(save.design)); save.design = save.design.filter(b => b.t === CORE); changed(); };
 }

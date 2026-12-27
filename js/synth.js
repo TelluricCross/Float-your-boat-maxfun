@@ -9,7 +9,7 @@ import { meta, saveMeta } from './meta.js';
 import { SYN, SYN_BASIC, SYN_ACTIVE, TRAITS, parseSynth, synthId, isSynth, CODEX_TOTAL } from './synth-data.js';
 
 export { CODEX_TOTAL };
-export const SYNTH_TIME = { min: 5, max: 120, genX: [1, 1, 1.5, 2], pearlPer: 10 }; // minutes; Gen II takes 1.5x, Gen III 2x; 1 Pearl skips 10 minutes
+export const SYNTH_TIME = { min: 5, max: 120, genX: [1, 1, 1.5, 2], skipGold: 10 }; // minutes; Gen II takes 1.5x, Gen III 2x; skipGold: gold to skip a minute
 export const state = () => (save.synth ||= { job: null, found: [], deep: [] });
 
 // what a block is to the synthesizer
@@ -80,10 +80,10 @@ export function start(base, trait, drop = -1) {
 }
 export const leftMs = () => { const j = state().job; return j ? Math.max(0, j.end - Date.now()) : 0; };
 export const ready = () => !!state().job && leftMs() === 0;
-export const skipCost = () => Math.max(1, Math.ceil(leftMs() / 60e3 / SYNTH_TIME.pearlPer));
-export function skip() { // pay Pearls to finish now
-  const c = skipCost(); if (!state().job || ready() || (meta.fish?.pearls || 0) < c) return false;
-  meta.fish.pearls -= c; saveMeta(); state().job.end = Date.now(); persist(); return true;
+export const skipCost = () => Math.max(100, Math.ceil(leftMs() / 60e3 / 10) * 10 * SYNTH_TIME.skipGold);
+export function skip() { // pay gold to finish now
+  const c = skipCost(); if (!state().job || ready() || save.coins < c) return false;
+  save.coins -= c; state().job.end = Date.now(); persist(); return true;
 }
 // Collects the finished block. Returns { id, rare, newFind } or null.
 export function collect() {

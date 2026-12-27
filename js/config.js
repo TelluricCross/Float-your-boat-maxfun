@@ -402,7 +402,7 @@ export const ACTIVES = {
   lumber:  { cd: 10, n: 20, speed: 820, spread: 0.5, fly: 0.85 },
 };
 
-export const STARTER = { coins: 0, best: 0, treasures: 0, seen: { river: true }, beaten: {}, stats: {}, slots: 1, inv: { wood: 20, helm: 5 } }; // new games start with the one ship's wheel you'll ever need (already on the starter boat: see starterDesign in save.js)
+export const STARTER = { slow: true, coins: 0, best: 0, treasures: 0, seen: { river: true }, beaten: {}, stats: {}, slots: 1, inv: { wood: 20, helm: 5 } }; // new games start with the one ship's wheel you'll ever need (already on the starter boat: see starterDesign in save.js)
 
 export const WORLD = {
   W: 960, H: 540,   // view size in world pixels

@@ -42,7 +42,7 @@ export function renderPets() {
     </div>
     <p class="small petodds">Box odds: ${odds} (of the pets you haven't found yet). Rarer pets bonk harder and more often, and so do their tricks.</p>
     <p class="info">✨ <b>Every pet has its own trick</b>, and uses it by itself during a run. Take a pet along to level it up (sailing far and beating bosses teach it the most): each level up to ${MAX_LV} makes its trick stronger and faster.</p>
-    <p class="small petrule">🐾 <b>Regular pets join every run except the Fishing River.</b> Fish pets (from Tackle Boxes in the 🎣 Fishing tab) only join the Fishing River, and you can have one of each equipped.</p>
+    <p class="small petrule">🐾 <b>Regular pets join every run except the Fishing River.</b> Fish pets (gifts from your harbor) only join the Fishing River, and you can have one of each equipped.</p>
     <div class="petgrid">${PETS.map(p => {
       const own = meta.pets.owned.includes(p.id), on = meta.pets.sel === p.id, R = RARITY[p.r];
       return `<button class="petcard${own ? '' : ' locked'}${on ? ' on' : ''}" data-pet="${p.id}" ${own ? '' : 'disabled'} style="--rc:${own ? R.col : 'rgba(255,255,255,.15)'}">

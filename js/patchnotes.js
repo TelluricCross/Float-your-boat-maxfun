@@ -1,6 +1,13 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '10.4', date: 'Dec 26, 2026', notes: [
+    '🎯 Next goal: a card on the Build tab always shows one thing to aim for, and how close you are.',
+    '✨ Build it for me: one tap builds a good boat from the blocks you own. Undo brings your old boat back.',
+    '🚀 A simpler Launch page: the River, today\'s special, and everything else under More ways to sail.',
+    '🐚 Pearls and Tackle Boxes are gone. Your Pearls are now gold, and fish from the Fishing River go to your harbor\'s store. Fishing looks and fish pets are gifts for harbor levels.',
+    '🔓 New games open up one thing at a time. If you\'ve already been playing, you keep everything.',
+  ] },
   { v: '10.3', date: 'Dec 26, 2026', notes: [
     '⚓ Your own fishing harbor! Build a dock, set nets, crab pots and rods, and they catch fish while you\'re away. Tap 🎣 Fishing to see it.',
     '🐟 Something new every visit: fish schools that move, daily weather and orders, treasure maps, a weekly big-fish contest and 60 creatures to collect.',

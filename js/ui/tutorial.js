@@ -6,6 +6,7 @@ import { showScreen, currentScreen, openModal, closeModal } from './shell.js';
 import { save, maxBlocks, remaining, gridW, gridH } from '../save.js';
 import { openBuilder, closeBuilder, usesFullBuilder, squareRect, pickTool } from '../screens/build.js';
 import { coachNext } from '../game/coach.js';
+import { screenOpen } from '../unlocks.js';
 import { harborWaiting, harborReady, lookMode, easyBuy, pickKit, harborRect } from '../screens/dock.js';
 import { seen, markSeen, FIRST } from './seen.js';
 
@@ -38,22 +39,11 @@ const TOURS = {
     { target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side for the steering stick. (You can change it later in ⚙ Settings, which also has the patch notes.)', html: STEER_HTML },
   ],
   launch: [
-    { target: '.diffc', title: '⚙ River difficulty', text: 'Tap a level to <b>choose</b> it (it doesn\'t launch). Every launch plays at it: the River, the World map, the weekly event, Daily, Endless and Build-as-You-Go (fishing is always Normal). Win the River at a level to unlock the next <b>River+</b>: more stages, tougher hazards, bigger rewards.' },
-    { target: '.riverl', title: '⛵ River', text: '<b>Normal</b>: 10 random stages to the treasure. Stages 4 and 7 are <b>HARD</b>; stages 5 and 10 have a <b>boss</b>. Each River+ adds a stage. Tap <b>Sail the river</b> to launch.' },
-    { id: 'launch-cons', added: '7.1', target: '.consl', title: '🎒 Bring consumables', text: 'Pick up to <b>3 one-run boosts</b> here before you sail. They\'re used up when the run starts, but only the ones that work in that mode (the Chum Bucket only on the Fishing River). Buy them in the 🛒 Shop or win them on the Reward Wheel. Runs with consumables don\'t count on the Endless leaderboards.' },
-    { id: 'launch-diff', added: '6.1', news: true, target: '.diffc', title: '⚙ Difficulty is now a choice', text: 'Tapping a difficulty now just <b>selects</b> it, and it applies to every launch (fishing is always Normal). Use the new <b>Sail the river</b> button to launch the regular river.' },
-    { id: 'launch-cards82', added: '8.2', news: true, target: '.riverl', title: '🃏 New: upgrade cards!', text: 'At the end of each stage, pick an upgrade for the next stage. Look for <b>★ Rare</b> cards (borrow an active block, or turn the next stage into a chill stage) and the <b>◆ Uncommon</b> Spare Part (a free block for the whole run). <b>Reroll</b> and <b>Double Pick</b> give you more choice.' },
-    { id: 'launch-runui82', added: '8.2', news: true, title: '🖥️ New run screen', text: 'Buttons moved to the bottom so you can see the river. <b>Pause</b> has <b>📷 Take a photo</b> and <b>⚙ Settings</b>. If you brought an Auto Clicker, the <b>🤖 Auto</b> button turns it on or off.' },
-    { id: 'launch-capn82', added: '8.2', news: true, target: '[data-sndpanel]', title: '💬 Caption speed', text: 'In <b>⚙ Settings</b>, make the System AI\'s scrolling text faster or slower.' },
-    { id: 'launch-river83', added: '9.0', news: true, target: '.riverl', title: '🛹 New things on the river!', text: 'Aim for these: <b>ramps</b> (nothing can touch you in the air), <b>hoops</b> (all 6 in a chain pay a bonus) and <b>doorways</b> (a shortcut down the river).<br>Watch out for <b>mines</b> (they set each other off), <b>gates</b> and <b>beams</b> that open and close, <b>geysers</b> that bubble before they blow, and <b>searchlights</b> (stay in the dark).' },
-    { id: 'launch-lairs83', added: '9.0', news: true, target: '.riverl', title: '👹 Boss lairs', text: 'Many boss stages are now a <b>boss\'s own lair</b>, and there are <b>12 bosses</b> to meet. Each has a special move: when a line or circle lights up on the water, get out of it. Destroy a boss\'s helpers to bring it down.' },
-    { id: 'launch-event10', added: '10.0', target: '.eventc', title: '📅 Weekly event', text: 'A new twist every Monday, like five bosses in one run or gnomes on every stage. Clear <b>5, 12 and 25 stages</b> in it for prizes. The last one is a cosmetic you can only get from that event.' },
-    { id: 'launch-map10', added: '10.0', target: '.mapc', title: '🗺️ World map', text: 'Every stage belongs to one of <b>12 regions</b>, each with its own boss. Pick a region and sail the stages you haven\'t beaten, with prizes along the way.' },
-    { target: '.dailyr', title: '🌊 Daily River', text: 'The same course for everyone today, with its own leaderboard. Reach the end, or beat its bosses, to earn <b>Reward Wheel</b> spins.' },
-    { id: 'launch-race10', added: '10.0', target: '#pickRival', title: '👻 Race other players', text: 'Tap here to race another player\'s <b>ghost</b>: their best run on today\'s river, in their own boat. Beat it for <b>500 gold</b> (up to 3 players a day). Tap ⭐ to keep friends at the top. Your own best run goes up for others to race once you\'ve picked a name in <b>🏆 Ranks</b>.' },
-    { target: '.endlessr', title: '♾ Endless River', text: 'Like a normal run that never ends: hard stages, bosses and Crazy Stages keep coming until your boat sinks.' },
-    { target: '.buildr', title: '🧱 Build-as-You-Go', text: 'Start with <b>just your core</b> and grab floating blocks as you go: they snap on where they touch. Better blocks float by the further you get, and it never ends.' },
-    { id: 'launch-fish6', added: '6.0', target: '.fishl', title: '🎣 Fishing River', text: 'Catch fish instead of coins, 2 runs a day. Fill fish orders on the Harbor Board for <b>Pearls</b>, then spend them on Tackle Boxes or swap them for gold. It all lives in the <b>Fishing</b> tab.' },
+    { target: '.riverl', title: '⛵ River', text: '10 stages to the treasure. Stages 4 and 7 are <b>HARD</b>, and stages 5 and 10 have a <b>boss</b>. Tap <b>Sail the river</b> to launch.' },
+    { target: '.diffc', title: '⚙ Difficulty', text: 'Win the river to unlock <b>River+</b>: more stages and tougher hazards, but more gold from coins. Tap a level to choose it. It counts for every river except the Fishing River.' },
+    { target: '.consl', title: '🎒 Bring consumables', text: 'Pick up to <b>3 one-run boosts</b> before you sail. Buy them in the 🛒 Shop.' },
+    { id: 'launch-more104', added: '10.4', target: '.special', title: '⭐ Today\'s special', text: 'One other way to sail, a different one each day.' },
+    { id: 'launch-more104b', added: '10.4', target: '.morec', title: '⛵ More ways to sail', text: 'All the others are in here: tap one to see it.' },
     { title: '🎮 Sailing', html: CONTROLS, text: 'Your boat drifts with the current. <b>Steer</b> with the stick (or arrow keys) if you have a ship\'s wheel or Auto Steer. <b>Active blocks</b> get round buttons. Collect coins, smash obstacles for combos, and pick an upgrade card at the end of each stage (★ rare and ◆ uncommon cards turn up now and then).' },
   ],
   fun: [
@@ -66,16 +56,13 @@ const TOURS = {
   ],
   synth: [
     { target: '.synm', title: '⚗️ The Synthesizer', text: 'Put a <b>base</b> block in the first slot: it sets the shape, look and main stats. Put a <b>trait</b> block in the second: it adds its special power (bouncy rubber, thorns, wards, frost, undying...). <b>Both blocks are used up</b> and you get a brand-new block.' },
-    { target: '.synm', title: '⏳ It takes time', text: 'Synthesizing takes a few minutes to a couple of hours (tougher blocks take longer). You can leave: a dot on the <b>Build</b> tab shows when it\'s ready. In a hurry? Finish it now with <b>🐚 Pearls</b>.' },
+    { target: '.synm', title: '⏳ It takes time', text: 'Synthesizing takes a few minutes to a couple of hours (tougher blocks take longer). You can leave: a dot on the <b>Build</b> tab shows when it\'s ready. In a hurry? Finish it now with gold.' },
     { target: '.synm', title: '✨ Rare finds', text: 'Sometimes a <b>random third block joins in</b>, giving a rare block with two traits. The same block twice makes a <b>Reinforced</b> block. Shiny blocks make shiny results.' },
     { target: '.syncodex', title: '📖 Synth Codex', text: 'Every block you discover goes here. There are <b>thousands</b> of Gen I blocks to find. A synthesized block can go back in as the base for <b>Gen II</b> and <b>Gen III</b> (up to 3 traits).' },
   ],
   fishing: [
-    { target: '.fishsail', title: '🎣 The Fishing River', text: '10 stages of fishing waters. <b>Fish swim where coins would be</b>: sail into them to catch them. Rarer fish glow brighter, and the <b>Golden Koi</b> is very rare. No gold here: your pay is fish. <b>Steering is recommended</b> (a Ship\'s Wheel or Auto Steer) so you can chase fish. You get <b>2 runs a day</b> (bonus runs come from the Reward Wheel and Tackle Boxes). Breakable docks and marinas reach out from the banks.' },
-    { target: '.fishhold', title: '🧊 Fish Hold', text: 'Every fish you catch lands here. It\'s <b>cleared every Sunday at midnight</b>: leftovers sell for scraps, but a Golden Koi is kept. So fill orders through the week!' },
-    { target: '.harbor', title: '⚓ Harbor Board', text: 'Townsfolk post fish orders: fill one to earn <b>🐚 Pearls</b>. New orders turn up every 3 hours and you can swap one a day. Fish that lots of people just turned in pay less for a few days. The ⭐ <b>legendary order</b> pays big and comes back on Mondays and Thursdays. Fill orders to rise from Deckhand to Harbor Master.' },
-    { target: '.pearls', title: '🐚 Pearls and Tackle Boxes', text: 'Swap Pearls for gold (1 🐚 = 100 gold), or open <b>Tackle Boxes</b>: gold, fishing cosmetics (some glow), Reward Wheel spins, bonus runs, Phantom Vault blocks and fish pets.' },
-    { target: '.fishpet', title: '🐠 Fishing buddy', text: '<b>Fish pets only join the Fishing River</b>, and your regular pet joins every other run: you can have one of each equipped. Fish pets make rarer fish a little more common.' },
+    { target: '.fishsail', title: '🎣 The Fishing River', text: 'Fish swim where coins would be: sail into them to catch them. Rarer fish glow brighter. They go to your harbor\'s store and sell for <b>3 times as much</b> as fish your gear catches. You get <b>2 runs a day</b>.' },
+    { target: '.fishpet', title: '🐠 Fishing buddy', text: 'Fish pets only join the Fishing River, and make rarer fish a little more common. You get them as gifts when your harbor levels up.' },
   ],
   shop: [
     { target: '.blockpack', title: 'Block packs', text: 'Packs are the <b>only</b> way to get new blocks. Better packs open as you reach further stages; the <b>Phantom Vault</b> needs River+3 and holds the rarest blocks. Every block has a small chance to come out ✨ shiny.' },
@@ -236,9 +223,9 @@ const TOPICS = { build: '🔨 Build', dock: '⚓ Harbor', launch: '🚀 Launch',
 const pages = name => (TOURS[name] || []).filter(s => !s.phone || usesFullBuilder());
 const allPages = () => Object.values(TOURS).flat().filter(s => s.added);
 const fresh = name => { const S = seen(); return pages(name).filter(s => s.added && !S.has(s.id)); };
-export function helpDot() { const d = document.getElementById('helpDot'); if (d) d.hidden = !Object.keys(TOPICS).some(n => fresh(n).length); }
+export function helpDot() { const d = document.getElementById('helpDot'); if (d) d.hidden = !Object.keys(TOPICS).some(n => screenOpen(n) && fresh(n).length); }
 export function showHelp() {
-  const here = currentScreen(), names = Object.keys(TOPICS).sort((a, b) => (b === here) - (a === here));
+  const here = currentScreen(), names = Object.keys(TOPICS).filter(screenOpen).sort((a, b) => (b === here) - (a === here));
   openModal(`<h2>❓ Help</h2><button class="big" id="hTut">▶ Play the tutorial</button><p class="small helpq">Or pick something to read about:</p>
     <div class="helpt">${names.map(n => `<button class="tb${n === here ? ' here' : ''}" data-topic="${n}">${TOPICS[n]}${fresh(n).length ? '<em>New</em>' : ''}</button>`).join('')}</div>
     <button class="tb" id="hClose">Close</button>`);
@@ -252,5 +239,6 @@ function topic(name) {
   if (name === 'dock') { showScreen('dock'); return seen().has(HARBOR) ? setTimeout(startHarbor, 300) : 0; } // (the first time, opening it starts the tutorial by itself)
   if (currentScreen() !== name) showScreen(name);
   const f = fresh(name), rest = pages(name).filter(s => !s.news && !f.includes(s));
-  setTimeout(() => begin([...f, ...rest], 'tab:' + name), 200);
+  const here = s => name !== 'launch' || !s.target || document.querySelector(s.target); // Launch shows only what's open so far
+  setTimeout(() => begin([...f, ...rest].filter(here), 'tab:' + name), 200);
 }
