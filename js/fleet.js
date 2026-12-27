@@ -11,9 +11,9 @@
 // Everything is mended when the catch is sold, for part of what it brings in.
 import { save, persist, owned } from './save.js';
 import { PARTS, ORDER } from './config.js';
-import { CATCH, dock } from './dock.js';
+import { CATCH, BY_ID, records, priceOf, size as sizeOf, takeGifts } from './dock.js';
 
-export const TEST = true; // true shows a button that skips the wait (test copy only). Always false in a release.
+export const TEST = false; // true shows a button that skips the wait (test copy only). Always false in a release.
 
 // cab: the wheelhouse [first column, first row, columns, rows]. hp: how much it takes before she needs a tow
 export const SIZES = [
@@ -79,7 +79,7 @@ export const clock = () => Date.now() + (TEST ? fleet.skip : 0);
 const num = (v, a, b, d) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 function load() {
   let d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  if (!d || typeof d !== 'object') { fleet.on = starter(); for (const k in GEAR) fleet.lv[k] = 1; fleet.rec = { ...(dock.rec || {}) }; return; }
+  if (!d || typeof d !== 'object') { fleet.on = starter(); for (const k in GEAR) fleet.lv[k] = 1; fleet.rec = records(); return; }
   fleet.size = Math.floor(num(d.size, 0, SIZES.length - 1, 0)); if (!(d.v >= 2) && fleet.size === 2) fleet.size = 3; // (the first test version's biggest boat was the third)
   for (const k in GEAR) fleet.lv[k] = Math.floor(num(d.lv?.[k], 1, MAX_LV, 1)); fleet.trips = Math.floor(num(d.trips, 0, 1e6, 0)); fleet.spot = Math.floor(num(d.spot, 0, SPOTS.length - 1, 0)); fleet.paint = typeof d.paint === 'string' ? d.paint : ''; for (const S of SPOTS) fleet.done[S.id] = Math.floor(num(d.done?.[S.id], 0, 1e6, 0)); fleet.skip = num(d.skip, 0, 1e13, 0); fleet.earned = num(d.earned, 0, 1e12, 0);
   for (const k of ['won', 'hurt', 'rec']) for (const [id, v] of Object.entries(d[k] || {})) if (Number.isFinite(v)) fleet[k][id] = v;
@@ -87,6 +87,7 @@ function load() {
   if (d.v !== 3) for (const M of MONSTERS) if (fleet.won[M.id]) fleet.done[SPOTS[M.spot].id] += MONSTER_IS; // (from before there were stages: your monsters count)
   fleet.last = Array.isArray(d.last) ? d.last.filter(k => typeof k === 'string').slice(0, 25) : [];
   const T = d.trip; if (T && d.v === 3 && SPOTS[T.spot] && Number.isFinite(T.start) && Number.isFinite(T.end) && Number.isFinite(T.seed) && T.on && SIZES[T.size]) fleet.trip = T;
+  if (!TEST && fleet.skip) { if (fleet.trip) { fleet.trip.start -= fleet.skip; fleet.trip.end -= fleet.skip; } fleet.skip = 0; } // (a save from the test copy, where waits could be skipped)
   tidy();
 }
 function starter() { return { '2,0': 'wood', '2,1': 'wood', '2,2': 'wood', '0,0': 'net', '1,2': 'rod', '0,1': 'motor', '1,0': 'box' }; }
@@ -220,7 +221,13 @@ export function tally() {
 }
 export function land() {
   const T = fleet.trip; if (!T || !back()) return null; const q = tally(), was = top(), done = cleared(T.spot), id = SPOTS[T.spot].id; save.coins += q.total; persist(); fleet.earned += q.total; fleet.trips++; fleet.last = q.s.broken; q.fresh = [];
-  for (const [id, cm] of q.got) { if (!fleet.rec[id]) q.fresh.push(id); if (cm > (fleet.rec[id] || 0)) fleet.rec[id] = cm; } q.fresh = [...new Set(q.fresh)]; if (q.M) { fleet.won[q.M.id] = Math.max(fleet.won[q.M.id] || 0, q.hook.cm); delete fleet.hurt[q.M.id]; } fleet.done[id] = (fleet.done[id] || 0) + q.got.length + (q.M ? MONSTER_IS : 0); q.clear = !done && cleared(T.spot); q.open = top() > was ? top() : 0; q.gear = q.open ? Object.keys(GEAR).filter(k => GEAR[k].at > was && GEAR[k].at <= q.open) : []; fleet.trip = null; saveFleet(); return q;
+  for (const [id, cm] of q.got) { if (!fleet.rec[id]) q.fresh.push(id); if (cm > (fleet.rec[id] || 0)) fleet.rec[id] = cm; } q.fresh = [...new Set(q.fresh)]; if (q.M) { fleet.won[q.M.id] = Math.max(fleet.won[q.M.id] || 0, q.hook.cm); delete fleet.hurt[q.M.id]; } fleet.done[id] = (fleet.done[id] || 0) + q.got.length + (q.M ? MONSTER_IS : 0); q.clear = !done && cleared(T.spot); q.open = top() > was ? top() : 0; q.gear = q.open ? Object.keys(GEAR).filter(k => GEAR[k].at > was && GEAR[k].at <= q.open) : []; fleet.trip = null; q.gifts = q.M ? takeGifts(wins()) : []; saveFleet(); return q;
+}
+// what you catch by hand on the Fishing River is sold right after the run, for 3 times as much
+export const RIVER = 3;
+export function sellRiver(caught) {
+  let gold = 0; for (const [k, n] of Object.entries(caught)) { const f = BY_ID[k === 'swordfish' ? 'sword' : k]; if (f) for (let i = 0; i < Math.min(n || 0, 2000); i++) { const cm = sizeOf(f); gold += priceOf(f, cm) * RIVER; fleet.rec[f.id] = Math.max(fleet.rec[f.id] || 0, cm); } }
+  if (gold) { save.coins += gold; persist(); fleet.earned += gold; saveFleet(); } return gold;
 }
 export const jumpEnd = () => { if (TEST && fleet.trip) { fleet.skip += Math.max(0, fleet.trip.end - clock()); saveFleet(); } };
 export const startOver = () => { if (!TEST) return; Object.assign(fleet, { size: 0, on: starter(), trip: null, trips: 0, spot: 0, won: {}, hurt: {}, done: {}, last: [], paint: '' }); for (const k in GEAR) fleet.lv[k] = 1; saveFleet(); };

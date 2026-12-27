@@ -35,7 +35,7 @@ export function tick() {
 }
 export const banked = () => Math.floor(tick());
 export const full = () => banked() >= cap();
-// The idle boat has moved into the harbor (voyages, js/dock.js): whatever was still waiting is paid out once, then it stops earning here.
+// The idle boat has retired (the fishing boat, js/fleet.js, earns while you're away): whatever was still waiting is paid out once, then it stops earning here.
 export function moveOut() { if (meta.idle?.moved) return 0; const had = (meta.idle?.last || 0) > 0, n = had ? collect() : 0; st().moved = true; saveMeta(); return n; }
 // how long until it's full (ms)
 export const msToFull = () => Math.max(0, (cap() - tick()) / rate() * 3.6e6);

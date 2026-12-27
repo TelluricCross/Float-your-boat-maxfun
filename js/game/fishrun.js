@@ -1,5 +1,5 @@
 // 🎣 The Fishing River (run mode): fish swim where coins would be (glowing in their rarity's colour) and you catch them
-// by sailing into them. No gold at all: the pay is fish, kept in your harbor's store (dock.js).
+// by sailing into them. No gold at all: the pay is fish, sold after the run (fleet.js sellRiver).
 // Scenery: wooden docks and marinas reaching a third of the way out from the banks (breakable, like logs), red and green
 // channel buoys, crab-trap floats and cork net lines out on the water, and a fishing net trailing behind your boat.
 // The camera is pulled back a little (render.js) so more of the banks show.

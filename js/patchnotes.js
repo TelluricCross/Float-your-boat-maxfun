@@ -1,6 +1,14 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '11.0', date: 'Dec 27, 2026', notes: [
+    '🚤 Fishing is all new! Build your own fishing boat, send it out, and come back to see what it caught. It takes the harbor\'s place in the 🎣 Fishing tab.',
+    '🌊 8 fishing stages, from Sunny Cove to Kraken Trench. Clear one to open the next, with new water, new gear and new paint.',
+    '🐙 16 monsters to land in a tug-of-war: hold to reel, let go when it fights, tap when it jumps. Landing them wins fishing looks and fish pets.',
+    '🔧 4 boat sizes and 10 kinds of gear to place, upgrade and protect with your blocks. Storms, sharks and ghosts hit back!',
+    '⚓ Your harbor is now gold: the full price of everything you built, plus every fish that was waiting. Your records, looks and pets are safe.',
+    '🏞️ The River view behind the Build menus is repainted, with mountains, a village, wildlife, and sunsets and starry nights.',
+  ] },
   { v: '10.5', date: 'Dec 26, 2026', notes: [
     '🗑️ Harbor: a Remove button in the build bar. Tap it, then tap anything with a red ✕ to take it out and get part of its price back. Undo puts it right back.',
   ] },

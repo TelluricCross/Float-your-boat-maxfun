@@ -7,7 +7,6 @@ import { save, maxBlocks, remaining, gridW, gridH } from '../save.js';
 import { openBuilder, closeBuilder, usesFullBuilder, squareRect, pickTool } from '../screens/build.js';
 import { coachNext } from '../game/coach.js';
 import { screenOpen } from '../unlocks.js';
-import { harborWaiting, harborReady, lookMode, easyBuy, pickKit, harborRect } from '../screens/dock.js';
 import { seen, markSeen, FIRST } from './seen.js';
 
 const OLD = 'fyb-max-fun-tutorial-v1'; // (the first tour ever, before pages were tracked)
@@ -61,8 +60,8 @@ const TOURS = {
     { target: '.syncodex', title: '📖 Synth Codex', text: 'Every block you discover goes here. There are <b>thousands</b> of Gen I blocks to find. A synthesized block can go back in as the base for <b>Gen II</b> and <b>Gen III</b> (up to 3 traits).' },
   ],
   fishing: [
-    { target: '.fishsail', title: '🎣 The Fishing River', text: 'Fish swim where coins would be: sail into them to catch them. Rarer fish glow brighter. They go to your harbor\'s store and sell for <b>3 times as much</b> as fish your gear catches. You get <b>2 runs a day</b>.' },
-    { target: '.fishpet', title: '🐠 Fishing buddy', text: 'Fish pets only join the Fishing River, and make rarer fish a little more common. You get them as gifts when your harbor levels up.' },
+    { target: '.fishsail', title: '🎣 The Fishing River', text: 'Fish swim where coins would be: sail into them to catch them. Rarer fish glow brighter. They\'re sold after the run, for <b>3 times as much</b> as the same fish from a net. You get <b>2 runs a day</b>.' },
+    { target: '.fishpet', title: '🐠 Fishing buddy', text: 'Fish pets only join the Fishing River, and make rarer fish a little more common. You get them as gifts for landing monsters with your fishing boat.' },
   ],
   shop: [
     { target: '.blockpack', title: 'Block packs', text: 'Packs are the <b>only</b> way to get new blocks. Better packs open as you reach further stages; the <b>Phantom Vault</b> needs River+3 and holds the rarest blocks. Every block has a small chance to come out ✨ shiny.' },
@@ -111,23 +110,19 @@ export function startTutorial() {
   pickTool('wood'); openBuilder(); begin(firstSteps(), FIRST);
 }
 
-/* ---------- the harbor tutorial: the first time you open the Fishing tab (and from ❓ Help) ---------- */
-const HARBOR = 'harbor103'; let buy = null;
-function harborSteps() {
-  return [
-    ...(harborWaiting() ? [{ target: '.dkhaul', act: 'haul', title: 'Welcome to your harbor!', text: 'Your net and crab pot have been catching fish on their own. Tap <b>Haul in</b> to see what you got.' }] : []),
-    { target: '[data-a="build"]', act: 'build', title: 'Now add to it', text: 'More gear catches more fish. Tap <b>Build</b>.', wait: harborReady },
-    { rect: () => harborRect(buy.c, buy.r), act: 'place', title: () => ({ net: 'Add a net', pot: 'Add a crab pot', plank: 'Make your dock longer' })[buy.k], text: 'Tap the <b>bright square</b> to put it there. Gear has to touch your dock.', before: () => { buy = easyBuy(); if (buy) pickKit(buy.k); return !!buy; } },
-    { title: 'That\'s it!', text: 'Your gear keeps fishing while the game is closed, and fills up in about 6 hours. Check in a few times a day: there are new orders daily, fish on the move, and things floating by to tap. New stuff opens as your harbor levels up.', before: () => { lookMode(); return true; }, wait: harborReady },
-  ];
-}
-function startHarbor() { if (currentScreen() !== 'dock') showScreen('dock'); lookMode(); begin(harborSteps(), HARBOR); }
-addEventListener('screenshow', e => { if (e.detail === 'dock') setTimeout(() => { if (currentScreen() === 'dock' && !el && !seen().has(HARBOR)) startHarbor(); }, 500); else if (el && tourKey === HARBOR) stop(); });
-addEventListener('harboract', e => { if (el && list[i].act === e.detail) go(1); });
+/* ---------- the fishing boat tutorial: the first time you open the Fishing tab (and from ❓ Help) ---------- */
+const BOAT = 'boat110';
+const boatSteps = () => (document.getElementById('flgo') ? [
+  { target: '[data-p="auto"]', act: 'pack', title: 'This is your fishing boat!', text: 'Tap <b>Pack it for me</b> to load it with gear and blocks. You can move things around yourself later.' },
+  { target: '#flgo', act: 'sail', title: 'Send it out', text: 'Tap <b>Set sail!</b> The first trip takes just one minute.' },
+] : []).concat({ title: 'Now you wait', text: 'It fishes on its own, even with the game closed. When it\'s back, sell the catch, and reel in anything <b>huge</b> on the line. Catch enough fish and the next stage opens.' });
+function startBoat() { if (currentScreen() !== 'fleet') showScreen('fleet'); begin(boatSteps(), BOAT); }
+addEventListener('screenshow', e => { if (e.detail === 'fleet') setTimeout(() => { if (currentScreen() === 'fleet' && !el && idle() && !seen().has(BOAT)) startBoat(); }, 500); else if (el && tourKey === BOAT) stop(); });
+addEventListener('fleetact', e => { if (el && list[i].act === e.detail) go(1); });
 
 /* ---------- the spotlight and its cards ---------- */
 let i = 0, el = null, onKey = null, list = [], tourKey = '';
-const isFirst = () => tourKey === FIRST, handsOn = () => isFirst() || tourKey === HARBOR;
+const isFirst = () => tourKey === FIRST, handsOn = () => isFirst() || tourKey === BOAT;
 function begin(steps, key) {
   stop(); i = 0; list = steps; tourKey = key;
   el = document.createElement('div'); el.className = 'tut' + (handsOn() ? ' first' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'How to play');
@@ -162,7 +157,7 @@ function show() {
   if (!isFirst()) { if (s.builder) openBuilder(); else closeBuilder(); }
   card.innerHTML = `<div class="tut-top"><span class="tut-n">${list.length > 1 ? `${i + 1} / ${list.length}` : ''}</span><button class="tut-skip">${list.length > 1 ? 'Skip' : 'Close'}</button></div>
     <h3>${typeof s.title === 'function' ? s.title() : s.title}</h3><p>${s.text}</p>${s.html || ''}
-    ${s.act ? '' : `<div class="tut-nav">${i && tourKey !== HARBOR ? '<button class="tb tut-back">&larr; Back</button>' : '<span></span>'}<button class="tb tut-next">${i === list.length - 1 ? 'Got it!' : 'Next &rarr;'}</button></div>`}`;
+    ${s.act ? '' : `<div class="tut-nav">${i && tourKey !== BOAT ? '<button class="tb tut-back">&larr; Back</button>' : '<span></span>'}<button class="tb tut-next">${i === list.length - 1 ? 'Got it!' : 'Next &rarr;'}</button></div>`}`;
   card.querySelector('.tut-skip').onclick = finish;
   const nx = card.querySelector('.tut-next'); if (nx) nx.onclick = () => go(1);
   const b = card.querySelector('.tut-back'); if (b) b.onclick = () => go(-1);
@@ -219,7 +214,7 @@ export function maybeStartTutorial() {
 }
 
 /* ---------- ❓ Help ---------- */
-const TOPICS = { build: '🔨 Build', dock: '⚓ Harbor', launch: '🚀 Launch', fun: '★ Daily', fishing: '🎣 Fishing River', shop: '🛒 Shop', pets: '🐾 Pets', synth: '⚗️ Synth', map: '🗺️ World map', parts: '📦 Parts', ach: '🏅 Achievements', ranks: '🏆 Ranks', photos: '📷 Photos' };
+const TOPICS = { build: '🔨 Build', fleet: '🚤 Fishing boat', launch: '🚀 Launch', fun: '★ Daily', fishing: '🎣 Fishing River', shop: '🛒 Shop', pets: '🐾 Pets', synth: '⚗️ Synth', map: '🗺️ World map', parts: '📦 Parts', ach: '🏅 Achievements', ranks: '🏆 Ranks', photos: '📷 Photos' };
 const pages = name => (TOURS[name] || []).filter(s => !s.phone || usesFullBuilder());
 const allPages = () => Object.values(TOURS).flat().filter(s => s.added);
 const fresh = name => { const S = seen(); return pages(name).filter(s => s.added && !S.has(s.id)); };
@@ -236,7 +231,7 @@ export function showHelp() {
 }
 // a topic: anything new first, then the rest
 function topic(name) {
-  if (name === 'dock') { showScreen('dock'); return seen().has(HARBOR) ? setTimeout(startHarbor, 300) : 0; } // (the first time, opening it starts the tutorial by itself)
+  if (name === 'fleet') { showScreen('fleet'); return seen().has(BOAT) ? setTimeout(startBoat, 300) : 0; } // (the first time, opening it starts the tutorial by itself)
   if (currentScreen() !== name) showScreen(name);
   const f = fresh(name), rest = pages(name).filter(s => !s.news && !f.includes(s));
   const here = s => name !== 'launch' || !s.target || document.querySelector(s.target); // Launch shows only what's open so far

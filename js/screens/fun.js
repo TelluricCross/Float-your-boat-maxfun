@@ -17,13 +17,13 @@ import { worldCount } from '../regions.js';
 import { raceList, fetchRival, isFriend, toggleFriend, rivalState, PRIZE, PRIZES_A_DAY } from '../rivals.js';
 import { lbName } from '../leaderboard.js';
 import { isOpen } from '../unlocks.js';
-import { GIFTS } from '../dock.js';
-const giftLevel = id => Object.keys(GIFTS).find(l => GIFTS[l] === id);
+import { giftAt } from '../dock.js';
+const landN = id => (giftAt(id) === 1 ? '1 monster' : giftAt(id) + ' monsters');
 
 // the button on a cosmetic: Equip, its price, or where it comes from
 function cosBtn(k, id) {
   const c = COSMETICS[k][id], own = meta.cos.owned.includes(id), on = meta.cos[k] === id;
-  return `${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.boss ? `<button class="cb" disabled>🔒 Beat this boss</button>` : c.event ? '<button class="cb" disabled>📅 Weekly event</button>' : c.fish ? `<button class="cb" disabled>⚓ Harbor level ${giftLevel(id)}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}`;
+  return `${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.boss ? `<button class="cb" disabled>🔒 Beat this boss</button>` : c.event ? '<button class="cb" disabled>📅 Weekly event</button>' : c.fish ? `<button class="cb" disabled>🎣 Land ${landN(id)}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}`;
 }
 let launch = () => false;
 const price = c => `<span class="coin"></span>${fmt(c)}`;
@@ -150,14 +150,14 @@ export function renderLaunch() {
   const sel = selectedCons(), mine = CONSUMABLES.filter(c => ownedCons(c.id) > 0);
   const consc = mine.length ? `<div class="consl">${bagHTML()}</div>` : '';
   const fishr = `<div class="fcard fishl"><h2>&#127907; Fishing River</h2><span class="lvchip">&#9973; Always Normal</span>
-    <p class="info">Catch fish for your harbor instead of coins. 2 runs a day.</p>
+    <p class="info">Catch fish instead of coins. 2 runs a day.</p>
     <button class="big" id="goFishTab">Go fishing</button></div>`;
   // ⏯ a run left to finish later
   const sv = savedRun(), I = sv?.info || {};
   const resume = sv ? `<div class="fcard resumec"><h2>⏯ Your saved run</h2><p class="small"><b>${I.mode || 'Run'}</b>: stage ${(I.si ?? 0) + 1} (${I.stage || ''}), ${(I.dist || 0).toLocaleString()} m, ${I.mode === 'Fishing River' ? `🐟 ${I.fishN || 0} fish` : `🪙 ${(I.gold || 0).toLocaleString()} picked up`}.</p>
     <button class="big" id="resumeRun">▶ Resume run</button><button class="tb danger" id="endSaved" style="margin-top:6px;width:100%">End it (get paid for how far you got)</button></div>` : '';
   const WAYS = { daily: ['daily', '🌊', 'Daily River', 'Same course for everyone', daily], event: ['event', E.icon, E.name, 'This week\'s event', eventc], map: ['map', '🗺️', 'World map', '12 regions, 12 bosses', mapc],
-    endless: ['endless', '♾', 'Endless River', 'Until your boat sinks', endless], build: ['endless', '🧱', 'Build-as-You-Go', 'Start with just a core', buildr], fish: ['harbor', '🎣', 'Fishing River', 'Catch fish for your harbor', fishr] };
+    endless: ['endless', '♾', 'Endless River', 'Until your boat sinks', endless], build: ['endless', '🧱', 'Build-as-You-Go', 'Start with just a core', buildr], fish: ['harbor', '🎣', 'Fishing River', 'Catch fish instead of coins', fishr] };
   const ways = Object.keys(WAYS).filter(k => isOpen(WAYS[k][0])), want = SPECIAL[new Date().getDay()], special = ways.includes(want) ? want : ways.includes('daily') ? 'daily' : '', rest = ways.filter(k => k !== special);
   if (!rest.includes(way)) way = '';
   const moreBox = rest.length ? `<div class="fcard morec"><button class="tb morebtn" id="moreBtn" aria-expanded="${more}">⛵ More ways to sail <b>${rest.length}</b><span>${more ? '▴' : '▾'}</span></button>
@@ -208,7 +208,7 @@ function useCos(b, quiet = false) {
 function openPreview(k, id) {
   const ids = Object.keys(COSMETICS[k]), c = COSMETICS[k][id], i = ids.indexOf(id), go = d => openPreview(k, ids[(i + d + ids.length) % ids.length]);
   openModal(`<div class="cpv"><h2>${c.wheel ? '✨ ' : ''}${c.name}</h2><div class="cpvs"><button class="cpva" id="cpPrev" aria-label="Previous">‹</button><canvas id="cpBig" aria-label="Your boat with ${c.name}"></canvas><button class="cpva" id="cpNext" aria-label="Next">›</button></div>
-    <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.boss ? ` &middot; ${meta.book.bosses[c.boss] ? 'Beaten ' + meta.book.bosses[c.boss] + ' time' + (meta.book.bosses[c.boss] === 1 ? '' : 's') : 'Beat the ' + BOSSES[c.boss] + ' to win it'}` : c.event ? ' &middot; Only from a 📅 Weekly event' : c.fish ? ` &middot; A gift for reaching ⚓ harbor level ${giftLevel(id)}` : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
+    <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.boss ? ` &middot; ${meta.book.bosses[c.boss] ? 'Beaten ' + meta.book.bosses[c.boss] + ' time' + (meta.book.bosses[c.boss] === 1 ? '' : 's') : 'Beat the ' + BOSSES[c.boss] + ' to win it'}` : c.event ? ' &middot; Only from a 📅 Weekly event' : c.fish ? ` &middot; A gift for landing ${landN(id)} with your 🎣 fishing boat` : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
     <div class="cpvb">${cosBtn(k, id)}<button data-close id="cpClose">Close</button></div></div>`);
   playBig($('cpBig'), k, id); $('cpPrev').onclick = () => go(-1); $('cpNext').onclick = () => go(1); $('cpClose').onclick = closeModal;
   const b = document.querySelector('.cpvb .cb'); if (b) b.onclick = () => { const earned = useCos(b, true); if (earned.length) showEarned(earned); else openPreview(k, id); };

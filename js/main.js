@@ -1,10 +1,10 @@
 // App entry point: wires the screens, the shell and the game together.
 import { renderFishing, initFishing } from './screens/fishing.js';
 import { moveIn } from './fishing.js';
-import { receive } from './dock.js';
+import { closeHarbor, giftName } from './dock.js';
+import { sellRiver } from './fleet.js';
 import { openNext, isOpen } from './unlocks.js';
 import { moveOut } from './idle.js';
-import { renderDock, initDock } from './screens/dock.js';
 import { renderFleet, initFleet } from './screens/fleet.js';
 import { renderSynth, initSynth } from './screens/synth.js';
 import { showPatchNotes } from './patchnotes.js';
@@ -44,7 +44,6 @@ initRiverBg(); // 🌊 the blurred river behind the Build screen
 registerScreen('build', { show: () => { leaveFull(); renderBuild(); $('dockq').textContent = dockLine(); setMusicStyle('dock'); funDot(); } });
 registerScreen('fun', { show: renderFun });
 registerScreen('launch', { show: renderLaunch });
-registerScreen('dock', { show: renderDock });
 registerScreen('fleet', { show: renderFleet });
 registerScreen('fishing', { show: renderFishing });
 registerScreen('synth', { show: renderSynth });
@@ -102,9 +101,9 @@ const launchRun = opts => { goFull(); return startRun(opts); };
 initBuild(launchRun);
 initShop();
 initFun(launchRun);
-initFishing(launchRun); initDock(); initFleet();
+initFishing(launchRun); initFleet();
 initSynth();
-const idleLeft = moveOut(); // ⛵ the idle boat now sails from the harbor: pay what it still had
+const idleLeft = moveOut(); // ⛵ the idle boat has retired: pay what it still had
 initPets(); initMap(launchRun);
 initInput(() => askQuit());
 $('kQuit').onclick = e => { e.preventDefault(); e.stopPropagation(); askQuit(); };
@@ -245,11 +244,13 @@ if (streak) peakStat('streakPeak', meta.streakPeak);
 const queue = []; let pumping = false;
 function later(f) { queue.push(f); if (pumping) return; pumping = true; const pump = () => { if (document.body.classList.contains('playing') || document.querySelector('.tut') || !$('modal').hidden) return setTimeout(pump, 350); const q = queue.shift(); if (q) q(); if (queue.length) setTimeout(pump, 500); else pumping = false; }; setTimeout(pump, 350); }
 const note = (title, text) => () => { openModal(`<h2>${title}</h2><p>${text}</p><button class="big" id="mOk">OK</button>`); $('mOk').onclick = closeModal; updateTopBar(); };
-const pearls = moveIn(); if (pearls) receive(pearls.hold); // 🐚 Pearls turned into gold, and the Fish Hold's fish moved to the harbor
+const pearls = moveIn(); const holdGold = pearls ? sellRiver(pearls.hold) : 0; // 🐚 Pearls turned into gold, and the Fish Hold's fish were sold
+const harbor = closeHarbor(); // ⚓ the harbor turned into gold (dock.js)
 function greet() {
   if (streak) later(() => showStreak(streak));
-  if (idleLeft) later(note('⛵ Your idle boat has moved', `It now sails from your harbor in the <b>🎣 Fishing</b> tab, as Voyages (harbor level 5). The <b>${idleLeft.toLocaleString()} gold</b> it had waiting is already yours.`));
-  if (pearls) later(note('🐚 Pearls are now gold', `Fishing is simpler: no more Pearls or Tackle Boxes.${pearls.gold ? ` Your Pearls became <b>${pearls.gold.toLocaleString()} gold</b>.` : ''}${pearls.n ? ` The ${pearls.n} fish in your Fish Hold are in your harbor's store.` : ''} Fishing looks and fish pets are now gifts for harbor levels.`));
+  if (idleLeft) later(note('⛵ Your idle boat has retired', `Your new boat in the <b>🎣 Fishing</b> tab earns while you're away instead. The <b>${idleLeft.toLocaleString()} gold</b> the old one had waiting is already yours.`));
+  if (pearls) later(note('🐚 Pearls are now gold', `Fishing is simpler: no more Pearls or Tackle Boxes.${pearls.gold ? ` Your Pearls became <b>${pearls.gold.toLocaleString()} gold</b>.` : ''}${pearls.n ? ` The ${pearls.n} fish in your Fish Hold sold for <b>${holdGold.toLocaleString()} gold</b>.` : ''} Fishing looks and fish pets are now gifts for landing monsters with your fishing boat.`));
+  if (harbor?.used) later(note('🚤 Meet your fishing boat', `It takes the harbor's place in the <b>🎣 Fishing</b> tab. You got <b>${harbor.gold.toLocaleString()} gold</b> back: the full price of everything you built, and every fish that was waiting. Your records are safe.${harbor.gifts.length ? ` You also get the gifts you still had coming: ${harbor.gifts.slice(0, 2).map(giftName).join(', ')}${harbor.gifts.length > 2 ? ` and ${harbor.gifts.length - 2} more` : ''}.` : ''}`));
 }
 if (!offerResume(() => setTimeout(greet, 400)) && !newbie) greet();
 // 🔓 back from a run: a new game opens its next thing (unlocks.js). The first time, that's the Daily tab, together with the login streak

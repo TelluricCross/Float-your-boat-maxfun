@@ -1,64 +1,11 @@
-// ⚓ The harbor: an idle fishing harbor you build. Gear, trawlers and your own boat work while you're away; you look
-// in a few times a day. This file is the rules and the saved state; drawing is js/dock-art.js, the screen js/screens/dock.js.
-//
-// What changes, so there's a reason to come back:
-//  every 90 min  a crate or a bottle drifts in (a bottle marks buried treasure for a trawler to dig up)
-//  every 6 h     the fish school moves (gear and trawlers near it catch twice as fast, and catch it)
-//  every day     new weather (each kind helps different gear), new market prices, three new orders, one bonus chest
-//  every week    a new fish for the big-fish contest
-// What it builds toward: harbor levels (each opens something), the map's five special places, and the collection.
-import { save, persist, addParts, packOpen } from './save.js';
-import { PACKS, PARTS, SHINY, SHINY_CHANCE } from './config.js';
+// 🐟 Every creature you can catch, the gifts for landing monsters, and what happens to the old harbor (10.3 to 10.5): the
+// fishing boat (fleet.js) took its place in 11.0, and everything in the harbor was turned into gold, once.
+import { save, persist } from './save.js';
 import { rate as riverRate } from './idle.js';
-import { boatStats, attached } from './boat.js';
-import { seeded, meta, saveMeta, COSMETICS } from './meta.js';
-
-export const COLS = 26, ROWS = 16, HOURS = 6, H = 36e5;
-export const ZONES = [ // x: how much more things cost here
-  { name: 'Shallows', from: 0, lv: 1, x: 1 },
-  { name: 'Deep water', from: 8, lv: 4, x: 3 },
-  { name: 'The Drop-off', from: 17, lv: 7, x: 8 },
-];
-export const zoneOf = c => (c >= 17 ? 2 : c >= 8 ? 1 : 0);
-// special places: gear within r squares also catches what lives there
-export const PLACES = [
-  { id: 'reef', name: 'Coral Reef', icon: '🪸', c: 5, r: 3, R: 2 }, { id: 'kelp', name: 'Kelp Forest', icon: '🌿', c: 4, r: 13, R: 2 },
-  { id: 'wreck', name: 'Old Wreck', icon: '☠️', c: 12, r: 5, R: 2 }, { id: 'vents', name: 'Fire Vents', icon: '🌋', c: 20, r: 12, R: 2 }, { id: 'ice', name: 'Ice Field', icon: '🧊', c: 22, r: 3, R: 2 },
-];
-export const placeAt = (c, r) => PLACES.find(p => Math.max(Math.abs(c - p.c), Math.abs(r - p.r)) <= p.R);
-
-// total points to reach each level (level 1 = 0); past the end, 2,200 more each
-const NEED = [0, 20, 90, 260, 520, 900, 1450, 2150, 3100, 4300, 5800, 7600];
-export const needFor = lv => (lv <= NEED.length ? NEED[lv - 1] : NEED[NEED.length - 1] + (lv - NEED.length) * 2200);
-export const level = () => { let lv = 1; while (dock.xp >= needFor(lv + 1)) lv++; return lv; };
-export const OPENS = {
-  2: ['Fishing rods', 'Lanterns', 'Daily orders'], 3: ['A trawler: sails anywhere, no dock needed', 'Fish schools on the map'], 4: ['Deep water', 'The smokehouse'], 5: ['Voyages for your own boat'],
-  6: ['The aquarium'], 7: ['The Drop-off'], 8: ['A second smoker'], 10: ['A second trawler'], 14: ['A third trawler'],
-};
-export const trawlersAllowed = lv => (lv >= 14 ? 3 : lv >= 10 ? 2 : lv >= 3 ? 1 : 0);
-
-// every: minutes between catches at level 1
-export const KIT = {
-  plank:   { name: 'Plank', cost: 25, lv: 1, says: 'Makes the dock longer.' },
-  net:     { name: 'Net', cost: 100, every: 30, lv: 1, says: 'Lots of small fish.' },
-  pot:     { name: 'Crab pot', cost: 140, every: 60, lv: 1, says: 'Crabs and lobsters.' },
-  rod:     { name: 'Rod', cost: 200, every: 80, lv: 2, says: 'A few big fish.' },
-  lantern: { name: 'Lantern', cost: 220, lv: 2, says: 'Gear around it is faster and finds night fish.' },
-  trawler: { name: 'Trawler', cost: 600, every: 36, lv: 3, says: 'Put it on any open water. Send it to the school!' },
-};
-export const MAX_LV = 4, LV_SPEED = [1, 1.2, 1.4, 1.6], GLOW = 1.25, SCHOOL = 2, SCHOOL_R = 2;
-
-// ☁️ one kind of weather a day: which gear it helps
-export const WEATHER = [
-  { id: 'sun', icon: '☀️', name: 'Sunny', says: 'Crab pots catch 50% faster.', kit: { pot: 1.5 } },
-  { id: 'rain', icon: '🌧️', name: 'Rain', says: 'Nets catch 50% faster.', kit: { net: 1.5 } },
-  { id: 'calm', icon: '🪞', name: 'Flat calm', says: 'Rods catch 60% faster.', kit: { rod: 1.6 } },
-  { id: 'wind', icon: '💨', name: 'Windy', says: 'Trawlers catch 60% faster.', kit: { trawler: 1.6 } },
-  { id: 'fog', icon: '🌫️', name: 'Fog', says: 'Night fish come out everywhere.', kit: {}, night: true },
-  { id: 'storm', icon: '⛈️', name: 'Storm', says: 'Fishing is slower, but twice as much drifts in.', kit: { net: 0.8, pot: 0.8, rod: 0.8, trawler: 0.8 }, drift: 2 },
-];
+import { meta, saveMeta, COSMETICS } from './meta.js';
 
 // r: 0 common, 1 uncommon, 2 rare, 3 legend. cm: smallest and biggest. v: gold for an average one. look: dock-art.js
+// kit, home: how and where it was caught in the harbor. The boat's waters pick their fish by z and home (fleet.js SPOTS)
 const F = (id, name, z, kit, r, v, cm, look, body, fin, more) => ({ id, name, z, kit, r, v, cm, look, body, fin, ...more });
 export const CATCH = [
   F('minnow', 'Minnow', 0, 'net', 0, 3, [4, 11], 'fish', '#c8d4e0', '#8a9aac', { slim: 1 }),
@@ -130,241 +77,41 @@ export const CATCH = [
 ];
 export const BY_ID = Object.fromEntries(CATCH.map(f => [f.id, f]));
 export const RARITY = [{ name: 'Common', col: '#d8e6f2' }, { name: 'Uncommon', col: '#7aff8a' }, { name: 'Rare', col: '#6ab8ff' }, { name: 'Legend', col: '#ffd23a' }];
-const ODDS = [100, 22, 4], LEGEND = 1 / 400, NIGHT = 0.2, HOME = 0.4;
-
-/* ---------- the saved harbor ---------- */
-const KEY = 'fyb-max-fun-harbor-v1';
-const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const n0 = (v, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(0, v)) : 0), i0 = (v, hi) => Math.floor(n0(v, hi));
-export const dock = { on: {}, xp: 0, caught: 0, rec: {}, count: {}, earned: 0, hauls: 0, skip: 0, store: {}, orders: { day: '', list: [], swap: 1, chest: false }, smoke: [], trip: null, cargo: '', tank: 0, hot: {}, drift: [], driftAt: 0, treasure: null, week: { id: '', best: 0, won: 0 }, seen: 1 };
-function load() {
-  let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
-  if (!plain(s) || !plain(s.on)) return false; const D = dock, okId = id => has(BY_ID, id);
-  D.xp = n0(s.xp, 1e8); D.caught = i0(s.caught, 1e9); D.earned = i0(s.earned, 1e12); D.hauls = i0(s.hauls, 1e9); D.skip = n0(s.skip, 1e12); D.tank = n0(s.tank, 1e14); D.driftAt = n0(s.driftAt, 1e14); D.seen = Math.max(1, i0(s.seen, 999));
-  for (const id in BY_ID) { if (plain(s.rec) && n0(s.rec[id], 1e4)) D.rec[id] = n0(s.rec[id], 1e4); if (plain(s.count) && n0(s.count[id], 1e9)) D.count[id] = i0(s.count[id], 1e9); if (plain(s.store) && plain(s.store[id]) && n0(s.store[id].n, 1e5)) D.store[id] = { n: i0(s.store[id].n, 1e5), v: n0(s.store[id].v, 1e9) }; }
-  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const q = s.on[c + ',' + r]; if (plain(q) && has(KIT, q.k)) D.on[c + ',' + r] = { k: q.k, lv: Math.max(1, Math.min(MAX_LV, i0(q.lv, 9) || 1)), last: n0(q.last, 1e14), since: n0(q.since, 1e14), got: Array.isArray(q.got) ? q.got.filter(x => Array.isArray(x) && okId(x[0])).slice(0, 80).map(x => [x[0], n0(x[1], 1e4)]) : [] }; }
-  const o = s.orders; if (plain(o) && Array.isArray(o.list)) D.orders = { day: String(o.day).slice(0, 12), swap: i0(o.swap, 1), chest: o.chest === true, list: o.list.filter(q => plain(q) && plain(q.need) && Object.keys(q.need).every(okId)).slice(0, 3).map(q => ({ who: WHO.includes(q.who) ? q.who : WHO[0], need: Object.fromEntries(Object.entries(q.need).map(([k, v]) => [k, Math.max(1, i0(v, 99))])), pay: i0(q.pay, 1e6), xp: i0(q.xp, 500), done: q.done === true })) };
-  if (plain(s.hot)) for (const id in s.hot) if (okId(id)) D.hot[id] = Math.max(1, n0(s.hot[id], 3));
-  if (Array.isArray(s.smoke)) D.smoke = s.smoke.filter(q => plain(q) && okId(q.id)).slice(0, 2).map(q => ({ id: q.id, n: i0(q.n, 20), v: n0(q.v, 1e7), at: n0(q.at, 1e14) }));
-  if (plain(s.trip) && TRIPS[i0(s.trip.k, 9)]) D.trip = { k: i0(s.trip.k, 2), at: n0(s.trip.at, 1e14), pow: n0(s.trip.pow, 1e7), blocks: s.trip.blocks === true };
-  D.cargo = String(s.cargo || '').slice(0, 12);
-  if (Array.isArray(s.drift)) D.drift = s.drift.filter(plain).slice(0, 6).map(q => ({ c: n0(q.c, COLS - 1), r: n0(q.r, ROWS - 1), k: q.k === 'bottle' ? 'bottle' : 'crate' }));
-  if (plain(s.treasure)) D.treasure = { c: i0(s.treasure.c, COLS - 1), r: i0(s.treasure.r, ROWS - 1), at: n0(s.treasure.at, 1e14) };
-  if (plain(s.week)) D.week = { id: String(s.week.id).slice(0, 12), best: n0(s.week.best, 1e4), won: i0(s.week.won, 3) };
-  return true;
-}
-export function saveDock() { try { localStorage.setItem(KEY, JSON.stringify(dock)); } catch {} }
-export const clock = () => Date.now() + dock.skip; // (skip: the test menu's 'skip ahead' buttons)
-const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-const weekOf = t => { const d = new Date(t); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dayOf(d.getTime()); };
-export const at = (c, r) => dock.on[c + ',' + r];
-const beside = (c, r) => [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]], pos = k => k.split(',').map(Number);
-export const zoneOpen = z => level() >= ZONES[z].lv;
-const lastCol = () => (zoneOpen(2) ? COLS : zoneOpen(1) ? 17 : 8);
-
-/* ---------- what's going on: weather, the school, prices ---------- */
-export const weather = (t = clock()) => { const d = new Date(t), y = new Date(t); y.setDate(y.getDate() - 1); const p = x => Math.floor(seeded('sky ' + dayOf(x.getTime()))() * WEATHER.length); let k = p(d); if (k === p(y)) k = (k + 1) % WEATHER.length; return WEATHER[k]; }; // (never the same two days running)
-const slotOf = t => { const d = new Date(t); return dayOf(t) + ' ' + Math.floor(d.getHours() / 6); };
-export const slotEnds = (t = clock()) => { const d = new Date(t); d.setHours(Math.floor(d.getHours() / 6) * 6 + 6, 0, 0, 0); return d.getTime(); };
-let schoolKept = { key: '', v: null };
-export function school(t = clock()) { // where the travelling fish are: a new spot every 6 hours
-  if (level() < 3) return null; const key = slotOf(t) + '|' + lastCol(); if (schoolKept.key === key) return schoolKept.v;
-  const R = seeded('school ' + slotOf(t)), max = lastCol(), z = Math.floor(R() * (max > 17 ? 3 : max > 8 ? 2 : 1)), lo = Math.max(3, ZONES[z].from + 1), hi = (ZONES[z + 1]?.from || COLS) - 2, L = CATCH.filter(f => f.kit === 'school' && f.z === z);
-  const v = { c: lo + Math.floor(R() * (hi - lo + 1)), r: 2 + Math.floor(R() * (ROWS - 4)), id: L[Math.floor(R() * L.length)].id }; schoolKept = { key, v }; return v;
-}
-export const inSchool = (c, r, t = clock()) => { const s = school(t); return !!s && Math.max(Math.abs(c - s.c), Math.abs(r - s.r)) <= SCHOOL_R; };
-export const prices = () => dock.hot; // three kinds sell for more today
-function newPrices(now) { const L = [...new Set(['minnow', 'perch', 'bluegill', 'shorecrab', 'crayfish', ...Object.keys(dock.count)])].sort(), R = seeded('market ' + dayOf(now)); dock.hot = {}; for (const m of [2, 1.6, 1.3]) { const left = L.filter(id => !dock.hot[id] && BY_ID[id].r < 3); dock.hot[left[Math.floor(R() * left.length)]] = m; } }
-
-/* ---------- catching ---------- */
-export const isGear = q => !!KIT[q?.k]?.every;
-export function lit(c, r) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if ((a || b) && at(c + a, r + b)?.k === 'lantern') return true; return false; }
-export const minutes = (c, r, q = at(c, r), t = clock()) => KIT[q.k].every / LV_SPEED[q.lv - 1] / (lit(c, r) ? GLOW : 1) / (weather(t).kit[q.k] || 1) / (inSchool(c, r, t) ? SCHOOL : 1);
-export const holds = (c, r, q = at(c, r)) => Math.min(70, Math.round(HOURS * 60 / (KIT[q.k].every / LV_SPEED[q.lv - 1])));
-export const isFull = (c, r) => at(c, r).got.length >= holds(c, r);
-const pick = L => { let t = Math.random() * L.reduce((s, x) => s + ODDS[x.r], 0); return L.find(x => (t -= ODDS[x.r]) <= 0) || L[0]; };
-function roll(q, c, r, t) {
-  const z = zoneOf(c), pl = placeAt(c, r); let f;
-  if (Math.random() < LEGEND * (q.k === 'rod' ? 3 : 0.6)) f = CATCH.find(x => x.kit === 'legend' && x.z === z);
-  else if (inSchool(c, r, t) && Math.random() < 0.5) f = BY_ID[school(t).id];
-  else if (pl && Math.random() < HOME) f = pick(CATCH.filter(x => x.home === pl.id));
-  else if ((lit(c, r) || weather(t).night) && Math.random() < NIGHT) f = CATCH.find(x => x.kit === 'night' && x.z === z);
-  else { const k = q.k === 'trawler' ? (Math.random() < 0.75 ? 'net' : 'rod') : q.k; f = pick(CATCH.filter(x => x.kit === k && x.z === z)); }
-  return [f.id, size(f)];
-}
-function size(f) { const u = (Math.random() + Math.random() + Math.random()) / 3, big = Math.random() < 0.06 ? 1 - Math.random() * 0.15 : u; return Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * big) * 10) / 10; } // (mostly middling, now and then a whopper)
-// bring everything up to date. Cheap: call it any time.
-export function tick() {
-  const now = clock(); let more = false;
-  for (const [k, q] of Object.entries(dock.on)) {
-    if (!isGear(q)) continue; const [c, r] = pos(k), cap = holds(c, r, q);
-    if (!q.last || q.last > now) { q.last = now; more = true; continue; } // (new, or the clock went backwards)
-    while (q.got.length < cap) { const ms = minutes(c, r, q, q.last) * 6e4; if (now - q.last < ms) break; q.last += ms; q.got.push(roll(q, c, r, q.last)); more = true; }
-    if (q.got.length >= cap) q.last = now; // (full: no time is saved up)
-  }
-  // things drifting in
-  if (!dock.driftAt || dock.driftAt > now) { dock.driftAt = now; more = true; }
-  while (now - dock.driftAt >= 1.5 * H / (weather(dock.driftAt).drift || 1)) { dock.driftAt += 1.5 * H / (weather(dock.driftAt).drift || 1); if (dock.drift.length < 5) dock.drift.push({ c: 1.5 + Math.random() * (lastCol() - 3), r: 1 + Math.random() * (ROWS - 3), k: level() >= 3 && !dock.treasure && !dock.drift.some(q => q.k === 'bottle') && Math.random() < 0.4 ? 'bottle' : 'crate' }); more = true; }
-  if (dock.orders.day !== dayOf(now)) { newOrders(now); newPrices(now); more = true; }
-  if (dock.week.id !== weekOf(now)) { dock.week = { id: weekOf(now), best: 0, won: 0 }; more = true; }
-  if (more) saveDock();
-}
-export const waiting = () => Object.values(dock.on).reduce((n, q) => n + (q.got?.length || 0), 0);
 export const priceOf = (f, cm) => Math.max(1, Math.round(f.v * (0.7 + 0.6 * (cm - f.cm[0]) / (f.cm[1] - f.cm[0]))));
+export function size(f) { const u = (Math.random() + Math.random() + Math.random()) / 3, big = Math.random() < 0.06 ? 1 - Math.random() * 0.15 : u; return Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * big) * 10) / 10; } // (mostly middling, now and then a whopper)
 
-/* ---------- the store, selling ---------- */
-export const room = () => 100 + 50 * level();
-export const stored = () => Object.values(dock.store).reduce((n, q) => n + q.n, 0);
-function gold(n) { save.coins += n; persist(); dock.earned += n; }
-export function xp(n) { const a = level(); dock.xp += n; return level() > a; }
-// empty one net, pot, rod or trawler into the store
-export function haul(c, r) {
-  const q = at(c, r); if (!q?.got?.length) return stow([]); if (isFull(c, r)) q.last = clock();
-  const L = q.got; q.got = []; return stow(L);
-}
-// what you catch by hand on the Fishing River sells for 3 times as much
-export const RIVER = 3;
-export function receive(catchMap) { const L = []; for (const [k, n] of Object.entries(catchMap)) { const f = BY_ID[k === 'swordfish' ? 'sword' : k]; if (f) for (let i = 0; i < Math.min(n || 0, 2000); i++) L.push([f.id, size(f)]); } return stow(L, RIVER); }
-// put fish in the store (what doesn't fit is sold on the spot), and note new kinds, records and the weekly contest
-function stow(L, times = 1) {
-  const out = { fish: [], over: 0, fresh: [], record: [], week: 0, xp: 0 }; if (!L.length) return out; const wk = weekFish(); let space = room() - stored();
-  for (const [id, cm] of L) {
-    const f = BY_ID[id], p = priceOf(f, cm) * times; out.fish.push({ f, cm, p }); out.xp += [0.2, 0.5, 2, 15][f.r]; if (space-- > 0) { const s = dock.store[id] || (dock.store[id] = { n: 0, v: 0 }); s.n++; s.v += p; } else out.over += p;
-    if (!dock.count[id]) { out.fresh.push(id); out.xp += 8; } else if (cm > dock.rec[id]) { const o = out.record.find(x => x.id === id); if (o) o.cm = cm; else out.record.push({ id, cm }); }
-    dock.count[id] = (dock.count[id] || 0) + 1; dock.rec[id] = Math.max(dock.rec[id] || 0, cm);
-    if (wk && id === wk.id && cm > dock.week.best) dock.week.best = cm;
-  }
-  if (wk) { const done = PRIZES.filter(p => dock.week.best >= sizeFor(wk, p.at)).length; while (dock.week.won < done) out.week += contestPay(dock.week.won++); }
-  dock.caught += L.length; if (out.over + out.week) gold(out.over + out.week); xp(out.xp); saveDock(); return out;
-}
-const wanted = () => { const w = {}; for (const o of dock.orders.list) if (!o.done) for (const [id, n] of Object.entries(o.need)) w[id] = (w[id] || 0) + n; return w; };
-// what selling would pay (keep: leave enough for the open orders)
-export function quote(keep = true) { const P = prices(), W = keep && level() >= 2 ? wanted() : {}; let g = 0, n = 0; for (const [id, s] of Object.entries(dock.store)) { const k = Math.max(0, s.n - (W[id] || 0)); g += s.v / s.n * k * (P[id] || 1); n += k; } return { gold: Math.round(g), n }; }
-const take = (id, n) => { const s = dock.store[id], v = s.v / s.n * n; s.n -= n; s.v -= v; if (s.n <= 0) delete dock.store[id]; return v; };
-export function sellAll() { const q = quote(), W = level() >= 2 ? wanted() : {}; for (const id of Object.keys(dock.store)) { const k = Math.max(0, dock.store[id].n - (W[id] || 0)); if (k) take(id, k); } gold(q.gold); saveDock(); return q; }
-export function sell(id) { const s = dock.store[id]; if (!s) return 0; const g = Math.round(s.v * (prices()[id] || 1)); take(id, s.n); gold(g); saveDock(); return g; }
-
-/* ---------- orders ---------- */
-export const WHO = ['Mrs. Pickle', 'The soup kitchen', 'Captain Crumb', 'The fancy restaurant', 'A very hungry cat', 'The mayor', 'Two suspicious penguins', 'Grandpa Gus', 'The school cook', 'A lost pirate', 'The sushi chef', 'The lighthouse keeper'];
-function newOrder(R, used) {
-  const zmax = zoneOpen(2) ? 2 : zoneOpen(1) ? 1 : 0, L = CATCH.filter(f => f.r < 3 && f.z <= zmax && (f.kit === 'net' || f.kit === 'pot' || dock.count[f.id]) && f.kit !== 'school' && (f.r < 2 || dock.count[f.id]) && (f.r < 1 || level() >= 2) && (f.z === 0 || dock.count[f.id]));
-  const need = {}, kinds = R() < 0.55 ? 2 : 1; let pay = 0, pts = 6; for (let i = 0; i < kinds; i++) { const f = pick2(L.filter(x => !need[x.id]), R), n = f.r === 2 ? 1 : f.r === 1 ? 2 + Math.floor(R() * 2) : 4 + Math.floor(R() * (3 + Math.min(6, level()))); need[f.id] = n; pay += f.v * n * 3; pts += 5 + f.r * 6 + f.z * 3; }
-  const who = WHO.filter(w => !used.includes(w)); return { who: who[Math.floor(R() * who.length)], need, pay: Math.round(pay / 10) * 10 + 60, xp: pts, done: false };
-}
-const pick2 = (L, R) => { const W = [10, 6, 2]; let t = R() * L.reduce((s, x) => s + W[x.r], 0); return L.find(x => (t -= W[x.r]) <= 0) || L[0]; };
-function newOrders(now) { const R = seeded('orders ' + dayOf(now) + dock.hauls), list = []; for (let i = 0; i < 3; i++) list.push(newOrder(R, list.map(o => o.who))); dock.orders = { day: dayOf(now), list, swap: 1, chest: false }; }
-export const canFill = o => !o.done && Object.entries(o.need).every(([id, n]) => (dock.store[id]?.n || 0) >= n);
-export function fill(i) { const o = dock.orders.list[i]; if (!o || !canFill(o)) return null; for (const [id, n] of Object.entries(o.need)) take(id, n); o.done = true; gold(o.pay); xp(o.xp); saveDock(); return o; }
-export function swap(i) { if (!dock.orders.swap || dock.orders.list[i]?.done) return false; dock.orders.swap--; dock.orders.list[i] = newOrder(Math.random, dock.orders.list.map(o => o.who)); saveDock(); return true; }
-// blocks you find: a handful, and only from packs you've opened up by sailing the river (tier: the best pack they can come from)
-const packAt = tier => { const L = PACKS.filter(p => !p.plus && packOpen(p)); return L[Math.max(0, Math.min(L.length - 1, tier))]; };
-function giveBlocks(n, tier) {
-  const W = Object.entries(packAt(tier).weights), sum = W.reduce((a, [, w]) => a + w, 0), got = {};
-  for (let i = 0; i < n; i++) { let x = Math.random() * sum, t = (W.find(([, w]) => (x -= w) <= 0) || W[0])[0]; if (SHINY[t] && Math.random() < SHINY_CHANCE) t = SHINY[t]; got[t] = (got[t] || 0) + 1; }
-  for (const t in got) addParts(t, got[t]); persist(); return got;
-}
-export const blockNames = got => Object.entries(got).map(([t, n]) => `${n} ${PARTS[t].name.toLowerCase()}`).join(', ');
-export const chestReady = () => !dock.orders.chest && dock.orders.list.length > 0 && dock.orders.list.every(o => o.done);
-export function openChest() { if (!chestReady()) return null; dock.orders.chest = true; const g = 100 + 60 * level(), got = giveBlocks(2, Math.floor(level() / 4)); gold(g); xp(20); saveDock(); return { gold: g, got }; }
-
-/* ---------- gifts for reaching a level: fishing looks for your boat, and the fish pets ---------- */
-export const GIFTS = { 3: 'schoolwake', 4: 'fp_puffer', 5: 'fishbone', 6: 'seaweed', 7: 'jumpwake', 8: 'fp_sword', 9: 'anchorf', 10: 'scales', 11: 'harborf', 12: 'lanternf', 14: 'koiwake', 15: 'fp_koi', 17: 'shimmerscale' };
+/* ---------- gifts: fishing looks for your boat, and the fish pets ---------- */
+export const GIFTS = { 1: 'schoolwake', 2: 'fp_puffer', 3: 'fishbone', 4: 'seaweed', 5: 'jumpwake', 6: 'fp_sword', 7: 'anchorf', 8: 'scales', 9: 'harborf', 10: 'lanternf', 12: 'koiwake', 14: 'fp_koi', 16: 'shimmerscale' }; // how many different monsters you've landed
 const PET = { fp_puffer: 'Puffer', fp_sword: 'Swordfish', fp_koi: 'Golden Koi' }, cosName = id => { for (const k in COSMETICS) if (COSMETICS[k][id]) return COSMETICS[k][id].name; return id; };
+const ownGift = id => (PET[id] ? meta.fish.pets : meta.cos.owned).includes(id);
 export const giftName = id => (PET[id] ? `🐠 ${PET[id]}, a fishing buddy` : `🎨 ${cosName(id)}`);
-export function takeGifts() { // everything up to your level that you don't have yet
-  const out = []; for (const [l, id] of Object.entries(GIFTS)) { if (+l > level()) continue; const L = PET[id] ? meta.fish.pets : meta.cos.owned; if (L.includes(id)) continue; L.push(id); if (PET[id] && !meta.fish.pet) meta.fish.pet = id; out.push(id); }
-  if (out.length) saveMeta(); return out;
-}
+export const giftAt = id => +Object.keys(GIFTS).find(n => GIFTS[n] === id);
+export const nextGift = () => { const n = Object.keys(GIFTS).find(k => !ownGift(GIFTS[k])); return n ? { n: +n, id: GIFTS[n] } : null; };
+function give(L) { const out = L.filter(id => !ownGift(id)); for (const id of out) { (PET[id] ? meta.fish.pets : meta.cos.owned).push(id); if (PET[id] && !meta.fish.pet) meta.fish.pet = id; } if (out.length) saveMeta(); return out; }
+export const takeGifts = n => give(Object.keys(GIFTS).filter(k => +k <= n).map(k => GIFTS[k])); // everything up to n monsters that you don't have yet
 
-/* ---------- the smokehouse: 10 of a kind, 2 hours, worth half as much again ---------- */
-export const SMOKE = { n: 10, hours: 2, x: 1.5 };
-export const smokers = () => (level() >= 8 ? 2 : level() >= 4 ? 1 : 0);
-export function smoke(id) { const s = dock.store[id]; if (!s || dock.smoke.length >= smokers()) return false; const n = Math.min(SMOKE.n, s.n), v = take(id, n); dock.smoke.push({ id, n, v, at: clock() + SMOKE.hours * H }); saveDock(); return true; }
-export const smoked = () => dock.smoke.filter(q => q.at <= clock());
-export function takeSmoked() { const L = smoked(), g = Math.round(L.reduce((s, q) => s + q.v * SMOKE.x, 0)); if (!L.length) return 0; dock.smoke = dock.smoke.filter(q => !L.includes(q)); gold(g); xp(5 * L.length); saveDock(); return g; }
-
-/* ---------- voyages: your own boat, for gold and blocks ----------
-   This took over from the idle boat. The gold goes by your best river run (or your boat's health, if that's more), so
-   sailing well on the river makes the harbor pay better. The first voyage of each day also brings a few blocks. */
-export const TRIPS = [{ name: 'Round the bay', hours: 1, x: 1, pack: 0, n: 2 }, { name: 'The far islands', hours: 4, x: 3.2, pack: 1, n: 3 }, { name: 'Across the ocean', hours: 10, x: 6.5, pack: 2, n: 5 }];
-const SHARE = 0.35; // of the hourly rate your best river run sets (idle.js)
-export const blocksToday = () => dock.cargo !== dayOf(clock());
-export const power = () => { const L = [...attached(save.design)]; return L.length ? Math.round(boatStats(L).hp) : 0; };
-export const grade = p => (p >= 12000 ? 3 : p >= 4000 ? 2 : p >= 900 ? 1 : 0); // which block packs it brings
-export const tripPay = (k, p = power()) => Math.round(TRIPS[k].x * Math.max(60 + Math.sqrt(p) * 9, SHARE * riverRate()) / 10) * 10;
-export const packName = (k, p = power()) => packAt(TRIPS[k].pack + grade(p) - 1).name;
-export function sail(k) { if (dock.trip || level() < 5 || !power()) return false; dock.trip = { k, at: clock() + TRIPS[k].hours * H, pow: power(), blocks: blocksToday() }; dock.cargo = dayOf(clock()); saveDock(); return true; }
-export const tripBack = () => !!dock.trip && dock.trip.at <= clock();
-export function welcome() { if (!tripBack()) return null; const { k, pow, blocks } = dock.trip; dock.trip = null; const g = tripPay(k, pow), got = blocks ? giveBlocks(TRIPS[k].n, TRIPS[k].pack + grade(pow) - 1) : null; gold(g); xp([6, 18, 35][k]); saveDock(); return { name: TRIPS[k].name, gold: g, got }; }
-
-/* ---------- the aquarium: every kind you've caught brings in visitors ---------- */
-export const tankRate = () => Object.keys(dock.count).reduce((s, id) => { const f = BY_ID[id]; return s + (1 + f.r) * (f.z + 1) * 0.5; }, 0);
-export function tankGold() { if (level() < 6) return 0; if (!dock.tank || dock.tank > clock()) dock.tank = clock(); return Math.floor(Math.min(10, (clock() - dock.tank) / H) * tankRate()); }
-export function takeTank() { const g = tankGold(); if (g < 1) return 0; dock.tank = clock(); gold(g); saveDock(); return g; }
-
-/* ---------- the week's big fish ---------- */
-export const PRIZES = [{ name: 'Bronze', at: 0.5 }, { name: 'Silver', at: 0.7 }, { name: 'Gold', at: 0.88 }];
-export const contestPay = i => [250, 600, 1500][i] * Math.min(3, Math.ceil(level() / 4));
-export const sizeFor = (f, k) => Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * k) * 10) / 10;
-export const weekFish = () => { const R = seeded('week ' + weekOf(clock())), L = CATCH.filter(f => f.kit === 'net' || f.kit === 'pot' || f.kit === 'rod').filter(f => f.r < 2 && f.z === 0); return L[Math.floor(R() * L.length)]; };
-
-/* ---------- drifting things and buried treasure ---------- */
-export const DIG = 2; // hours a trawler has to work the spot
-export function grab(i) {
-  const q = dock.drift[i]; if (!q) return null; dock.drift.splice(i, 1); xp(3); let out;
-  if (q.k === 'bottle' && !dock.treasure) { const max = lastCol(); let c, r, n = 0; do { c = 2 + Math.floor(Math.random() * (max - 3)); r = 1 + Math.floor(Math.random() * (ROWS - 2)); } while (at(c, r)?.k === 'plank' && n++ < 40); dock.treasure = { c, r, at: clock() }; out = { map: true }; }
-  else { const g = Math.round((25 + Math.random() * 35) * (1 + level() / 4) / 5) * 5; gold(g); out = { gold: g }; }
-  saveDock(); return out;
+/* ---------- the old harbor ---------- */
+const KEY = 'fyb-max-fun-harbor-v1', H = 36e5;
+const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), num = (v, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(0, v)) : 0);
+let old = null; try { old = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {} if (!plain(old)) old = null;
+export const records = () => { const R = {}; if (plain(old?.rec)) for (const id in old.rec) if (has(BY_ID, id) && num(old.rec[id], 1e4)) R[id] = num(old.rec[id], 1e4); return R; }; // your biggest of each, from the harbor
+const COST = { plank: 25, net: 100, pot: 140, rod: 200, lantern: 220, trawler: 600 }, LEVELS = [0, 20, 90, 260, 520, 900, 1450, 2150, 3100, 4300, 5800, 7600];
+const round = n => (n < 200 ? Math.round(n / 5) * 5 : n < 5000 ? Math.round(n / 50) * 50 : Math.round(n / 500) * 500), deep = k => { const c = +k.split(',')[0]; return c >= 17 ? 8 : c >= 8 ? 3 : 1; };
+// Turn it all into gold: the full price of everything built and its upgrades, and every fish, smoked or not, voyage and
+// aquarium coin that was waiting. Its levels' gifts are handed over too. Your records stay. Returns null if there's nothing to do.
+export function closeHarbor() {
+  if (!old || old.closed || !plain(old.on)) return null; const n = {}; let gear = 0, fish = 0, lv = 1; const now = Date.now() + num(old.skip, 1e12);
+  const L = Object.entries(old.on).filter(([, q]) => plain(q) && has(COST, q.k)).sort((a, b) => deep(a[0]) - deep(b[0]));
+  for (const [k, q] of L) { // (each one cost a bit more than the one before)
+    const i = n[q.k] = (n[q.k] ?? -1) + 1, x = deep(k), tr = q.k === 'trawler', pl = q.k === 'plank'; gear += tr ? round(600 * 4 ** Math.min(i, 2)) : round(COST[q.k] * x ** (pl ? 0.45 : 1) * (pl ? 1.012 : 1.08) ** Math.max(0, i - (pl ? 3 : 1)));
+    for (let l = 1; l < Math.min(4, num(q.lv, 9)); l++) if (!pl && q.k !== 'lantern') gear += round((tr ? 900 : COST[q.k] * x) * [2, 5, 12][l - 1]);
+    if (Array.isArray(q.got)) for (const g of q.got.slice(0, 80)) if (Array.isArray(g) && has(BY_ID, g[0])) fish += priceOf(BY_ID[g[0]], num(g[1], 1e4));
+  }
+  if (plain(old.store)) for (const id in old.store) if (has(BY_ID, id)) fish += num(old.store[id]?.v, 1e7);
+  if (Array.isArray(old.smoke)) for (const q of old.smoke.slice(0, 2)) fish += num(q?.v, 1e6) * 1.5;
+  for (const xp = num(old.xp, 1e8); lv < LEVELS.length ? xp >= LEVELS[lv] : xp >= LEVELS[11] + (lv - 11) * 2200; lv++);
+  if (plain(old.trip)) fish += [1, 3.2, 6.5][Math.floor(num(old.trip.k, 2))] * Math.max(60 + Math.sqrt(num(old.trip.pow, 1e7)) * 9, 0.35 * riverRate());
+  if (lv >= 6 && num(old.tank, 1e14)) fish += Math.min(10, Math.max(0, now - old.tank) / H) * Object.keys(plain(old.count) ? old.count : {}).filter(id => has(BY_ID, id)).reduce((s, id) => s + (1 + BY_ID[id].r) * (BY_ID[id].z + 1) * 0.5, 0);
+  const gifts = give(Object.entries({ 3: 'schoolwake', 4: 'fp_puffer', 5: 'fishbone', 6: 'seaweed', 7: 'jumpwake', 8: 'fp_sword', 9: 'anchorf', 10: 'scales', 11: 'harborf', 12: 'lanternf', 14: 'koiwake', 15: 'fp_koi', 17: 'shimmerscale' }).filter(([l]) => +l <= lv).map(([, id]) => id));
+  const gold = Math.round(gear + fish); old = { closed: true, gold, rec: records(), was: old }; try { localStorage.setItem(KEY, JSON.stringify(old)); } catch {} save.coins += gold; persist(); return { gold, gear, fish: Math.round(fish), gifts, used: L.length > 5 || num(old.was.hauls, 1e9) > 0 };
 }
-export const digger = () => { const t = dock.treasure; if (!t) return null; for (const [k, q] of Object.entries(dock.on)) if (q.k === 'trawler') { const [c, r] = pos(k); if (Math.max(Math.abs(c - t.c), Math.abs(r - t.r)) <= 1) return q; } return null; };
-export const digLeft = () => { const t = dock.treasure, q = digger(); return q ? Math.max(0, Math.max(t.at, q.since || 0) + DIG * H - clock()) : Infinity; };
-export function dig() { if (digLeft() > 0) return null; dock.treasure = null; const g = 200 + 70 * level(), got = giveBlocks(3, Math.floor(level() / 4)); gold(g); xp(30); saveDock(); return { gold: g, got }; }
-
-/* ---------- building ---------- */
-const owned = k => Object.values(dock.on).filter(q => q.k === k).length;
-export const count = owned;
-const round = n => (n < 200 ? Math.round(n / 5) * 5 : n < 5000 ? Math.round(n / 50) * 50 : Math.round(n / 500) * 500);
-export const costOf = (k, c) => (k === 'trawler' ? round(KIT.trawler.cost * 4 ** owned(k)) : round(KIT[k].cost * ZONES[zoneOf(c)].x ** (k === 'plank' ? 0.45 : 1) * (k === 'plank' ? 1.012 : 1.08) ** Math.max(0, owned(k) - (k === 'plank' ? 3 : 1))));
-export const upCost = (c, q) => round((q.k === 'trawler' ? 900 : KIT[q.k].cost * ZONES[zoneOf(c)].x) * [2, 5, 12][q.lv - 1]);
-export const known = k => level() >= KIT[k].lv;
-export function canPlace(k, c, r) {
-  if (!known(k) || c < 0 || r < 0 || c >= COLS || r >= ROWS || at(c, r) || !zoneOpen(zoneOf(c))) return false; if (k === 'trawler') return true;
-  return (k === 'plank' && c === 0) || beside(c, r).some(([a, b]) => at(a, b)?.k === 'plank');
-}
-// how many nets, pots and rods you can run: more with every level (trawlers and lanterns don't count)
-export const gearMax = (lv = level()) => Math.min(18, 5 + lv);
-export const gearCount = () => owned('net') + owned('pot') + owned('rod');
-export const maxed = k => (k === 'trawler' ? owned(k) >= trawlersAllowed(level()) : !!KIT[k].every && gearCount() >= gearMax());
-export function buy(k, c, r) {
-  if (!canPlace(k, c, r) || maxed(k)) return false; const p = costOf(k, c); if (save.coins < p) return false;
-  save.coins -= p; persist(); tick(); dock.on[c + ',' + r] = { k, lv: 1, last: clock(), since: clock(), got: [] }; saveDock(); return true;
-}
-export function upgrade(c, r) {
-  const q = at(c, r); if (!isGear(q) || q.lv >= MAX_LV) return false; const p = upCost(c, q); if (save.coins < p) return false;
-  tick(); save.coins -= p; persist(); q.lv++; saveDock(); return true;
-}
-// everything must still hang together without the square at c,r
-function holdsWithout(c, r) {
-  const pl = new Set(Object.keys(dock.on).filter(k => dock.on[k].k === 'plank' && k !== c + ',' + r)), seen = new Set(), todo = [...pl].filter(k => k.startsWith('0,'));
-  while (todo.length) { const k = todo.pop(); if (seen.has(k)) continue; seen.add(k); for (const [a, b] of beside(...pos(k))) if (pl.has(a + ',' + b)) todo.push(a + ',' + b); }
-  return seen.size === pl.size && Object.entries(dock.on).every(([k, q]) => q.k === 'plank' || q.k === 'trawler' || beside(...pos(k)).some(([a, b]) => seen.has(a + ',' + b)));
-}
-export const canLift = (c, r) => at(c, r)?.k !== 'plank' || holdsWithout(c, r);
-export const refundOf = (c, r) => { const q = at(c, r); delete dock.on[c + ',' + r]; const p = costOf(q.k, c); dock.on[c + ',' + r] = q; return Math.round(p * 0.6); };
-export function remove(c, r) { if (!canLift(c, r)) return 0; const g = refundOf(c, r); haul(c, r); delete dock.on[c + ',' + r]; save.coins += g; persist(); saveDock(); return g; }
-// Undo: the same thing back in the same place (upgrades too), for the gold you got
-export function putBack(c, r, q, g) { if (save.coins < g || !canPlace(q.k, c, r)) return false; save.coins -= g; persist(); dock.on[c + ',' + r] = { ...q, last: clock(), since: clock(), got: [] }; saveDock(); return true; }
-// moving is free. Nets, pots, rods and lanterns can't go to water that costs more; trawlers go anywhere that's open
-export function canMove(a, b, c, r) { const q = at(a, b); if (!q || q.k === 'plank') return false; delete dock.on[a + ',' + b]; const y = canPlace(q.k, c, r) && (q.k === 'trawler' || zoneOf(c) <= zoneOf(a)); dock.on[a + ',' + b] = q; return y; }
-export function move(a, b, c, r) { if (!canMove(a, b, c, r)) return false; tick(); const q = at(a, b); delete dock.on[a + ',' + b]; q.since = clock(); dock.on[c + ',' + r] = q; saveDock(); return true; }
-
-if (!load()) { // a new harbor: a short dock, a net and a crab pot that have been busy all morning, and something floating by
-  const now = Date.now(), old = now - 5.6 * H, P = { k: 'plank', lv: 1, last: 0, since: 0, got: [] };
-  Object.assign(dock.on, { '0,8': { ...P }, '1,8': { ...P }, '2,8': { ...P }, '2,7': { k: 'net', lv: 1, last: old, since: old, got: [] }, '1,9': { k: 'pot', lv: 1, last: old, since: old, got: [] } }); dock.driftAt = now; dock.drift = [{ c: 4.6, r: 9.4, k: 'crate' }, { c: 5.8, r: 6.6, k: 'crate' }];
-}
-// anything worth coming back for (the dot on the Fishing tab)
-export function news() {
-  tick(); const L = level(), out = {}; out.haul = Object.entries(dock.on).some(([k, q]) => isGear(q) && isFull(...pos(k))); out.orders = L >= 2 && (dock.orders.list.some(canFill) || chestReady()); out.smoke = smoked().length > 0 || (L >= 4 && dock.smoke.length < smokers() && Object.values(dock.store).some(q => q.n >= SMOKE.n));
-  out.trip = L >= 5 && (tripBack() || (!dock.trip && power() > 0)); out.tank = L >= 6 && tankGold() >= tankRate() * 4; out.dig = digLeft() <= 0; return out;
-}
-export const anyNews = () => { const n = news(); return n.haul || n.orders || n.dig || (level() >= 5 && tripBack()) || smoked().length > 0; };

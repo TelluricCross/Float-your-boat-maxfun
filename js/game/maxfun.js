@@ -677,7 +677,7 @@ export function drawWakeBit(g, p, t) {
   else if (p.k === 'rainbow') { g.fillStyle = `hsla(${p.h},95%,62%,${a * 0.8})`; g.beginPath(); g.arc(p.x, p.y, (4 + (1 - a) * 8) * p.s, 0, 7); g.fill(); }
   else if (p.k === 'hearts') { g.fillStyle = `rgba(255,90,150,${a * 0.9})`; heart(g, p.x, p.y, 5 + p.s * 4); }
   else if (p.k === 'aurora' || p.k === 'phoenix' || p.k === 'galaxy') rareTrail(g, p, a, t); // ✨ glowing wheel-only wakes
-  else if (p.k === 'schoolwake' || p.k === 'jumpwake' || p.k === 'koiwake') fishTrail(g, p, a, t); // 🎣 the harbor's gift wakes
+  else if (p.k === 'schoolwake' || p.k === 'jumpwake' || p.k === 'koiwake') fishTrail(g, p, a, t); // 🎣 fishing gift wakes
   else { g.fillStyle = `rgba(255,240,160,${a})`; star(g, p.x, p.y, 3 + p.s * 4 * a, t * 3 + p.h); }
 }
 // a flag on its pole at (x0, y0), blowing towards the angle `back`

@@ -1,4 +1,4 @@
-// 🎣 The Fishing River (2 runs a day), its fish and the fish pets. What you catch goes to your harbor's store (dock.js).
+// 🎣 The Fishing River (2 runs a day), its fish and the fish pets. What you catch is sold after the run (fleet.js sellRiver).
 // The page is screens/fishing.js; the run itself is game/fishrun.js. Saved in meta.fish (meta.js).
 import { THEMES } from './config.js';
 import { FISH_STAGE_ORDER } from './game/fish-stages.js';
@@ -65,14 +65,14 @@ export function useFishRun() { const f = F(); if (f.used < FISH_RUNS) f.used++; 
 export function addFishRun(n = 1) { F().bonus += n; saveMeta(); }
 
 /* ---------- after a Fishing River run ---------- */
-// catch = { fishId: n }: counted here; the fish themselves go to the harbor's store (dock.js receive)
+// catch = { fishId: n }: counted here; the fish themselves are sold (fleet.js sellRiver)
 export function landCatch(catchMap, gotKoi) {
   const f = meta.fish, n = Object.values(catchMap).reduce((a, c) => a + c, 0);
   f.caught += n; f.koiPity = gotKoi ? 0 : f.koiPity + 1; f.best = Math.max(f.best, n);
   saveMeta();
   return n;
 }
-// 10.4: Pearls became gold (100 each, as at the old exchange), and the old Fish Hold's fish move to the harbor. Once.
+// 10.4: Pearls became gold (100 each, as at the old exchange), and the old Fish Hold's fish are sold. Once.
 export function moveIn() {
   const f = meta.fish; if (f.moved) return null;
   const gold = f.pearls * 100, hold = { ...f.hold }, n = Object.values(hold).reduce((a, c) => a + (c || 0), 0);

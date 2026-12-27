@@ -15,7 +15,7 @@ export const STEPS = [ // stages: stages beaten in one run; runs: ...or this man
   { id: 'event',   icon: '📅', name: 'weekly events',      stages: 8, runs: 18, go: 'launch', what: 'A new twist every Monday, with special prizes.' },
   { id: 'endless', icon: '♾',  name: 'the Endless River and Build-as-You-Go', stages: 9, runs: 22, go: 'launch', what: 'Two rivers that never end. Find them under More ways to sail.' },
 ];
-const SCREEN = { fun: 'fun', fleet: 'harbor', dock: 'harbor', fishing: 'harbor', pets: 'pets', ach: 'log', ranks: 'log', synth: 'synth', map: 'map' };
+const SCREEN = { fun: 'fun', fleet: 'harbor', fishing: 'harbor', pets: 'pets', ach: 'log', ranks: 'log', synth: 'synth', map: 'map' };
 export const beaten = () => (save.treasures ? 10 : SLOTS.filter((s, i) => i && save.best >= s.start).length);
 export const sailed = () => save.stats?.runs || 0;
 export const isOpen = id => { const i = STEPS.findIndex(s => s.id === id); return !save.slow || i < 0 || (save.opened || 0) > i; };

@@ -1,6 +1,6 @@
 // Service worker: stores the game on the phone so it opens instantly and plays offline.
 // Bump VERSION whenever you change any game file, so phones fetch the new version.
-const VERSION = 'float-your-boat-max-fun-10.5'; // '-rN' = a hidden update (same version shown, phones still fetch it)
+const VERSION = 'float-your-boat-max-fun-11.0'; // '-rN' = a hidden update (same version shown, phones still fetch it)
 const FILES = [
   './',
   'css/styles.css',
@@ -40,7 +40,7 @@ const FILES = [
   'js/screens/pets.js', 'js/screens/map.js', 'js/regions.js', 'js/events.js', 'js/rivals.js',
   'js/screens/photos.js',
   'js/screens/ranks.js',
-  'js/fleet.js', 'js/fleet-art.js', 'js/screens/fleet.js', 'js/screens/tug.js', 'js/unlocks.js', 'js/goal.js', 'js/autobuild.js', 'js/dock.js', 'js/dock-art.js', 'js/screens/dock.js', 'js/ui/tutorial.js', 'js/ui/seen.js', 'js/game/coach.js',
+  'js/fleet.js', 'js/fleet-art.js', 'js/screens/fleet.js', 'js/screens/tug.js', 'js/unlocks.js', 'js/goal.js', 'js/autobuild.js', 'js/dock.js', 'js/dock-art.js', 'js/ui/tutorial.js', 'js/ui/seen.js', 'js/game/coach.js',
   'js/ui/hudlayout.js',
   'js/fishing.js',
   'js/leaderboard.js',
