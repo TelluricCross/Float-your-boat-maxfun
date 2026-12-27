@@ -3,6 +3,7 @@
 // waves), and tint (the light that falls on the boat; none = daylight). To add one: write it here and put it in SCENES.
 // They all get E = { g, W, H, T (seconds), live (false: a little picture for the picker), clear (true: the menus have faded away),
 // bow (where the front of your boat is) }. A scene can also have ship: { at, size } (where your boat goes, and how big) and jolt(E) (a knock it gets).
+import { RIVER } from './scene-river.js';
 import { gnome34, NEON } from '../game/gnome34.js';
 import { CHILL_SCENES } from './scenes-chill.js';
 import { windowGnome } from './windowgnome.js';
@@ -115,5 +116,5 @@ const beta = {
   },
 };
 
-export const SCENES = { river: { name: 'The River', icon: '🏞️' }, gnomecyber: beta, printlair: PRINT_VIEW, ...CHILL_SCENES };
+export const SCENES = { river: Object.assign(RIVER, { name: 'The River', icon: '🏞️' }), gnomecyber: beta, printlair: PRINT_VIEW, ...CHILL_SCENES };
 export const sceneOf = id => (Object.hasOwn(SCENES, id) ? SCENES[id] : SCENES.river);

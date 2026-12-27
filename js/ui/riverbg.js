@@ -7,6 +7,7 @@ import { drawShip, shipFor } from './ships.js';
 import { PIECES, drawPiece } from './wakeart.js';
 import { SCENES, sceneOf } from './scenes.js';
 import { forgetStrips } from './scenes-chill.js';
+import { forgetRiver } from './scene-river.js';
 import { save, persist } from '../save.js';
 import { openModal, closeModal } from './shell.js';
 import { CORE } from '../config.js';
@@ -19,13 +20,6 @@ const IDLE = 8200; // nobody touches Build for this long: the menus fade away an
 const SOFT = 0.3; let K = SOFT, foc = 0; // painted at this share of the screen's size; foc: 0 = out of focus behind the menus, 1 = sharp
 let cv, g, W = 0, H = 0, T = 0, posing = false; // posing: painting a little picture for the picker, not the real view
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-const tile = (x0, gap, span, f) => { for (let i = Math.floor((x0 - span) / gap); i * gap < x0 + W + span; i++) f(i * gap - x0, hash(i), hash(i + 0.37), i); };
-function hills(off, base, amp, len, col) { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 12; x += 12) { const u = (x + off) / len; g.lineTo(x, base - amp * (0.5 + 0.32 * Math.sin(u) + 0.2 * Math.sin(u * 2.3 + 1) + 0.12 * Math.sin(u * 5.1))); } g.lineTo(W, H); g.fill(); }
-function tree(x, y, s, k) {
-  g.fillStyle = '#5e4028'; g.fillRect(x - s * 0.06, y - s * 0.4, s * 0.12, s * 0.42);
-  if (k < 0.45) { for (let i = 0; i < 3; i++) { g.fillStyle = i % 2 ? '#2f7a4c' : '#27693f'; g.beginPath(); g.moveTo(x - s * (0.34 - i * 0.07), y - s * (0.25 + i * 0.25)); g.lineTo(x, y - s * (0.72 + i * 0.25)); g.lineTo(x + s * (0.34 - i * 0.07), y - s * (0.25 + i * 0.25)); g.fill(); } }
-  else { for (const [dx, dy, r, c] of [[-0.2, -0.55, 0.26, '#3f8f45'], [0.2, -0.52, 0.25, '#3a8540'], [0, -0.76, 0.3, '#57a84e'], [-0.08, -0.84, 0.15, '#74bf5e']]) { g.fillStyle = c; g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, 7); g.fill(); } }
-}
 // how big the boat is painted: P = one sailor's height. (Sized so the whole boat fits, however big it is)
 const design = () => (save.design.length ? save.design : [{ c: 0, r: 0, t: CORE }]);
 function shipSize(V, k = 1) { return Math.min(H * 0.735 / (V.tall + (V.half > 6 ? 0.3 : 0.6)), W * 0.66 / (V.half * 2), H * 0.17) * (0.72 + 0.28 * k); }
@@ -55,24 +49,13 @@ function wake(stern, bow, y, t) {
   g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { const v = t * 1.1 + hash(i * 4.7), w = v % 1, r = Math.sin(w * Math.PI) * U * (0.12 + hash(i * 2.2) * 0.2), n = i + Math.floor(v) * 5, x = stern - hash(n * 1.9) * far, yy = y - hash(n * 2.7) * top * 0.95; g.strokeStyle = rgba(C[n % C.length], 0.95); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - r, yy); g.lineTo(x + r, yy); g.moveTo(x, yy - r * 1.5); g.lineTo(x, yy + r * 1.5); g.stroke(); } // glints
   g.restore();
 }
-function wave(y, amp, len, sp, col) { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 10; x += 10) { const u = (x + T * sp) / len; g.lineTo(x, y + Math.sin(u) * amp + Math.sin(u * 2.1 + T) * amp * 0.5); } g.lineTo(W, H); g.fill(); }
-function day(t) {
-  const sky = g.createLinearGradient(0, 0, 0, H * 0.62); sky.addColorStop(0, '#2f7fc0'); sky.addColorStop(0.55, '#8ccbe8'); sky.addColorStop(1, '#ffe2b0'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  const sx = W * 0.83, sy = H * 0.2, sun = g.createRadialGradient(sx, sy, 0, sx, sy, H * 0.42); sun.addColorStop(0, 'rgba(255,250,215,1)'); sun.addColorStop(0.16, 'rgba(255,240,180,.95)'); sun.addColorStop(0.2, 'rgba(255,230,160,.45)'); sun.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = sun; g.fillRect(0, 0, W, H);
-  tile(t * 9, 230, 140, (x, a, b) => { g.fillStyle = 'rgba(255,255,255,.88)'; const y = H * (0.07 + a * 0.24), s = 22 + b * 26; for (const [dx, dy, r] of [[-1.2, 0.1, 0.7], [0, -0.25, 1], [1.1, 0.05, 0.8], [2, 0.2, 0.5]]) { g.beginPath(); g.ellipse(x + a * 90 + dx * s, y + dy * s, r * s, r * s * 0.62, 0, 0, 7); g.fill(); } });
-  hills(t * 7, H * 0.6, H * 0.3, 170, '#7fa8c8'); hills(t * 15 + 400, H * 0.62, H * 0.2, 130, '#6fae9a'); hills(t * 30 + 900, H * 0.65, H * 0.12, 160, '#6aa65c');
-  tile(t * 46, 74, 60, (x, a, b) => tree(x + a * 46, H * 0.655 + b * 6, 52 + b * 46, a)); g.fillStyle = '#d8bf86'; g.fillRect(0, H * 0.645, W, H * 0.03);
-  const wat = g.createLinearGradient(0, H * 0.665, 0, H); wat.addColorStop(0, '#5cc0dc'); wat.addColorStop(1, '#1a6fa0'); g.fillStyle = wat; g.fillRect(0, H * 0.665, W, H);
-  tile(t * 70, 120, 60, (x, a, b) => { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x + a * 80, H * (0.685 + b * 0.07), 26 + b * 40, 3); });
-}
 // everything, in order: the scene's far side, your boat with its wake and pet, the scene's near side
 function all(t, id) {
-  T = t; const here = sceneOf(id), E = { g, W, H, T, live: !posing, clear: foc >= 1 }, V = shipFor(design().length), Y = here.ship || { at: 0.5, size: 1 }, P = shipSize(V, ease(foc)) * Y.size, half = V.half * P, by = H * 0.8; E.bow = W * Y.at + half * 0.92; const bx = W * Y.at - (here.jolt ? here.jolt(E) : 0); g.save(); if (here.back) { here.back(E); here.mid(E); } else day(t); g.restore();
+  T = t; const here = sceneOf(id), E = { g, W, H, T, live: !posing, clear: foc >= 1 }, V = shipFor(design().length), Y = here.ship || { at: 0.5, size: 1 }, P = shipSize(V, ease(foc)) * Y.size, half = V.half * P, by = H * 0.8; E.bow = W * Y.at + half * 0.92; const bx = W * Y.at - (here.jolt ? here.jolt(E) : 0); g.save(); here.back(E); here.mid(E); g.restore();
   const S = Math.min(P * 0.8, H * 0.08); g.fillStyle = 'rgba(8,50,80,.3)'; g.beginPath(); g.ellipse(bx, by + P * 0.24, half * 1.04, P * 0.42, 0, 0, 7); g.fill(); boat(bx, by, P, V, here.tint);
   for (let i = 0; i < 9; i++) { const k = (t * 0.55 + i / 9) % 1; g.fillStyle = `rgba(255,255,255,${0.75 * (1 - k)})`; g.beginPath(); g.ellipse(bx - half - k * S * 7, by + S * 0.12 + Math.sin(i * 3) * 4, S * (0.35 + k * 0.7), S * 0.22, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(bx + half * (V.half < 5 ? 1 : 0.87) + S * 0.9 - k * S * 2.4, by + S * 0.05 - Math.sin(k * 3.1) * S * 0.5, S * 0.3 * (1 - k * 0.5), S * 0.22, 0, 0, 7); g.fill(); }
   wake(bx - half * 0.98, bx + half * 0.8, by, t); const pet = PET_BY_ID[meta.pets.sel], Z = H * 0.055 * (1 + 0.42 * ease(foc)); if (pet) drawPet(g, pet, here.ship ? bx - half * 0.15 : Math.min(bx + half + P * (V.half < 5 ? 1.6 : 0.4) + Z * 2.4, W - Z * 1.7), by + (here.ship ? Z * 0.62 : 0) - Z * (pet.ride === 'swim' ? 0.55 : pet.ride === 'back' ? 0.3 : 1.05), Z * 3 / 40, t); // (and your pet, out in front; alongside where something's coming at the bow)
-  if (here.front) { g.save(); here.front(E); g.restore(); return; }
-  wave(H * 0.825, 4, 46, 95, 'rgba(50,150,196,.92)'); wave(H * 0.88, 5, 62, 150, 'rgba(34,122,172,.95)'); wave(H * 0.945, 6, 80, 220, '#175f90');
+  g.save(); here.front(E); g.restore();
 }
 function paint(t) {
   W = innerWidth; H = innerHeight;
@@ -85,7 +68,7 @@ function paint(t) {
 function snap(c, id) { const was = [g, K, foc]; g = c.getContext('2d'); W = innerWidth; H = innerHeight; K = c.width / W; c.height = Math.round(H * K); foc = 1; posing = true; g.setTransform(K, 0, 0, K, 0, 0); try { all(7.3 + performance.now() / 1000, id); } finally { [g, K, foc] = was; posing = false; } }
 export function pickScene() {
   const now = sceneOf(save.bgScene), n = Object.keys(SCENES).length; openModal(`<h2>🌅 Pick a view</h2><p class="info">Your boat sails here behind the Build screen. Leave the menus alone for 10 seconds to watch. There are ${n} places to choose from.</p><button class="tb" id="anyScene">🎲 Surprise me</button><div class="scenes">${Object.entries(SCENES).map(([id, S]) => `<button class="scene${S === now ? ' on' : ''}" data-scene="${id}"><canvas width="480" height="222"></canvas><b>${S.icon} ${S.name}</b><span>${S === now ? '✓ Here now' : ''}</span></button>`).join('')}</div><button class="big" data-close>Close</button>`);
-  const go = id => { eyes.disconnect(); forgetStrips(); save.bgScene = id; persist(); closeModal(); last = 0; if (on) setTimeout(() => sleep(true), 60); }, cards = [...document.querySelectorAll('#mc .scene')];
+  const go = id => { eyes.disconnect(); forgetStrips(); forgetRiver(); save.bgScene = id; persist(); closeModal(); last = 0; if (on) setTimeout(() => sleep(true), 60); }, cards = [...document.querySelectorAll('#mc .scene')];
   // the little pictures are painted as they scroll into view, one at a time, so the list opens at once
   const todo = []; let busyNow = false; const next = () => { const c = todo.shift(); if (!c || !c.isConnected || document.getElementById('modal').hidden) { busyNow = false; todo.length = 0; return; } snap(c.querySelector('canvas'), c.dataset.scene); setTimeout(next, 30); };
   const eyes = new IntersectionObserver(L => { for (const e of L) if (e.isIntersecting) { eyes.unobserve(e.target); todo.push(e.target); } if (todo.length && !busyNow) { busyNow = true; setTimeout(next, 0); } }, { rootMargin: '160px' });
