@@ -352,6 +352,8 @@ function holdsWithout(c, r) {
 export const canLift = (c, r) => at(c, r)?.k !== 'plank' || holdsWithout(c, r);
 export const refundOf = (c, r) => { const q = at(c, r); delete dock.on[c + ',' + r]; const p = costOf(q.k, c); dock.on[c + ',' + r] = q; return Math.round(p * 0.6); };
 export function remove(c, r) { if (!canLift(c, r)) return 0; const g = refundOf(c, r); haul(c, r); delete dock.on[c + ',' + r]; save.coins += g; persist(); saveDock(); return g; }
+// Undo: the same thing back in the same place (upgrades too), for the gold you got
+export function putBack(c, r, q, g) { if (save.coins < g || !canPlace(q.k, c, r)) return false; save.coins -= g; persist(); dock.on[c + ',' + r] = { ...q, last: clock(), since: clock(), got: [] }; saveDock(); return true; }
 // moving is free. Nets, pots, rods and lanterns can't go to water that costs more; trawlers go anywhere that's open
 export function canMove(a, b, c, r) { const q = at(a, b); if (!q || q.k === 'plank') return false; delete dock.on[a + ',' + b]; const y = canPlace(q.k, c, r) && (q.k === 'trawler' || zoneOf(c) <= zoneOf(a)); dock.on[a + ',' + b] = q; return y; }
 export function move(a, b, c, r) { if (!canMove(a, b, c, r)) return false; tick(); const q = at(a, b); delete dock.on[a + ',' + b]; q.since = clock(); dock.on[c + ',' + r] = q; saveDock(); return true; }

@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '10.5', date: 'Dec 26, 2026', notes: [
+    '🗑️ Harbor: a Remove button in the build bar. Tap it, then tap anything with a red ✕ to take it out and get part of its price back. Undo puts it right back.',
+  ] },
   { v: '10.4', date: 'Dec 26, 2026', notes: [
     '🎯 Next goal: a card on the Build tab always shows one thing to aim for, and how close you are.',
     '✨ Build it for me: one tap builds a good boat from the blocks you own. Undo brings your old boat back.',

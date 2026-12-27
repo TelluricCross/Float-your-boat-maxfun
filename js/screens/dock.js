@@ -91,10 +91,20 @@ function badge(g, o, s) {
   if (rare) { g.save(); g.translate(x + U * 0.33, y - U * 0.2); g.rotate(t * 0.8); g.fillStyle = '#fff6b0'; const k = 1 + Math.sin(t * 5) * 0.2; g.beginPath(); for (let i = 0; i < 8; i++) { const r = (i % 2 ? 2.4 : 9) * k; g.lineTo(Math.cos(i * 0.785) * r, Math.sin(i * 0.785) * r); } g.fill(); g.restore(); }
   g.save(); g.translate(x, y + U * 0.36 + (full ? Math.sin(t * 4) * 1.5 : 0)); g.scale(s, s); g.font = '800 13px Nunito,sans-serif'; g.textAlign = 'center'; const w = Math.max(22, g.measureText(w0).width + 12); g.fillStyle = full ? '#ffd23a' : 'rgba(6,26,42,.86)'; g.beginPath(); g.roundRect(-w / 2, -9.5, w, 19, 9.5); g.fill(); g.strokeStyle = full ? '#fff6d0' : 'rgba(255,233,176,.6)'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = full ? '#4a2a00' : '#ffe9b0'; g.fillText(w0, 0, 4.6); g.restore();
 }
+// 🗑️ Remove: everything that can go gets a red square (not a plank that something still hangs on)
+let loose = new Set(); const findLoose = () => { loose = tool === 'remove' && mode === 'build' ? new Set(Object.keys(D.dock.on).filter(k => D.canLift(...k.split(',').map(Number)))) : new Set(); };
+function redMarks(g) { const p = 0.5 + 0.5 * Math.sin(t * 4); for (const k of loose) { const [x, y] = mid(...k.split(',').map(Number)), a = U * 0.4, z = U * 0.1; g.fillStyle = `rgba(230,60,40,${0.2 + p * 0.14})`; g.strokeStyle = `rgba(255,120,96,${0.75 + p * 0.25})`; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - U * 0.44, y - U * 0.44, U * 0.88, U * 0.88, 9); g.fill(); g.stroke(); g.fillStyle = '#c8321e'; g.beginPath(); g.arc(x + a - 5, y - a + 5, U * 0.17, 0, 7); g.fill(); g.strokeStyle = '#fff8e6'; g.lineWidth = 3; g.beginPath(); for (const s of [-1, 1]) { g.moveTo(x + a - 5 - z * 0.7, y - a + 5 - z * 0.7 * s); g.lineTo(x + a - 5 + z * 0.7, y - a + 5 + z * 0.7 * s); } g.stroke(); } }
+function takeOut(c, r, sure) {
+  const q = D.at(c, r), name = D.KIT[q.k].name, up = D.isGear(q) && q.lv > 1; if (!D.canLift(c, r)) return hint('Something is still attached to that plank. Remove that first.', 3);
+  if (up && !sure) return ask(`<b>Remove this level ${q.lv} ${name}?</b> Its upgrades go with it.`, [[`Remove: +${fmt(D.refundOf(c, r))} gold`, () => takeOut(c, r, true)]]);
+  if (q.got?.length) { pull(c, r); after(); } const was = { ...q }, g = D.remove(c, r), [x, y] = mid(c, r); pops.push({ s: '+' + fmt(g), x, y, t: 0 }); sfx.hit?.('wood', 30); sel = null; bar(); buildHint();
+  ask(`${name} removed: <b>+${fmt(g)} gold</b>`, [['↶ Undo', () => { if (D.putBack(c, r, was, g)) { rings.push({ x, y, t: 0 }); sfx.splash?.(); } else hint(`It can't go back there now.`, 3); bar(); }]], 6);
+}
 function marks(g, E) {
-  const pul = 0.5 + 0.5 * Math.sin(t * 4), ok = (c, r) => (moving ? D.canMove(...sel, c, r) : !sel && D.canPlace(tool, c, r) && !D.maxed(tool)), big = (moving ? D.at(...sel)?.k : tool) === 'trawler'; g.lineWidth = 1;
+  const pul = 0.5 + 0.5 * Math.sin(t * 4), ok = (c, r) => (moving ? D.canMove(...sel, c, r) : tool !== 'remove' && !sel && D.canPlace(tool, c, r) && !D.maxed(tool)), big = (moving ? D.at(...sel)?.k : tool) === 'trawler'; g.lineWidth = 1;
   const c0 = Math.max(0, Math.floor(cam.x / U)), c1 = Math.min(D.COLS - 1, Math.floor((cam.x + V.W / cam.k) / U)), r0 = Math.max(0, Math.floor(cam.y / U)), r1 = Math.min(D.ROWS - 1, Math.floor((cam.y + V.H / cam.k) / U));
   for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) { if (!D.zoneOpen(D.zoneOf(c))) continue; const [x, y] = mid(c, r); g.strokeStyle = 'rgba(255,255,255,.1)'; g.strokeRect(x - U / 2, y - U / 2, U, U); if (!ok(c, r)) continue; g.fillStyle = `rgba(255,226,120,${big ? 0.07 : 0.2 + pul * 0.16})`; g.strokeStyle = `rgba(255,226,120,${big ? 0.3 : 0.65 + pul * 0.35})`; g.lineWidth = big ? 1.5 : 2.5; g.beginPath(); g.roundRect(x - U * 0.44, y - U * 0.44, U * 0.88, U * 0.88, 9); g.fill(); g.stroke(); g.lineWidth = 1; if (!moving && D.KIT[tool].every && !big && D.lit(c, r)) { g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText('🏮', x, y + 5); } }
+  if (!sel) redMarks(g);
   const ring = (c, r, R, col) => { g.strokeStyle = col; g.lineWidth = 3; g.setLineDash([9, 7]); g.beginPath(); g.roundRect((c - R) * U, (r - R) * U, (2 * R + 1) * U, (2 * R + 1) * U, 22); g.stroke(); g.setLineDash([]); };
   for (const p of D.PLACES) if (D.zoneOpen(D.zoneOf(p.c))) ring(p.c, p.r, p.R, 'rgba(255,190,220,.75)'); const s = D.school(); if (s) ring(s.c, s.r, D.SCHOOL_R, 'rgba(150,255,235,.9)');
   if (sel && !moving && D.at(...sel)?.k === 'lantern') ring(sel[0], sel[1], 1, '#ffcf5a'); if (sel) { const [x, y] = mid(...sel); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.beginPath(); g.roundRect(x - U * 0.48, y - U * 0.48, U * 0.96, U * 0.96, 10); g.stroke(); }
@@ -108,7 +118,7 @@ function chips() {
   if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
 }
 function bar() {
-  const el = $('dkbar'), n = D.waiting(), gold = `<span class="dkgold"><i class="coin"></i>${fmt(save.coins)}</span>`; updateTopBar(); N = D.news();
+  const el = $('dkbar'), n = D.waiting(), gold = `<span class="dkgold"><i class="coin"></i>${fmt(save.coins)}</span>`; updateTopBar(); N = D.news(); findLoose();
   if (mode === 'look') {
     const lv = D.level(), a = D.needFor(lv), b = D.needFor(lv + 1), nx = nextUp(lv), any = N.orders || N.smoke || N.trip || N.tank;
     el.className = 'dkbar'; el.innerHTML = `${gold}<span class="dkgoal"><span><b>Level ${lv}</b>${nx ? ` · level ${nx[0]}: ${nx[1]}` : ''}</span><i class="dklv"><i style="width:${(D.dock.xp - a) / (b - a) * 100}%"></i></i></span><button class="tb dktown" data-a="town">🏘️ Harbor${any ? '<i class="dot"></i>' : ''}</button><button class="tb" data-a="build">🔨 Build</button><button class="tb dkhaul" data-a="haul" ${n && !busy ? '' : 'disabled'}>${n ? `🪝 Haul in <b>${n}</b>` : 'Nothing yet'}</button>`; return;
@@ -119,14 +129,15 @@ function bar() {
     el.className = 'dkbar picked'; el.innerHTML = `<button class="tb" data-a="unsel">&larr;</button><span class="dkinfo"><b>${K.name}${gear ? ` <em>Level ${q.lv}</em>` : ''}</b>${info}</span>${moving ? '' : `${gear ? `<button class="tb dkup" data-a="up" ${top || save.coins < up ? 'disabled' : ''}>${top ? 'Top level' : `Upgrade<small>🪙 ${fmt(up)}</small>`}</button>` : ''}${q.k === 'plank' ? '' : '<button class="tb" data-a="move">Move</button>'}<button class="tb" data-a="remove">Remove<small>+${fmt(D.refundOf(c, r))}</small></button>`}`; return;
   }
   el.className = 'dkbar kit'; const from = k => D.costOf(k, 0);
-  el.innerHTML = `${gold}${KITS.map(k => { const ok = D.known(k), full = D.maxed(k); return `<button class="tb dkk${tool === k ? ' on' : ''}${ok && save.coins < from(k) ? ' poor' : ''}" data-k="${k}" ${ok ? '' : 'disabled'}><canvas width="104" height="104" data-kit="${k}"></canvas><span>${D.KIT[k].name}<small>${!ok ? `Level ${D.KIT[k].lv}` : full ? (k === 'trawler' ? `Have ${D.count(k)}` : 'No spots') : `🪙 ${fmt(from(k))}${k !== 'trawler' && D.zoneOpen(1) ? '+' : ''}`}</small></span></button>`; }).join('')}`;
+  el.innerHTML = `${gold}${KITS.map(k => { const ok = D.known(k), full = D.maxed(k); return `<button class="tb dkk${tool === k ? ' on' : ''}${ok && save.coins < from(k) ? ' poor' : ''}" data-k="${k}" ${ok ? '' : 'disabled'}><canvas width="104" height="104" data-kit="${k}"></canvas><span>${D.KIT[k].name}<small>${!ok ? `Level ${D.KIT[k].lv}` : full ? (k === 'trawler' ? `Have ${D.count(k)}` : 'No spots') : `🪙 ${fmt(from(k))}${k !== 'trawler' && D.zoneOpen(1) ? '+' : ''}`}</small></span></button>`; }).join('')}<button class="tb dkk dkrm${tool === 'remove' ? ' on' : ''}" data-k="remove"><i>🗑️</i><span>Remove</span></button>`;
   for (const cv of el.querySelectorAll('[data-kit]')) drawKit(cv.getContext('2d'), cv.dataset.kit, 52, 54, 92, 1.2, { lv: 1, got: [] }, [-1, 0]);
 }
 let hintT = 0;
 function hint(s, secs = 0) { const h = $('dkhint'); clearTimeout(hintT); h.innerHTML = s; h.hidden = !s; if (secs) hintT = setTimeout(() => (mode === 'build' ? buildHint() : (h.hidden = true)), secs * 1000); }
-const buildHint = () => hint(sel ? '' : D.maxed(tool) ? (tool === 'trawler' ? `You have ${D.count('trawler')} trawler${D.count('trawler') > 1 ? 's' : ''}, the most for level ${D.level()}. Tap it to move it.` : `You're using all ${D.gearMax()} gear spots. ${D.level() < 13 ? 'Each harbor level adds 1. ' : ''}Tap your gear to move or upgrade it.`) : `${D.KIT[tool].says} Tap a bright square to add it.`);
+const buildHint = () => hint(sel ? '' : tool === 'remove' ? 'Tap anything with a red ✕ to remove it. You get part of its price back.' : D.maxed(tool) ? (tool === 'trawler' ? `You have ${D.count('trawler')} trawler${D.count('trawler') > 1 ? 's' : ''}, the most for level ${D.level()}. Tap it to move it.` : `You're using all ${D.gearMax()} gear spots. ${D.level() < 13 ? 'Each harbor level adds 1. ' : ''}Tap your gear to move or upgrade it.`) : `${D.KIT[tool].says} Tap a bright square to add it.`);
 // a small panel with a choice or two
-function ask(html, acts = []) { const el = $('dkask'); el.innerHTML = `<p>${html}</p><div>${acts.map(([s], i) => `<button class="tb${i ? '' : ' go'}" data-i="${i}">${s}</button>`).join('')}</div><button class="mx" data-i="x" aria-label="Close">&#10005;</button>`; el.hidden = false; for (const b of el.querySelectorAll('button')) b.onclick = () => { el.hidden = true; acts[+b.dataset.i]?.[1](); }; }
+let askT = 0;
+function ask(html, acts = [], secs = 0) { const el = $('dkask'); clearTimeout(askT); el.classList.toggle('slim', !!secs); if (secs) askT = setTimeout(() => { el.hidden = true; }, secs * 1000); el.innerHTML = `<p>${html}</p><div>${acts.map(([s], i) => `<button class="tb${i ? '' : ' go'}" data-i="${i}">${s}</button>`).join('')}</div><button class="mx" data-i="x" aria-label="Close">&#10005;</button>`; el.hidden = false; for (const b of el.querySelectorAll('button')) b.onclick = () => { el.hidden = true; acts[+b.dataset.i]?.[1](); }; }
 
 /* ---------- tapping, swiping, pinching ---------- */
 function gestures(cv) {
@@ -143,11 +154,12 @@ function tap(x, y) {
     const i = D.dock.drift.findIndex(q => Math.hypot(q.c * U - x, q.r * U - y) < near); if (i >= 0) { const q = D.dock.drift[i], g = D.grab(i); rings.push({ x, y, t: 0 }); sfx.splash?.(); if (g.map) { sfx.achievement?.(); chips(); ask('<b>A treasure map was inside!</b> An X marks the spot. Send a trawler there for 2 hours to dig it up.', D.dock.treasure ? [['Show me', () => glide(D.dock.treasure.c, D.dock.treasure.r)], ...(D.count('trawler') ? [['Send a trawler', () => send(D.dock.treasure)]] : [])] : []); } else { pops.push({ s: '+' + fmt(g.gold), x: q.c * U, y: q.r * U, t: 0 }); sfx.coin?.(4); } bar(); return levelUp(); }
     const T = D.dock.treasure; if (T && c === T.c && r === T.r) return treasure();
     for (const b of TOWN) if (Math.abs(x - b.x * U) < 62 && Math.abs(y - b.y * U) < 66 || (b.id === 'voyage' && c >= -1 && c <= 1 && Math.abs(y - b.y * U) < 44 && !o)) { if (D.level() < b.lv) return hint(`${b.name}: opens at harbor level ${b.lv}.`, 3); return town(b.id); }
-    if (o && D.isGear(o)) { if (o.got.length) { pull(c, r); after(); } else if (o.k === 'trawler') { mode = 'build'; sel = [c, r]; moving = true; bar(); } else { rings.push({ x, y, t: 0 }); hint(`${D.KIT[o.k].name}: still empty. One every ${mins(D.minutes(c, r))}.`, 3); } return; }
+    if (o && D.isGear(o)) { if (o.got.length) { pull(c, r); after(); } else if (o.k === 'trawler') { mode = 'build'; tool = 'net'; sel = [c, r]; moving = true; bar(); } else { rings.push({ x, y, t: 0 }); hint(`${D.KIT[o.k].name}: still empty. One every ${mins(D.minutes(c, r))}.`, 3); } return; }
     if (c >= 0 && !D.zoneOpen(D.zoneOf(c))) return hint(`${D.ZONES[D.zoneOf(c)].name} opens at harbor level ${D.ZONES[D.zoneOf(c)].lv}.`, 3); if (D.inSchool(c, r)) return askSchool(); const p = c >= 0 && D.placeAt(c, r); if (p && !o) return hint(`<b>${p.icon} ${p.name}:</b> gear here also finds ${D.CATCH.filter(f => f.home === p.id).map(f => (D.dock.count[f.id] ? f.name : '???')).join(', ')}.`, 5);
     if (x > 0) { rings.push({ x, y, t: 0 }); sfx.splash?.(); } return;
   }
   if (moving) { if (D.move(...sel, c, r)) { sel = [c, r]; moving = false; rings.push({ x: mid(c, r)[0], y: mid(c, r)[1], t: 0 }); sfx.splash?.(); } else if (c >= 0 && D.zoneOf(c) > D.zoneOf(sel[0]) && D.zoneOpen(D.zoneOf(c))) hint('It can\'t go deeper: buy one there instead.', 3); bar(); return; }
+  if (tool === 'remove' && !sel) { if (o) takeOut(c, r); return; }
   if (o) { sel = sel && sel[0] === c && sel[1] === r ? null : [c, r]; bar(); buildHint(); return; } if (sel) { sel = null; bar(); buildHint(); return; } if (c < 0 || c >= D.COLS || r < 0 || r >= D.ROWS) return;
   if (!D.zoneOpen(D.zoneOf(c))) return hint(`${D.ZONES[D.zoneOf(c)].name} opens at harbor level ${D.ZONES[D.zoneOf(c)].lv}.`, 3); if (D.maxed(tool)) return buildHint(); if (!D.canPlace(tool, c, r)) return hint(tool === 'plank' ? 'Planks have to join onto the dock or the beach.' : 'That has to touch a plank. Build the dock out to here first.', 3);
   const p = D.costOf(tool, c); if (save.coins < p) return hint(`That costs ${fmt(p)} gold here, and you have ${fmt(save.coins)}.`, 3);
@@ -259,8 +271,8 @@ export function initDock() {
   $('dkx').onclick = () => { if (busy) return; $('dkask').hidden = true; if (mode === 'build') lookMode(); else showScreen(back); }; // ✕: first out of building, then out of the harbor
   $('dkbar').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled || busy) return; const a = b.dataset.a; $('dkask').hidden = true; if (b.dataset.k) { tool = b.dataset.k; sel = null; bar(); return buildHint(); }
-    if (a === 'town') town(); else if (a === 'haul') { haulAll(); did('haul'); } else if (a === 'build') { mode = 'build'; sel = null; bar(); buildHint(); did('build'); }
+    if (a === 'town') town(); else if (a === 'haul') { haulAll(); did('haul'); } else if (a === 'build') { mode = 'build'; if (tool === 'remove') tool = 'net'; sel = null; bar(); buildHint(); did('build'); }
     else if (a === 'unsel') { if (moving) moving = false; else sel = null; bar(); buildHint(); } else if (a === 'up') { if (D.upgrade(...sel)) { const [x, y] = mid(...sel); pops.push({ s: 'Faster!', x, y, t: 0, col: '#9affc8' }); sfx.achievement?.(); } bar(); } else if (a === 'move') { moving = true; bar(); hint(''); }
-    else if (a === 'remove') { if (!D.canLift(...sel)) return hint('Something is still attached to that plank.', 3); const g = D.remove(...sel); const [x, y] = mid(...sel); pops.push({ s: '+' + fmt(g), x, y, t: 0 }); sel = null; bar(); buildHint(); }
+    else if (a === 'remove') takeOut(...sel);
   });
 }
