@@ -21,7 +21,7 @@
   <h1 class="brand">Float Your Boat <span class="ed">Max Fun</span></h1>
   <div class="chip"><span class="coin"></span><span id="coins">0</span></div>
   <div class="chip"><span class="flag">&#9873;</span><small>Best</small><span id="best">0 m</span></div>
-  <div class="sndset"><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835; Music</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266; Sound</button><button class="sndb" data-sndpanel aria-label="Settings">&#9881; Settings</button><button class="sndb" id="helpBtn" aria-label="How to play">&#10067; Help</button></div>
+  <div class="sndset"><button class="sndb" data-snd="music" aria-label="Music on or off">&#9835; Music</button><button class="sndb" data-snd="sfx" aria-label="Sound effects on or off">&#128266; Sound</button><button class="sndb" data-sndpanel aria-label="Settings">&#9881; Settings</button><button class="sndb" id="helpBtn" aria-label="How to play">&#10067; Help<i class="dot" id="helpDot" hidden></i></button></div>
 </header>
 <nav class="tabs" id="tabs">
   <button data-tab="build" class="on buildtab">&#128296; Build<i class="dot" id="synthDot" hidden></i></button>
@@ -36,20 +36,24 @@
 <main class="dock">
 <section class="housing" id="v-build">
   <p class="dockq"><b>System AI:</b><span id="dockq"></span></p>
-  <div class="idlebar" id="idlebar"></div>
   <div class="inner bwrap">
     <div class="pal" id="pal"></div>
     <div class="gridcol">
-      <div class="gbox"><canvas id="bc" width="560" height="360" aria-label="Boat build grid"></canvas><span class="front">Front &rarr;</span></div>
+      <div class="gbox"><canvas id="bc" width="560" height="360" aria-label="Boat build grid"></canvas><span class="front">Front &rarr;</span><div class="bchip" id="bchip"></div></div>
       <div class="tools">
-        <button class="tb" id="tErase">Eraser</button>
-        <button class="tb" id="tUndo">Undo</button>
+        <button class="tb fo" id="tDone">&#10003; Done</button>
+        <button class="tb po" id="tEdit">&#128296; Build your boat</button>
+        <button class="tb" id="tErase"><i class="ti">&#129533;</i>Eraser</button>
+        <button class="tb" id="tUndo"><i class="ti">&#8630;</i>Undo</button>
+        <button class="tb fo" id="tZoom"><i class="ti">&#128269;</i><span id="tZoomT">Zoom out</span></button>
+        <button class="tb fo" id="tStats"><i class="ti">&#128202;</i>Stats</button>
         <button class="tb" id="tClear">Clear all</button>
         <button class="tb" id="tView">&#127749; View</button>
+        <button class="tb po fo" id="tGo">&#128640; Launch!</button>
       </div>
       <div class="bps" id="bps"></div>
       <div class="msg" id="msg"></div>
-      <p class="small">Tap to place a block. To place a line, hold still for a moment, then drag (with a mouse, just drag). Right-click, or use the eraser, to remove them. Blocks have to connect to the ship core or they fall off. A boat can have up to 100 blocks (buy a bigger boat in the Shop for up to 200). You're looking from above: the front of the boat faces right. Add a ship's wheel to steer up and down. Active blocks (cannon, booster, bubble shield, spring, foghorn, repair bench) add buttons during a run; your boat can use as many kinds as you have active slots. Keep your core in the middle, wrapped in armor.</p>
+      <p class="small">Tap to place a block. To place a line, hold still for a moment, then drag (with a mouse, just drag). Right-click, or use the eraser, to remove them. Blocks have to connect to the ship core or they fall off. A boat can have up to 100 blocks (buy a bigger boat in the Shop for up to 200). You're looking from above: the front of the boat faces right. Your ship's wheel steers up and down. Active blocks (cannon, booster, bubble shield, spring, foghorn, repair bench) add buttons during a run; your boat can use as many kinds as you have active slots. Keep your core in the middle, wrapped in armor.</p>
     </div>
     <div class="stats" id="stats"></div>
   </div>
@@ -59,6 +63,11 @@
   <div class="inner fun" id="launchbox"></div>
 </section>
 
+<section class="dkscreen" id="v-dock" hidden>
+  <div class="dkview" id="dkview"><canvas id="dkc" aria-label="Your harbor"></canvas><div class="dkchips" id="dkchips"></div>
+    <div class="dkhint" id="dkhint" hidden></div><div class="dknews" id="dknews" hidden></div><div class="dkask" id="dkask" hidden></div></div>
+  <div class="dkbar" id="dkbar"></div>
+</section>
 <section class="housing" id="v-fishing" hidden>
   <div class="inner fun" id="fishbox"></div>
 </section>
@@ -142,7 +151,7 @@
   <button class="vdone" id="photosBtn">&#128247; Photos</button>
   <button class="vdone" id="backupBtn">&#128190; Back up / move save</button>
   <button class="vdone" id="patchBtn">&#128220; Patch notes</button>
-  <button class="vdone" id="tutAgain">&#10067; How to play (tour)</button>
+  <button class="vdone" id="tutAgain">&#10067; Play the tutorial</button>
   <a class="vdone privlink" href="privacy.html" target="_blank" rel="noopener">&#128274; Privacy policy</a>
   <button class="vdone" id="sndClose">Done</button>
   <p class="vernote" id="verLine"></p>

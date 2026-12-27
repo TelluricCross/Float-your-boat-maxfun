@@ -1,6 +1,14 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '10.3', date: 'Dec 26, 2026', notes: [
+    '⚓ Your own fishing harbor! Build a dock, set nets, crab pots and rods, and they catch fish while you\'re away. Tap 🎣 Fishing to see it.',
+    '🐟 Something new every visit: fish schools that move, daily weather and orders, treasure maps, a weekly big-fish contest and 60 creatures to collect.',
+    '⛵ Send the boat you built on voyages for gold and blocks. Your idle boat has moved in here. The Fishing River is still open too.',
+    '📱 Bigger builder on phones: it fills the screen, with bigger blocks and parts. Pinch to zoom, swipe to move.',
+    '🎓 A much shorter tutorial you play instead of read, and new boats start with a ship\'s wheel.',
+    '❓ Tours don\'t pop up any more. Find them in Help, where a dot means there\'s something new.',
+  ] },
   { v: '10.2', date: 'Dec 25, 2026', notes: [
     '🌅 47 more views! Your boat can now sail through every chill stage behind the Build screen, each with its own shore, sky and animals. Tap 🌅 View under the boat grid, or 🎲 Surprise me.',
   ] },

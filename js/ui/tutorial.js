@@ -1,17 +1,17 @@
-// "How to play" tour: a spotlight walks through the screens, one card at a time.
-// Runs by itself the first time the game is opened (after any pop-up like the daily streak closes),
-// and any time from the ❓ Help button in the top bar or "How to play" in Settings.
-import { showScreen, currentScreen } from './shell.js';
-import { GOAL } from '../config.js';
-import { LATEST, showPatchNotes } from '../patchnotes.js';
+// 🎓 The first-sail tutorial: a new player builds and sails with a hand to hold (4 short steps here, then game/coach.js
+// takes over on the river). It runs once, by itself; Settings and ❓ Help can play it again.
+// ❓ Help: a list of topics, each one a short tour of a screen. Tours never open by themselves: when an update adds a page,
+// a dot on ❓ Help says so.
+import { showScreen, currentScreen, openModal, closeModal } from './shell.js';
+import { save, maxBlocks, remaining, gridW, gridH } from '../save.js';
+import { openBuilder, closeBuilder, usesFullBuilder, squareRect, pickTool } from '../screens/build.js';
+import { coachNext } from '../game/coach.js';
+import { harborWaiting, harborReady, lookMode, easyBuy, pickKit, harborRect } from '../screens/dock.js';
+import { seen, markSeen, FIRST } from './seen.js';
 
-const KEY = 'fyb-max-fun-tutorial-v1';
-const done = () => { try { return !!localStorage.getItem(KEY); } catch { return true; } };
-const markDone = () => { try { localStorage.setItem(KEY, '1'); } catch {} };
-// Pages added to the tour later carry `added`; players who finished the tour before get shown just the new pages once
-const SEEN = 'fyb-max-fun-tutorial-seen-v1';
-const seen = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN) || '[]')); } catch { return new Set(); } };
-const markSeen = ids => { try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen(), ...ids])])); } catch {} };
+const OLD = 'fyb-max-fun-tutorial-v1'; // (the first tour ever, before pages were tracked)
+const hadOld = () => { try { return !!localStorage.getItem(OLD); } catch { return true; } };
+export const isNewPlayer = () => { const s = seen(); return !s.has('intro50') && !s.has(FIRST) && !save.best && !hadOld(); };
 
 const CONTROLS = `<div class="tut-mock">
   <div class="tm-stick"><i></i><b>Steer</b></div>
@@ -21,34 +21,14 @@ const CONTROLS = `<div class="tut-mock">
 
 const CORE_HTML = '<p class="tut-core"><span><span class="tgrid"><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc c">♥</i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i></span><b>Safe</b></span><span><span class="tgrid"><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i><i class="tc c">♥</i><i class="tc e"></i><i class="tc w"></i><i class="tc w"></i><i class="tc w"></i></span><b>Exposed</b></span></p>';
 const STEER_HTML = '<p class="tut-side"><button class="tb tut-steer" data-side="left">◀ Left</button> <button class="tb tut-steer" data-side="right">Right ▶</button></p>';
-const tab = t => `#tabs [data-tab="${t}"]`;
-
-// 1) The intro: shown once when the game is opened. One card per tab (the tab itself is spotlighted).
-const INTRO = [
-  { title: 'Welcome aboard! ⛵', text: `Build a boat from blocks, protect its <b>ship core</b>, and sail it down a dangerous river to the <b>treasure</b>.<br>Here's a quick look at each tab. Open a tab later and it shows you its own tour.` },
-  { target: tab('build'), title: '🔨 Build', text: 'Design your boat here: place blocks around your ship core, check its stats, and save designs as blueprints. It also has <b>📦 Parts</b> (every block in the game), <b>🐾 Pets</b> (pick a pet to swim along: each has its own trick, and levels up) and <b>⚗️ Synth</b> (combine two blocks into a brand-new one). Your 2 pet spots (your pet and your fishing buddy) show next to your boat.' },
-  { target: tab('launch'), title: '🚀 Launch', text: 'Every way to set sail: the river at Normal or harder <b>River+</b> levels, the <b>🗺️ World map</b>, this week\'s <b>📅 event</b>, the <b>Daily River</b>, the <b>Endless River</b>, <b>Build-as-You-Go</b> and the <b>Fishing River</b>.' },
-  { target: tab('fun'), title: '★ Daily', text: 'Come back every day: login streak, daily quests, the <b>Reward Wheel</b>, boat cosmetics, boss trophies and your collection book.' },
-  { target: tab('fishing'), title: '🎣 Fishing', text: 'The Fishing River (2 runs a day), your Fish Hold, the Harbor Board where you fill fish orders for Pearls, Tackle Boxes and fish pets.' },
-  { target: tab('shop'), title: '🛒 Shop', text: 'Spend your gold: block packs (the only way to get new blocks), active slots, a bigger boat, special blocks and the Mystery Pet Box.' },
-  { target: tab('log'), title: "🏆 Captain's Log", text: 'Your progress: <b>🏅 Achievements</b> (silly goals that pay gold) and <b>🏆 Ranks</b> (online leaderboards; your name shows there and you can change it any time).' },
-  { target: '[data-sndpanel]', title: '⚙ Settings', text: 'Sound, controls, patch notes, and your <b>📷 Photos</b>: snapshots you take during runs, to save or share.' },
-  { title: "You're ready! 🏆", text: 'Start with <b>🚀 Launch</b>: it shows how to build your first boat and set sail. Tap <b>❓ Help</b> on any tab to see its tour again.' },
-];
-// For players who saw the old 10-tab intro: a short tour of where things moved (shown once)
-const TABS60 = [
-  { title: '🗂️ Tidier tabs!', text: 'The 10 tabs are now 6. Nothing is gone, a few screens just moved:' },
-  { target: tab('build'), title: '📦 Parts and 🐾 Pets → Build', text: 'Parts and Pets are now pages inside <b>🔨 Build</b>: tap them in the row under the tabs. Your 2 pet spots (pet and fishing buddy) also show on the Build screen.' },
-  { target: tab('log'), title: "🏆 Captain's Log", text: '<b>🏅 Achievements</b> and <b>🏆 Ranks</b> live together here now.' },
-  { target: '[data-sndpanel]', title: '📷 Photos → Settings', text: 'Your run snapshots are in <b>⚙ Settings → 📷 Photos</b>.' },
-];
-
-// 2) Tab tours: shown the first time each tab is opened (and from ❓ Help while on that tab).
-// A page with `added` (a version) is shown on its own, once, to players who saw that tab's tour before it was added.
+// The Help topics, one tour per screen. A page with `added` (a version) puts a dot on ❓ Help until it's been seen.
+// builder: the page is about the full-screen builder (phones), so it opens it. phone: only on phones.
 const TOURS = {
   build: [
-    { target: '#bc', title: 'Your boat', text: 'Your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap a square to place a block. To fill a line, hold your finger still for a moment, then drag.' },
-    { target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. <b>✨ Shiny</b> blocks are rare, tougher versions. <b>Active</b> blocks get a button during a run and need an active slot.' },
+    { target: '#bc', title: 'Your boat', text: 'Your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap a square to place a block. To fill a line, hold still for a moment, then drag.', builder: true },
+    { id: 'build-full103', added: '10.3', phone: true, builder: true, target: '#bc', title: '📱 Bigger builder', text: 'Building now fills the whole screen. <b>Pinch</b> to zoom and <b>swipe</b> to move around. The parts are on the side, <b>Stats</b> opens your numbers, and <b>Done</b> takes you back.' },
+    { target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. <b>✨ Shiny</b> blocks are rare, tougher versions. <b>Active</b> blocks get a button during a run and need an active slot.', builder: true },
+    { title: '🛡️ Protect your core', text: 'Obstacles hit the blocks on the outside; the ones inside only feel 25% splash. Your core takes <b>no damage at all</b> while it has a block on all <b>4 sides</b>. Put tough blocks (iron, steel) at the front.', html: CORE_HTML },
     { target: '#stats', title: 'Boat stats', text: 'Health, weight and more. Metal is tough but heavy (slower); wood is weak but floats. The <b>🌴 Chill</b> and <b>💰 Treasure</b> rows show how much your map-upgrade blocks boost those stages.' },
     { id: 'build-synth7', added: '7.0', news: true, target: '#subtabs [data-sub="synth"]', title: '⚗️ New: Block Synthesizing!', text: 'Combine two blocks into a brand-new one: a <b>base</b> block plus a <b>trait</b> block. There are thousands to discover, and sometimes a rare third block joins in. Tap <b>⚗️ Synth</b> to try it.' },
     { id: 'build-pets6', added: '6.0', target: '.bpets', title: '🐾 Your 2 pet spots', text: 'Your <b>pet</b> joins every run except the Fishing River; your <b>fishing buddy</b> joins only the Fishing River. Tap a spot to change it.' },
@@ -58,8 +38,6 @@ const TOURS = {
     { target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side for the steering stick. (You can change it later in ⚙ Settings, which also has the patch notes.)', html: STEER_HTML },
   ],
   launch: [
-    { title: '🔨 Building your first boat', text: 'Go to <b>Build</b> and place blocks around your <b>ship core</b>. Put tough blocks (iron, steel) on the <b>front</b> (right side) to smash rocks, and fill the gaps with wood, which floats. Bigger boats are tougher but heavier.' },
-    { title: '🛡️ Protect your core', text: 'An <b>exposed</b> block has at least one open side. Obstacles and attacks hit exposed blocks; the blocks inside only feel 25% splash.<br>Your core is <b>armoured</b>: with a block on all <b>4 sides</b> it takes <b>no damage at all</b>. Lose one of those blocks and it can be hurt, and if the core breaks, the run is over.', html: CORE_HTML },
     { target: '.diffc', title: '⚙ River difficulty', text: 'Tap a level to <b>choose</b> it (it doesn\'t launch). Every launch plays at it: the River, the World map, the weekly event, Daily, Endless and Build-as-You-Go (fishing is always Normal). Win the River at a level to unlock the next <b>River+</b>: more stages, tougher hazards, bigger rewards.' },
     { target: '.riverl', title: '⛵ River', text: '<b>Normal</b>: 10 random stages to the treasure. Stages 4 and 7 are <b>HARD</b>; stages 5 and 10 have a <b>boss</b>. Each River+ adds a stage. Tap <b>Sail the river</b> to launch.' },
     { id: 'launch-cons', added: '7.1', target: '.consl', title: '🎒 Bring consumables', text: 'Pick up to <b>3 one-run boosts</b> here before you sail. They\'re used up when the run starts, but only the ones that work in that mode (the Chum Bucket only on the Fishing River). Buy them in the 🛒 Shop or win them on the Reward Wheel. Runs with consumables don\'t count on the Endless leaderboards.' },
@@ -122,54 +100,106 @@ const TOURS = {
   ranks: [{ target: '#rankbox', title: '🏆 Ranks', text: 'Leaderboards for the Daily River, this week, all time, most gold, the Endless River and Build-as-You-Go. Filter by River+ level, and change your name here. On the Daily River board you can <b>👻 race</b> the other players.' }],
 };
 
-let i = 0, el = null, onKey = null, list = INTRO, tourKey = 'intro50', homeScreen = null;
-// steps: a list of cards; key: what to mark as seen when it's finished or skipped
-export function startTutorial(steps = INTRO, key = 'intro50') {
-  stop();
-  i = 0; list = steps; tourKey = key;
-  el = document.createElement('div'); el.className = 'tut'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'How to play');
-  el.innerHTML = '<div class="tut-hole"></div><div class="tut-card"></div>';
+/* ---------- the first-sail tutorial: building ---------- */
+const at = t => save.design.find(b => b.t === t);
+// the empty square to fill: touching the boat, towards the front, near the middle
+function freeSquare() {
+  const D = save.design, has = (c, r) => D.some(b => b.c === c && b.r === r); let best = null;
+  for (const b of D) for (const [dc, dr] of [[1, 0], [0, 1], [0, -1], [-1, 0]]) { const c = b.c + dc, r = b.r + dr; if (c < 0 || r < 0 || c >= gridW() || r >= gridH() || has(c, r)) continue; const v = c - Math.abs(r - (gridH() - 1) / 2) * 0.6 + D.filter(q => Math.abs(q.c - c) + Math.abs(q.r - r) === 1).length * 3; if (!best || v > best.v) best = { c, r, v }; }
+  return best;
+}
+function firstSteps() {
+  const core = at('core'), helm = at('helm'), sq = freeSquare(), canAdd = sq && remaining('wood') > 0 && save.design.length < maxBlocks();
+  const box = b => () => squareRect(b.c, b.r);
+  return [
+    ...(core ? [{ rect: box(core), title: 'This is your core', text: 'Keep it safe! If it breaks, your run is over. The blocks around it take the hits.' }] : []),
+    helm ? { rect: box(helm), title: 'This is your ship\'s wheel', text: 'It lets you steer. If you lose it, you can only drift.' }
+      : { target: usesFullBuilder() ? '#pal' : '#pal .pb[data-t="helm"]', title: 'Want to steer?', text: 'Put a <b>ship\'s wheel</b> from your parts on your boat. Without one you can only drift.' },
+    ...(canAdd ? [{ rect: box(sq), act: 'place', title: 'Add a block', text: 'Wood is already picked. <b>Tap the bright square</b> to put it on your boat.' }] : []),
+    { target: usesFullBuilder() ? '#tGo' : '#launch', act: 'launch', title: 'You\'ve built a boat!', text: 'More blocks come from the Shop later. For now, tap <b>Launch</b> to hit the river.' },
+  ];
+}
+export function startTutorial() {
+  stop(); if (currentScreen() !== 'build') showScreen('build');
+  pickTool('wood'); openBuilder(); begin(firstSteps(), FIRST);
+}
+
+/* ---------- the harbor tutorial: the first time you open the Fishing tab (and from ❓ Help) ---------- */
+const HARBOR = 'harbor103'; let buy = null;
+function harborSteps() {
+  return [
+    ...(harborWaiting() ? [{ target: '.dkhaul', act: 'haul', title: 'Welcome to your harbor!', text: 'Your net and crab pot have been catching fish on their own. Tap <b>Haul in</b> to see what you got.' }] : []),
+    { target: '[data-a="build"]', act: 'build', title: 'Now add to it', text: 'More gear catches more fish. Tap <b>Build</b>.', wait: harborReady },
+    { rect: () => harborRect(buy.c, buy.r), act: 'place', title: () => ({ net: 'Add a net', pot: 'Add a crab pot', plank: 'Make your dock longer' })[buy.k], text: 'Tap the <b>bright square</b> to put it there. Gear has to touch your dock.', before: () => { buy = easyBuy(); if (buy) pickKit(buy.k); return !!buy; } },
+    { title: 'That\'s it!', text: 'Your gear keeps fishing while the game is closed, and fills up in about 6 hours. Check in a few times a day: there are new orders daily, fish on the move, and things floating by to tap. New stuff opens as your harbor levels up.', before: () => { lookMode(); return true; }, wait: harborReady },
+  ];
+}
+function startHarbor() { if (currentScreen() !== 'dock') showScreen('dock'); lookMode(); begin(harborSteps(), HARBOR); }
+addEventListener('screenshow', e => { if (e.detail === 'dock') setTimeout(() => { if (currentScreen() === 'dock' && !el && !seen().has(HARBOR)) startHarbor(); }, 500); else if (el && tourKey === HARBOR) stop(); });
+addEventListener('harboract', e => { if (el && list[i].act === e.detail) go(1); });
+
+/* ---------- the spotlight and its cards ---------- */
+let i = 0, el = null, onKey = null, list = [], tourKey = '';
+const isFirst = () => tourKey === FIRST, handsOn = () => isFirst() || tourKey === HARBOR;
+function begin(steps, key) {
+  stop(); i = 0; list = steps; tourKey = key;
+  el = document.createElement('div'); el.className = 'tut' + (handsOn() ? ' first' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'How to play');
+  el.innerHTML = '<div class="tut-block"></div><div class="tut-hole"></div><div class="tut-card"></div>';
   document.body.appendChild(el);
-  onKey = e => { if (e.key === 'Escape') finish(); else if (e.key === 'ArrowRight' || e.key === 'Enter') go(1); else if (e.key === 'ArrowLeft') go(-1); };
+  onKey = e => { if (e.key === 'Escape') finish(); else if (list[i].act) return; else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') go(-1); };
   addEventListener('keydown', onKey, true);
-  addEventListener('resize', place);
+  addEventListener('resize', replace);
   show();
 }
-function stop() { if (el) el.remove(); el = null; if (onKey) removeEventListener('keydown', onKey, true); removeEventListener('resize', place); onKey = null; }
-function finish() { markDone(); markSeen([tourKey, ...(tourKey === 'intro50' ? ['tabs60'] : []), ...(TOURS[tourKey.replace('tab:', '')] || list).filter(s => s.id).map(s => s.id)]); stop(); if (tourKey === 'intro50') { showScreen('launch'); setTimeout(() => maybeTabTour('launch'), 400); } else setTimeout(() => maybeTabTour(currentScreen()), 300); }
+const replace = () => { place(); setTimeout(place, 250); };
+function stop() { if (el) el.remove(); el = null; if (onKey) removeEventListener('keydown', onKey, true); removeEventListener('resize', replace); onKey = null; }
+function finish() {
+  const key = tourKey;
+  if (key === FIRST) { firstDone(); closeBuilder(); } else { markSeen([key, ...list.filter(s => s.id).map(s => s.id)]); closeBuilder(); }
+  stop(); helpDot();
+}
+// a new player starts with nothing marked as new: the dot is for things added later
+const firstDone = () => markSeen([FIRST, ...allPages().map(s => s.id)]);
 function go(d) { const n = i + d; if (n < 0) return; if (n >= list.length) return finish(); i = n; show(); }
+// the two steps you do yourself
+addEventListener('boatchange', () => { if (el && list[i].act === 'place') { go(1); } });
+document.addEventListener('click', e => { if (el && list[i].act === 'launch' && e.target.closest('#tGo,#launch')) coachNext(); }, true); // (before the button's own click: this run is the tutorial's)
+addEventListener('screenshow', e => { if (el && e.detail === 'play') stop(); });
+addEventListener('coachdone', () => { firstDone(); helpDot(); });
 
 function show() {
   const s = list[i], card = el.querySelector('.tut-card');
-  if (s.screen) showScreen(s.screen);
+  if (s.wait && !s.wait()) { el.style.display = 'none'; const me = el; setTimeout(() => { if (el === me && list[i] === s) show(); }, 200); return; } // (a pop-up or the haul is still going: step aside until it's done)
+  if (s.before && !s.before()) return go(1); // (nothing to do here: on to the next one)
+  el.style.display = '';
+  if (!isFirst()) { if (s.builder) openBuilder(); else closeBuilder(); }
   card.innerHTML = `<div class="tut-top"><span class="tut-n">${list.length > 1 ? `${i + 1} / ${list.length}` : ''}</span><button class="tut-skip">${list.length > 1 ? 'Skip' : 'Close'}</button></div>
-    <h3>${s.title}</h3><p>${typeof s.text === 'function' ? s.text() : s.text}</p>${s.html || ''}
-    <div class="tut-dots">${list.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="tut-nav">${i ? '<button class="tb tut-back">&larr; Back</button>' : '<span></span>'}<button class="tb tut-next">${i === list.length - 1 ? 'Got it!' : 'Next &rarr;'}</button></div>`;
+    <h3>${typeof s.title === 'function' ? s.title() : s.title}</h3><p>${s.text}</p>${s.html || ''}
+    ${s.act ? '' : `<div class="tut-nav">${i && tourKey !== HARBOR ? '<button class="tb tut-back">&larr; Back</button>' : '<span></span>'}<button class="tb tut-next">${i === list.length - 1 ? 'Got it!' : 'Next &rarr;'}</button></div>`}`;
   card.querySelector('.tut-skip').onclick = finish;
-  card.querySelector('.tut-next').onclick = () => go(1);
+  const nx = card.querySelector('.tut-next'); if (nx) nx.onclick = () => go(1);
   const b = card.querySelector('.tut-back'); if (b) b.onclick = () => go(-1);
   for (const sb of card.querySelectorAll('.tut-steer')) {
     const cur = () => { try { return localStorage.getItem('fyb-max-fun-steer-v1') === 'right' ? 'right' : 'left'; } catch { return 'left'; } };
     sb.classList.toggle('on', sb.dataset.side === cur());
     sb.onclick = () => { try { localStorage.setItem('fyb-max-fun-steer-v1', sb.dataset.side); } catch {} dispatchEvent(new Event('steerchange')); for (const o of card.querySelectorAll('.tut-steer')) o.classList.toggle('on', o === sb); };
   }
-  const pn = card.querySelector('.tut-patch'); if (pn) pn.onclick = () => { finish(); showPatchNotes(); };
-  el.querySelector('.tut-hole').style.opacity = 0;
-  setTimeout(place, 140); // let the screen draw first
+  el.querySelector('.tut-hole').style.opacity = 0; el.classList.toggle('do', !!s.act);
+  setTimeout(place, 140); setTimeout(place, 420); // let the screen draw first (and any zoom settle)
 }
 
 function place() {
   if (!el) return;
-  const s = list[i], card = el.querySelector('.tut-card'), hole = el.querySelector('.tut-hole');
+  const s = list[i], card = el.querySelector('.tut-card'), hole = el.querySelector('.tut-hole'), block = el.querySelector('.tut-block');
   const W = innerWidth, H = innerHeight, t = s.target && document.querySelector(s.target);
-  card.style.left = card.style.top = ''; card.classList.remove('side');
-  if (!t || !t.offsetParent) { hole.style.opacity = 0; el.classList.add('dim'); center(card); return; }
+  card.style.left = card.style.top = ''; card.classList.remove('side'); block.style.clipPath = '';
+  if (!s.rect && (!t || !t.offsetParent && getComputedStyle(t).position !== 'fixed')) { hole.style.opacity = 0; el.classList.add('dim'); center(card); return; }
   el.classList.remove('dim');
-  t.scrollIntoView({ block: s.at || 'nearest', inline: 'nearest' });
-  const r = t.getBoundingClientRect(), pad = 6;
+  if (t) t.scrollIntoView({ block: s.at || 'nearest', inline: 'nearest' }); else if (!usesFullBuilder()) document.getElementById('bc').scrollIntoView({ block: 'nearest' });
+  const r = s.rect ? s.rect() : t.getBoundingClientRect(), pad = s.rect ? 3 : 6;
   const x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad), w = Math.min(W - x - 4, r.width + pad * 2), h = Math.min(H - y - 4, r.height + pad * 2);
   Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', opacity: 1 });
+  if (s.act) block.style.clipPath = `path(evenodd,"M0 0H${W}V${H}H0ZM${x} ${y}h${w}v${h}h${-w}Z")`; // (taps go through the bright part only)
   const cw = Math.min(380, W - 24); card.style.width = cw + 'px';
   const ch = card.offsetHeight;
   // below, above, then whichever side has more room, else centred
@@ -194,25 +224,33 @@ function center(card) {
   card.style.left = (innerWidth - cw) / 2 + 'px'; card.style.top = Math.max(8, (innerHeight - card.offsetHeight) / 2) + 'px';
 }
 
-// When the game opens: the intro once (after any pop-up, like the daily streak or the name prompt, closes)
 const idle = () => !document.body.classList.contains('playing') && !el && document.getElementById('modal')?.hidden !== false;
+// When the game opens for the very first time
 export function maybeStartTutorial() {
-  if (seen().has('intro50') && seen().has('tabs60')) return;
-  const [steps, key] = seen().has('intro50') ? [TABS60, 'tabs60'] : [INTRO, 'intro50']; // (old players: just where the tabs moved)
-  const tryIt = () => { if (!idle()) return setTimeout(tryIt, 700); startTutorial(steps, key); };
-  setTimeout(tryIt, 900);
+  const tryIt = () => { if (!isNewPlayer()) return; if (!idle()) return setTimeout(tryIt, 700); startTutorial(); };
+  setTimeout(tryIt, 350);
 }
-// A tab's tour: the whole tour the first time; afterwards just pages added since (once)
-export function maybeTabTour(name, tries = 0) {
-  const T = TOURS[name]; if (!T || !seen().has('intro50')) return;
-  if (!idle()) { if (!el && tries < 25 && currentScreen() === name) setTimeout(() => maybeTabTour(name, tries + 1), 700); return; } // (a pop-up is open: wait for it to close)
-  const k = 'tab:' + name;
-  if (!seen().has(k)) return startTutorial(T.filter(s => !s.news), k); // ("what changed" pages are only for players who saw the old version)
-  const fresh = T.filter(s => s.added && !seen().has(s.id));
-  if (fresh.length) startTutorial(fresh, k);
+
+/* ---------- ❓ Help ---------- */
+const TOPICS = { build: '🔨 Build', dock: '⚓ Harbor', launch: '🚀 Launch', fun: '★ Daily', fishing: '🎣 Fishing River', shop: '🛒 Shop', pets: '🐾 Pets', synth: '⚗️ Synth', map: '🗺️ World map', parts: '📦 Parts', ach: '🏅 Achievements', ranks: '🏆 Ranks', photos: '📷 Photos' };
+const pages = name => (TOURS[name] || []).filter(s => !s.phone || usesFullBuilder());
+const allPages = () => Object.values(TOURS).flat().filter(s => s.added);
+const fresh = name => { const S = seen(); return pages(name).filter(s => s.added && !S.has(s.id)); };
+export function helpDot() { const d = document.getElementById('helpDot'); if (d) d.hidden = !Object.keys(TOPICS).some(n => fresh(n).length); }
+export function showHelp() {
+  const here = currentScreen(), names = Object.keys(TOPICS).sort((a, b) => (b === here) - (a === here));
+  openModal(`<h2>❓ Help</h2><button class="big" id="hTut">▶ Play the tutorial</button><p class="small helpq">Or pick something to read about:</p>
+    <div class="helpt">${names.map(n => `<button class="tb${n === here ? ' here' : ''}" data-topic="${n}">${TOPICS[n]}${fresh(n).length ? '<em>New</em>' : ''}</button>`).join('')}</div>
+    <button class="tb" id="hClose">Close</button>`);
+  const mc = document.getElementById('mc'); mc.scrollTop = 0;
+  document.getElementById('hTut').onclick = () => { closeModal(); startTutorial(); };
+  document.getElementById('hClose').onclick = closeModal;
+  for (const b of mc.querySelectorAll('[data-topic]')) b.onclick = () => { closeModal(); topic(b.dataset.topic); };
 }
-export const tabTour = name => startTutorial(TOURS[name] ? TOURS[name].filter(s => !s.news) : INTRO, TOURS[name] ? 'tab:' + name : 'intro50'); // ❓ Help on a tab
-// open a tab -> its tour (first time)
-export function initTabTours() {
-  addEventListener('screenshow', e => setTimeout(() => maybeTabTour(e.detail), 250)); // any tab or sub-tab, opened for the first time
+// a topic: anything new first, then the rest
+function topic(name) {
+  if (name === 'dock') { showScreen('dock'); return seen().has(HARBOR) ? setTimeout(startHarbor, 300) : 0; } // (the first time, opening it starts the tutorial by itself)
+  if (currentScreen() !== name) showScreen(name);
+  const f = fresh(name), rest = pages(name).filter(s => !s.news && !f.includes(s));
+  setTimeout(() => begin([...f, ...rest], 'tab:' + name), 200);
 }

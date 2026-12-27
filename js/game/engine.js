@@ -41,6 +41,7 @@ import { buildCourse } from '../config.js';
 import { hideFrozen, showFrozen } from './pet-powers.js';
 import { voyage, REGION, regionCount } from '../regions.js';
 import { eventCourse, eventNow } from '../events.js';
+import { coachStart, coachFrame, coachStop, coachHolds } from './coach.js';
 
 const BLOCK_R = S * 0.52; // collision radius of one block
 let run = null, last = 0;
@@ -106,6 +107,7 @@ export function startRun(opts = {}) {
   setControlsActive(true);
   showScreen('play');
   resetView(run);
+  coachStart(run); // 🎓 (only the tutorial's run)
   startNarrator(boat);
   setMusicStyle(course()[0].theme);
   last = performance.now();
@@ -178,7 +180,7 @@ export function resumeRun(d, endNow = false) {
 // leave the run without ending it: save it and go back to the menus (it's offered again next time)
 export function leaveRun() {
   if (!run || run.over) return false;
-  saveRunState();
+  saveRunState(); coachStop();
   run.paused = false; if ($('perks')) { $('perks').hidden = true; $('perks').innerHTML = ''; }
   setControlsActive(false); hideActives(); hideBuffs(); stopNarrator();
   run = null; halt.user = false;
@@ -202,7 +204,8 @@ function loop(now) {
   if (now - last < 1000 / fps - 2) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (run.paused || halt.rotate || halt.user) { render(run, 0); requestAnimationFrame(loop); return; } // the upgrade / dock screen is up, the phone is upright, or the player paused
+  if (!halt.rotate && !halt.user) coachFrame(run, dt);
+  if (run.paused || halt.rotate || halt.user || coachHolds()) { render(run, 0); requestAnimationFrame(loop); return; } // the upgrade / dock screen is up, the phone is upright, or the player paused
   run.acc += dt; const began = performance.now();
   while (run.acc >= PHYSICS.STEP) { step(PHYSICS.STEP); run.acc -= PHYSICS.STEP; }
   frame(dt);
@@ -1073,7 +1076,7 @@ function treasureStage(th) {
 function endRun(why, win = false) {
   if (run.over) return;
   clearRunSave();
-  run.over = true; run.overAt = run.t;
+  run.over = true; run.overAt = run.t; coachStop();
   run.paused = false; if ($('perks')) { $('perks').hidden = true; $('perks').innerHTML = ''; }
   setControlsActive(false);
   hideActives(); hideBuffs();

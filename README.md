@@ -276,7 +276,9 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 
 ## Patch notes and new tour pages (do this for every update)
 - **Patch notes:** Settings → 📜 Patch notes, from `js/patchnotes.js`. Every update adds an entry at the top of `PATCH_NOTES` (`v` = the number after "4." = VERSION in sw.js).
-- **New tour pages:** a page added to the tour later gets `id` and `added: '<version>'` in `STEPS` (js/ui/tutorial.js). Players who already finished the tour see only the pages they haven't seen, once, at game start ("New in the tour"); new players get the whole tour. Seen pages are kept in localStorage `fyb-max-fun-tutorial-seen-v1`.
+- **Tutorial (10.3):** new players get the first-sail tutorial (js/ui/tutorial.js `firstSteps`, then js/game/coach.js on the river). Tours never open by themselves: they're topics in ❓ Help (`TOURS`). A new page gets `id` and `added: '<version>'`, which puts a dot on ❓ Help until it's seen.
+- **Full-screen builder (10.3, phones):** js/screens/build.js `openBuilder`/`drawView`, body.bphone and body.bfull at the end of css/styles.css.
+- *(before 10.3)* **New tour pages:** a page added to the tour later gets `id` and `added: '<version>'` in `STEPS` (js/ui/tutorial.js). Players who already finished the tour see only the pages they haven't seen, once, at game start ("New in the tour"); new players get the whole tour. Seen pages are kept in localStorage `fyb-max-fun-tutorial-seen-v1`.
 - Pinball bumper posts (Pinball Panic, Bumper Bash) kick whatever touches them away at 460 px/s (`POST_KICK` in engine.js), once per bump.
 
 ## Supervillain lairs (4.61)
@@ -364,3 +366,5 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 10.2-r3 (silent): Ghost Horn recharges in 23 s (was 35).
 - 10.2-r4 (silent): view Mackinac Island (mackinacisland in scenes-chill.js, art in js/ui/mackinac-art.js), a view without a stage of its own: a recipe can borrow a stage's colours (of), have a name and set down big landmarks (big). 52 places.
 - 10.2-r5 (silent): no ice floating in the Mackinac Island view.
+- 10.3: full-screen builder on phones (build.js openBuilder/drawView; pinch, swipe, auto-zoom; the Build tab shows a close-up of the boat), first-sail tutorial (tutorial.js firstSteps + game/coach.js), tours only from ❓ Help with a dot for new pages (ui/seen.js), ship's wheel on the starter boat, no countdown on a new player's first upgrade pick, daily reward and name question wait until after a new player's first run.
+- 10.3: the fishing harbor, first page of the Fishing tab: js/dock.js (all rules and state, localStorage fyb-max-fun-harbor-v1; its top comment lists what changes hourly, daily and weekly), js/dock-art.js (map, buildings, 60 catches), js/screens/dock.js (camera, taps, town sheet; `TEST` shows a test menu, always false in a release). The first time it opens, a 4-step hands-on tutorial runs (tutorial.js harborSteps; also in ❓ Help). The Fishing River is unchanged, one tap away. The idle boat moved in as Voyages (idle.js moveOut pays what it had once). When changing prices, check that deeper fish stay worth more than shallow ones.

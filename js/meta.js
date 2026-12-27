@@ -97,7 +97,7 @@ function load() {
   if (plain(s.map)) for (const [k, v] of Object.entries(s.map)) if (/^[a-z]{3,10}$/.test(k)) meta.map[k] = int(v, 0, 4);
   if (plain(s.rivals)) { const R = s.rivals, id = v => typeof v === 'string' && /^[\w-]{4,128}$/.test(v) && !BAD.includes(v); meta.rivals = { day: day(R.day), up: int(R.up, 0, 1e6), beat: Array.isArray(R.beat) ? R.beat.filter(id).slice(0, 200) : [], last: day(R.last), friends: {} }; if (plain(R.friends)) for (const [k, v] of Object.entries(R.friends).slice(0, 100)) if (id(k)) meta.rivals.friends[k] = String(v).replace(/[^\p{L}\p{N} _.\-]/gu, '').slice(0, 16); }
   if (plain(s.event)) meta.event = { week: int(s.event.week, 0, 1e5), stages: int(s.event.stages, 0, 1e5), got: int(s.event.got, 0, 3) };
-  if (plain(s.idle)) meta.idle = { last: num(s.idle.last, 0, 1e14, 0), bank: num(s.idle.bank, 0, 1e8, 0), best: num(s.idle.best, 0, 1e8, 0) };
+  if (plain(s.idle)) meta.idle = { last: num(s.idle.last, 0, 1e14, 0), bank: num(s.idle.bank, 0, 1e8, 0), best: num(s.idle.best, 0, 1e8, 0), moved: s.idle.moved === true };
   if (Array.isArray(s.blueprints)) meta.blueprints = Array.from({ length: 5 }, (_, i) => {
     const b = s.blueprints[i];
     if (!plain(b) || !Array.isArray(b.design)) return null;

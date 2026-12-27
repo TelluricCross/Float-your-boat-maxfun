@@ -8,6 +8,7 @@
 //   ghost      a see-through replay of your best run to race against
 //   cosmetics  paint, a flag and a wake trail on your boat (bought in the Daily tab)
 //   collection notes every creature you meet for the collection book
+import { firstPick, pickedFirst } from './coach.js';
 import { boomFx } from './explosions.js';
 import { PARTS, S, WORLD, GOAL, ACTIVES, CORE, THEMES, ENDLESS, SPECIAL_SHOP, RANDOM_THEMES, buildCourse } from '../config.js';
 import { petLv, petLearn, meta, saveMeta, questEvent, bookSee, bookBoss, plusMods, COSMETICS, trophyGold, onNotice, today, earnSpin } from '../meta.js';
@@ -202,14 +203,15 @@ function showPerks(run, title, opts = {}) {
   F.pickTitle = title;
   pause(run);
   const el = ui();
-  const sub = F.secondPick ? '✌️ Double Pick: pick one more' : F.doubleNow ? '✌️ Double Pick: pick 2 upgrades for this stage' : 'Pick an upgrade for this stage';
+  const first = firstPick(); // 🎓 a new player's first pick
+  const sub = first ? 'Pick one upgrade. It lasts for the next stage, then you pick again.' : F.secondPick ? '✌️ Double Pick: pick one more' : F.doubleNow ? '✌️ Double Pick: pick 2 upgrades for this stage' : 'Pick an upgrade for this stage';
   el.innerHTML = `<div class="pk-box"><h2>${title}</h2><p class="pk-sub">${sub}</p><div class="pk-cards">${picks.map((k, i) => {
     const p = perk(run, k);
     return `<button class="pk-card${p.ultra ? ' ultra' : p.rare ? ' rare' : p.uncommon ? ' uncommon' : ''}" data-k="${k}">${p.ultra ? '<i class="pk-rare ult">✦ ULTRA RARE</i>' : p.rare ? '<i class="pk-rare">★ RARE</i>' : p.uncommon ? '<i class="pk-rare unc">◆ UNCOMMON</i>' : ''}<span class="pk-ic">${p.icon}</span><b>${p.name}</b><span>${p.desc}</span><kbd>${i + 1}</kbd></button>`;
   }).join('')}</div></div>`;
   el.hidden = false;
   el.querySelectorAll('.pk-card').forEach(b => b.onclick = () => pickPerk(run, b.dataset.k));
-  countdown(run.boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive) ? PICK_TIME_STEER : PICK_TIME, 'Picking one for you in', () => { if (!run.over && run.paused) { const ok = picks.filter(k => !(k === 'chillnext' && !meta.chillAhead)), from = ok.length ? ok : picks; pickPerk(run, from[Math.floor(Math.random() * from.length)]); } }); // (a player's first ⭐ Chill Ahead is never picked for them: they have to tap it)
+  if (!first) countdown(run.boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive) ? PICK_TIME_STEER : PICK_TIME, 'Picking one for you in', () => { if (!run.over && run.paused) { const ok = picks.filter(k => !(k === 'chillnext' && !meta.chillAhead)), from = ok.length ? ok : picks; pickPerk(run, from[Math.floor(Math.random() * from.length)]); } }); // (a player's first ⭐ Chill Ahead is never picked for them: they have to tap it)
   sfx.achievement();
 }
 function pickPerk(run, k) {
@@ -219,6 +221,7 @@ function pickPerk(run, k) {
     F.rerolling = true; showPerks(run, F.pickTitle || 'New cards', F.secondPick ? { cards: choose(run) } : {}); F.rerolling = false;
     return;
   }
+  if (firstPick()) pickedFirst();
   const picked = k;
   const others = [...ui().querySelectorAll('.pk-card')].map(b => b.dataset.k).filter(x => x !== picked && x !== 'reroll');
   if (F.secondPick) F.perks[k] = 1; else F.perks = { [k]: 1 }; // only this stage's upgrades are on

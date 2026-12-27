@@ -16,10 +16,10 @@ function convertOld(s) {
   return s;
 }
 
-function starterDesign() {
+function starterDesign() { // (the ship's wheel is on board, right behind the core)
   const d = [{ c: 6, r: 4, t: 'core' }];
   for (let c = 4; c <= 8; c++) d.push({ c, r: 3, t: 'wood' }, { c, r: 5, t: 'wood' });
-  d.push({ c: 4, r: 4, t: 'wood' }, { c: 5, r: 4, t: 'wood' }, { c: 7, r: 4, t: 'wood' }, { c: 8, r: 4, t: 'wood' }, { c: 9, r: 4, t: 'wood' });
+  d.push({ c: 4, r: 4, t: 'wood' }, { c: 5, r: 4, t: 'helm' }, { c: 7, r: 4, t: 'wood' }, { c: 8, r: 4, t: 'wood' }, { c: 9, r: 4, t: 'wood' });
   return d;
 }
 

@@ -99,6 +99,7 @@ const ease = k => k * k * (3 - 2 * k), busy = () => !document.getElementById('mo
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 function loop(now) {
   if (!on) return; requestAnimationFrame(loop);
+  if (document.body.classList.contains('bfull')) { alone = now; return; } // (the full-screen builder covers it: nothing to paint, and the menus don't fade)
   const quiet = saver() || still.matches; if (now - last < (quiet && !fade ? 1000 : 1000 / (foc > 0 && !quiet ? 30 : FPS)) - 4 || document.hidden) return; const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!awake && now - alone > IDLE) { if (busy()) alone = now; else sleep(true); }
   const to = document.body.classList.contains('bidle') ? 1 : 0; fade = to !== foc; foc = quiet ? to : Math.max(0, Math.min(1, foc + Math.sign(to - foc) * dt / (to ? 1.8 : 0.45)));

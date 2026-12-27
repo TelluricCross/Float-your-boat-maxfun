@@ -1,5 +1,4 @@
 import { bagHTML, wireBag } from '../ui/bag.js';
-import { renderIdle } from '../ui/idlebar.js';
 import { pickScene } from '../ui/riverbg.js';
 import { isSynth } from '../synth-data.js';
 // Build screen: place blocks on the grid around the ship core.
@@ -50,8 +49,9 @@ let peeked = false;
 const SHORT = matchMedia('(max-height:560px)'); // phones sideways: the list is its own scrolling column
 function palHint() {
   const p = $('pal');
-  // about a screen tall (and at least as tall as the boat grid next to it), whatever sits above it (the idle boat banner)
-  if (SHORT.matches && p.offsetParent) { const g = document.querySelector('#v-build .gridcol'); p.style.maxHeight = Math.max(220, innerHeight - 16, g ? g.offsetHeight : 0) + 'px'; } else p.style.maxHeight = '';
+  // about a screen tall (and at least as tall as the boat grid next to it), whatever sits above it
+  if (full) p.style.maxHeight = '';
+  else if (SHORT.matches && p.offsetParent) { const g = document.querySelector('#v-build .gridcol'); p.style.maxHeight = Math.max(220, innerHeight - 16, g ? g.offsetHeight : 0) + 'px'; } else p.style.maxHeight = '';
   const can = p.scrollHeight > p.clientHeight + 8;
   p.classList.toggle('scrolls', can);
   p.classList.toggle('atend', !can || p.scrollTop + p.clientHeight >= p.scrollHeight - 12);
@@ -64,12 +64,82 @@ function palPeek() {
   setTimeout(() => p.scrollTo({ top: 0, behavior: 'smooth' }), 650);
 }
 
+/* ---------- 📱 the full-screen builder (phones) ----------
+   On a phone the Build tab shows your boat up close with a Build button. That (or a tap on the boat) opens the builder
+   over the whole screen: parts on the left, the boat in the middle, tools on the right. It zooms to fit your boat plus
+   a couple of empty squares; pinch to zoom, swipe to move around. On a computer the grid works as it always has. */
+const PHONE = matchMedia('(max-height:560px), (max-width:760px)');
+let full = false, view = null; // view: x, y = the grid square at the top left corner (can be a fraction), z = pixels per square, W, H = its size on screen
+const MAX_Z = 76;
+export const builderOpen = () => full;
+export const usesFullBuilder = () => PHONE.matches;
+export function openBuilder() { if (full || !PHONE.matches) return; full = true; view = null; document.body.classList.add('bfull'); scrollTo(0, 0); renderBuild(); }
+export function closeBuilder() { if (!full) return; full = false; view = null; document.body.classList.remove('bfull', 'bstats'); if ($('v-build').offsetParent || !$('v-build').hidden) renderBuild(); }
+// the part of the grid to show: your boat and a little room around it
+function around(m) {
+  const GW = gridW(), GH = gridH(), D = save.design; if (!D.length) return { a: 0, b: 0, w: GW, h: GH };
+  const cs = D.map(q => q.c), rs = D.map(q => q.r), a = Math.max(0, Math.min(...cs) - m), b = Math.max(0, Math.min(...rs) - m);
+  return { a, b, w: Math.min(GW, Math.max(...cs) + m + 1) - a, h: Math.min(GH, Math.max(...rs) + m + 1) - b };
+}
+const wholeZ = v => Math.min(v.W / gridW(), v.H / gridH());
+function clampView(v) {
+  const GW = gridW(), GH = gridH(); v.z = Math.max(wholeZ(v), Math.min(MAX_Z, v.z));
+  const w = v.W / v.z, h = v.H / v.z;
+  v.x = w >= GW ? (GW - w) / 2 : Math.max(0, Math.min(GW - w, v.x)); v.y = h >= GH ? (GH - h) / 2 : Math.max(0, Math.min(GH - h, v.y));
+  return v;
+}
+function fitView(W, H) {
+  let R = around(2), z = Math.min(W / R.w, H / R.h); if (z < 44) { R = around(1); z = Math.min(W / R.w, H / R.h); }
+  z = Math.min(z, 60); return clampView({ W, H, z, x: R.a + R.w / 2 - W / z / 2, y: R.b + R.h / 2 - H / z / 2 });
+}
+const zoomedOut = () => !view || view.z <= wholeZ(view) * 1.02;
+let gliding = 0;
+function glide(to) { // move smoothly to another view
+  cancelAnimationFrame(gliding); const from = { ...view }, t0 = performance.now();
+  const go = now => { if (!full || !view) return; const k = Math.min(1, (now - t0) / 180), e = k * (2 - k); for (const q of ['x', 'y', 'z']) view[q] = from[q] + (to[q] - from[q]) * e; drawGrid(); if (k < 1) gliding = requestAnimationFrame(go); };
+  gliding = requestAnimationFrame(go);
+}
+// a block placed at the very edge of the view: make room for the next one
+function makeRoom() {
+  if (!full || !view) return; const R = around(1), v = view, e = 0.05;
+  if (R.a >= v.x - e && R.b >= v.y - e && R.a + R.w <= v.x + v.W / v.z + e && R.b + R.h <= v.y + v.H / v.z + e) return;
+  if (v.pinched) return; // (you've zoomed in on something yourself: stay there)
+  glide(fitView(v.W, v.H));
+}
+function drawView() {
+  const bc = canvas(), box = bc.parentElement, cs = getComputedStyle(box), GW = gridW(), GH = gridH();
+  const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); if (W < 20) return;
+  if (full) {
+    const H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); if (H < 20) return;
+    if (!view || Math.abs(view.W - W) > 1 || Math.abs(view.H - H) > 1) view = fitView(W, H);
+  } else { // the Build tab: your boat up close, just to look at
+    const R = around(1), z = Math.min(W / R.w, Math.max(140, innerWidth < 620 ? innerHeight * 0.3 : innerHeight - box.getBoundingClientRect().top - scrollY - 24) / R.h, 56); view = { W: R.w * z, H: R.h * z, z, x: R.a, y: R.b };
+  }
+  const v = view, d = Math.min(2.5, devicePixelRatio || 1), pw = Math.round(v.W * d), ph = Math.round(v.H * d);
+  if (bc.width !== pw || bc.height !== ph) { bc.width = pw; bc.height = ph; }
+  bc.style.width = v.W + 'px'; bc.style.height = v.H + 'px';
+  const g = bc.getContext('2d'), k = v.z / S * d; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, pw, ph); g.setTransform(k, 0, 0, k, -v.x * v.z * d, -v.y * v.z * d);
+  gridAndBoat(g, k, GW, GH);
+  $('tZoomT').textContent = zoomedOut() ? 'My boat' : 'Zoom out';
+}
+// where a grid square is on the screen (for the tutorial's spotlight)
+export function squareRect(c, r, w = 1, h = 1) {
+  const q = canvas().getBoundingClientRect(), whole = !view || !PHONE.matches, z = whole ? q.width / gridW() : view.z, x = whole ? 0 : view.x, y = whole ? 0 : view.y;
+  return new DOMRect(q.left + (c - x) * z, q.top + (r - y) * z, w * z, h * z);
+}
+export function pickTool(t) { tool = t; erasing = false; $('tErase').classList.remove('on'); palTab = 'blocks'; renderPalette(); }
+
 function drawGrid() {
   const GW = gridW(), GH = gridH(), bc = canvas();
+  if (PHONE.matches) return drawView();
+  view = null; bc.style.width = bc.style.height = '';
   // the grid canvas matches the boat size you've bought (40 px per cell)
   if (bc.width !== GW * 40 || bc.height !== GH * 40) { bc.width = GW * 40; bc.height = GH * 40; }
   const g = bc.getContext('2d'), k = bc.width / (GW * S);
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bc.width, bc.height); g.setTransform(k, 0, 0, k, 0, 0);
+  gridAndBoat(g, k, GW, GH);
+}
+function gridAndBoat(g, k, GW, GH) {
   g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1 / k;
   for (let c = 0; c <= GW; c++) { g.beginPath(); g.moveTo(c * S, 0); g.lineTo(c * S, GH * S); g.stroke(); }
   for (let r = 0; r <= GH; r++) { g.beginPath(); g.moveTo(0, r * S); g.lineTo(GW * S, r * S); g.stroke(); }
@@ -115,13 +185,16 @@ function renderStats() {
     ${petCard()}
     <div class="course locked"><span>Stage 1 is River Run. Stages 2&ndash;10 are random every run (10 stages to the treasure).</span></div>
     <button class="big" id="launch" ${cls === 'bad' ? 'disabled' : ''}>Launch!</button>`;
-  $('launch').onclick = () => onLaunch();
+  $('launch').onclick = $('tGo').onclick = () => onLaunch();
+  $('tGo').disabled = cls === 'bad';
+  // on the full-screen builder: how many blocks, and what's wrong (if anything)
+  $('bchip').innerHTML = `<b class="${save.design.length >= maxBlocks() ? 'full' : ''}">🧱 ${save.design.length} / ${maxBlocks()}</b>${cls === 'ok' && !loose ? '' : `<span class="${cls === 'ok' ? 'warn' : cls}">${cls === 'ok' ? `${loose} loose block${loose > 1 ? 's' : ''} will fall off.` : !core ? 'Place your ship core to launch.' : cls === 'bad' ? `Remove ${save.design.length - maxBlocks()} to launch.` : 'Your core is exposed: put blocks around it.'}</span>`}`;
   for (const [id, pid] of [['bpetc0', meta.pets.sel], ['bpetc1', meta.fish?.pet]]) {
     const pc = $(id), p = PET_BY_ID[pid]; if (!pc || !p) continue;
     const g = pc.getContext('2d'); g.clearRect(0, 0, pc.width, pc.height); drawPet(g, p, pc.width / 2, pc.height / 2 + 4, 1.3, 0, { card: true });
   }
   $('bpet0').onclick = () => showScreen('pets');
-  $('bpet1').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click(); // (fish pets are picked in the Fishing tab)
+  $('bpet1').onclick = () => showScreen('fishing'); // (fish pets are picked on the Fishing River page)
   wireBag($('stats'), renderStats);
 }
 // your 2 pet spots: the regular pet (every run but fishing) and the fishing buddy (Fishing River only). Tap one to change it.
@@ -132,11 +205,14 @@ function petCard() {
 }
 
 let palHooked = false;
-function hookPal() { if (palHooked) return; palHooked = true; $('pal').addEventListener('scroll', palHint, { passive: true }); addEventListener('resize', () => $('pal').offsetParent && palHint()); }
+function hookPal() { if (palHooked) return; palHooked = true;
+  addEventListener('resize', () => { if (!$('v-build').hidden) { view = null; renderBuild(); } }); addEventListener('screenshow', e => { if (e.detail !== 'build') closeBuilder(); });
+  $('pal').addEventListener('scroll', palHint, { passive: true }); addEventListener('resize', () => $('pal').offsetParent && palHint()); }
 export function renderBuild() {
+  document.body.classList.toggle('bphone', PHONE.matches); if (full && !PHONE.matches) { full = false; document.body.classList.remove('bfull', 'bstats'); }
   ensureWheels(); hookPal();
   for (let i = 1; i <= 2; i++) document.body.classList.toggle('boat' + i, (save.boatTier || 0) === i); // bigger build area for bigger boats
-  renderPalette(); drawGrid(); renderStats(); renderBlueprints(); renderIdle();
+  renderPalette(); drawGrid(); renderStats(); renderBlueprints();
 }
 
 // Blueprints (Max Fun): 5 slots to save boat designs and load them back later
@@ -165,10 +241,11 @@ function blueprintClick(e) {
   }
   renderBuild();
 }
-function changed() { persist(); renderBuild(); }
+function changed() { persist(); renderBuild(); dispatchEvent(new Event('boatchange')); }
 
 function cellAt(e) {
   const r = canvas().getBoundingClientRect();
+  if (view) return { c: Math.floor(view.x + (e.clientX - r.left) / view.z), r: Math.floor(view.y + (e.clientY - r.top) / view.z) };
   return { c: Math.floor((e.clientX - r.left) / r.width * gridW()), r: Math.floor((e.clientY - r.top) / r.height * gridH()) };
 }
 
@@ -214,11 +291,22 @@ export function initBuild(launch) {
   let hold = null, start = null, before = '';
   const begin = (e, del) => { painting = true; before = JSON.stringify(save.design); paint(e, del); };
   const end = () => { // one Undo step per tap or line, and none if nothing changed
-    clearTimeout(hold); start = null; if (!painting) return; painting = false;
+    clearTimeout(hold); start = null; if (!painting) return; painting = false; makeRoom();
     if (JSON.stringify(save.design) !== before) { undo.push(before); if (undo.length > 60) undo.shift(); }
   };
+  // two fingers: zoom and move; one finger swiping (not held still first): move
+  const fingers = new Map(); let pinch = null, pan = null;
+  const two = () => { const [a, b] = [...fingers.values()], q = bc.getBoundingClientRect(); return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2 - q.left, y: (a.y + b.y) / 2 - q.top }; };
+  const lift = e => { fingers.delete(e.pointerId); pinch = null; pan = null; };
+  bc.addEventListener('click', () => { if (PHONE.matches && !full) openBuilder(); });
+  bc.addEventListener('wheel', e => { if (!full) return; e.preventDefault(); const q = bc.getBoundingClientRect(), px = e.clientX - q.left, py = e.clientY - q.top, v = view, gx = v.x + px / v.z, gy = v.y + py / v.z, z = Math.max(wholeZ(v), Math.min(MAX_Z, v.z * Math.exp(-e.deltaY * 0.002))); view = clampView({ ...v, z, x: gx - px / z, y: gy - py / z, pinched: true }); drawGrid(); }, { passive: false });
   bc.addEventListener('pointerdown', e => {
-    e.preventDefault();
+    if (PHONE.matches && !full) return; // (the boat on the Build tab: a tap opens the builder)
+    e.preventDefault(); cancelAnimationFrame(gliding); document.body.classList.remove('bstats');
+    if (full && e.pointerType !== 'mouse') {
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) { end(); pan = null; const t = two(); pinch = { ...t, z: view.z, gx: view.x + t.x / view.z, gy: view.y + t.y / view.z }; }
+    }
     if (e.pointerType === 'mouse') { try { bc.setPointerCapture(e.pointerId); } catch {} begin(e, e.button === 2); return; }
     if (!e.isPrimary) { end(); return; } // a second finger: not a tap, so place nothing
     try { bc.setPointerCapture(e.pointerId); } catch {}
@@ -226,16 +314,23 @@ export function initBuild(launch) {
     hold = setTimeout(() => { if (start) { begin(start.e, false); flash(erasing ? 'Erasing: drag over the blocks to remove.' : 'Painting: drag to place a line of blocks.'); } }, 350);
   });
   bc.addEventListener('pointermove', e => {
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && fingers.size === 2) { const t = two(), z = Math.max(wholeZ(view), Math.min(MAX_Z, pinch.z * t.d / pinch.d)); view = clampView({ ...view, z, x: pinch.gx - t.x / z, y: pinch.gy - t.y / z, pinched: true }); drawGrid(); return; }
+    if (pan && e.isPrimary) { view = clampView({ ...view, x: pan.vx - (e.clientX - pan.x) / view.z, y: pan.vy - (e.clientY - pan.y) / view.z }); drawGrid(); return; }
     if (painting) { if (e.isPrimary) paint(e, e.buttons === 2); return; }
-    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) { clearTimeout(hold); start = null; } // a swipe: place nothing
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) { clearTimeout(hold); if (full && view) pan = { x: start.x, y: start.y, vx: view.x, vy: view.y }; start = null; } // a swipe: place nothing (it moves the view in the full-screen builder)
   });
-  bc.addEventListener('pointerup', e => { if (!e.isPrimary) return; if (!painting && start) begin(start.e, false); end(); }); // (a quick tap places its block here)
-  bc.addEventListener('pointercancel', end);
+  bc.addEventListener('pointerup', e => { lift(e); if (!e.isPrimary) return; if (!painting && start) begin(start.e, false); end(); }); // (a quick tap places its block here)
+  bc.addEventListener('pointercancel', e => { lift(e); end(); });
   bc.addEventListener('contextmenu', e => e.preventDefault());
   $('bps').addEventListener('click', blueprintClick);
   $('tErase').onclick = () => { erasing = !erasing; $('tErase').classList.toggle('on', erasing); renderPalette(); };
   // (Undo never brings back blocks you no longer have, e.g. ones used up in the Synthesizer since)
   $('tView').onclick = pickScene;
+  $('tEdit').onclick = openBuilder; $('tDone').onclick = closeBuilder;
+  $('tStats').onclick = () => document.body.classList.toggle('bstats');
+  $('tZoom').onclick = () => { if (!view) return; const v = view; if (zoomedOut()) glide(fitView(v.W, v.H)); else glide(clampView({ ...v, z: 0 })); view.pinched = false; };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.querySelector('.tut')) closeBuilder(); });
   $('tUndo').onclick = () => { if (undo.length) { save.design = JSON.parse(undo.pop()); fitDesignToInv(); changed(); } };
   $('tClear').onclick = () => { undo.push(JSON.stringify(save.design)); save.design = save.design.filter(b => b.t === CORE); changed(); };
 }

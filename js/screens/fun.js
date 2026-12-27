@@ -156,7 +156,7 @@ export function renderLaunch() {
   $('launchbox').innerHTML = `<div class="fgrid">${resume}${diff}${consc}${river}${eventc}${mapc}${daily}${endless}${buildr}${fishr}</div>`;
   if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; }
   wireBag($('launchbox'), renderLaunch);
-  $('goFishTab').onclick = () => document.querySelector('#tabs [data-tab="fishing"]')?.click();
+  $('goFishTab').onclick = () => showScreen('fishing');
   $('playRiver').onclick = () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({}); };
   $('goMap').onclick = () => showScreen('map');
   $('playEvent').onclick = () => { if (!boatOk()) { $('eventMsg').textContent = FIX(); return; } launch({ event: E.id }); };
