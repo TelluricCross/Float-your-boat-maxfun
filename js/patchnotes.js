@@ -4,6 +4,7 @@ export const PATCH_NOTES = [
   { v: '10.4', date: 'Dec 26, 2026', notes: [
     '🎯 Next goal: a card on the Build tab always shows one thing to aim for, and how close you are.',
     '✨ Build it for me: one tap builds a good boat from the blocks you own. Undo brings your old boat back.',
+    '✕ Every menu now has an X in its top corner that stays there while you scroll, so you never have to hunt for the way out.',
     '🚀 A simpler Launch page: the River, today\'s special, and everything else under More ways to sail.',
     '🐚 Pearls and Tackle Boxes are gone. Your Pearls are now gold, and fish from the Fishing River go to your harbor\'s store. Fishing looks and fish pets are gifts for harbor levels.',
     '🔓 New games open up one thing at a time. If you\'ve already been playing, you keep everything.',
@@ -292,7 +293,7 @@ export function patchNotesHtml() {
   return `<h2>📜 Patch notes</h2><div class="patchlist">${PATCH_NOTES.map((p, i) => `<section class="patch${i ? '' : ' newest'}">
     <h3>${p.v === 'Earlier' ? 'Earlier updates' : 'Version ' + esc(p.v)}${i ? '' : ' <em>Latest</em>'}${p.date ? ` <small>${esc(p.date)}</small>` : ''}</h3>
     <ul>${p.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>`).join('')}</div>
-    <button class="big" id="patchClose">Close</button>`;
+    <button data-close id="patchClose">Close</button>`;
 }
 
 import { openModal, closeModal } from './ui/shell.js';

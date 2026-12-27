@@ -332,7 +332,7 @@ export function initBuild(launch) {
   $('tErase').onclick = () => { erasing = !erasing; $('tErase').classList.toggle('on', erasing); renderPalette(); };
   // (Undo never brings back blocks you no longer have, e.g. ones used up in the Synthesizer since)
   $('tView').onclick = pickScene;
-  $('tEdit').onclick = openBuilder; $('tDone').onclick = closeBuilder;
+  $('tEdit').onclick = openBuilder; $('tDone').onclick = () => (document.body.classList.contains('bstats') ? document.body.classList.remove('bstats') : closeBuilder()); // ✕ (closes the Stats drawer first)
   $('tStats').onclick = () => document.body.classList.toggle('bstats');
   $('tZoom').onclick = () => { if (!view) return; const v = view; if (zoomedOut()) glide(fitView(v.W, v.H)); else glide(clampView({ ...v, z: 0 })); view.pinched = false; };
   addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.querySelector('.tut')) closeBuilder(); });

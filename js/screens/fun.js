@@ -79,7 +79,7 @@ let rival = null, rivalDay = ''; // the ghost picked for your next Daily River r
 export function openRivals() {
   openModal(`<div class="rivals"><h2>👻 Race a ghost</h2><p class="info">Everyone's best run on today's Daily River. Beat a player's distance for <b>${PRIZE} gold</b> (up to ${PRIZES_A_DAY} players a day). Tap ⭐ to keep your friends at the top.</p>
     ${lbName() ? '' : '<p class="note">Pick a name in 🏆 Captain\'s Log → Ranks to put your own ghost up for others.</p>'}
-    <div class="rlist" id="rvList"><p class="info">Looking for ghosts…</p></div><button class="big" id="rvX">Close</button></div>`);
+    <div class="rlist" id="rvList"><p class="info">Looking for ghosts…</p></div><button data-close id="rvX">Close</button></div>`);
   const close = () => { closeModal(); if (currentScreen() === 'launch') renderLaunch(); }; $('rvX').onclick = close;
   const beat = new Set(rivalState().beat); raceList().then(L => { const box = $('rvList'); if (!box) return;
     const draw = () => { box.innerHTML = `<div class="rv${rival ? '' : ' on'}"><button class="rvgo" data-i="-1"><b>Your own best</b><span>${dailyBest() ? fmt(dailyBest()) + ' m' : 'none yet today'}</span></button></div>` + (L.length ? L.map((e, i) => `<div class="rv${rival?.id === e.id ? ' on' : ''}"><button class="rvstar${isFriend(e.id) ? ' on' : ''}" data-f="${i}" aria-label="Friend" aria-pressed="${isFriend(e.id)}">★</button><button class="rvgo" data-i="${i}"><b>${esc(e.name)}${beat.has(e.id) ? ' ✓' : ''}</b><span>${fmt(e.score)} m</span></button></div>`).join('') : '<p class="info">Nobody else has sailed today\'s river yet. Yours could be the ghost to beat!</p>'); }; draw();
@@ -209,7 +209,7 @@ function openPreview(k, id) {
   const ids = Object.keys(COSMETICS[k]), c = COSMETICS[k][id], i = ids.indexOf(id), go = d => openPreview(k, ids[(i + d + ids.length) % ids.length]);
   openModal(`<div class="cpv"><h2>${c.wheel ? '✨ ' : ''}${c.name}</h2><div class="cpvs"><button class="cpva" id="cpPrev" aria-label="Previous">‹</button><canvas id="cpBig" aria-label="Your boat with ${c.name}"></canvas><button class="cpva" id="cpNext" aria-label="Next">›</button></div>
     <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.boss ? ` &middot; ${meta.book.bosses[c.boss] ? 'Beaten ' + meta.book.bosses[c.boss] + ' time' + (meta.book.bosses[c.boss] === 1 ? '' : 's') : 'Beat the ' + BOSSES[c.boss] + ' to win it'}` : c.event ? ' &middot; Only from a 📅 Weekly event' : c.fish ? ` &middot; A gift for reaching ⚓ harbor level ${giftLevel(id)}` : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
-    <div class="cpvb">${cosBtn(k, id)}<button class="tb" id="cpClose">Close</button></div></div>`);
+    <div class="cpvb">${cosBtn(k, id)}<button data-close id="cpClose">Close</button></div></div>`);
   playBig($('cpBig'), k, id); $('cpPrev').onclick = () => go(-1); $('cpNext').onclick = () => go(1); $('cpClose').onclick = closeModal;
   const b = document.querySelector('.cpvb .cb'); if (b) b.onclick = () => { const earned = useCos(b, true); if (earned.length) showEarned(earned); else openPreview(k, id); };
   let x0 = null; const cv = $('cpBig'); cv.onpointerdown = e => { x0 = e.clientX; }; cv.onpointerup = e => { const dx = e.clientX - (x0 ?? e.clientX); x0 = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }; // swipe
@@ -228,7 +228,8 @@ function openPixelEditor() {
     <p class="small">Tap or drag over your boat's blocks to paint them. The paint shows on your boat during runs (the core keeps its colour).</p>
     <div class="pxgrid" id="pxg" style="grid-template-columns:repeat(${W},var(--px));--px:${size}px">${cells.join('')}</div>
     <div class="pxpal" id="pxp">${PX_COLS.map((c, i) => `<button data-c="${c}" class="${i ? '' : 'on'}" style="background:${c}" aria-label="${c}"></button>`).join('')}<button data-c="" class="erase" aria-label="Eraser"></button></div>
-    <div class="pxrow"><button class="tb" id="pxFill">Fill all</button><button class="tb" id="pxClear">Clear all</button><button class="big" id="pxDone">Save</button></div></div>`);
+    <div class="pxrow"><button class="tb" id="pxFill">Fill all</button><button class="tb" id="pxClear">Clear all</button><button class="big" id="pxDone">Save</button><button data-close id="pxX"></button></div></div>`);
+  const was = JSON.stringify(pix); $('pxX').onclick = () => (JSON.stringify(pix) === was ? closeModal() : $('pxDone').click()); // ✕ keeps what you painted
   const grid = $('pxg');
   const paintCell = el => { if (!el || !el.classList.contains('b') || el.classList.contains('core')) return; const k = el.dataset.k; if (col) { pix[k] = col; el.style.background = col; } else { delete pix[k]; el.style.background = ''; } };
   let down = false;
@@ -267,7 +268,7 @@ function openWheel() {
   const n = WHEEL.length;
   openModal(`<div class="wheelbox"><div class="wheelwrap"><div class="wpointer">▼</div><canvas class="wheel" id="wheel" width="520" height="520" style="transform:rotate(${wheelTurn}deg)"></canvas></div>
     <div class="wside"><h2>🎡 Reward Wheel</h2><p id="wheelMsg" class="wmsg">Spins: <b>${meta.wheel.spins}</b></p>
-    <button class="big" id="wSpin" ${meta.wheel.spins ? '' : 'disabled'}>Spin!</button><button class="big" id="wClose">Close</button></div></div>`);
+    <button class="big" id="wSpin" ${meta.wheel.spins ? '' : 'disabled'}>Spin!</button><button data-close id="wClose">Close</button></div></div>`);
   drawWheel($('wheel'));
   $('wClose').onclick = () => { closeModal(); renderFun(); };
   $('wSpin').onclick = () => {

@@ -1114,9 +1114,8 @@ body.bfull #v-build .msg:empty{display:none}
 body.bfull #v-build .tools{grid-column:3;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:space-between;margin:0}
 body.bfull .tools .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;padding:2px;font-size:11px;line-height:1.1}
 body.bfull .tools .ti{display:block;font-style:normal;font-size:20px;line-height:1.1}
-body.bfull .tools #tDone,body.bfull .tools #tGo,body.bfull .tools #tClear,body.bfull .tools #tAuto{grid-column:1/-1}
+body.bfull .tools #tGo,body.bfull .tools #tClear,body.bfull .tools #tAuto{grid-column:1/-1}
 body.bfull .tools #tAuto{min-height:40px;font-size:13px;background:linear-gradient(160deg,#6a4ad8,#b04ac8);color:#fff;border-color:#e0c8ff}
-body.bfull .tools #tDone{font:400 18px "Lilita One",Nunito,sans-serif}
 body.bfull .tools #tClear{min-height:34px;font-size:12px}
 body.bfull .tools #tGo{min-height:58px;font-size:20px}
 body.bstats #tStats{border-color:var(--gold)}
@@ -1139,12 +1138,13 @@ body.bfull .stats .big{display:none}
 @media (max-width:619px){
   body.bfull #v-build .bwrap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,30vh)}
   body.bfull #v-build .gbox,body.bfull #v-build .msg,body.bfull.bstats #v-build .stats{grid-column:1}
-  body.bfull #v-build .tools{grid-column:1;grid-row:2;grid-template-columns:repeat(5,1fr)}
-  body.bfull .tools #tDone,body.bfull .tools #tGo,body.bfull .tools #tClear{grid-column:auto;min-height:50px;font-size:13px}
+  body.bfull #v-build .tools{grid-column:1;grid-row:2;grid-template-columns:repeat(4,1fr);padding-top:0}
+  body.bfull .front{right:60px}
+  body.bfull .tools #tGo,body.bfull .tools #tClear{grid-column:auto;min-height:50px;font-size:13px}
   body.bfull .tools #tAuto{order:9;grid-column:1/-1}
   body.bfull #v-build .pal{grid-column:1;grid-row:3;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
   body.bfull .tools #tClear{display:none}
-  body.bfull .tools #tDone{order:9}body.bfull .tools #tGo{order:10;grid-column:1/-1;font-size:20px}
+  body.bfull .tools #tGo{order:10;grid-column:1/-1;font-size:20px}
 }
 
 /* 🎓 the first-sail tutorial and ❓ Help */
@@ -1214,3 +1214,25 @@ body.dockopen .mc{max-width:640px;padding:12px 16px}.dktabs{display:flex;gap:5px
 .special{position:relative;border-color:#ffd23a!important}.special::before{content:"Today's special";position:absolute;right:12px;top:-11px;background:#ffd23a;color:#3a2300;font:800 12px Nunito,sans-serif;border-radius:9px;padding:2px 10px}
 .morec{padding:10px 12px}.morebtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px}.morebtn b{background:rgba(0,0,0,.35);border-radius:9px;padding:0 9px;font-size:14px}
 .ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}.way{display:flex;align-items:center;gap:10px;text-align:left;line-height:1.2}.way i{font-style:normal;font-size:24px}.way b,.way small{display:block}.way small{font-size:12px;color:var(--mute)}.way.on{border-color:var(--gold)}
+
+/* ✕ the one way to close a menu: always in the top right corner, outside the part that scrolls */
+.mx{position:absolute;top:-9px;right:-9px;z-index:5;width:48px;height:48px;display:grid;place-items:center;padding:0;border:3px solid #ffe9b0;border-radius:14px;background:linear-gradient(#f2664a,#b52a1c);color:#fff8e6;font:900 24px/1 Nunito,sans-serif;text-shadow:0 2px 0 rgba(80,10,0,.6);box-shadow:0 3px 0 #6a140a,0 6px 14px rgba(0,0,0,.5);cursor:pointer;touch-action:manipulation}
+.mx:active{transform:translateY(2px);box-shadow:0 1px 0 #6a140a}
+.mc [data-close]{display:none!important}
+.modal{padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.mbox{position:relative;display:grid;justify-self:center;width:100%;max-width:520px;min-width:0}.mbox:has(.cpv){max-width:720px}body.dockopen .mbox{max-width:640px}
+.mc{max-width:none!important;max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.mc>h2:first-child,.mc>div:first-child>h2:first-child,.dktabs{padding-right:30px}
+.mbox:has(#wClose:disabled) .mx{opacity:.45}
+.sndwrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60}.sndwrap .sndpanel{position:static;transform:none;z-index:auto}
+.sndpanel{max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.pausebox .mx{top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}
+body.bfull #tDone{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px))}
+@media (min-width:620px){body.bfull #v-build .tools{padding-top:54px}}
+#dkx{top:calc(7px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px))}.dkchips{right:calc(64px + env(safe-area-inset-right,0px))}
+.dkask .mx{top:-20px;right:-20px}.dkask p{margin:0 14px 8px}.dkask div:empty{display:none}
+body:not(.bfull) #tDone{display:none}
+.modal{z-index:46} /* above the "turn your phone" bar, so the end of a long menu isn't under it */
+.rgtop h2{padding-right:22px}.qbar.big{min-height:0;padding:0;box-shadow:none;background:rgba(0,0,0,.4)}
+@media (max-width:700px){.dkask .mx{top:-24px;right:-4px}}
+@media (max-width:480px){.sndpanel .vrow{display:flex;flex-wrap:wrap}.sndpanel .vrow>*{flex:none}.sndpanel .vrow input{flex:1 1 90px;width:auto;min-width:0}.sndpanel .vrow .sndt+.vnote{flex:1 1 100%}.sndpanel .vrow:has(#capSpeed) .vl{flex:1 1 100%}}

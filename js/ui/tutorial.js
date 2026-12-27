@@ -27,7 +27,7 @@ const STEER_HTML = '<p class="tut-side"><button class="tb tut-steer" data-side="
 const TOURS = {
   build: [
     { target: '#bc', title: 'Your boat', text: 'Your boat, seen from above (the front faces right). The glowing piece is the <b>ship core</b>: if it breaks, the run is over. Tap a square to place a block. To fill a line, hold still for a moment, then drag.', builder: true },
-    { id: 'build-full103', added: '10.3', phone: true, builder: true, target: '#bc', title: '📱 Bigger builder', text: 'Building now fills the whole screen. <b>Pinch</b> to zoom and <b>swipe</b> to move around. The parts are on the side, <b>Stats</b> opens your numbers, and <b>Done</b> takes you back.' },
+    { id: 'build-full103', added: '10.3', phone: true, builder: true, target: '#bc', title: '📱 Bigger builder', text: 'Building now fills the whole screen. <b>Pinch</b> to zoom and <b>swipe</b> to move around. The parts are on the side, <b>Stats</b> opens your numbers, and the <b>✕</b> in the corner takes you back.' },
     { target: '#pal', title: 'Your blocks', text: 'Pick a block here, then tap the grid. Blocks are <b>never used up</b>: the number is how many you can place. <b>✨ Shiny</b> blocks are rare, tougher versions. <b>Active</b> blocks get a button during a run and need an active slot.', builder: true },
     { title: '🛡️ Protect your core', text: 'Obstacles hit the blocks on the outside; the ones inside only feel 25% splash. Your core takes <b>no damage at all</b> while it has a block on all <b>4 sides</b>. Put tough blocks (iron, steel) at the front.', html: CORE_HTML },
     { target: '#stats', title: 'Boat stats', text: 'Health, weight and more. Metal is tough but heavy (slower); wood is weak but floats. The <b>🌴 Chill</b> and <b>💰 Treasure</b> rows show how much your map-upgrade blocks boost those stages.' },
@@ -228,7 +228,7 @@ export function showHelp() {
   const here = currentScreen(), names = Object.keys(TOPICS).filter(screenOpen).sort((a, b) => (b === here) - (a === here));
   openModal(`<h2>❓ Help</h2><button class="big" id="hTut">▶ Play the tutorial</button><p class="small helpq">Or pick something to read about:</p>
     <div class="helpt">${names.map(n => `<button class="tb${n === here ? ' here' : ''}" data-topic="${n}">${TOPICS[n]}${fresh(n).length ? '<em>New</em>' : ''}</button>`).join('')}</div>
-    <button class="tb" id="hClose">Close</button>`);
+    <button data-close id="hClose">Close</button>`);
   const mc = document.getElementById('mc'); mc.scrollTop = 0;
   document.getElementById('hTut').onclick = () => { closeModal(); startTutorial(); };
   document.getElementById('hClose').onclick = closeModal;

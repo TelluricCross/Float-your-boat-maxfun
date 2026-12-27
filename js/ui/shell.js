@@ -39,15 +39,24 @@ export function updateTopBar() {
   $('best').textContent = fmt(save.best) + ' m';
 }
 
+// Every pop-up has an ✕ in its corner that stays put while the pop-up scrolls. It does what the pop-up's own closing button does:
+//   data-close  a button that only closes: the ✕ replaces it, so it's never shown
+//   data-x      a button to keep that the ✕ stands for ("Not now", "Keep them"); without either, it's the one with id mOk
+const closer = () => $('mc').querySelector('[data-close]') || $('mc').querySelector('[data-x]') || $('mc').querySelector('#mOk');
 export function openModal(html) {
   $('mc').innerHTML = html;
   paintIcons($('mc'));
-  $('modal').hidden = false;
+  $('modal').hidden = false; $('mX').hidden = !closer();
   $('mc').querySelector('button')?.focus();
 }
 export function closeModal() { $('modal').hidden = true; }
 
 export function initShell() {
+  $('mX').onclick = () => closer()?.click();
+  addEventListener('keydown', e => { // Esc closes the top one too
+    if (e.key !== 'Escape' || document.querySelector('.tut')) return; const b = !$('sndpanel').hidden ? $('sndClose') : !$('modal').hidden ? $('mX') : null;
+    if (b) { e.stopImmediatePropagation(); if (!b.hidden) b.click(); }
+  }, true);
   $('tabs').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b) showScreen(last[b.dataset.tab] || GROUPS[b.dataset.tab].find(screenOpen));

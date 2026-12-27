@@ -113,7 +113,7 @@ function setPause(on) {
   try { if (on) A.ctx?.suspend(); else if (!document.hidden) A.ctx?.resume(); } catch {}
 }
 $('kPause').onclick = e => { e.preventDefault(); e.stopPropagation(); setPause(true); };
-$('pResume').onclick = () => setPause(false);
+$('pResume').onclick = $('pX').onclick = () => setPause(false);
 // End run asks "Are you sure?" first (the game is paused while it asks)
 function askQuit() { if (!runActive()) return quitRun(); setPause(true); $('pMain').hidden = true; $('pSure').hidden = false; }
 $('pQuit').onclick = askQuit;
@@ -135,8 +135,9 @@ export function offerResume(onDone) {
   const when = mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
   openModal(`<h2>⏯ Return to your run?</h2><p>You left a <b>${I.mode || 'run'}</b> going ${when}: stage ${(I.si ?? 0) + 1} (${I.stage || ''}), ${(I.dist || 0).toLocaleString()} m, ${I.mode === 'Fishing River' ? `🐟 ${I.fishN || 0} fish` : `🪙 ${(I.gold || 0).toLocaleString()} picked up`}.</p>
     <p class="small">If you don't go back, the run ends and you get paid for how far you got.</p>
-    <button class="big" id="rYes">▶ Return to my run</button><button class="tb danger" id="rNo" style="margin-top:8px;width:100%">End the run</button>`);
+    <button class="big" id="rYes">▶ Return to my run</button><button class="tb danger" id="rNo" style="margin-top:8px;width:100%">End the run</button><button data-close id="rLater"></button>`);
   $('rYes').onclick = () => { closeModal(); goFull(); if (!resumeRun(d)) { clearRunSave(); onDone?.(); } };
+  $('rLater').onclick = () => { closeModal(); onDone?.(); }; // ✕ decides nothing: the run stays saved (Resume run on the Launch tab)
   $('rNo').onclick = () => { closeModal(); if (!resumeRun(d, true)) clearRunSave(); onDone?.(); };
   return true;
 }
@@ -296,7 +297,7 @@ function askName() {
     const m = document.getElementById('modal'); if (m && !m.hidden) return setTimeout(tryIt, 600); // after the daily streak pop-up
     openModal(`<h2>🏆 What's your name, Captain?</h2><p>It goes on the online leaderboards in <b>Ranks</b>. You can change it any time.</p>
       <form id="nameAsk"><input id="nameAskIn" maxlength="16" placeholder="Your name" autocomplete="off" style="font-size:20px;padding:8px;width:100%;box-sizing:border-box"><p class="msg" id="nameAskMsg"></p>
-      <button class="big">Save</button> <button type="button" class="big" id="nameLater">Not now</button></form>`);
+      <button class="big">Save</button> <button type="button" class="big" id="nameLater" data-x>Not now</button></form>`);
     setTimeout(() => document.getElementById('nameAskIn')?.focus(), 50);
     document.getElementById('nameLater').onclick = closeModal;
     document.getElementById('nameAsk').onsubmit = e => {

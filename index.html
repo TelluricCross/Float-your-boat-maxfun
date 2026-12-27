@@ -42,7 +42,7 @@
     <div class="gridcol">
       <div class="gbox"><canvas id="bc" width="560" height="360" aria-label="Boat build grid"></canvas><span class="front">Front &rarr;</span><div class="bchip" id="bchip"></div></div>
       <div class="tools">
-        <button class="tb fo" id="tDone">&#10003; Done</button>
+        <button class="mx fo" id="tDone" aria-label="Close the builder">&#10005;</button>
         <button class="tb po" id="tEdit">&#128296; Build your boat</button>
         <button class="tb" id="tErase"><i class="ti">&#129533;</i>Eraser</button>
         <button class="tb" id="tUndo"><i class="ti">&#8630;</i>Undo</button>
@@ -66,7 +66,7 @@
 </section>
 
 <section class="dkscreen" id="v-dock" hidden>
-  <div class="dkview" id="dkview"><canvas id="dkc" aria-label="Your harbor"></canvas><div class="dkchips" id="dkchips"></div>
+  <div class="dkview" id="dkview"><canvas id="dkc" aria-label="Your harbor"></canvas><div class="dkchips" id="dkchips"></div><button class="mx" id="dkx" aria-label="Close">&#10005;</button>
     <div class="dkhint" id="dkhint" hidden></div><div class="dknews" id="dknews" hidden></div><div class="dkask" id="dkask" hidden></div></div>
   <div class="dkbar" id="dkbar"></div>
 </section>
@@ -133,7 +133,7 @@
 </section>
 </main>
 
-<div class="sndpanel" id="sndpanel" hidden role="dialog" aria-label="Settings">
+<div class="sndwrap" id="sndpanel" hidden role="dialog" aria-label="Settings"><button class="mx" id="sndClose" aria-label="Close Settings">&#10005;</button><div class="sndpanel">
   <h3>Settings</h3>
   <div class="vrow"><span class="vl">&#9835; Music</span><button class="sndt" data-snd="music">On</button>
     <input type="range" id="volMusic" min="0" max="100" step="5" aria-label="Music volume"><b id="volMusicN">100%</b></div>
@@ -155,7 +155,6 @@
   <button class="vdone" id="patchBtn">&#128220; Patch notes</button>
   <button class="vdone" id="tutAgain">&#10067; Play the tutorial</button>
   <a class="vdone privlink" href="privacy.html" target="_blank" rel="noopener">&#128274; Privacy policy</a>
-  <button class="vdone" id="sndClose">Done</button>
   <p class="vernote" id="verLine"></p>
   <div class="resetbox">
     <button class="resetb" id="resetAsk">Reset game&hellip;</button>
@@ -164,7 +163,7 @@
       <div class="resetbtns"><button class="resetb danger" id="resetYes">Reset everything</button><button class="resetb" id="resetNo">Keep my progress</button></div>
     </div>
   </div>
-</div>
+</div></div>
 
 <div class="rotate" id="rotate" hidden role="alertdialog" aria-label="Turn your phone sideways">
   <div class="rot-phone"><span></span></div>
@@ -172,6 +171,7 @@
   <p>Float Your Boat plays in landscape. The game is paused until you rotate your phone.</p>
 </div>
 <div class="pausebox" id="pausebox" hidden role="dialog" aria-label="Paused">
+  <button class="mx" id="pX" aria-label="Back to the run">&#10005;</button>
   <div id="pMain"><h2>Paused</h2>
   <div class="row"><button class="tb" id="pResume">&#9654; Resume</button><button class="tb danger" id="pQuit">End run</button></div>
   <div class="row"><button class="tb" id="pPhoto">&#128247; Take a photo</button><button class="tb" data-sndpanel>&#9881; Settings</button></div>
@@ -182,7 +182,7 @@
   <div class="row"><button class="tb" id="pNo">&#9654; Keep sailing</button><button class="tb danger" id="pYes">Yes, end run</button></div></div>
 </div>
 <div class="rotbar" id="rotbar" hidden>&#8635; Best played with your phone sideways (landscape)</div>
-<div class="modal" id="modal" hidden><div class="mc" id="mc"></div></div>
+<div class="modal" id="modal" hidden><div class="mbox"><div class="mc" id="mc"></div><button class="mx" id="mX" aria-label="Close">&#10005;</button></div></div>
 
 <script type="module" src="js/main.js"></script>
 </body>

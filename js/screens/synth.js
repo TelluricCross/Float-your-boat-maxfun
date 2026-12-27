@@ -85,7 +85,7 @@ function picker(slot) {
   openModal(`<h2>Pick the ${slot === 'base' ? 'base' : 'trait'} block</h2>
     <p class="synd">${slot === 'base' ? 'The base sets the shape and main stats. Basic, active, shiny or synthesized (up to Gen II) blocks.' : 'The trait adds its special power. Basic blocks only (not active or synthesized ones).'}</p>
     <div class="synpick">${mine.map(t => `<button class="pb" data-pickt="${t}">${ico(t)}<span class="txt"><span class="nm">${name(t)}</span><span class="ct">${owned(t)} owned${slot === 'trait' && TRAITS[t.replace(/^shiny_/, '')] ? ' · ' + TRAITS[t.replace(/^shiny_/, '')].adj : ''}</span></span></button>`).join('') || '<p>You don\'t have any blocks for this slot.</p>'}</div>
-    <button class="tb" id="mOk">Cancel</button>`);
+    <button data-close id="mOk">Cancel</button>`);
   paintIcons($('modal'));
   $('mOk').onclick = closeModal;
   $('modal').querySelectorAll('[data-pickt]').forEach(b => b.onclick = () => { pick[slot] = b.dataset.pickt; pick.drop = -1; closeModal(); renderSynth(); });

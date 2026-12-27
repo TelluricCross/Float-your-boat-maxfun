@@ -95,7 +95,7 @@ export function pickScene() {
 }
 
 let canBlur = true, on = false, last = 0, calm = 0, alone = 0, fade = 0;
-const ease = k => k * k * (3 - 2 * k), busy = () => !document.getElementById('modal').hidden || !!document.querySelector('.tut,.sndpanel:not([hidden])');
+const ease = k => k * k * (3 - 2 * k), busy = () => !document.getElementById('modal').hidden || !!document.querySelector('.tut,.sndwrap:not([hidden])');
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 function loop(now) {
   if (!on) return; requestAnimationFrame(loop);

@@ -44,7 +44,7 @@ export function showBackup() {
     <div class="bkrow"><button class="vdone" id="bkPaste">📥 Paste</button><button class="vdone" id="bkPick">📂 Open a save file</button><input type="file" id="bkFileIn" accept=".txt,text/plain" hidden></div>
     <div id="bkCheck"></div>
     <p class="bknote">Restoring replaces everything on the phone you restore on. Photos stay on the old phone.</p>
-    <button class="vdone" id="bkClose">Done</button></div>`);
+    <button data-close id="bkClose">Done</button></div>`);
   const $ = id => document.getElementById(id), out = msg => { $('bkOut').textContent = msg; };
   let code = null; const get = async () => code || (code = await makeCode());
   $('bkClose').onclick = closeModal;

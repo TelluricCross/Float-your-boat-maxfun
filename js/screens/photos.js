@@ -32,7 +32,7 @@ async function openPhoto(id) {
       <button class="tb pv-save">⬇ Save to phone</button>
       ${canShare(p) ? '<button class="tb pv-share">Share…</button>' : ''}
       <button class="tb pv-del danger">🗑 Delete</button>
-      <button class="tb pv-close">Close</button>
+      <button data-close class="pv-close">Close</button>
     </div></div>`);
   const mc = $('mc');
   mc.querySelector('.pv-save').onclick = () => { downloadPhoto(p); mc.querySelector('.pv-save').textContent = '✓ Saved to Downloads'; };
