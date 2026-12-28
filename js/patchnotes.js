@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '12.2', date: 'Dec 28, 2026', notes: [
+    '❓ New How it works pages for the Deep Sea Diner: orders, pearls and trading fish, in three short cards. Find them in ❓ Help, on the diner\'s first card, or with the ? button at the surface.',
+  ] },
   { v: '12.1', date: 'Dec 28, 2026', notes: [
     '🐟 Trade fish for block packs! In the Deep Sea Diner\'s Packs tab, every pack you\'ve opened by sailing now has a price in fish too. Two trades a day, one of each pack.',
     '🏆 Fixed: achievement counts from the diner, like orders filled, could be lost if you closed the game soon after.',
