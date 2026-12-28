@@ -3,6 +3,7 @@
 import { savedRun, resumeRun, clearRunSave } from '../game/engine.js';
 import { bagHTML, wireBag, bagLine } from '../ui/bag.js';
 import { CONSUMABLES, CONS_BY_ID, ownedCons, selected as selectedCons, toggleSel, MAX_PER_RUN } from '../consumables.js';
+import { FISH_RIVER } from '../off.js';
 import { THEMES, PARTS, CORE, buildCourse } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, maxBlocks } from '../save.js';
@@ -155,7 +156,7 @@ export function renderLaunch() {
   const resume = sv ? `<div class="fcard resumec"><h2>⏯ Your saved run</h2><p class="small"><b>${I.mode || 'Run'}</b>: stage ${(I.si ?? 0) + 1} (${I.stage || ''}), ${(I.dist || 0).toLocaleString()} m, ${I.mode === 'Fishing River' ? `🐟 ${I.fishN || 0} fish` : `🪙 ${(I.gold || 0).toLocaleString()} picked up`}.</p>
     <button class="big" id="resumeRun">▶ Resume run</button><button class="tb danger" id="endSaved" style="margin-top:6px;width:100%">End it (get paid for how far you got)</button></div>` : '';
   const WAYS = { daily: ['daily', '🌊', 'Daily River', 'Same course for everyone', daily], event: ['event', E.icon, E.name, 'This week\'s event', eventc], map: ['map', '🗺️', 'World map', '12 regions, 12 bosses', mapc],
-    endless: ['endless', '♾', 'Endless River', 'Until your boat sinks', endless], build: ['endless', '🧱', 'Build-as-You-Go', 'Start with just a core', buildr], fish: ['harbor', '🎣', 'Fishing River', 'Catch fish instead of coins', fishr] };
+    endless: ['endless', '♾', 'Endless River', 'Until your boat sinks', endless], build: ['endless', '🧱', 'Build-as-You-Go', 'Start with just a core', buildr], ...(FISH_RIVER && { fish: ['harbor', '🎣', 'Fishing River', 'Catch fish instead of coins', fishr] }) };
   const ways = Object.keys(WAYS).filter(k => isOpen(WAYS[k][0])), want = SPECIAL[new Date().getDay()], special = ways.includes(want) ? want : ways.includes('daily') ? 'daily' : '', rest = ways.filter(k => k !== special);
   if (!rest.includes(way)) way = '';
   const moreBox = rest.length ? `<div class="fcard morec"><button class="tb morebtn" id="moreBtn" aria-expanded="${more}">⛵ More ways to sail <b>${rest.length}</b><span>${more ? '▴' : '▾'}</span></button>

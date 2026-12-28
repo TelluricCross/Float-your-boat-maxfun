@@ -83,7 +83,7 @@ export function size(f) { const u = (Math.random() + Math.random() + Math.random
 /* ---------- fishing looks and fish pets (they come out of the diner's prize boxes: diner/game.js) ---------- */
 const PET = { fp_puffer: 'Puffer', fp_sword: 'Swordfish', fp_koi: 'Golden Koi' }, cosName = id => { for (const k in COSMETICS) if (COSMETICS[k][id]) return COSMETICS[k][id].name; return id; };
 const ownGift = id => (PET[id] ? meta.fish.pets : meta.cos.owned).includes(id);
-export const giftName = id => (PET[id] ? `🐠 ${PET[id]}, a fishing buddy` : `🎨 ${cosName(id)}`);
+export const giftName = id => (PET[id] ? `🐠 ${PET[id]}, a diving buddy` : `🎨 ${cosName(id)}`);
 function give(L) { const out = L.filter(id => !ownGift(id)); for (const id of out) { (PET[id] ? meta.fish.pets : meta.cos.owned).push(id); if (PET[id] && !meta.fish.pet) meta.fish.pet = id; } if (out.length) saveMeta(); return out; }
 
 /* ---------- the old harbor ---------- */

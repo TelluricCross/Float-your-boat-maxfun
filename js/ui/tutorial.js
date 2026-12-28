@@ -9,6 +9,7 @@ import { coachNext } from '../game/coach.js';
 import { screenOpen } from '../unlocks.js';
 import { seen, markSeen, FIRST } from './seen.js';
 import { dinerHelp } from '../screens/diner.js';
+import { FISH_RIVER } from '../off.js';
 
 const OLD = 'fyb-max-fun-tutorial-v1'; // (the first tour ever, before pages were tracked)
 const hadOld = () => { try { return !!localStorage.getItem(OLD); } catch { return true; } };
@@ -32,7 +33,7 @@ const TOURS = {
     { title: '🛡️ Protect your core', text: 'Obstacles hit the blocks on the outside; the ones inside only feel 25% splash. Your core takes <b>no damage at all</b> while it has a block on all <b>4 sides</b>. Put tough blocks (iron, steel) at the front.', html: CORE_HTML },
     { target: '#stats', title: 'Boat stats', text: 'Health, weight and more. Metal is tough but heavy (slower); wood is weak but floats. The <b>🌴 Chill</b> and <b>💰 Treasure</b> rows show how much your map-upgrade blocks boost those stages.' },
     { id: 'build-synth7', added: '7.0', news: true, target: '#subtabs [data-sub="synth"]', title: '⚗️ New: Block Synthesizing!', text: 'Combine two blocks into a brand-new one: a <b>base</b> block plus a <b>trait</b> block. There are thousands to discover, and sometimes a rare third block joins in. Tap <b>⚗️ Synth</b> to try it.' },
-    { id: 'build-pets6', added: '6.0', target: '.bpets', title: '🐾 Your 2 pet spots', text: 'Your <b>pet</b> joins every run except the Fishing River; your <b>fishing buddy</b> joins only the Fishing River. Tap a spot to change it.' },
+    { id: 'build-pets6', added: '6.0', target: '.bpets', title: '🐾 Your pet spot', text: 'Your <b>pet</b> joins every run. Tap here to change it.' },
     { id: 'build-idle10', added: '10.0', target: '#bc', title: '🌅 Watch your boat sail', text: 'Leave this screen alone for <b>10 seconds</b> and the menus fade away, so you can watch your boat go by with its paint, flag, wake, trophy and pet. Tap anywhere to bring them back.' },
     { id: 'build-view101', added: '10.1', target: '#tView', title: '🌅 Pick a view', text: 'Tap here to choose where your boat sails behind this screen: the river, or <b>any chill stage</b>, from Otter Lagoon to the neon city of Thanks Beta Testers! Can\'t decide? Tap <b>🎲 Surprise me</b>.' },
     { target: '#bps', title: 'Blueprints', text: 'Save up to 5 boat designs and load them back any time.' },
@@ -40,7 +41,7 @@ const TOURS = {
   ],
   launch: [
     { target: '.riverl', title: '⛵ River', text: '10 stages to the treasure. Stages 4 and 7 are <b>HARD</b>, and stages 5 and 10 have a <b>boss</b>. Tap <b>Sail the river</b> to launch.' },
-    { target: '.diffc', title: '⚙ Difficulty', text: 'Win the river to unlock <b>River+</b>: more stages and tougher hazards, but more gold from coins. Tap a level to choose it. It counts for every river except the Fishing River.' },
+    { target: '.diffc', title: '⚙ Difficulty', text: 'Win the river to unlock <b>River+</b>: more stages and tougher hazards, but more gold from coins. Tap a level to choose it. It counts for every river.' },
     { target: '.consl', title: '🎒 Bring consumables', text: 'Pick up to <b>3 one-run boosts</b> before you sail. Buy them in the 🛒 Shop.' },
     { id: 'launch-more104', added: '10.4', target: '.special', title: '⭐ Today\'s special', text: 'One other way to sail, a different one each day.' },
     { id: 'launch-more104b', added: '10.4', target: '.morec', title: '⛵ More ways to sail', text: 'All the others are in here: tap one to see it.' },
@@ -66,7 +67,7 @@ const TOURS = {
   ],
   shop: [
     { target: '.blockpack', title: 'Block packs', text: 'Packs are the <b>only</b> way to get new blocks. Better packs open as you reach further stages; the <b>Phantom Vault</b> needs River+3 and holds the rarest blocks. Every block has a small chance to come out ✨ shiny.' },
-    { id: 'shop-cons', added: '7.1', target: '#consHead', title: '🎒 Consumables', text: 'One-run boosts: an <b>Auto Clicker</b> that fires your active blocks for you, <b>Auto Pilot</b>, <b>Hull Polish</b> (25% less damage), <b>Ram Grease</b>, an <b>Extra Crew</b> cannon, a <b>Life Ring</b>, a <b>Pit Stop</b> repair, a <b>Treasure Map</b> and a <b>Chum Bucket</b> for fishing. Each has a daily limit. The <b>💰 Lucky Doubloon</b> (double coins) only comes from the Reward Wheel.' },
+    { id: 'shop-cons', added: '7.1', target: '#consHead', title: '🎒 Consumables', text: 'One-run boosts: an <b>Auto Clicker</b> that fires your active blocks for you, <b>Auto Pilot</b>, <b>Hull Polish</b> (25% less damage), <b>Ram Grease</b>, an <b>Extra Crew</b> cannon, a <b>Life Ring</b>, a <b>Pit Stop</b> repair, and a <b>Treasure Map</b>. Each has a daily limit. The <b>💰 Lucky Doubloon</b> (double coins) only comes from the Reward Wheel.' },
     { target: '.petboxcard', title: 'Mystery Pet Box', text: 'A random pet that swims ahead, bonks obstacles and has its own trick. Never the same one twice.' },
     { target: '.pack.slot', title: 'Upgrades', text: '<b>Active slots</b> let you use more kinds of active block at once. A <b>bigger boat</b> raises your block limit (needs River+1, then River+2).' },
     { target: '.pack.special', title: '🤖 Auto Steer', text: 'Blocks that steer around danger for you. The Advanced one also chases coins and boss minions (needs River+3).' },
@@ -207,7 +208,7 @@ export function maybeStartTutorial() {
 }
 
 /* ---------- ❓ Help ---------- */
-const TOPICS = { build: '🔨 Build', diner: '🤿 Deep Sea Diner', launch: '🚀 Launch', fun: '★ Daily', fishing: '🎣 Fishing River', shop: '🛒 Shop', pets: '🐾 Pets', synth: '⚗️ Synth', map: '🗺️ World map', parts: '📦 Parts', ach: '🏅 Achievements', ranks: '🏆 Ranks', photos: '📷 Photos' };
+const TOPICS = { build: '🔨 Build', diner: '🤿 Deep Sea Diner', launch: '🚀 Launch', fun: '★ Daily', ...(FISH_RIVER && { fishing: '🎣 Fishing River' }), shop: '🛒 Shop', pets: '🐾 Pets', synth: '⚗️ Synth', map: '🗺️ World map', parts: '📦 Parts', ach: '🏅 Achievements', ranks: '🏆 Ranks', photos: '📷 Photos' };
 const pages = name => (TOURS[name] || []).filter(s => !s.phone || usesFullBuilder());
 const allPages = () => Object.values(TOURS).flat().filter(s => s.added);
 const fresh = name => { const S = seen(); return pages(name).filter(s => s.added && !S.has(s.id)); };

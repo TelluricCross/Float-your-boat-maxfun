@@ -6,6 +6,8 @@ import { meta, saveMeta } from './meta.js';
 import { save, persist } from './save.js';
 import { BY_ID, priceOf, size } from './dock.js';
 import { addPearls } from './diner.js';
+import { FISH_RIVER } from './off.js';
+import { CHUM } from './consumables.js';
 
 /* ---------- the fish ---------- */
 // r: rarity 0 common, 1 uncommon, 2 rare, 3 legendary. w: how often it turns up
@@ -78,6 +80,11 @@ export const RIVER = 3; // hand-caught fish sell for this many times their usual
 export function sellRiver(caught) {
   let gold = 0; for (const [k, n] of Object.entries(caught)) { const f = BY_ID[k === 'swordfish' ? 'sword' : k]; if (f) for (let i = 0; i < Math.min(n || 0, 2000); i++) gold += priceOf(f, size(f)) * RIVER; }
   if (gold) { save.coins += gold; persist(); } return gold;
+}
+// While the River is put away (off.js): saved bonus runs become pearls (as on the Reward Wheel now) and Chum Buckets become gold again. Once.
+export function riverRefund() {
+  if (FISH_RIVER) return null; const C = meta.cons, chum = C?.inv?.chum || 0, runs = meta.fish.bonus || 0; if (!chum && !runs) return null;
+  if (chum) { delete C.inv.chum; C.sel = (C.sel || []).filter(s => s !== 'chum'); save.coins += chum * CHUM; persist(); } meta.fish.bonus = 0; meta.fish.pearls += runs * 10; saveMeta(); return { gold: chum * CHUM, pearls: runs * 10 };
 }
 // A save from before 10.4: its Pearls go to the diner, and the fish in its Fish Hold are sold. Once.
 export function moveIn() {

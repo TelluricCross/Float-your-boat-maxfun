@@ -3,6 +3,7 @@
 //   River+ difficulty levels, cosmetics (wake trails, flags, paint), the collection book and saved boat blueprints.
 // Kept in its own save slot (KEY) next to the main save, and checked field by field when it loads.
 import { wheelCons } from './consumables.js';
+import { FISH_RIVER } from './off.js';
 import { save, persist, addParts, owned, rollPack, packOpen, setPlusLevel } from './save.js';
 import { PARTS, THEMES, ACTIVE_SHOP, PACKS, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
 import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
@@ -84,6 +85,10 @@ function load() {
     m.pet = m.pets.includes(f.pet) ? f.pet : ''; m.moved = f.moved === true;
     if (Array.isArray(f.orders)) m.orders = f.orders.filter(o => plain(o) && plain(o.need) && ['small', 'medium', 'big'].includes(o.size)).slice(0, 5)
       .map(o => ({ id: String(o.id).slice(0, 8), who: String(o.who).slice(0, 40), size: o.size, need: Object.fromEntries(Object.entries(o.need).filter(([k]) => /^[a-z]{2,12}$/.test(k)).map(([k, v]) => [k, int(v, 1, 99)])) }));
+  }
+  if (plain(s.cons)) { // 🎒 consumables (consumables.js)
+    const C = s.cons, counts = (o, hi) => Object.fromEntries((plain(o) ? Object.entries(o) : []).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && int(v, 0, hi) > 0).map(([k, v]) => [k, int(v, 0, hi)]));
+    meta.cons = { inv: counts(C.inv, 10), sel: [], day: day(C.day), bought: counts(C.bought, 99) }; if (Array.isArray(C.sel)) meta.cons.sel = [...new Set(C.sel.filter(id => typeof id === 'string' && has(meta.cons.inv, id)))].slice(0, 3);
   }
   meta.plus = int(s.plus, 0, PLUS_MAX); meta.plusSel = Math.min(meta.plus, int(s.plusSel, 0, PLUS_MAX));
   if (Array.isArray(s.plusWins)) meta.plusWins = Array.from({ length: PLUS_MAX + 1 }, (_, i) => int(s.plusWins[i], 0, 1e6));
@@ -324,7 +329,8 @@ export const WHEEL = [
   { id: 'rare',  label: 'RARE', rare: true,  w: 8,  col: '#ffd23a' },
   { id: 'g5000', label: '5,000', gold: 5000, w: 6,  col: '#e8342a' },
   { id: 'g750',  label: '750', gold: 750,   w: 4,  col: '#2ac8c8' },
-  { id: 'fishrun', label: '🎣 +1', fishrun: true, w: 8, col: '#1aa8a0' }, // a bonus Fishing River run (saved until used)
+  FISH_RIVER ? { id: 'fishrun', label: '🎣 +1', fishrun: true, w: 8, col: '#1aa8a0' } // a bonus Fishing River run (saved until used)
+    : { id: 'pearls', label: '🦪 +10', pearls: 10, w: 8, col: '#1aa8a0' }, // pearls for the Deep Sea Diner, kept in meta.fish.pearls until you go there
   { id: 'cons',  label: '🎁', cons: true, w: 10, col: '#c85aff' }, // a random consumable (consumables.js); the Lucky Doubloon comes most often
 ];
 const wheelDay = () => { const t = today(); if (meta.wheel.day !== t) { meta.wheel.day = t; meta.wheel.fin = false; meta.wheel.bosses = 0; } };
@@ -348,6 +354,7 @@ export function spinWheel(rng = Math.random) {
   if (S.gold) { save.coins += S.gold; out.text = S.gold.toLocaleString() + ' gold'; }
   else if (S.again) { meta.wheel.spins++; out.text = 'a free spin'; }
   else if (S.fishrun) { meta.fish.bonus++; out.text = 'a bonus Fishing River run (saved until you use it)'; }
+  else if (S.pearls) { meta.fish.pearls += S.pearls; out.text = `${S.pearls} pearls for the Deep Sea Diner`; }
   else if (S.cons) { const c = wheelCons(); out.text = `a ${c.icon} ${c.name} (a one-run boost: pick it on the Launch tab)`; }
   else if (S.rare) { const l = notOwned(true); if (l.length) { giveCos(l); out.rare = true; } else { save.coins += 10000; out.text = '10,000 gold (you have every rare!)'; } }
   else { const l = notOwned(false); if (l.length) giveCos(l); else { save.coins += 3000; out.text = '3,000 gold'; } }

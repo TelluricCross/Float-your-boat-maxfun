@@ -4,6 +4,7 @@
 // State: meta.cons = { inv: { id: count }, sel: [ids], day, bought: { id: count today } }
 import { meta, saveMeta, today } from './meta.js';
 import { save, persist } from './save.js';
+import { FISH_RIVER } from './off.js';
 
 export const MAX_PER_RUN = 3, MAX_OWNED = 10;
 // price: gold (null = Reward Wheel only); daily: how many you can buy per day; modes: where it works
@@ -19,7 +20,8 @@ export const CONSUMABLES = [
   { id: 'pit',       icon: '🔧', name: 'Pit Stop',     price: 1000, daily: 2, modes: 'all',   desc: 'Fully repairs every block when you reach stage 6.' },
   { id: 'map',       icon: '🗺️', name: 'Treasure Map', price: 1500, daily: 2, modes: 'river', desc: 'One random stage is guaranteed to be a treasure stage (not the Daily River or Endless).' },
   { id: 'chum',      icon: '🪣', name: 'Chum Bucket',  price: 1500, daily: 2, modes: 'fish',  desc: '25% more fish on the Fishing River.' },
-];
+].filter(c => FISH_RIVER || c.modes !== 'fish');
+export const CHUM = 1500; // what a Chum Bucket cost: paid back while the Fishing River is put away (fishing.js riverRefund)
 export const CONS_BY_ID = Object.fromEntries(CONSUMABLES.map(c => [c.id, c]));
 
 export function consState() {
@@ -40,12 +42,12 @@ export function buyCons(id) {
 }
 // the "bring on your next run" picks (up to MAX_PER_RUN, only ones you own)
 export function toggleSel(id) {
-  const C = consState(); C.sel = C.sel.filter(s => ownedCons(s) > 0);
+  const C = consState(); C.sel = C.sel.filter(s => CONS_BY_ID[s] && ownedCons(s) > 0);
   if (C.sel.includes(id)) C.sel = C.sel.filter(s => s !== id);
   else if (C.sel.length < MAX_PER_RUN && ownedCons(id) > 0) C.sel.push(id);
   saveMeta(); return C.sel;
 }
-export const selected = () => consState().sel.filter(s => ownedCons(s) > 0);
+export const selected = () => consState().sel.filter(s => CONS_BY_ID[s] && ownedCons(s) > 0);
 const worksIn = (c, opts) => c.modes === 'all' || (c.modes === 'fish' ? !!opts.fishing : !opts.fishing) && !(c.id === 'map' && (opts.daily || opts.endless || opts.build || opts.fishing));
 // At launch: uses up the picked consumables that work in this mode and returns them as { id: true } (run.cons)
 export function takeForRun(opts) {

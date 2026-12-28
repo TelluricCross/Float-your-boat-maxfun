@@ -239,9 +239,9 @@ export const MORE_ACHIEVEMENTS = {
   style1:    { title: 'Fashionably Afloat', desc: 'Buy a cosmetic.', reward: 'a mirror for your boat', gold: 50, stat: 'cosmetics', need: 1 },
   style15:   { title: 'Drip Captain', desc: 'Own every cosmetic from the shop.', reward: 'the respect of every seagull', gold: 1000, stat: 'cosmetics', need: 31 },
   // 🎣 fishing
-  fish1:     { title: 'First Catch', desc: 'Catch your first fish on the Fishing River.', reward: 'a bent hook, framed', gold: 50, stat: 'fishCaught', need: 1 },
-  fish500:   { title: 'Reel Deal', desc: 'Catch 500 fish.', reward: 'a fish that tells you lies about its size', gold: 400, stat: 'fishCaught', need: 500 },
-  koi1:      { title: 'Golden Moment', desc: 'Catch a Golden Koi.', reward: 'a wish (terms and conditions apply)', gold: 300, stat: 'koiCaught', need: 1 },
+  fish1:     { title: 'First Catch', desc: 'Bring up your first fish in the Deep Sea Diner.', reward: 'a bent hook, framed', gold: 50, stat: 'fishCaught', need: 1 },
+  fish500:   { title: 'Reel Deal', desc: 'Bring up 500 fish in the Deep Sea Diner.', reward: 'a fish that tells you lies about its size', gold: 400, stat: 'fishCaught', need: 500 },
+  koi1:      { title: 'Golden Moment', desc: 'Win the Golden Koi pet from a Kraken\'s Treasure Chest in the Deep Sea Diner.', reward: 'a wish (terms and conditions apply)', gold: 300, stat: 'koiCaught', need: 1 },
   order10:   { title: 'Open for Business', desc: 'Fill 10 orders in the Deep Sea Diner.', reward: 'a tiny apron', gold: 150, stat: 'ordersFilled', need: 10 },
   order50:   { title: 'Fishmonger Supreme', desc: 'Fill 50 orders in the Deep Sea Diner.', reward: 'a stall that smells permanently of mackerel', gold: 500, stat: 'ordersFilled', need: 50 },
   order100:  { title: 'Harbor Master', desc: 'Reach the rank of Harbor Master in the Deep Sea Diner (fill 100 orders).', reward: 'a captain\'s hat with a fish on it', gold: 1200, stat: 'ordersFilled', need: 100 },

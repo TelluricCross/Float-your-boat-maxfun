@@ -1,6 +1,6 @@
 // App entry point: wires the screens, the shell and the game together.
 import { renderFishing, initFishing } from './screens/fishing.js';
-import { moveIn } from './fishing.js';
+import { moveIn, riverRefund } from './fishing.js';
 import { closeHarbor, closeBoat, giftName } from './dock.js';
 import { openNext, isOpen } from './unlocks.js';
 import { comeBack } from './idle.js';
@@ -243,9 +243,10 @@ if (streak) peakStat('streakPeak', meta.streakPeak);
 const queue = []; let pumping = false;
 function later(f) { queue.push(f); if (pumping) return; pumping = true; const pump = () => { if (document.body.classList.contains('playing') || document.querySelector('.tut') || !$('modal').hidden) return setTimeout(pump, 350); const q = queue.shift(); if (q) q(); if (queue.length) setTimeout(pump, 500); else pumping = false; }; setTimeout(pump, 350); }
 const note = (title, text) => () => { openModal(`<h2>${title}</h2><p>${text}</p><button class="big" id="mOk">OK</button>`); $('mOk').onclick = closeModal; updateTopBar(); };
-const pearls = moveIn(), harbor = closeHarbor(), boat = closeBoat(), refund = (harbor?.gold || 0) + (boat?.gold || 0); // old fishing: Pearls go to the diner, the harbor and the fishing boat turn into gold (dock.js)
+const pearls = moveIn(), river = riverRefund(), harbor = closeHarbor(), boat = closeBoat(), refund = (harbor?.gold || 0) + (boat?.gold || 0); // old fishing: Pearls go to the diner, the harbor and the fishing boat turn into gold (dock.js)
 function greet() {
   if (streak) later(() => showStreak(streak));
+  if (river) later(note('🎣 The Fishing River is taking a break', `Fishing is all in the <b>🤿 Deep Sea Diner</b> now, and your fish pets dive with you there. In return for what you had saved for the river, you get ${[river.pearls && `<b>${river.pearls.toLocaleString()} pearls</b> for the diner`, river.gold && `<b>${river.gold.toLocaleString()} gold</b>`].filter(Boolean).join(' and ')}.`));
   if (harbor?.used || boat?.used || pearls) later(note('🤿 Meet the Deep Sea Diner', `The new game in the <b>🎣 Fishing</b> tab: dive under your own boat, catch weird fish and fill orders for pearls.${refund ? ` Your old ${boat?.used ? 'fishing boat' : 'harbor'} is now <b>${refund.toLocaleString()} gold</b>, the full price of everything you bought for it.` : ''}${pearls?.pearls ? ` Your <b>${pearls.pearls.toLocaleString()} Pearls</b> are waiting for you there.` : ''}${pearls?.gold ? ` The fish in your Fish Hold sold for <b>${pearls.gold.toLocaleString()} gold</b>.` : ''}${harbor?.gifts.length ? ` You also get: ${harbor.gifts.slice(0, 2).map(giftName).join(', ')}${harbor.gifts.length > 2 ? ` and ${harbor.gifts.length - 2} more` : ''}.` : ''}${idleBack ? ' And your <b>⛵ idle boat</b> is back on the Build tab, earning gold while you\'re away.' : ''}`));
   else if (idleBack && !save.slow) later(note('⛵ Your idle boat is back', 'It\'s on the Build tab, earning gold while you\'re away. Collect it whenever you like.'));
 }

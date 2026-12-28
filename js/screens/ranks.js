@@ -3,6 +3,7 @@
 import { $, fmt } from '../util.js';
 import { showScreen } from '../ui/shell.js';
 import { openRivals } from './fun.js';
+import { FISH_RIVER } from '../off.js';
 import { LEVELS, lbReady, lbName, lbUid, lbStatus, setLbName, cleanName, nameProblem, topOf, dayBoard, weekBoard, flushPending, renameEverywhere } from '../leaderboard.js';
 
 const BOARDS = [
@@ -13,7 +14,7 @@ const BOARDS = [
   { id: 'endless', label: '♾ Endless', key: () => 'endless', note: 'The furthest anyone has sailed on the Endless River (start it from the Launch tab).' },
   { id: 'fish', label: '🎣 Fishing', key: () => 'fish', note: 'The most fish caught in one Fishing River run (start it from the Fishing tab).', unit: 'fish' },
   { id: 'build', label: '🧱 Build-as-You-Go', key: () => 'build', note: 'The furthest anyone has sailed on the endless Build-as-You-Go river, starting with just a ship core (start it from the Launch tab).' },
-];
+].filter(b => FISH_RIVER || b.id !== 'fish');
 let tab = 'daily', level = 'all', loading = 0; // level: 'all' or a River+ level (0 = normal)
 let renamed = '';
 

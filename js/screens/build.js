@@ -15,6 +15,7 @@ import { renderGoal } from '../goal.js';
 import { autoBuild } from '../autobuild.js';
 import { isOpen } from '../unlocks.js';
 import { CONSUMABLES, ownedCons } from '../consumables.js';
+import { FISH_RIVER } from '../off.js';
 
 let tool = 'wood', erasing = false, painting = false, msgTimer, onLaunch = () => {};
 const undo = [];
@@ -206,7 +207,7 @@ function renderStats() {
 function petCard() {
   const p = PET_BY_ID[meta.pets.sel], f = PET_BY_ID[meta.fish?.pet];
   const spot = (n, pet, label, where, empty) => `<button class="bpet" id="bpet${n}"><canvas id="bpetc${n}" width="76" height="56"></canvas><span>${label}</span><b>${pet ? pet.name : empty}</b><small>${where}</small></button>`;
-  const a = isOpen('pets') ? spot(0, p, '🐾 Pet', 'Every run but fishing', 'None: pick one') : '', b = isOpen('harbor') && meta.fish?.pets.length ? spot(1, f, '🐠 Fishing buddy', 'Fishing River only', 'None yet') : ''; // (the fishing buddy's spot shows once you have one)
+  const a = isOpen('pets') ? spot(0, p, '🐾 Pet', FISH_RIVER ? 'Every run but fishing' : 'Every run', 'None: pick one') : '', b = FISH_RIVER && isOpen('harbor') && meta.fish?.pets.length ? spot(1, f, '🐠 Fishing buddy', 'Fishing River only', 'None yet') : ''; // (the fishing buddy's spot shows once you have one)
   return a || b ? `<div class="bpets">${a}${b}</div>` : '';
 }
 
