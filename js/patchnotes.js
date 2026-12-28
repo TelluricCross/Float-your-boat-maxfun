@@ -1,6 +1,12 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '12.0', date: 'Dec 28, 2026', notes: [
+    '🤿 New fishing game: the Deep Sea Diner! Dive under your own boat, catch weird fish, and buy gear to go deeper. It\'s in the 🎣 Fishing tab.',
+    '🦪 Pearls are back! Customers row up with orders. Fill them for pearls, then spend pearls on block packs and prize boxes with gold, looks, wheel spins and fish pets.',
+    '⛵ Your idle boat is back on the Build tab, earning gold while you\'re away.',
+    '🚤 The fishing boat has retired. You get the full price of its sizes and upgrades back in gold, and keep every look and pet it won you.',
+  ] },
   { v: '11.0', date: 'Dec 27, 2026', notes: [
     '🚤 Fishing is all new! Build your own fishing boat, send it out, and come back to see what it caught. It takes the harbor\'s place in the 🎣 Fishing tab.',
     '🌊 8 fishing stages, from Sunny Cove to Kraken Trench. Clear one to open the next, with new water, new gear and new paint.',
