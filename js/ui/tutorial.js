@@ -8,6 +8,7 @@ import { openBuilder, closeBuilder, usesFullBuilder, squareRect, pickTool } from
 import { coachNext } from '../game/coach.js';
 import { screenOpen } from '../unlocks.js';
 import { seen, markSeen, FIRST } from './seen.js';
+import { dinerHelp } from '../screens/diner.js';
 
 const OLD = 'fyb-max-fun-tutorial-v1'; // (the first tour ever, before pages were tracked)
 const hadOld = () => { try { return !!localStorage.getItem(OLD); } catch { return true; } };
@@ -81,6 +82,7 @@ const TOURS = {
     { target: '.mapall', title: '🎁 Prizes', text: 'Each region pays gold at <b>25, 50, 75 and 100%</b>. A 🎁 on the map means a prize is waiting: tap the region to collect it.' },
   ],
   parts: [{ target: '#plist', title: '📦 Parts', text: 'Every block in the game with its stats, what it\'s good and bad at, and which pack it comes from.' }],
+  diner: [{ id: 'diner-how122', added: '12.2' }], // (only for the dot: the pages are in diner/game.js)
   ach: [{ target: '#achlist', title: '🏅 Achievements', text: 'Silly goals with gold rewards. Some are secret until you get them.' }],
   photos: [{ target: '#photobox', title: '📷 Photos', text: 'Pause a run and tap <b>📷 Take a photo</b> to snapshot the river. The best moments (like a boss going down) are saved too. Save or share them from here.' }],
   ranks: [{ target: '#rankbox', title: '🏆 Ranks', text: 'Leaderboards for the Daily River, this week, all time, most gold, the Endless River and Build-as-You-Go. Filter by River+ level, and change your name here. On the Daily River board you can <b>👻 race</b> the other players.' }],
@@ -137,6 +139,7 @@ function go(d) { const n = i + d; if (n < 0) return; if (n >= list.length) retur
 addEventListener('boatchange', () => { if (el && list[i].act === 'place') { go(1); } });
 document.addEventListener('click', e => { if (el && list[i].act === 'launch' && e.target.closest('#tGo,#launch')) coachNext(); }, true); // (before the button's own click: this run is the tutorial's)
 addEventListener('screenshow', e => { if (el && e.detail === 'play') stop(); });
+addEventListener('screenshow', () => helpDot());
 addEventListener('coachdone', () => { firstDone(); helpDot(); });
 
 function show() {
@@ -221,7 +224,7 @@ export function showHelp() {
 }
 // a topic: anything new first, then the rest
 function topic(name) {
-  if (name === 'diner') { stop(); return showScreen('diner'); } // (its first card says how to play)
+  if (name === 'diner') { stop(); return dinerHelp(); } // (it has its own How it works card: diner/game.js HOW)
   if (currentScreen() !== name) showScreen(name);
   const f = fresh(name), rest = pages(name).filter(s => !s.news && !f.includes(s));
   const here = s => name !== 'launch' || !s.target || document.querySelector(s.target); // Launch shows only what's open so far

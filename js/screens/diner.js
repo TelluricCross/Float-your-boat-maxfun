@@ -3,13 +3,14 @@ import { $ } from '../util.js';
 import { showScreen, groupOf, currentScreen, updateTopBar } from '../ui/shell.js';
 import { dinerNews } from '../diner.js';
 
-let game = null, home = 'build', loading = false;
+let game = null, home = 'build', loading = false, learn = false;
 export const dinerGame = () => game; // (for tests)
 export async function renderDiner() {
   document.body.classList.add('dineropen');
   if (!game && !loading) { loading = true; try { const { makeDiner } = await import('../diner/game.js'); game = makeDiner($('v-diner'), () => showScreen(home), () => showScreen('fishing')); } finally { loading = false; } }
-  if (game && currentScreen() === 'diner') game.open();
+  if (game && currentScreen() === 'diner') { game.open(); if (learn) game.help(); } learn = false;
 }
+export function dinerHelp() { learn = true; showScreen('diner'); } // from ❓ Help: opens on its How it works card
 export function fishDot() { const d = $('fishDot'); if (d) d.hidden = !dinerNews(); }
 export function initDiner() {
   addEventListener('screenshow', e => {

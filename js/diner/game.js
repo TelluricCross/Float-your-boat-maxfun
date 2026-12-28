@@ -14,6 +14,7 @@ import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
 import { A, unlock, sfxOn, setSfx } from '../audio/sound.js';
 import { updateTopBar } from '../ui/shell.js';
 import { saver } from '../power.js';
+import { markSeen } from '../ui/seen.js';
 
 // host: the section it lives in. leave: goes back to the tab you came from. river: opens the Fishing River's page
 export function makeDiner(host, leave, river) {
@@ -217,7 +218,7 @@ function hud() {
 const rc = $('room'); function room() { const w = rc.clientWidth, h = rc.clientHeight; if (w < 2) return; if (Math.abs(rc.width - w * D) > 1) { rc.width = w * D; rc.height = h * D; } g = rc.getContext('2d'); g.setTransform(D, 0, 0, D, 0, 0); Art.room(g, w, h, D, save.gear, val('table'), munch, T); g = main; }
 const icon = (k, c) => { const old = g; g = c.getContext('2d'); c.width = c.height = 96; g.setTransform(2, 0, 0, 2, 0, 0); g.translate(24, 24); if (k === 'suit') { const s = SUITS[Math.min(3, save.gear.suit + 1)]; g.fillStyle = s; ell(0, 13, 14, 10); g.fillStyle = '#8a93a8'; circ(0, -4, 14); g.fillStyle = '#a8ecff'; circ(0, -4, 9); g.fillStyle = '#ffffffaa'; ell(-3, -8, 3, 2, -.6); } if (k === 'air') { g.fillStyle = '#ffd23f'; g.beginPath(); g.roundRect(-8, -12, 16, 32, 8); g.fill(); g.fillStyle = '#5a6270'; g.fillRect(-3, -19, 6, 8); g.fillRect(-8, -19, 16, 4); g.fillStyle = '#e0492f'; g.fillRect(-8, 0, 16, 5); } if (k === 'rope') { g.strokeStyle = '#8a6a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(-20, -12); g.quadraticCurveTo(0, -20, 6, 0); g.quadraticCurveTo(10, 16, 20, 12); g.stroke(); drawFish('nib', -8, -10, 0, 16, 0); drawFish('zip', 10, 9, .6, 14, 0); } if (k === 'fins') { g.fillStyle = ['#7fe05a', '#ff6fae', '#5ae0ff', '#5ae0ff'][save.gear.fins]; for (const e of [-1, 1]) shape(e * 3, -16, e * 10, -16, e * 19, 14, e * 10, 19, e * 2, 14); g.fillStyle = '#1f3a5a'; g.fillRect(-11, -19, 8, 9); g.fillRect(3, -19, 8, 9); } if (k === 'wire') { g.strokeStyle = '#8c98a8'; g.lineWidth = 5; for (let i = -1; i < 2; i++) { g.beginPath(); g.ellipse(i * 11, i * 5, 9, 6, .4, 0, TAU); g.stroke(); } } if (k === 'stove') { g.fillStyle = '#4a5260'; g.beginPath(); g.roundRect(-17, -4, 34, 22, 4); g.fill(); g.fillStyle = '#ff8a2a'; g.fillRect(-11, 3, 22, 10); g.fillStyle = '#2a303a'; ell(0, -8, 14, 5); g.fillRect(12, -10, 11, 3); drawFish('nib', 0, -12, 0, 17, 0); } if (k === 'table') { Art.person(g, 0, -10, -8, 7, 0, false); Art.person(g, 2, 11, -8, 7, 0, false); g.fillStyle = '#a85a34'; ell(0, 6, 21, 5); g.fillRect(-3, 6, 6, 13); } if (k === 'sign') { g.fillStyle = '#1d2440'; g.beginPath(); g.roundRect(-20, -11, 40, 22, 5); g.fill(); g.strokeStyle = '#ff5a8a'; g.lineWidth = 2.5; g.stroke(); txt('EAT', 0, 6, 17, '#ffe14a', null); } Art.finish(c, 34, { edge: .05, blot: .5, grain: .7 }); g = old; };
 const blockPic = t => { const c = document.createElement('canvas'); c.width = c.height = 128; Boat.block(c.getContext('2d'), t, 64, 64, 96); return c; };
-function buttons() { $('diner').hidden = !(mode === 'play' && me?.up); $('dash').hidden = !(mode === 'play' && me && !me.up); const n = affordable().length + (me?.up ? save.orders.filter(canFill).length : 0); $('diner').innerHTML = n ? `Go in the diner <b>${n}</b>` : 'Go in the diner'; }
+function buttons() { $('diner').hidden = !(mode === 'play' && me?.up); $('how').hidden = !(mode === 'play' && me?.up); $('dash').hidden = !(mode === 'play' && me && !me.up); const n = affordable().length + (me?.up ? save.orders.filter(canFill).length : 0); $('diner').innerHTML = n ? `Go in the diner <b>${n}</b>` : 'Go in the diner'; }
 function openShop() { if (mode !== 'play' || !me.up) return; mode = 'shop'; stick = null; word = Math.random() < .5 || !munch.length ? pick(COOK) : `Customer says: ${pick(JOKES)}`; $('shop').hidden = false; $('list').scrollTop = 0; list(); buttons(); tone(660, 0, .1, .1, 'square'); tone(880, .1, .15, .1, 'square'); }
 function closeShop() { $('shop').hidden = true; mode = 'play'; board(); seat(); me.air = val('air'); steel = val('wire'); buttons(); store(); }
 const faceOf = i => { const c = document.createElement('canvas'), o = g; c.width = c.height = 96; const q = c.getContext('2d'); q.scale(2, 2); Art.person(q, i, 24, 26, 15, 0, false); g = o; return c; }, PEARL = '<i class="pearl"></i>';
@@ -266,8 +267,21 @@ function buy(k) { const q = ALL[k], l = save.gear[k], c = q.cost[l]; if (c == nu
 $('diner').onclick = () => { wake(); openShop(); }; $('out').onclick = closeShop; $('tgear').onclick = () => { tab = 'gear'; list(); }; $('tdiner').onclick = () => { tab = 'diner'; list(); }; for (const k of ['orders', 'packs', 'boxes']) $('t' + k).onclick = () => { tab = k; $('list').scrollTop = 0; list(); };
 /* ---------- cards, fingers, clock ---------- */
 const card = (html, cls = '') => { $('in').className = cls; $('in').innerHTML = html; $('card').hidden = false; };
-function title() { const going = save.dives > 0, runs = fishRunsLeft(); mode = 'menu'; card(`<div class="lhs"><h1>Deep Sea Diner</h1><p>Fill orders for pearls. Spend pearls on block packs.</p><button id="go">${going ? 'Keep diving' : 'Dive in'}</button><button id="river" class="quiet">Fishing River (${runs} run${runs === 1 ? '' : 's'} left)</button></div><ul><li><b>Drag</b> to swim. <b>Tap</b> or press <b>Dash</b> to dash.</li><li>The cook buys your catch and <b>puts it on ice</b>.</li><li>Tap an order when it turns <b>green</b> to get paid in pearls.</li><li>Pearls buy <b>block packs</b> and prize boxes. <b>Fish</b> can buy packs too. Cash buys gear to go <b>deeper</b>.</li></ul>`, 'two');
-  $('go').onclick = () => { wake(); fill(); start(); }; $('river').onclick = river; }
+function title() { const going = save.dives > 0, runs = fishRunsLeft(); mode = 'menu'; card(`<div class="lhs"><h1>Deep Sea Diner</h1><p>Fill orders for pearls. Spend pearls on block packs.</p><button id="go">${going ? 'Keep diving' : 'Dive in'}</button><div class="links"><button id="learn" class="quiet">How it works</button><button id="river" class="quiet">Fishing River (${runs} left)</button></div></div><ul><li><b>Drag</b> to swim. <b>Tap</b> or press <b>Dash</b> to dash.</li><li>The cook buys your catch and <b>puts it on ice</b>.</li><li>Tap an order when it turns <b>green</b> to get paid in pearls.</li><li>Pearls buy <b>block packs</b> and prize boxes. <b>Fish</b> can buy packs too. Cash buys gear to go <b>deeper</b>.</li></ul>`, 'two');
+  $('go').onclick = () => { wake(); fill(); start(); }; $('river').onclick = river; $('learn').onclick = () => help(); }
+// ❓ how it works: three short pages. Opens from the first card, the ? button and the game's own Help, and closes back to where you were
+const HOW = [
+  { t: 'Orders pay pearls', s: 'Customers row up with orders. Bring up the fish they want, then <b>tap the order</b> when it turns green. A new one comes every 3 hours.', pic: P => { const f = faceOf(1); f.className = 'face'; P.append(f, fishPic('nib'), fishPic('puff')); P.insertAdjacentHTML('beforeend', `<b class="to">&rarr;</b><b>${PEARL}3</b>`); } },
+  { t: 'Spend your pearls', s: 'In the diner, pearls buy <b>block packs</b>, and the blocks go straight into your parts. They also buy <b>prize boxes</b> with gold, looks and fish pets.', pic: P => { P.insertAdjacentHTML('beforeend', `<b>${PEARL}</b><b class="to">&rarr;</b><i class="box b1"></i>`); P.append(boxPic('tackle')); } },
+  { t: 'Trade fish for packs', s: `Your catch is kept on ice. In the <b>Packs</b> tab you can swap it for packs, ${TRADES_A_DAY} a day. Better packs need fish from <b>deeper</b> water.`, pic: P => { P.append(fishPic('eel'), fishPic('king')); P.insertAdjacentHTML('beforeend', '<b class="to">&rarr;</b><i class="box b4"></i>'); } },
+];
+let before = null; function help(i = 0) {
+  if (mode !== 'help') { if (!$('card').hidden && mode !== 'menu') return; before = mode; mode = 'help'; stick = null; markSeen(['diner-how122']); buttons(); } const q = HOW[i], end = i === HOW.length - 1;
+  card(`<h2>${q.t}</h2><div class="pic"></div><p>${q.s}</p><div class="nav">${i ? '<button class="back">Back</button>' : '<span></span>'}<span class="dots">${HOW.map((h, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</span><button class="next">${end ? 'Got it!' : 'Next'}</button></div>`, 'how'); q.pic(root.querySelector('.pic'));
+  root.querySelector('.next').onclick = () => (end ? closeHelp() : help(i + 1)); const b = root.querySelector('.back'); if (b) b.onclick = () => help(i - 1);
+}
+function closeHelp() { mode = before; $('card').hidden = true; if (mode === 'menu') title(); buttons(); }
+$('how').onclick = () => help();
 // a sunken chest: a few extra pearls, twice a day at most
 function openChest() { const c = open, z = c.z, got = ri(...CHEST_PEARLS[z]); open = null; mode = 'chest'; stick = null; save.pearls += got; save.pearlsEver += got; day().dayChests++; store(); buttons(); card(`<h2>${CHESTS[z]}</h2><canvas id="ch"></canvas><div class="loot" hidden></div><button id="ok">Open it</button>`, 'chest'); let at = -1, t0 = performance.now(); const cc = $('ch'); cc.width = 520; cc.height = 300;
   const tick = () => { if (!cc.isConnected || mode !== 'chest') return; const t = (performance.now() - t0) / 1000, k = at < 0 ? 0 : clamp((performance.now() - at) / 450, 0, 1), q = cc.getContext('2d'); q.clearRect(0, 0, 520, 300); Art.chest(q, z, 260 + (at < 0 ? Math.sin(t * 22) * Math.max(0, Math.sin(t * 3)) * 5 : 0), 190, 120, k, t); requestAnimationFrame(tick); }; tick();
@@ -279,7 +293,7 @@ for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if
 $('dash').addEventListener('pointerdown', e => { e.preventDefault(); wake(); dash(); }); addEventListener('keydown', e => { if (!live) return; if (e.key === 'Escape') return $('x').click(); const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === ' ' && mode === 'play') { dash(); e.preventDefault(); } keys[k] = true; }); addEventListener('keyup', e => { if (live) keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; stick = null; });
 const snd = () => { $('snd').textContent = sfxOn() ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', sfxOn()); }; $('snd').onclick = () => { unlock(); setSfx(!sfxOn()); snd(); };
 // ✕: closes whatever is on top. With nothing open it leaves, and the dive waits right where it was
-$('x').onclick = () => { if (!$('card').hidden && $('ok')) return $('ok').click(); if (!$('shop').hidden) return closeShop(); leave(); };
+$('x').onclick = () => { if (mode === 'help') return closeHelp(); if (!$('card').hidden && $('ok')) return $('ok').click(); if (!$('shop').hidden) return closeShop(); leave(); };
 // always played sideways: if the phone (or the app around the game) stays upright, the whole game turns instead
 function resize() {
   if (!live) return;
@@ -294,6 +308,7 @@ let last = 0; function frame(t) { if (!live) return; const dt = Math.min(.04, (t
 for (const [k, c, w] of [['paper', '#fbeccb'], ['card', '#fffaf0']]) host.style.setProperty('--' + k, Art.sheet(c, w));
 document.fonts?.load('20px "Lilita One"').then(() => { Art.clear(); Art.warm(WIDE); });
 API.open = () => { if (live) return; live = true; last = 0; if (saver()) cap = Math.min(cap, 1.25); snd(); resize(); if (mode === 'menu') title(); else { board(); seat(); buttons(); if (mode === 'shop') list(); } requestAnimationFrame(frame); };
+API.help = help;
 API.close = () => { live = false; stick = null; for (const k in keys) keys[k] = false; store(); };
 return API;
 }
