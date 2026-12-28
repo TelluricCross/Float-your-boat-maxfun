@@ -19,8 +19,7 @@ import { fenceMobs } from './fence.js';
 import { initActives, updateActives, hideActives, allyStep } from './actives.js';
 import { BUILD, buildStart, buildStep } from './buildrun.js';
 import { FISHRUN, fishStart, fishStep, catchFish } from './fishrun.js';
-import { fishThemes, landCatch, FISH_BY_ID } from '../fishing.js';
-import { sellRiver, RIVER } from '../fleet.js';
+import { fishThemes, landCatch, FISH_BY_ID, sellRiver } from '../fishing.js';
 import { goalLine } from '../goal.js';
 import { POWER } from '../power.js';
 import { sfx, setListener } from '../audio/sound.js';
@@ -1140,7 +1139,7 @@ function endRun(why, win = false) {
       ${snapsHtml()}
       ${line('Distance', fmt(dist) + ' m' + (dist > prevBest ? ' (new best!)' : ''))}
       ${line('Course', C.slice(0, si + 1).map(s => s.name).join(' &rarr; '))}
-      ${fishing ? `<div class="hardopen catchrow"><b>🎣 Today's catch: ${caught} fish</b> <span>${Object.entries(run.fish.catch).sort((a, b) => FISH_BY_ID[b[0]].r - FISH_BY_ID[a[0]].r).map(([id, n]) => `${FISH_BY_ID[id].name} ×${n}`).join(' · ') || 'nothing this time'}</span><br><small>Sold for <b>${fmt(fishPay)} gold</b>. Hand-caught fish sell for ${RIVER} times as much.</small></div>` : line('Coins picked up', '+' + fmt(run.picked))}
+      ${fishing ? `<div class="hardopen catchrow"><b>🎣 Today's catch: ${caught} fish</b> <span>${Object.entries(run.fish.catch).sort((a, b) => FISH_BY_ID[b[0]].r - FISH_BY_ID[a[0]].r).map(([id, n]) => `${FISH_BY_ID[id].name} ×${n}`).join(' · ') || 'nothing this time'}</span><br><small>Sold for <b>${fmt(fishPay)} gold</b>.</small></div>` : line('Coins picked up', '+' + fmt(run.picked))}
       ${taperCut > 0 ? line('Endless River: gold past stage 10 pays less (70% / 50% / 35%)', '&minus;' + fmt(taperCut) + ' (already taken off)') : ''}
       ${run.treasureGold ? line('Treasure stage', '+' + fmt(run.treasureGold) + ' gold') : ''}
       ${wheelBonus ? line('No-steering bonus (+' + Math.round(REWARDS.noWheelCoins * 100) + '%)', '+' + fmt(wheelBonus)) : ''}

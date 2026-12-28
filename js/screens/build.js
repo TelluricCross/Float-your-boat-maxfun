@@ -1,3 +1,4 @@
+import { renderIdle } from '../ui/idlebar.js';
 import { bagHTML, wireBag } from '../ui/bag.js';
 import { pickScene } from '../ui/riverbg.js';
 import { isSynth } from '../synth-data.js';
@@ -217,7 +218,7 @@ export function renderBuild() {
   document.body.classList.toggle('bphone', PHONE.matches); if (full && !PHONE.matches) { full = false; document.body.classList.remove('bfull', 'bstats'); }
   ensureWheels(); hookPal();
   for (let i = 1; i <= 2; i++) document.body.classList.toggle('boat' + i, (save.boatTier || 0) === i); // bigger build area for bigger boats
-  renderPalette(); drawGrid(); renderStats(); renderBlueprints(); renderGoal();
+  renderPalette(); drawGrid(); renderStats(); renderBlueprints(); renderIdle(); renderGoal();
 }
 
 // Blueprints (Max Fun): 5 slots to save boat designs and load them back later

@@ -1,9 +1,11 @@
-// 🎣 The Fishing River (2 runs a day), its fish and the fish pets. What you catch is sold after the run (fleet.js sellRiver).
+// 🎣 The Fishing River (2 runs a day), its fish and the fish pets. What you catch is sold after the run (sellRiver).
 // The page is screens/fishing.js; the run itself is game/fishrun.js. Saved in meta.fish (meta.js).
 import { THEMES } from './config.js';
 import { FISH_STAGE_ORDER } from './game/fish-stages.js';
 import { meta, saveMeta } from './meta.js';
 import { save, persist } from './save.js';
+import { BY_ID, priceOf, size } from './dock.js';
+import { addPearls } from './diner.js';
 
 /* ---------- the fish ---------- */
 // r: rarity 0 common, 1 uncommon, 2 rare, 3 legendary. w: how often it turns up
@@ -65,16 +67,21 @@ export function useFishRun() { const f = F(); if (f.used < FISH_RUNS) f.used++; 
 export function addFishRun(n = 1) { F().bonus += n; saveMeta(); }
 
 /* ---------- after a Fishing River run ---------- */
-// catch = { fishId: n }: counted here; the fish themselves are sold (fleet.js sellRiver)
+// catch = { fishId: n }: counted here; the fish themselves are sold by sellRiver
 export function landCatch(catchMap, gotKoi) {
   const f = meta.fish, n = Object.values(catchMap).reduce((a, c) => a + c, 0);
   f.caught += n; f.koiPity = gotKoi ? 0 : f.koiPity + 1; f.best = Math.max(f.best, n);
   saveMeta();
   return n;
 }
-// 10.4: Pearls became gold (100 each, as at the old exchange), and the old Fish Hold's fish are sold. Once.
+export const RIVER = 3; // hand-caught fish sell for this many times their usual price
+export function sellRiver(caught) {
+  let gold = 0; for (const [k, n] of Object.entries(caught)) { const f = BY_ID[k === 'swordfish' ? 'sword' : k]; if (f) for (let i = 0; i < Math.min(n || 0, 2000); i++) gold += priceOf(f, size(f)) * RIVER; }
+  if (gold) { save.coins += gold; persist(); } return gold;
+}
+// A save from before 10.4: its Pearls go to the diner, and the fish in its Fish Hold are sold. Once.
 export function moveIn() {
   const f = meta.fish; if (f.moved) return null;
-  const gold = f.pearls * 100, hold = { ...f.hold }, n = Object.values(hold).reduce((a, c) => a + (c || 0), 0);
-  f.moved = true; f.pearls = 0; f.hold = {}; f.orders = []; if (gold) { save.coins += gold; persist(); } saveMeta(); return gold || n ? { gold, hold, n } : null;
+  const pearls = f.pearls, hold = { ...f.hold }, n = Object.values(hold).reduce((a, c) => a + (c || 0), 0);
+  f.moved = true; f.pearls = 0; f.hold = {}; f.orders = []; if (pearls) addPearls(pearls); saveMeta(); return pearls || n ? { pearls, n, gold: sellRiver(hold) } : null;
 }

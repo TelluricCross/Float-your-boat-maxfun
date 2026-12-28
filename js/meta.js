@@ -246,7 +246,7 @@ export const COSMETICS = {
     aurora:  { name: 'Aurora wake', wheel: true },
     phoenix: { name: 'Phoenix wake', wheel: true },
     galaxy:  { name: 'Galaxy wake', wheel: true },
-    // 🎣 gifts for landing monsters with the fishing boat (fish: true; how many: dock.js GIFTS)
+    // 🎣 from the Deep Sea Diner's prize boxes (fish: true; which box: diner/game.js)
     schoolwake: { name: 'School of fish wake', fish: true },
     jumpwake:   { name: 'Leaping fish wake', fish: true },
     // 📅 only from a weekly event (event: true)
@@ -355,7 +355,7 @@ export function spinWheel(rng = Math.random) {
 }
 export function buyCos(kind, id) {
   const c = COSMETICS[kind]?.[id];
-  if (!c || c.wheel || c.fish || c.boss || c.event || meta.cos.owned.includes(id) || save.coins < c.cost) return false; // (wheel-only looks and fishing gifts can't be bought)
+  if (!c || c.wheel || c.fish || c.boss || c.event || meta.cos.owned.includes(id) || save.coins < c.cost) return false; // (wheel-only looks and fishing looks can't be bought)
   save.coins -= c.cost; meta.cos.owned.push(id); meta.cos[kind] = id;
   persist(); saveMeta(); return true;
 }

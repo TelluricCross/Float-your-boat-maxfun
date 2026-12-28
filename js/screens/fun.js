@@ -17,13 +17,11 @@ import { worldCount } from '../regions.js';
 import { raceList, fetchRival, isFriend, toggleFriend, rivalState, PRIZE, PRIZES_A_DAY } from '../rivals.js';
 import { lbName } from '../leaderboard.js';
 import { isOpen } from '../unlocks.js';
-import { giftAt } from '../dock.js';
-const landN = id => (giftAt(id) === 1 ? '1 monster' : giftAt(id) + ' monsters');
 
 // the button on a cosmetic: Equip, its price, or where it comes from
 function cosBtn(k, id) {
   const c = COSMETICS[k][id], own = meta.cos.owned.includes(id), on = meta.cos[k] === id;
-  return `${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.boss ? `<button class="cb" disabled>🔒 Beat this boss</button>` : c.event ? '<button class="cb" disabled>📅 Weekly event</button>' : c.fish ? `<button class="cb" disabled>🎣 Land ${landN(id)}</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}`;
+  return `${own ? `<button class="cb" data-k="${k}" data-id="${id}" data-eq="1">${on ? 'Equipped' : 'Equip'}</button>` : c.wheel ? '<button class="cb" disabled>🎡 Wheel only</button>' : c.boss ? `<button class="cb" disabled>🔒 Beat this boss</button>` : c.event ? '<button class="cb" disabled>📅 Weekly event</button>' : c.fish ? `<button class="cb" disabled>🤿 Prize boxes</button>` : `<button class="cb" data-k="${k}" data-id="${id}" ${save.coins < c.cost ? 'disabled' : ''}>${price(c.cost)}</button>`}`;
 }
 let launch = () => false;
 const price = c => `<span class="coin"></span>${fmt(c)}`;
@@ -208,7 +206,7 @@ function useCos(b, quiet = false) {
 function openPreview(k, id) {
   const ids = Object.keys(COSMETICS[k]), c = COSMETICS[k][id], i = ids.indexOf(id), go = d => openPreview(k, ids[(i + d + ids.length) % ids.length]);
   openModal(`<div class="cpv"><h2>${c.wheel ? '✨ ' : ''}${c.name}</h2><div class="cpvs"><button class="cpva" id="cpPrev" aria-label="Previous">‹</button><canvas id="cpBig" aria-label="Your boat with ${c.name}"></canvas><button class="cpva" id="cpNext" aria-label="Next">›</button></div>
-    <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.boss ? ` &middot; ${meta.book.bosses[c.boss] ? 'Beaten ' + meta.book.bosses[c.boss] + ' time' + (meta.book.bosses[c.boss] === 1 ? '' : 's') : 'Beat the ' + BOSSES[c.boss] + ' to win it'}` : c.event ? ' &middot; Only from a 📅 Weekly event' : c.fish ? ` &middot; A gift for landing ${landN(id)} with your 🎣 fishing boat` : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
+    <p class="small">${i + 1} of ${ids.length}${c.wheel ? ' &middot; Only from the 🎡 Reward Wheel' : c.boss ? ` &middot; ${meta.book.bosses[c.boss] ? 'Beaten ' + meta.book.bosses[c.boss] + ' time' + (meta.book.bosses[c.boss] === 1 ? '' : 's') : 'Beat the ' + BOSSES[c.boss] + ' to win it'}` : c.event ? ' &middot; Only from a 📅 Weekly event' : c.fish ? ` &middot; From prize boxes in the 🤿 Deep Sea Diner` : ''}${k === 'flag' && save.flagOff ? ' &middot; Your flag is hidden in runs: turn it on in ⚙ Settings' : ''}${c.custom && !Object.keys(meta.cos.pix || {}).length ? ' &middot; An example: you paint your own' : ''}</p>
     <div class="cpvb">${cosBtn(k, id)}<button data-close id="cpClose">Close</button></div></div>`);
   playBig($('cpBig'), k, id); $('cpPrev').onclick = () => go(-1); $('cpNext').onclick = () => go(1); $('cpClose').onclick = closeModal;
   const b = document.querySelector('.cpvb .cb'); if (b) b.onclick = () => { const earned = useCos(b, true); if (earned.length) showEarned(earned); else openPreview(k, id); };

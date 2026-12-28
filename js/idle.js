@@ -27,7 +27,7 @@ export const cap = () => Math.round(rate() * IDLE.capHours);
 
 // add what's been earned since last time (call any time; it's cheap)
 export function tick() {
-  const S = st(), now = Date.now(); if (S.moved) return S.bank;
+  const S = st(), now = Date.now();
   if (!(S.last > 0) || now < S.last) { S.last = now; saveMeta(); return S.bank; } // first time, or the clock went backwards: no pay
   const hrs = (now - S.last) / 3.6e6;
   if (hrs > 0) { S.bank = Math.min(cap(), S.bank + rate() * hrs); S.last = now; }
@@ -35,8 +35,8 @@ export function tick() {
 }
 export const banked = () => Math.floor(tick());
 export const full = () => banked() >= cap();
-// The idle boat has retired (the fishing boat, js/fleet.js, earns while you're away): whatever was still waiting is paid out once, then it stops earning here.
-export function moveOut() { if (meta.idle?.moved) return 0; const had = (meta.idle?.last || 0) > 0, n = had ? collect() : 0; st().moved = true; saveMeta(); return n; }
+// It was away from 10.3 to 11.0 (moved: true), and starts again from now. True if it has just come back
+export function comeBack() { const S = st(); if (!S.moved) return false; S.moved = false; S.last = Date.now(); S.bank = 0; saveMeta(); return true; }
 // how long until it's full (ms)
 export const msToFull = () => Math.max(0, (cap() - tick()) / rate() * 3.6e6);
 

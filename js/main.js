@@ -1,11 +1,10 @@
 // App entry point: wires the screens, the shell and the game together.
 import { renderFishing, initFishing } from './screens/fishing.js';
 import { moveIn } from './fishing.js';
-import { closeHarbor, giftName } from './dock.js';
-import { sellRiver } from './fleet.js';
+import { closeHarbor, closeBoat, giftName } from './dock.js';
 import { openNext, isOpen } from './unlocks.js';
-import { moveOut } from './idle.js';
-import { renderFleet, initFleet } from './screens/fleet.js';
+import { comeBack } from './idle.js';
+import { renderDiner, initDiner } from './screens/diner.js';
 import { renderSynth, initSynth } from './screens/synth.js';
 import { showPatchNotes } from './patchnotes.js';
 import { showBackup } from './ui/backup.js';
@@ -44,7 +43,7 @@ initRiverBg(); // 🌊 the blurred river behind the Build screen
 registerScreen('build', { show: () => { leaveFull(); renderBuild(); $('dockq').textContent = dockLine(); setMusicStyle('dock'); funDot(); } });
 registerScreen('fun', { show: renderFun });
 registerScreen('launch', { show: renderLaunch });
-registerScreen('fleet', { show: renderFleet });
+registerScreen('diner', { show: renderDiner });
 registerScreen('fishing', { show: renderFishing });
 registerScreen('synth', { show: renderSynth });
 registerScreen('pets', { show: renderPets });
@@ -101,9 +100,9 @@ const launchRun = opts => { goFull(); return startRun(opts); };
 initBuild(launchRun);
 initShop();
 initFun(launchRun);
-initFishing(launchRun); initFleet();
+initFishing(launchRun); initDiner();
 initSynth();
-const idleLeft = moveOut(); // ⛵ the idle boat has retired: pay what it still had
+const idleBack = comeBack(); // ⛵ the idle boat is on the Build tab again
 initPets(); initMap(launchRun);
 initInput(() => askQuit());
 $('kQuit').onclick = e => { e.preventDefault(); e.stopPropagation(); askQuit(); };
@@ -244,13 +243,11 @@ if (streak) peakStat('streakPeak', meta.streakPeak);
 const queue = []; let pumping = false;
 function later(f) { queue.push(f); if (pumping) return; pumping = true; const pump = () => { if (document.body.classList.contains('playing') || document.querySelector('.tut') || !$('modal').hidden) return setTimeout(pump, 350); const q = queue.shift(); if (q) q(); if (queue.length) setTimeout(pump, 500); else pumping = false; }; setTimeout(pump, 350); }
 const note = (title, text) => () => { openModal(`<h2>${title}</h2><p>${text}</p><button class="big" id="mOk">OK</button>`); $('mOk').onclick = closeModal; updateTopBar(); };
-const pearls = moveIn(); const holdGold = pearls ? sellRiver(pearls.hold) : 0; // 🐚 Pearls turned into gold, and the Fish Hold's fish were sold
-const harbor = closeHarbor(); // ⚓ the harbor turned into gold (dock.js)
+const pearls = moveIn(), harbor = closeHarbor(), boat = closeBoat(), refund = (harbor?.gold || 0) + (boat?.gold || 0); // old fishing: Pearls go to the diner, the harbor and the fishing boat turn into gold (dock.js)
 function greet() {
   if (streak) later(() => showStreak(streak));
-  if (idleLeft) later(note('⛵ Your idle boat has retired', `Your new boat in the <b>🎣 Fishing</b> tab earns while you're away instead. The <b>${idleLeft.toLocaleString()} gold</b> the old one had waiting is already yours.`));
-  if (pearls) later(note('🐚 Pearls are now gold', `Fishing is simpler: no more Pearls or Tackle Boxes.${pearls.gold ? ` Your Pearls became <b>${pearls.gold.toLocaleString()} gold</b>.` : ''}${pearls.n ? ` The ${pearls.n} fish in your Fish Hold sold for <b>${holdGold.toLocaleString()} gold</b>.` : ''} Fishing looks and fish pets are now gifts for landing monsters with your fishing boat.`));
-  if (harbor?.used) later(note('🚤 Meet your fishing boat', `It takes the harbor's place in the <b>🎣 Fishing</b> tab. You got <b>${harbor.gold.toLocaleString()} gold</b> back: the full price of everything you built, and every fish that was waiting. Your records are safe.${harbor.gifts.length ? ` You also get the gifts you still had coming: ${harbor.gifts.slice(0, 2).map(giftName).join(', ')}${harbor.gifts.length > 2 ? ` and ${harbor.gifts.length - 2} more` : ''}.` : ''}`));
+  if (harbor?.used || boat?.used || pearls) later(note('🤿 Meet the Deep Sea Diner', `The new game in the <b>🎣 Fishing</b> tab: dive under your own boat, catch weird fish and fill orders for pearls.${refund ? ` Your old ${boat?.used ? 'fishing boat' : 'harbor'} is now <b>${refund.toLocaleString()} gold</b>, the full price of everything you bought for it.` : ''}${pearls?.pearls ? ` Your <b>${pearls.pearls.toLocaleString()} Pearls</b> are waiting for you there.` : ''}${pearls?.gold ? ` The fish in your Fish Hold sold for <b>${pearls.gold.toLocaleString()} gold</b>.` : ''}${harbor?.gifts.length ? ` You also get: ${harbor.gifts.slice(0, 2).map(giftName).join(', ')}${harbor.gifts.length > 2 ? ` and ${harbor.gifts.length - 2} more` : ''}.` : ''}${idleBack ? ' And your <b>⛵ idle boat</b> is back on the Build tab, earning gold while you\'re away.' : ''}`));
+  else if (idleBack && !save.slow) later(note('⛵ Your idle boat is back', 'It\'s on the Build tab, earning gold while you\'re away. Collect it whenever you like.'));
 }
 if (!offerResume(() => setTimeout(greet, 400)) && !newbie) greet();
 // 🔓 back from a run: a new game opens its next thing (unlocks.js). The first time, that's the Daily tab, together with the login streak

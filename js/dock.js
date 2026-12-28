@@ -1,11 +1,11 @@
-// 🐟 Every creature you can catch, the gifts for landing monsters, and what happens to the old harbor (10.3 to 10.5): the
-// fishing boat (fleet.js) took its place in 11.0, and everything in the harbor was turned into gold, once.
+// 🐟 The creatures of the Fishing River and of the two fishing games that came before the Deep Sea Diner, and what happens to
+// those games' saves: the harbor (10.3 to 10.5) and the fishing boat (11.0) are turned into gold, once.
 import { save, persist } from './save.js';
 import { rate as riverRate } from './idle.js';
 import { meta, saveMeta, COSMETICS } from './meta.js';
 
-// r: 0 common, 1 uncommon, 2 rare, 3 legend. cm: smallest and biggest. v: gold for an average one. look: dock-art.js
-// kit, home: how and where it was caught in the harbor. The boat's waters pick their fish by z and home (fleet.js SPOTS)
+// r: 0 common, 1 uncommon, 2 rare, 3 legend. cm: smallest and biggest. v: gold for an average one. 
+// kit, home: how and where it was caught in the harbor.
 const F = (id, name, z, kit, r, v, cm, look, body, fin, more) => ({ id, name, z, kit, r, v, cm, look, body, fin, ...more });
 export const CATCH = [
   F('minnow', 'Minnow', 0, 'net', 0, 3, [4, 11], 'fish', '#c8d4e0', '#8a9aac', { slim: 1 }),
@@ -80,25 +80,20 @@ export const RARITY = [{ name: 'Common', col: '#d8e6f2' }, { name: 'Uncommon', c
 export const priceOf = (f, cm) => Math.max(1, Math.round(f.v * (0.7 + 0.6 * (cm - f.cm[0]) / (f.cm[1] - f.cm[0]))));
 export function size(f) { const u = (Math.random() + Math.random() + Math.random()) / 3, big = Math.random() < 0.06 ? 1 - Math.random() * 0.15 : u; return Math.round((f.cm[0] + (f.cm[1] - f.cm[0]) * big) * 10) / 10; } // (mostly middling, now and then a whopper)
 
-/* ---------- gifts: fishing looks for your boat, and the fish pets ---------- */
-export const GIFTS = { 1: 'schoolwake', 2: 'fp_puffer', 3: 'fishbone', 4: 'seaweed', 5: 'jumpwake', 6: 'fp_sword', 7: 'anchorf', 8: 'scales', 9: 'harborf', 10: 'lanternf', 12: 'koiwake', 14: 'fp_koi', 16: 'shimmerscale' }; // how many different monsters you've landed
+/* ---------- fishing looks and fish pets (they come out of the diner's prize boxes: diner/game.js) ---------- */
 const PET = { fp_puffer: 'Puffer', fp_sword: 'Swordfish', fp_koi: 'Golden Koi' }, cosName = id => { for (const k in COSMETICS) if (COSMETICS[k][id]) return COSMETICS[k][id].name; return id; };
 const ownGift = id => (PET[id] ? meta.fish.pets : meta.cos.owned).includes(id);
 export const giftName = id => (PET[id] ? `🐠 ${PET[id]}, a fishing buddy` : `🎨 ${cosName(id)}`);
-export const giftAt = id => +Object.keys(GIFTS).find(n => GIFTS[n] === id);
-export const nextGift = () => { const n = Object.keys(GIFTS).find(k => !ownGift(GIFTS[k])); return n ? { n: +n, id: GIFTS[n] } : null; };
 function give(L) { const out = L.filter(id => !ownGift(id)); for (const id of out) { (PET[id] ? meta.fish.pets : meta.cos.owned).push(id); if (PET[id] && !meta.fish.pet) meta.fish.pet = id; } if (out.length) saveMeta(); return out; }
-export const takeGifts = n => give(Object.keys(GIFTS).filter(k => +k <= n).map(k => GIFTS[k])); // everything up to n monsters that you don't have yet
 
 /* ---------- the old harbor ---------- */
 const KEY = 'fyb-max-fun-harbor-v1', H = 36e5;
 const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), num = (v, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(0, v)) : 0);
 let old = null; try { old = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {} if (!plain(old)) old = null;
-export const records = () => { const R = {}; if (plain(old?.rec)) for (const id in old.rec) if (has(BY_ID, id) && num(old.rec[id], 1e4)) R[id] = num(old.rec[id], 1e4); return R; }; // your biggest of each, from the harbor
 const COST = { plank: 25, net: 100, pot: 140, rod: 200, lantern: 220, trawler: 600 }, LEVELS = [0, 20, 90, 260, 520, 900, 1450, 2150, 3100, 4300, 5800, 7600];
 const round = n => (n < 200 ? Math.round(n / 5) * 5 : n < 5000 ? Math.round(n / 50) * 50 : Math.round(n / 500) * 500), deep = k => { const c = +k.split(',')[0]; return c >= 17 ? 8 : c >= 8 ? 3 : 1; };
 // Turn it all into gold: the full price of everything built and its upgrades, and every fish, smoked or not, voyage and
-// aquarium coin that was waiting. Its levels' gifts are handed over too. Your records stay. Returns null if there's nothing to do.
+// aquarium coin that was waiting. Its levels' gifts are handed over too. Returns null if there's nothing to do.
 export function closeHarbor() {
   if (!old || old.closed || !plain(old.on)) return null; const n = {}; let gear = 0, fish = 0, lv = 1; const now = Date.now() + num(old.skip, 1e12);
   const L = Object.entries(old.on).filter(([, q]) => plain(q) && has(COST, q.k)).sort((a, b) => deep(a[0]) - deep(b[0]));
@@ -113,5 +108,15 @@ export function closeHarbor() {
   if (plain(old.trip)) fish += [1, 3.2, 6.5][Math.floor(num(old.trip.k, 2))] * Math.max(60 + Math.sqrt(num(old.trip.pow, 1e7)) * 9, 0.35 * riverRate());
   if (lv >= 6 && num(old.tank, 1e14)) fish += Math.min(10, Math.max(0, now - old.tank) / H) * Object.keys(plain(old.count) ? old.count : {}).filter(id => has(BY_ID, id)).reduce((s, id) => s + (1 + BY_ID[id].r) * (BY_ID[id].z + 1) * 0.5, 0);
   const gifts = give(Object.entries({ 3: 'schoolwake', 4: 'fp_puffer', 5: 'fishbone', 6: 'seaweed', 7: 'jumpwake', 8: 'fp_sword', 9: 'anchorf', 10: 'scales', 11: 'harborf', 12: 'lanternf', 14: 'koiwake', 15: 'fp_koi', 17: 'shimmerscale' }).filter(([l]) => +l <= lv).map(([, id]) => id));
-  const gold = Math.round(gear + fish); old = { closed: true, gold, rec: records(), was: old }; try { localStorage.setItem(KEY, JSON.stringify(old)); } catch {} save.coins += gold; persist(); return { gold, gear, fish: Math.round(fish), gifts, used: L.length > 5 || num(old.was.hauls, 1e9) > 0 };
+  const gold = Math.round(gear + fish); old = { closed: true, gold, was: old }; try { localStorage.setItem(KEY, JSON.stringify(old)); } catch {} save.coins += gold; persist(); return { gold, gear, fish: Math.round(fish), gifts, used: L.length > 5 || num(old.was.hauls, 1e9) > 0 };
+}
+
+/* ---------- the old fishing boat (11.0) ---------- */
+const BOAT = 'fyb-max-fun-fleet-v1', SIZE_COST = [0, 1500, 8000, 30000], GEAR_UP = { net: 500, rod: 500, box: 400, motor: 600, pot: 600, winch: 800, lantern: 700, radar: 1000, pump: 800, harpoon: 1200 };
+const TRIP = [300, 500, 800, 1300, 2000, 2800, 4000, 5500]; // for a trip that was still out, by its stage
+// The full price of the boat and its gear upgrades, and a good catch for a trip that was still out. What it won you is yours to keep.
+export function closeBoat() {
+  let b = null; try { b = JSON.parse(localStorage.getItem(BOAT) || 'null'); } catch {} if (!plain(b) || b.closed) return null;
+  let gold = 0; for (let i = 1; i <= Math.floor(num(b.size, 3)); i++) gold += SIZE_COST[i]; if (plain(b.lv)) for (const k in GEAR_UP) { const l = num(b.lv[k], 3); if (l >= 2) gold += GEAR_UP[k]; if (l >= 3) gold += GEAR_UP[k] * 5; }
+  const trip = plain(b.trip) ? TRIP[Math.floor(num(b.trip.spot, 7))] : 0; gold += trip; try { localStorage.setItem(BOAT, JSON.stringify({ closed: true, gold, was: b })); } catch {} if (gold) { save.coins += gold; persist(); } return { gold, trip, used: gold > 0 || num(b.trips, 1e9) > 0 };
 }
