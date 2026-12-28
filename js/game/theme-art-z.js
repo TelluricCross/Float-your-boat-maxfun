@@ -167,6 +167,9 @@ function trophy(g, x, y, s, a) {
 }
 const CONFETTI = ['#ff4a6a', '#ffd23a', '#3ac8ff', '#7aff6a', '#c87aff', '#ff8a2a', '#ffffff'];
 const FIRE = [[255, 80, 90], [255, 210, 60], [80, 200, 255], [140, 255, 120], [200, 120, 255], [255, 255, 255]];
+// Sparks, flashes and trophies are painted once, then stamped: a finish can have hundreds of them in the air
+const stamps = {}, stamp = (id, w, h, paint) => stamps[id] || (stamps[id] = (() => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.translate(w / 2, h / 2); paint(g); return c; })());
+const spark = col => stamp('s' + col, 16, 16, g => { g.fillStyle = `rgb(${col})`; g.beginPath(); g.arc(0, 0, 7.8, 0, 7); g.fill(); }), flash = col => stamp('f' + col, 180, 180, g => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 90); q.addColorStop(0, `rgba(${col},1)`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(-90, -90, 180, 180); }), cup = () => stamp('cup', 192, 192, g => { g.scale(3, 3); trophy(g, 0, 0, 1, 0); });
 // opts.fireworksOnly: just rockets (the CRAZY STAGE! banner), opts.spawn = false lets the last sparks finish
 export function drawWinParty(g, run, W, H, onPop, opts = {}) {
   const P = run.party || (run.party = []);
@@ -181,8 +184,8 @@ export function drawWinParty(g, run, W, H, onPop, opts = {}) {
   // move and draw
   for (const p of P) {
     p.t = (p.t || 0) + dt;
-    if (p.k === 'c') { p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); g.restore(); if (p.y > H + 20) p.gone = true; }
-    else if (p.k === 't' || p.k === 'd') { p.vy += 380 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; if (p.k === 't') trophy(g, p.x, p.y, p.s, p.a); else diamond(g, p.x, p.y, p.s * 1.4, run.t, p.x, p.hue); if (p.x < -80 || p.x > W + 80 || p.y > H + 80) p.gone = true; }
+    if (p.k === 'c') { p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; { const c = Math.cos(p.a) * p.w / 2, s = Math.sin(p.a) * p.w / 2; g.fillStyle = p.c; g.beginPath(); g.moveTo(p.x - c + s / 2, p.y - s - c / 2); g.lineTo(p.x + c + s / 2, p.y + s - c / 2); g.lineTo(p.x + c - s / 2, p.y + s + c / 2); g.lineTo(p.x - c - s / 2, p.y - s + c / 2); g.fill(); } if (p.y > H + 20) p.gone = true; }
+    else if (p.k === 't' || p.k === 'd') { p.vy += 380 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; if (p.k === 't') { g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.drawImage(cup(), -32 * p.s, -32 * p.s, 64 * p.s, 64 * p.s); g.restore(); } else diamond(g, p.x, p.y, p.s * 1.4, run.t, p.x, p.hue); if (p.x < -80 || p.x > W + 80 || p.y > H + 80) p.gone = true; }
     else if (p.k === 'r') { // rocket climbing, then it bursts
       p.y += p.vy * dt; p.vy *= 1 - dt * 1.2;
       g.fillStyle = `rgba(${p.col},1)`; g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill();
@@ -195,11 +198,10 @@ export function drawWinParty(g, run, W, H, onPop, opts = {}) {
       }
     } else if (p.k === 's') { // a spark from a burst: slows, falls and fades
       p.vx *= 1 - dt * 1.6; p.vy = p.vy * (1 - dt * 1.6) + 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-      const a = Math.max(0, Math.min(1, p.life)); g.fillStyle = `rgba(${p.col},${a})`; g.beginPath(); g.arc(p.x, p.y, 2.6, 0, 7); g.fill();
+      g.globalAlpha = Math.max(0, Math.min(1, p.life)); g.drawImage(spark(p.col), p.x - 2.7, p.y - 2.7, 5.4, 5.4); g.globalAlpha = 1;
       if (p.life <= 0) p.gone = true;
     } else if (p.k === 'f') {
-      p.life -= dt; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, 90); gr.addColorStop(0, `rgba(${p.col},${Math.max(0, p.life * 2.4)})`); gr.addColorStop(1, `rgba(${p.col},0)`);
-      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, 90, 0, 7); g.fill(); if (p.life <= 0) p.gone = true;
+      p.life -= dt; g.globalAlpha = Math.max(0, Math.min(1, p.life * 2.4)); g.drawImage(flash(p.col), p.x - 90, p.y - 90); g.globalAlpha = 1; if (p.life <= 0) p.gone = true;
     }
   }
   run.party = P.filter(p => !p.gone);

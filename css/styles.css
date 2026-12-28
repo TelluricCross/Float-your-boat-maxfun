@@ -349,24 +349,27 @@ body.boat1 .bwrap, body.boat2 .bwrap{grid-template-columns:minmax(0,190px) minma
 
 /* Treasure stage: a big golden flash across the screen when you enter one */
 .tflash{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:8;text-align:center}
-.tflash .tf1,.tflash .tf3{font-family:Nunito,sans-serif;font-weight:900;letter-spacing:.04em;
-  background:linear-gradient(180deg,#fff7c2,#ffd23a 45%,#e8a81a 55%,#fff0a0);-webkit-background-clip:text;background-clip:text;color:transparent;
-  -webkit-text-stroke:2px #7a4a00;filter:drop-shadow(0 4px 0 #5a3500) drop-shadow(0 0 24px rgba(255,210,60,.9))}
+/* The words are three copies on top of each other: .sh (dark edge and glow), .gl (a stronger glow that comes and goes) and the gold
+   letters. Only see-through-ness and size are animated: a moving filter made phones work the whole glow out again every frame. */
+.tflash .tf1,.tflash .tf3{position:relative;font-family:Nunito,sans-serif;font-weight:900;letter-spacing:.04em}
+.tflash .tf1 i,.tflash .tf3 i{position:absolute;inset:0;font-style:normal}.tflash .sh{color:#5a3500;-webkit-text-stroke:2px #5a3500;text-shadow:0 0 24px rgba(255,210,60,.9);transform:translateY(4px)}
+.tflash .gl{color:#fff0a0;text-shadow:0 0 34px rgba(255,240,150,1),0 0 12px rgba(255,240,150,.8);opacity:0;will-change:opacity}
+.tflash .tf1 b,.tflash .tf3 b{position:relative;display:block;font-weight:inherit;background:linear-gradient(180deg,#fff7c2,#ffd23a 45%,#e8a81a 55%,#fff0a0);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #7a4a00}
 .tflash .tf1{font-size:clamp(40px,9vw,96px);line-height:1}
 .tflash .tf2{font-family:Nunito,sans-serif;font-weight:800;font-size:clamp(18px,3.4vw,34px);color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);margin:6px 0}
 .tflash .tf3{font-size:clamp(34px,7vw,80px);line-height:1}
 .tflash.go{animation:tfIn 3.6s ease-out forwards}
 .tflash.go::before{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,230,120,.75),rgba(255,200,40,.25) 45%,transparent 70%);animation:tfGlow 3.6s ease-out forwards}
-.tflash.go .tf1,.tflash.go .tf3{animation:tfBlink .45s ease-in-out 6 alternate}
+.tflash.go .gl{animation:tfBlink .45s ease-in-out 6 alternate}
 @keyframes tfIn{0%{opacity:0;transform:scale(.3)}10%{opacity:1;transform:scale(1.15)}18%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
 @keyframes tfGlow{0%{opacity:0}8%{opacity:1}30%{opacity:.5}100%{opacity:0}}
-@keyframes tfBlink{from{filter:drop-shadow(0 4px 0 #5a3500) drop-shadow(0 0 10px rgba(255,210,60,.6))}to{filter:drop-shadow(0 4px 0 #5a3500) drop-shadow(0 0 40px rgba(255,240,150,1)) brightness(1.3)}}
+@keyframes tfBlink{from{opacity:0}to{opacity:1}}
 
 /* WINNER! stays up for the whole victory lap, bigger, gently pulsing */
 .tflash.winner.go{animation:tfWinIn 10s ease-out forwards}
 .tflash.winner .tf1{font-size:clamp(64px,15vw,170px)}
-.tflash.winner.go .tf1{animation:tfPulse 1s ease-in-out infinite alternate}
-.tflash.winner.go .tf3{animation:tfBlink .5s ease-in-out infinite alternate}
+.tflash.winner.go .tf1{animation:tfPulse 1s ease-in-out infinite alternate;will-change:transform}
+.tflash.winner.go .gl{animation:tfBlink .5s ease-in-out infinite alternate}
 @keyframes tfWinIn{0%{opacity:0;transform:scale(.2) rotate(-8deg)}6%{opacity:1;transform:scale(1.2) rotate(3deg)}12%{transform:scale(1) rotate(0)}92%{opacity:1}100%{opacity:0}}
 @keyframes tfPulse{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.08) rotate(2deg)}}
 

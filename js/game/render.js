@@ -84,7 +84,7 @@ const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.
 
 export function render(run, dt) {
   if (!canvas) { canvas = $('gc'); g = canvas.getContext('2d'); }
-  const dpr = POWER.dpr(); // capped (lower in battery saver)
+  const dpr = run.won ? Math.min(1.5, POWER.dpr()) : POWER.dpr(); // capped (lower in battery saver, and on the victory lap to make room for the party)
   fitView();
   { const z = run.fish ? ZOOM * FISHRUN.zoom : ZOOM; if (z !== Z) { Z = z; VW = W / Z; VH = H / Z; } } // the Fishing River's wider view
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }

@@ -198,19 +198,22 @@ export function quitRun() { if (run && !run.over) { if (run.won) endRun('You rea
 const stageLuckOf = design => { const n = {}; for (const b of design) { const k = PARTS[b.t]?.stageLuck; if (k) n[k] = (n[k] || 0) + 1; } return n; };
 function toast(text) { run.toasts.push({ text, life: 3 }); }
 
+let restW = 0, restH = 0; // the screen the still picture was painted for
 function loop(now) {
   if (!run) return;
-  // Battery: draw at most POWER.fps() frames a second, and only a few once the end-of-run recap is up
-  const fps = run.paused ? 20 : run.over && run.t - (run.overAt ?? run.t) > 2 ? 8 : POWER.fps();
+  // After a run the river slows down behind the recap and comes to rest as a still picture, so the recap has the phone to itself
+  const calm = run.over ? Math.max(0, Math.min(1, 1 - (now - (run.overNow ??= now) - 1000) / 1200)) : 1;
+  if (!calm) { if (!run.still) { run.still = true; run.toasts.length = 0; restW = 0; } if (restW !== innerWidth || restH !== innerHeight) { restW = innerWidth; restH = innerHeight; render(run, 0); } requestAnimationFrame(loop); return; } // (painted again only if the phone is turned)
+  const fps = run.paused ? 20 : POWER.fps(); // (Battery: at most this many frames a second)
   if (now - last < 1000 / fps - 2) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!halt.rotate && !halt.user) coachFrame(run, dt);
   if (run.paused || halt.rotate || halt.user || coachHolds()) { render(run, 0); requestAnimationFrame(loop); return; } // the upgrade / dock screen is up, the phone is upright, or the player paused
-  run.acc += dt; const began = performance.now();
+  run.acc += dt * calm; const began = performance.now();
   while (run.acc >= PHYSICS.STEP) { step(PHYSICS.STEP); run.acc -= PHYSICS.STEP; }
-  frame(dt);
-  render(run, dt); frameWork(performance.now() - began);
+  frame(dt * calm);
+  render(run, dt * calm); frameWork(performance.now() - began);
   takeSnapshots();
   requestAnimationFrame(loop);
 }
@@ -1036,7 +1039,8 @@ function runRewards(lastStage, mult = 1) {
 function bigFlash(a, b, c, winner = false) { // winner === 'half': same as the boss banner at half size (Crazy Stage, hard stages)
   const el = $('tflash');
   if (el) {
-    el.innerHTML = `<div class="tf1">${a}</div>${b ? `<div class="tf2">${b}</div>` : ''}${c ? `<div class="tf3">${c}</div>` : ''}`;
+    const gold = (k, t) => `<div class="${k}"><i class="sh" aria-hidden="true">${t}</i><i class="gl" aria-hidden="true">${t}</i><b>${t}</b></div>`;
+    el.innerHTML = `${gold('tf1', a)}${b ? `<div class="tf2">${b}</div>` : ''}${c ? gold('tf3', c) : ''}`;
     el.hidden = false; el.classList.remove('go', 'winner', 'half'); void el.offsetWidth; el.classList.add('go'); el.classList.toggle('winner', winner === true); el.classList.toggle('half', winner === 'half');
     clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; el.classList.remove('go', 'winner', 'half'); }, winner === true ? WIN_LAP * 1000 : 3600);
   }
