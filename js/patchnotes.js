@@ -1,6 +1,13 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '12.3', date: 'Dec 28, 2026', notes: [
+    '🎨 New looks for fishing! 6 backgrounds, 6 diver outfits and 6 boat skins, from a Rubber Duck suit to a Golden Galleon. Find them in the Deep Sea Diner\'s new Looks tab.',
+    '🐚 The diner now pays in Sand Dollars: turquoise shells that look nothing like your boat\'s gold. They buy gear and looks, and everything you had saved up is still yours.',
+    '🐠 Fish pets dive with you! The Puffer brings extra air, the Swordfish chases off hunters, and the Golden Koi pulls fish toward you. Pick one under Looks.',
+    '🎣 The Fishing River is taking a break. Bonus runs you had saved become pearls, and Chum Buckets are paid back in gold. The Reward Wheel has pearls in its place.',
+    '🎒 Fixed: consumables you bought but hadn\'t used yet were lost when you closed the game.',
+  ] },
   { v: '12.2', date: 'Dec 28, 2026', notes: [
     '❓ New How it works pages for the Deep Sea Diner: orders, pearls and trading fish, in three short cards. Find them in ❓ Help, on the diner\'s first card, or with the ? button at the surface.',
   ] },
