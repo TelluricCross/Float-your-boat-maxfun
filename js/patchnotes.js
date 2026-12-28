@@ -1,6 +1,10 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '12.4', date: 'Dec 28, 2026', notes: [
+    '⚡ Smoother diving in the Deep Sea Diner, most of all up near your boat.',
+    '📱 If your phone struggles, the diner now lowers the picture sharpness sooner to keep things moving.',
+  ] },
   { v: '12.3', date: 'Dec 28, 2026', notes: [
     '🎨 New looks for fishing! 6 backgrounds, 6 diver outfits and 6 boat skins, from a Rubber Duck suit to a Golden Galleon. Find them in the Deep Sea Diner\'s new Looks tab.',
     '🐚 The diner now pays in Sand Dollars: turquoise shells that look nothing like your boat\'s gold. They buy gear and looks, and everything you had saved up is still yours.',
