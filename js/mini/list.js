@@ -1,41 +1,17 @@
-// 📜 The 200 mini games. One line each: [kind, name, what to do, river, art style, options for the kind (kit-a, -b and -c say what they do)]
+// 📜 The mini games: the 53 picked out of the first 200 (those are all in git under the tag mini-all-200). One line each: [kind, name, what to do, river, art style, options for the kind (kit-a, -b and -c say what they do)]
 import * as A from './kit-a.js';
 import * as B from './kit-b.js';
 import * as C from './kit-c.js';
+import { fitPro, whalePro } from './pro-a.js';
+import { boxPro, clownPro } from './pro-b.js';
 import { STYLES, WORLDS } from './worlds.js';
 export const GENRE = { run: '🌊 Adventure', fit: '🕹️ Arcade', quiz: '❓ Trivia', maze: '🌀 Maze', light: '🤫 Sneaking', arrows: '🧠 Memory', cross: '🕹️ Arcade', flap: '🕹️ Arcade', fall: '🌊 Adventure', goalie: '🏆 Sports', sumo: '🥊 Fighting', bowl: '🏆 Sports', potato: '🎉 Party', scoop: '🕹️ Arcade', path: '🧠 Memory', pin: '🕹️ Arcade', fort: '💥 Smashing', duel: '🥊 Fighting', snake: '🕹️ Arcade', brick: '🕹️ Arcade', shoot: '🚀 Shooter', dog: '🚀 Shooter', boxing: '🥊 Fighting', ball: '🏆 Sports', golf: '🏆 Sports', jump: '🏆 Sports', beat: '🎵 Music', rpg: '🗡️ RPG', rogue: '🎲 Roguelike', horror: '👻 Horror', color: '🧠 Memory', deliver: '🎉 Party', hell: '🚀 Shooter', herd: '🎉 Party', paint: '🎉 Party', eat: '🕹️ Arcade', tug: '🏆 Sports', whack: '🎉 Party', race: '🏁 Racing', stack: '🎉 Party', cups: '🧠 Memory', fire: '🎉 Party', park: '🏁 Racing', guard: '💥 Smashing' };
 const KIND = { ...A, ...B, ...C };
 const L = [
   // sailing, with one thing changed
-  ['run', 'Rapids!', 'Hit the ramps and grab gold in the air', 'river', '', { v: 520, ramps: 1, pads: 1 }],
-  ['run', 'Run, It\'s a Shark!', 'It is right behind you. GO!', 'river', 'comic', { chase: '🦈', v: 520, pads: 1, gap: 200 }],
-  ['run', 'The Big Wave', 'Outrun the wave', 'river', 'watercolor', { chase: 'wave', v: 540, pads: 1, gap: 210 }],
-  ['run', 'Rush Hour', 'Your boat has wheels. Drive!', 'road', '', { v: 460, rows: 90, gap: 210 }],
-  ['run', 'Police Chase', 'Do not let them catch you', 'road', 'vhs', { chase: '🚓', v: 560, pads: 1, gap: 200 }],
-  ['run', 'Sheep Everywhere', 'Drive around the sheep, not over them', 'grass', '', { v: 380, rows: 120, gap: 200 }],
-  ['run', 'Lights Out', 'Your lantern is all you have', 'river', 'storm', { dark: 300, v: 330 }],
-  ['run', 'Night Highway', 'Headlights on', 'road', 'noir', { dark: 330, v: 420 }],
-  ['run', 'Do Not Drop the Loot', 'The treasure swings behind you. Careful!', 'jungle', '', { tow: 1, v: 320, gap: 260 }],
-  ['run', 'Candy Delivery', 'Tow the sweets past the donuts', 'candy', '', { tow: 1, v: 340, gap: 250 }],
   ['run', 'Inside the Whale', 'Squeeze through its belly', 'candy', 'thermal', { cave: 150, v: 330, nobank: 1 }],
-  ['run', 'Lava Tunnel', 'Do not touch the walls', 'lava', '', { cave: 140, v: 350 }],
-  ['run', 'Ice Cave', 'Slippery AND narrow', 'ice', 'hologram', { cave: 165, v: 300, slippy: 1 }],
-  ['run', 'Black Ice', 'Your boat slides like soap', 'ice', '', { slippy: 1, v: 360 }],
-  ['run', 'Backwards Day', 'Up is down. Down is up', 'toy', 'party', { rev: 1, v: 320, gap: 270 }],
-  ['run', 'Mirror River', 'Everything is flipped', 'jungle', 'mirror', { v: 360 }],
-  ['run', 'Growing Pains', 'Your boat keeps getting bigger', 'swamp', '', { grow: 1, v: 340 }],
-  ['run', 'Desert Storm', 'The wind has other plans', 'desert', 'golden', { wind: 800, v: 370 }],
-  ['run', 'Asteroid Alley', 'Dodge the space rocks', 'space', '', { v: 440, rows: 110, gap: 190, nobank: 1 }],
-  ['run', 'Coin Fever', 'No rocks. Just grab everything!', 'river', 'pixel', { only: 1, v: 480, gap: 300 }],
-  ['run', 'Doodle River', 'Someone is drawing this river', 'sketch', 'sketch', { v: 370, nobank: 1 }],
-  ['run', 'Pumpkin Panic', 'A giant pumpkin wants a hug', 'autumn', 'woodcut', { chase: '🎃', v: 520, pads: 1, gap: 205, cflip: 1 }],
   // fit the hole
   ['fit', 'Fit the Hole!', 'Be in the hole when the wall lands', 'river', '', {}],
-  ['fit', 'Cookie Cutter', 'Be in the hole when the cookie lands', 'candy', '', { dur: 2.9 }],
-  ['fit', 'Brick by Brick', 'Fit the hole or get flattened', 'toy', 'bricks', { kinds: ['', 'turn', '', 'fake', 'turn', 'move', 'fake'] }],
-  ['fit', 'Sky Is Falling', 'It is falling. Find the hole', 'sky', 'dream', { kinds: ['', 'move', 'move', 'fake', 'move', 'movefake', 'move'], dur: 3 }],
-  ['fit', 'Tomb of the Boat King', 'The ceiling has a boat shaped hole', 'desert', 'gilded', { kinds: ['turn', 'turn', 'fake', 'turn', 'move', 'turn', 'fake'], dur: 3.2 }],
-  ['fit', 'Speed Stamp', 'Same thing. Much faster', 'neon', 'crt', { dur: 2.3, kinds: ['', '', '', 'turn', '', 'fake', '', 'turn', 'move', ''] }],
   // trivia
   ['quiz', 'Animal Quiz', 'Only the right answer is a real exit', 'jungle', '', { topic: 'animals' }],
   ['quiz', 'Under the Sea Quiz', 'Only the right answer is a real exit', 'river', 'stained', { topic: 'ocean' }],
@@ -43,202 +19,69 @@ const L = [
   ['quiz', 'Snack Quiz', 'Only the right answer is a real exit', 'kitchen', '', { topic: 'food' }],
   ['quiz', 'Around the World', 'Only the right answer is a real exit', 'autumn', 'watercolor', { topic: 'world' }],
   ['quiz', 'Dino Quiz', 'Only the right answer is a real exit', 'swamp', '', { topic: 'dino' }],
-  ['quiz', 'Body Quiz', 'Only the right answer is a real exit', 'candy', 'popart', { topic: 'body' }],
   ['quiz', 'Sports Quiz', 'Only the right answer is a real exit', 'grass', '', { topic: 'sport' }],
   ['quiz', 'Name That Noise', 'Only the right answer is a real exit', 'music', '', { topic: 'music' }],
-  ['quiz', 'Mad Science', 'Only the right answer is a real exit', 'neon', '', { topic: 'science' }],
   ['quiz', 'Sailor School', 'Only the right answer is a real exit', 'river', 'oil', { topic: 'boats' }],
-  ['quiz', 'Riddle River', 'Think first. Then steer', 'graveyard', 'moonlit', { topic: 'riddle', secs: 8 }],
   ['quiz', 'Too Silly to Be True', 'It sounds fake. Is it?', 'toy', 'crayon', { topic: 'silly' }],
-  ['quiz', 'Spelling Bee-ware', 'Pick the one that is spelled right', 'sketch', 'pencil', { topic: 'words' }],
-  ['quiz', 'Math Attack', 'Solve it before the wall arrives', 'chalk', '', { topic: 'math', secs: 6.4 }],
-  ['quiz', 'Lightning Round', 'Anything goes. And fast!', 'city', 'storm', { topic: 'all', n: 7, secs: 5 }],
   // mazes
   ['maze', 'Lost at Sea', 'Find the exit before the flood', 'river', '', { flood: 1 }],
   ['maze', 'Corn Maze', 'Something is in here with you', 'autumn', '', { hunt: 1 }],
   ['maze', 'Slippery Maze', 'The floor is ice', 'ice', 'xray', { slide: 1, flood: 1, cols: 10 }],
   ['maze', 'Pyramid Maze', 'Find 3 keys in the dark', 'desert', '', { dark: 260, keys: 3, cols: 9 }],
-  ['maze', 'Sewer Rats', 'Find 3 keys. Mind the rat', 'kitchen', 'newspaper', { hunt: 1, keys: 3, cols: 9, hspeed: 82 }],
-  ['maze', 'Blueprint Maze', 'The architect got carried away', 'sketch', 'blueprint', { flood: 1, cols: 13 }],
   ['maze', 'Dragon\'s Basement', 'It is awake', 'lava', 'handheld', { hunt: 1, cols: 11, hspeed: 116 }],
-  ['maze', 'Circuit Maze', 'Escape the computer', 'neon', '', { flood: 1, keys: 2, cols: 11 }],
-  // sneaking
-  ['light', 'Do Not Get Seen!', 'Move only when the eye is shut', 'river', '', {}],
-  ['light', 'Sleeping Dragon', 'Freeze when it wakes up', 'lava', 'clay', { who: '🐉', warn: .65 }],
-  ['light', 'Shh! Library', 'She hears EVERYTHING', 'chalk', 'flipbook', { who: '👵', warn: .7 }],
-  ['light', 'Night Guard', 'Sneak past while he looks away', 'city', 'nightvision', { who: '👮', warn: .6, max: 330 }],
-  ['light', 'The Owl Is Watching', 'It turns its head all the way around', 'graveyard', 'shadow', { who: '🦉', warn: .5 }],
-  // memory
-  ['arrows', 'Follow the Arrows', 'Remember the order, then sail it', 'river', '', {}],
-  ['arrows', 'Opposite Day', 'Remember it. Then do the OPPOSITE', 'toy', 'negative', { flip: 1, flash: .72 }],
-  ['arrows', 'Secret Handshake', 'No colors this time', 'city', 'xray', { blank: 1, lens: [3, 3, 4, 5] }],
-  ['arrows', 'Dance Lesson', 'Up, middle, down, and up!', 'music', 'party', { lens: [4, 5, 6], v: 390, flash: .5 }],
-  // crossing
-  ['cross', 'Cross the Road', 'Why did the boat cross the road?', 'road', '', {}],
-  ['cross', 'Cow Crossing', 'The cows do not look both ways', 'grass', 'crayon', { fast: 170, lanes: 5 }],
-  ['cross', 'Sushi Belt', 'Cross without getting eaten', 'sushi', '', { fast: 210 }],
-  ['cross', 'Meteor Crossing', 'Look up. And down', 'space', 'eightbit', { fast: 290, need: 4 }],
-  ['cross', 'Taxi! Taxi!', 'Downtown, five o\'clock', 'city', 'mosaic', { fast: 250, lanes: 7, need: 3 }],
-  ['cross', 'Reindeer Rink', 'Skate across', 'ice', 'stitch', { fast: 200 }],
   // flying
   ['flap', 'Boats Can Fly?', 'Tap to flap', 'sky', '', {}],
   ['flap', 'Bubble Trouble', 'Tap to swim through the gaps', 'river', 'dream', { hole: 122, v: 280 }],
-  ['flap', 'Laser Gates', 'Tap. The gates move', 'neon', '', { move: 1, hole: 124 }],
   ['flap', 'Hot Air Boat', 'Hold to rise, let go to sink', 'sky', 'silent', { float: 1, gap: 300, hole: 108 }],
   ['flap', 'Rocket Boat', 'Hold for thrust', 'space', 'pixel', { float: 1, gap: 280, hole: 104, v: 340 }],
-  ['flap', 'Bat Boat Cave', 'Tap to flap in the dark halls', 'graveyard', 'handheld', { hole: 116 }],
-  // falling
-  ['fall', 'Over the Falls!', 'Fall through the rings, then hit the target', 'river', '', {}],
-  ['fall', 'Sky Dive', 'You forgot the parachute', 'sky', 'comic', { fly: 1 }],
-  ['fall', 'Down the Drain', 'Round and round and down', 'kitchen', '', { v: 520 }],
-  ['fall', 'Rabbit Hole', 'It just keeps going', 'candy', 'glitch', { fly: 1, v: 600 }],
-  // goalkeeper
-  ['goalie', 'Save the Village', 'Block the cannonballs with your boat', 'river', '', {}],
-  ['goalie', 'Penalty Hero', 'Nobody scores today', 'grass', '', { ball: '⚽', curve: 1, kicker: '🦁' }],
-  ['goalie', 'Hockey Night', 'Stop the pucks', 'ice', 'vhs', { ball: '⚫', kicker: '🐻‍❄️', pace: .9 }],
-  ['goalie', 'Pie Fight', 'Protect grandma\'s house from pies', 'candy', 'popart', { ball: '🥧', home: '🏡', curve: 1 }],
   // bumper pond
-  ['sumo', 'Bumper Pond', 'Knock everyone out of the ring', 'river', '', {}],
   ['sumo', 'Sumo Splash', 'One big, big opponent', 'toy', 'woodcut', { foes: 1, big: 1.7, who: '🐘', smart: 600 }],
-  ['sumo', 'Shrinking Iceberg', 'The ice is melting', 'ice', '', { shrink: 1, who: '🐧' }],
   ['sumo', 'Cloud Kings', 'Bump them off the cloud', 'sky', 'bulbs', { foes: 4, who: '🦅', R: 225 }],
-  // bowling
-  ['bowl', 'Boat Bowling', 'You are the ball', 'river', '', {}],
-  ['bowl', 'Penguin Bowling', 'They said it was fine', 'ice', '', { pin: '🐧' }],
-  ['bowl', 'Cosmic Bowling', 'The lane is windy tonight', 'neon', '', { wind: 160, lane: 0 }],
-  ['bowl', 'Zombie Bowling', 'They keep getting back up. Not today', 'graveyard', 'noir', { pin: '🧟', wall: 1 }],
   // hot potato
   ['potato', 'Hot Potato', 'Bump someone to pass the bomb', 'river', '', {}],
-  ['potato', 'Stinky Cheese', 'Nobody wants it', 'kitchen', 'comic', { bomb: '🧀', who: '🐭' }],
   ['potato', 'Birthday Surprise', 'The cake is ticking', 'candy', 'mosaic', { bomb: '🎂' }],
   // scooping
   ['scoop', 'Fish Frenzy', 'Scoop fish. Not boots!', 'river', '', { bad: ['🥾', '🛞'] }],
   ['scoop', 'Butterfly Net', 'They are fast', 'grass', 'watercolor', { good: ['🦋', '🐝', '🐞'], run: 1, need: 22, bad: ['🕷️'] }],
   ['scoop', 'Star Catcher', 'Catch stars. Dodge bombs', 'space', '', { good: ['⭐', '🌟', '💫'], bad: ['💣'], boom: 1, fast: 260 }],
-  ['scoop', 'Breakfast Rush', 'Grab your breakfast', 'kitchen', 'eightbit', { good: ['🥞', '🥓', '🍳', '🧇'], bad: ['🪳'], fast: 220, need: 32 }],
-  ['scoop', 'Money Rain', 'Finders keepers', 'city', 'gilded', { good: ['💵', '💰', '🪙'], bad: ['🧾'], magnet: 1, need: 44, every: .2 }],
   ['scoop', 'Ghost Catcher', 'Catch ghosts. Not skulls', 'graveyard', 'negative', { good: ['👻'], bad: ['💀'], run: 1, need: 22 }],
-  ['scoop', 'Halloween Haul', 'Trick or treat!', 'autumn', '', { good: ['🍬', '🍭', '🍫'], bad: ['🥦'], fast: 230 }],
-  // remember the path
-  ['path', 'Remember the Path', 'It lights up once', 'river', '', {}],
-  ['path', 'Lava Steps', 'One safe way across', 'lava', '', { per: .13, hold: .9 }],
-  ['path', 'Haunted Floor', 'Step only where it glowed', 'graveyard', 'bulbs', { per: .11, hold: .7 }],
   // pinball
   ['pin', 'River Pinball', 'You are the ball. Tap the flippers!', 'neon', '', {}],
-  ['pin', 'Pinball 8-Bit', 'Tap the flippers!', 'pool', 'eightbit', { n: 5 }],
-  // smashing
-  ['fort', 'Wreck the Fort', 'Back up and RAM IT', 'river', '', { who: '🤴' }],
-  ['fort', 'Gingerbread House', 'Smash it before it goes stale', 'candy', '', { who: '🧙' }],
-  ['fort', 'Demolition Day', 'This building has to go', 'city', 'newspaper', { who: '👷' }],
-  ['fort', 'Moon Base Mayhem', 'Oops. Was that important?', 'space', 'bricks', { who: '👽' }],
   // ship duels
-  ['duel', 'Captain Grump', 'Hit the glowing spot. Dodge the red', 'river', '', {}],
   ['duel', 'The Kraken Wakes', 'Hit the glowing spot', 'river', 'oil', { who: '🐙', beast: 1, boss: 'THE KRAKEN' }],
   ['duel', 'Robot Boat 9000', 'Find its weak spot', 'neon', 'glitch', { who: '🤖', beast: 1, boss: 'ROBOT 9000', warn: .7 }],
-  ['duel', 'Snowman\'s Revenge', 'He remembers the carrot', 'ice', '', { who: '⛄', beast: 1, boss: 'FROSTY FURY' }],
-  ['duel', 'Dragon of the Deep Fryer', 'Hot stuff', 'lava', 'comic', { who: '🐲', beast: 1, boss: 'SIR SIZZLE', warn: .75 }],
   // the long train
   ['snake', 'The Longest Barge', 'Collect cargo. Do not hit yourself', 'river', '', {}],
   ['snake', 'Choo Choo Boat', 'All aboard', 'toy', '', { v: 250 }],
-  ['snake', 'Pocket Snake', 'Like your old phone', 'grass', 'handheld', { v: 230, need: 20 }],
   // bricks
   ['brick', 'Bounce Back', 'Bounce the ball. Break the wall', 'river', '', {}],
-  ['brick', 'Double Trouble', 'Two balls. One boat', 'neon', 'crt', { balls: 2, v: 500 }],
   ['brick', 'Melon Smash', 'Fruit everywhere', 'candy', 'mosaic', { face: '🍉', ball: '⚾' }],
-  ['brick', 'Castle Breaker', 'The back row is tough', 'desert', 'stained', { hard: 1, cols: 5, gap: 4 }],
-  // shooting
-  ['shoot', 'Pirate Blaster', 'You shoot by yourself. Just aim', 'river', '', { foes: ['🏴‍☠️', '🦜', '💀', '🦈'] }],
-  ['shoot', 'Alien Invasion', 'They came for the boats', 'space', 'pixel', { foes: ['👾', '🛸', '👽'], fire: 1, nobank: 1 }],
-  ['shoot', 'Bug Spray', 'Get off my picnic', 'grass', '', { foes: ['🐜', '🪰', '🪳', '🦗'], col: '#c8ff8a' }],
-  ['shoot', 'Veggie Attack', 'Eat your greens before they eat you', 'kitchen', 'popart', { foes: ['🥦', '🥕', '🌶️', '🍆'], col: '#ff8a5a' }],
-  ['shoot', 'Bat Blaster', 'So many bats', 'graveyard', 'handheld', { foes: ['🦇', '🧛', '🎃'], fire: 1 }],
-  ['shoot', 'Snowball Fight', 'Throw first', 'ice', 'pencil', { foes: ['⛄', '🐧', '🦭'], col: '#ffffff', rate: .22 }],
-  // dogfights
-  ['dog', 'Dogfight!', 'Your boat is a fighter jet now', 'sky', '', {}],
-  ['dog', 'Red Baron Barge', 'A dogfight from an old, old movie', 'sky', 'silent', { who: '🦊', foes: 9 }],
-  ['dog', 'Star Boats', 'Fight among the stars', 'space', '', { who: '👽', foes: 9 }],
-  ['dog', 'Sunset Squadron', 'Get behind them', 'autumn', 'golden', { who: '🦅', foes: 8 }],
   // boxing
   ['boxing', 'Boat Boxing', 'Dodge, then punch!', 'river', '', {}],
-  ['boxing', 'Roo With a View', 'He has been training', 'desert', 'comic', { who: '🦘', boss: 'KID KANGAROO', sp: 1.2, col: 2 }],
   ['boxing', 'Heavyweight Whale', 'Slow. But OUCH', 'ice', 'clay', { who: '🐋', boss: 'BIG BLUE', sp: .8, size: 1.35, soft: .85, col: 1 }],
-  ['boxing', 'Robot Rumble', 'Beep. Boop. BAM', 'neon', 'glitch', { who: '🤖', boss: 'MEGA KNUCKLES', sp: 1.3, col: 3 }],
   ['boxing', 'Granny Knockout', 'Do not go easy on her', 'kitchen', 'newspaper', { who: '👵', boss: 'IRON GRANNY', sp: 1.45, col: 5 }],
-  // ball games
-  ['ball', 'River Soccer', 'First to 3 goals', 'grass', '', {}],
-  ['ball', 'Pond Hockey', 'Push the puck in', 'ice', '', { puck: 1, slip: .3, who: '🐻‍❄️', col: 1 }],
-  ['ball', 'Beach Ball Bash', 'Big ball, big bounce', 'desert', 'dream', { ball: '🏐', slip: .5, who: '🐪', col: 2 }],
-  ['ball', 'Moon Ball', 'No gravity. No rules', 'space', 'hologram', { ball: '🌕', slip: .15, who: '👽', col: 3 }],
-  // golf
-  ['golf', 'Boat Golf', 'Pull back, let go, sink it', 'grass', '', {}],
-  ['golf', 'Pool Shark', 'Eight ball, boat pocket', 'pool', '', { slip: .8, bumps: 4 }],
-  ['golf', 'Doodle Golf', 'Drawn on a napkin', 'sketch', 'pencil', { bumps: 3 }],
-  // long jump
-  ['jump', 'The Big Jump', 'Tap fast, then fly', 'river', '', {}],
-  ['jump', 'Desert Daredevil', 'Over the canyon', 'desert', 'vhs', {}],
-  ['jump', 'Moon Launch', 'One small tap for a boat', 'neon', 'pixel', { tries: 2 }],
-  // music
-  ['beat', 'River Rhythm', 'Be on the note when it lands', 'music', '', {}],
-  ['beat', 'Rock Concert', 'Loud and fast', 'city', 'party', { bpm: 138, tune: [0, 0, 3, 5, 0, 0, 3, 6, 5, 0, 0, 3, 5, 3, 0] }],
-  ['beat', 'Lullaby River', 'Nice and slow', 'space', 'moonlit', { bpm: 92, rest: .1, tune: [4, 4, 7, 4, 4, 7, 4, 7, 12, 11, 9, 9, 7] }],
-  ['beat', 'Robot Disco', 'Beep to the beat', 'neon', 'bulbs', { bpm: 126, dbl: 1, tune: [0, 12, 0, 10, 0, 7, 0, 5] }],
   // RPG
-  ['rpg', 'Dragon Battle', 'Tap in the green, then dodge', 'lava', '', {}],
   ['rpg', 'Slime King', 'He is mostly jelly', 'swamp', 'pixel', { who: '🟢', boss: 'SLIME KING', shot: '🫧', fx: '#8dff6a', moves: ['GOO SPRAY!', 'BOUNCE!', 'STICKY HUG!'] }],
   ['rpg', 'The Tax Collector', 'He wants 40 percent of your boat', 'city', 'newspaper', { who: '🧛', boss: 'COUNT TAXULA', shot: '🧾', fx: '#ffffff', moves: ['PAPERWORK!', 'LATE FEE!', 'AUDIT!'] }],
-  ['rpg', 'Evil Snowman', 'He is not melting', 'ice', '', { who: '⛄', boss: 'BRRRNARD', shot: '❄️', fx: '#bff0ff', moves: ['SNOWBALL!', 'COLD SHOULDER!', 'CARROT DART!'], hp: 185 }],
-  ['rpg', 'The Angry Chef', 'You sent back the soup', 'kitchen', 'stitch', { who: '👨‍🍳', boss: 'CHEF RAGE', shot: '🍅', fx: '#ff5a4a', moves: ['TOMATO TOSS!', 'HOT SAUCE!', 'FOOD FIGHT!'], quick: .1 }],
   ['rpg', 'Final Boss: Your Alarm Clock', 'It must be stopped', 'candy', 'glitch', { who: '⏰', boss: 'THE ALARM', shot: '🔔', fx: '#ffe27a', moves: ['BEEP BEEP!', 'SNOOZE!', 'MONDAY!'], hp: 205, quick: .2 }],
   // roguelike
-  ['rogue', 'Three Rooms Deep', 'Clear the room, pick a door', 'graveyard', '', {}],
-  ['rogue', 'Sewer Dungeon', 'Clear the room, pick a door', 'swamp', 'handheld', { foes: ['🐀', '🐸', '🪳'], boss: '🐊' }],
   ['rogue', 'Candy Dungeon', 'Sweet, sweet danger', 'candy', 'pixel', { foes: ['🍬', '🍩', '🧁'], boss: '🎂', blade: '🍭' }],
   ['rogue', 'Space Dungeon', 'Clear the room, pick a door', 'space', 'hologram', { foes: ['👾', '🛸', '🤖'], boss: '👽', blade: '⚡' }],
   // horror
-  ['horror', 'Something in the Fog', 'Find 4 candles. Keep your light on IT', 'graveyard', '', { who: '👻' }],
-  ['horror', 'The Clown Barge', 'Find 4 balloons. Do not turn around', 'autumn', 'silent', { who: '🤡', item: '🎈', v: 128 }],
+  ['horror', 'The Clown Barge', 'Find 4 balloons. He freezes in your light', 'autumn', 'silent', { who: '🤡', item: '🎈', v: 128 }],
   ['horror', 'Night of the Doll', 'Find 4 keys. The lights are broken', 'toy', 'noir', { who: '🪆', item: '🗝️', blink: 1 }],
-  ['horror', 'It Came From the Swamp', 'Your light only slows it down', 'swamp', 'nightvision', { who: '🧟', item: '🔋', bold: 1, v: 96 }],
   ['horror', 'Abandoned Kitchen', 'It is still hungry', 'kitchen', 'negative', { who: '🐁', item: '🧀', v: 135 }],
   // the odd ones
-  ['color', 'Color Match', 'Go through the gates that match your color', 'river', '', {}],
-  ['color', 'Paint Factory', 'Splat, then match', 'toy', 'popart', { v: 370 }],
-  ['deliver', 'Pizza Boat', 'Pick up, drop off, hurry!', 'city', '', {}],
-  ['deliver', 'Mail Boat', 'The mail must float', 'river', 'crayon', { goods: ['✉️', '📦', '💌'], need: 7 }],
   ['deliver', 'Space Mail', 'The asteroids keep moving', 'space', '', { goods: ['📦', '🛰️', '🧪'], drift: 1 }],
-  ['hell', 'Eye of the Storm', 'Just survive', 'space', '', {}],
-  ['hell', 'Disco Inferno', 'Dodge the party', 'music', 'party', { who: '🪩', k: 1, col: '#ffd23a' }],
-  ['hell', 'Sneezy Volcano', 'Bless you', 'lava', '', { who: '🌋', shot: '🔥', k: 2 }],
-  ['hell', 'Food Fight', 'Dodge lunch', 'kitchen', 'comic', { who: '👨‍🍳', shot: '🍅', k: 3 }],
   ['herd', 'Duck Duck Boat', 'Push the ducks into the pen', 'river', '', {}],
-  ['herd', 'Sheep Dog Boat', 'Push the sheep into the pen', 'grass', 'stitch', { who: '🐑', n: 8 }],
   ['herd', 'Cat Herding', 'Nobody has ever done this', 'toy', 'flipbook', { who: '🐈', n: 7 }],
   ['paint', 'Paint the River', 'Paint more than the pig', 'river', '', {}],
-  ['paint', 'Graffiti War', 'Cover it all', 'road', 'crayon', { who: '🐵', smart: 1350 }],
-  ['eat', 'Eat and Grow', 'Eat the small. Run from the big', 'river', '', {}],
   ['eat', 'Food Chain', 'Start as a snack', 'swamp', 'mosaic', { ladder: ['🪰', '🐸', '🐍', '🦅', '🐊', '🐲'] }],
   ['eat', 'Planet Eater', 'Still hungry', 'space', '', { ladder: ['🪨', '🌑', '🌕', '🌍', '🪐', '☀️'] }],
-  ['tug', 'Tug of Boat', 'Tap as fast as you can', 'river', '', {}],
-  ['tug', 'Tug vs. Yeti', 'He skipped leg day. Tap!', 'ice', 'woodcut', { who: '🦣', str: 248, col: 1 }],
-  ['whack', 'Bonk the Moles', 'Bonk moles. Not chicks', 'grass', '', {}],
-  ['whack', 'Monster Bonk', 'Bonk monsters. Not kittens', 'graveyard', 'comic', { who: ['👹', '👺', '👻'], bad: '🐱' }],
-  ['whack', 'Office Bonk', 'Bonk the alarms. Not the coffee', 'city', 'clay', { who: ['⏰', '📠', '☎️'], bad: '☕' }],
-  ['race', 'Grand Prix', '5 laps. Stay on the track', 'road', '', {}],
-  ['race', 'Beach Buggy Boat', 'Sand in everything', 'desert', '', { wig: .1 }],
-  ['race', 'Rainbow Orbit', 'Do not fall off into space', 'space', 'party', { v: 338 }],
-  ['race', 'Micro Racers', 'On the kitchen table', 'kitchen', 'bricks', { wig: .09, v: 318 }],
-  ['stack', 'Do Not Drop the Cake', 'Lean against the wind', 'river', '', {}],
-  ['stack', 'Too Many Books', 'The library wants them back', 'autumn', 'watercolor', { item: '📚', top: '🦉', n: 5, hard: 1.15 }],
-  ['cups', 'Which Barrel?', 'Watch the diamond', 'river', '', {}],
-  ['cups', 'Hide the Hamster', 'Follow the hamster', 'city', 'vhs', { cup: '🎩', prize: '🐹', fast: .06 }],
-  ['fire', 'Fire Boat!', 'Sail close to spray the fires', 'river', '', {}],
-  ['fire', 'Marshmallow Emergency', 'Too much campfire', 'autumn', 'oil', { home: ['🏕️', '⛺'], hard: 1.15 }],
-  ['park', 'Park the Boat', 'Gently. GENTLY', 'road', '', {}],
-  ['park', 'Valet Parking', 'It is not your boat. Wait, it is', 'city', 'blueprint', { need: 3 }],
-  ['guard', 'Protect the Castle', 'Bump the monsters away', 'swamp', '', { foes: ['👹', '🐀', '🦇'] }],
-  ['guard', 'Ants at the Picnic', 'They want the cake', 'grass', 'pencil', { foes: ['🐜', '🐜', '🪲'], home: '🎂', pace: 1.2 }],
 ];
-export const GAMES = L.map(([kind, name, how, world, style, o], i) => ({ ...KIND[kind], ...o, id: kind + '-' + name.toLowerCase().replace(/[^a-z0-9]+/g, ''), n: undefined, ...(o.n !== undefined && { n: o.n }), no: i + 1, kind, name, how, world, style, genre: GENRE[kind] }));
+// the remade ones, with their own art and rules
+const PRO = { 'fit-fitthehole': fitPro, 'run-insidethewhale': whalePro, 'boxing-boatboxing': boxPro, 'horror-theclownbarge': clownPro };
+export const GAMES = L.map(([kind, name, how, world, style, o], i) => ({ ...KIND[kind], ...o, id: kind + '-' + name.toLowerCase().replace(/[^a-z0-9]+/g, ''), n: undefined, ...(o.n !== undefined && { n: o.n }), no: i + 1, kind, name, how, world, style, genre: GENRE[kind] })).map(g => (PRO[g.id] ? { ...g, ...PRO[g.id], pro: 1 } : g));
 export const bad = () => GAMES.filter(g => !g.make || !WORLDS[g.world] || (g.style && !STYLES[g.style])).map(g => [g.name, g.kind, g.world, g.style]);
 // a run: different kinds of game, different rivers, new ones first
 export function aRun(n = 8, played = {}) { const pool = [...GAMES].sort(() => Math.random() - .5).sort((a, b) => (played[a.id] || 0) - (played[b.id] || 0)), out = [], K = new Set(), W = {}; for (const pass of [0, 1]) for (const g of pool) { if (out.length >= n) break; if (K.has(g.kind) || (!pass && (W[g.world] || 0) >= 2) || (!pass && out.filter(q => q.genre === g.genre).length >= 2)) continue; K.add(g.kind); W[g.world] = (W[g.world] || 0) + 1; out.push(g); } return out.sort(() => Math.random() - .5); }
