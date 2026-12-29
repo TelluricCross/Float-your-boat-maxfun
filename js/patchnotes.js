@@ -1,6 +1,14 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '12.5', date: 'Dec 28, 2026', notes: [
+    '🐋 The Big Ones! A giant fish sleeps at every depth. Dash into it to wake it, dodge its trick, and tow it home. It hangs on the diner\'s wall, and comes back tougher, from Bronze to Diamond.',
+    '📖 New fish book with 30 pages. 17 new fish to find, some rare, and one that only lives in each background you can buy. Earn up to three stars for every fish.',
+    '🚢 The Abyss: a new depth from 86 to 120 m. Buy a submarine to get there.',
+    '🪸 Grow a coral reef! Find a loose piece each day, plant it at 10 m, and it grows while you\'re away. Full grown coral pays Sand Dollars and brings in rare fish.',
+    '📦 Block packs in the diner now cost pearls and a few fish off your ice.',
+    '⚡ Smoother celebration and recap at the end of a run.',
+  ] },
   { v: '12.4', date: 'Dec 28, 2026', notes: [
     '⚡ Smoother diving in the Deep Sea Diner, most of all up near your boat.',
     '📱 If your phone struggles, the diner now lowers the picture sharpness sooner to keep things moving.',
