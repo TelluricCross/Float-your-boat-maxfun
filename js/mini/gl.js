@@ -31,8 +31,9 @@ let lt = 0; export function draw(t) { if (!stage) return; const n = performance.
 
 /* ---------- loading ---------- */
 const mem = {}, once = (k, f) => (mem[k] ||= f().catch(e => { delete mem[k]; throw e; })), URL0 = new URL('../../art3d/', import.meta.url).href;
-export const texture = (n, { color, rep = 1 } = {}) => once('t' + n + rep, async () => { const x = await new T.TextureLoader().loadAsync(URL0 + n + '.webp'); x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(rep, rep); x.colorSpace = color ? T.SRGBColorSpace : T.NoColorSpace; x.anisotropy = 4; return x; });
-export const model = n => once('m' + n, async () => { const g = await new T.GLTFLoader().loadAsync(URL0 + n + '.glb'); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.keep = 1; if (o.material) { o.material.envMapIntensity = .8; } } }); return g; });
+const ATLAS = { captain: 'captain', torch_lit: 'dungeon', banner_patternA_red: 'dungeon', banner_patternB_yellow: 'dungeon' }; // models whose colors come from a picture
+export const texture = (n, { color, rep = 1, flip = true } = {}) => once('t' + n + rep, async () => { const x = await new T.TextureLoader().loadAsync(URL0 + n + '.webp'); x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(rep, rep); x.flipY = flip; x.colorSpace = color ? T.SRGBColorSpace : T.NoColorSpace; x.anisotropy = 4; return x; });
+export const model = n => once('m' + n, async () => { const [g, at] = await Promise.all([new T.GLTFLoader().loadAsync(URL0 + n + '.glb'), ATLAS[n] && texture(ATLAS[n], { color: 1, flip: false })]); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.keep = 1; if (o.material) { o.material.envMapIntensity = .8; if (at) { o.material.map = at; o.material.needsUpdate = true; } } } }); return g; });
 export const sky = (under, n) => once('e' + n, async () => { if (!R) setup(under); const x = await new T.EXRLoader().loadAsync(URL0 + n + '.exr'); x.mapping = T.EquirectangularReflectionMapping; const p = new T.PMREMGenerator(R), e = p.fromEquirectangular(x).texture; p.dispose(); return (env[n] = { env: e, raw: x }); });
 export const copy = g => { const c = g.scene.clone(true); return c; };
 
