@@ -6,6 +6,7 @@ const read = () => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'nu
 // the dot on the Fishing tab: something new to try, an order you can fill, or a new one that has rowed in
 export function dinerNews() {
   const s = read(); if (!s || !Array.isArray(s.orders)) return true; const room = 3 + Math.min(2, s.gear?.table || 0) + (s.filled >= 60 ? 1 : 0);
+  const R = s.reef; if (Array.isArray(R?.spots) && (Object.values(R.bag || {}).some(n => n > 0) || R.spots.some(c => c && Date.now() - Math.max(c.got || 0, (c.at || 0) + 24 * 3600e3) > 8 * 3600e3))) return true; // coral to plant, or one that has saved up all it can hold
   return (s.orders.length < room && Date.now() >= (s.next || 0)) || s.orders.some(o => o?.need && Object.entries(o.need).every(([k, n]) => (s.hold?.[k] || 0) >= n));
 }
 // pearls from before 10.4 go straight into the diner's purse

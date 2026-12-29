@@ -38,5 +38,9 @@ export const BIGS = [
   { id: 'volta', n: 'Madame Volta', z: 3, x: 10, y: 77, r: 2.2, hp: 4, hurt: 5, pay: 6500, pearls: 45, kg: 880, c: '#6ad8ff', tip: 'Go through the gap in the rings, or dash across them!', say: 'Her high C cracked the Titanic. She says it was the iceberg.' },
   { id: 'old', n: 'Old Midnight', z: 4, x: 21, y: 110, r: 2.6, hp: 4, hurt: 9, pay: 16000, pearls: 75, kg: 4200, c: '#8a9aff', tip: 'Three charges in the dark. Watch his eyes!', say: 'Older than the sea. Remembers when it was all fields down here.' },
 ];
+// ⭐ stars: how many to catch for each (rare and background fish need fewer), and how heavy the one for the third star must be
+export const STARS = ['Bronze', 'Silver', 'Gold'], STAR_PEARLS = [1, 3, 6], WHOPPER = 1.8, starNeeds = f => (f.rare ? [2, 6, 15] : f.sea ? [3, 12, 40] : [10, 50, 150]);
+// 🏆 the Big Ones come back tougher, five times. What each catch pays, next to the first one
+export const TIERS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'], RANK_PAY = [1, 1.2, 1.4, 1.7, 2.2], RANK_PEARLS = [1, .2, .3, .4, .8];
 export const PAGES = Object.keys(FISH).length + BIGS.length; // pages in the book
 export const BOOK_PRIZES = [[10, 10], [20, 25], [PAGES, 75]]; // [pages found, pearls]

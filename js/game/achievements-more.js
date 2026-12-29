@@ -252,6 +252,9 @@ export const MORE_ACHIEVEMENTS = {
   bigone5:   { title: 'Wall of Fame', desc: 'Land all 5 Big Ones in the Deep Sea Diner.', reward: 'a stronger wall', gold: 4000, stat: 'bigOnes', need: 5 },
   pages15:   { title: 'Well Read', desc: 'Find 15 pages of the fish book.', reward: 'a damp bookmark', gold: 600, stat: 'fishPages', need: 15 },
   pages30:   { title: 'Marine Biologist', desc: 'Fill the whole fish book.', reward: 'a very wet diploma', gold: 5000, stat: 'fishPages', need: 30 },
+  bigranks:  { title: 'Untouchable', desc: 'Take all 5 Big Ones to Diamond in the Deep Sea Diner.', reward: 'a cape for diving', gold: 10000, stat: 'bigRanks', need: 25 },
+  stars10:   { title: 'Gold Standard', desc: 'Earn a gold star for 10 kinds of fish in the Deep Sea Diner.', reward: 'a sticker, also gold', gold: 5000, stat: 'goldStars', need: 10 },
+  reef10:    { title: 'Reef Keeper', desc: 'Grow all 10 corals of your reef in the Deep Sea Diner.', reward: 'a very small rake', gold: 5000, stat: 'reefFull', need: 10 },
   deep110:   { title: 'Under Pressure', desc: 'Go down to 110 m in the Deep Sea Diner.', reward: 'a submarine-shaped teapot', gold: 2500, stat: 'dinerDeep', need: 110 },
   // ⚗️ block synthesizing
   synth1:    { title: 'Mad Scientist', desc: 'Synthesize your first block.', reward: 'a lab coat (slightly singed)', gold: 100, stat: 'synths', need: 1 },
