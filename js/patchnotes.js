@@ -1,6 +1,13 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '12.6', date: 'Dec 28, 2026', notes: [
+    '👻 New waters: the Ghost Ship Graveyard! Beat River+4 and finish the Frozen Fjord, then tap Map and sail there. It has 15 new fish, its own gear, reef and fish book, and its diner sells the Phantom Vault.',
+    '🏮 Bring a light! Ghost fish only show up in your lantern\'s glow, and it burns down as you dive. Touch a green skull lamp to fill it up again.',
+    '🗝️ Find the floating key to open a captain\'s cabin. It\'s full of fish, and sometimes a rare one.',
+    '🏴‍☠️ Five new Big Ones, from Polly Roger to the Drowned Admiral. The deepest part is only for divers with a skeleton whale.',
+    '🔧 Fixed: the text about how hungry the diner is no longer covers an order.',
+  ] },
   { v: '12.5', date: 'Dec 28, 2026', notes: [
     '❄️ New waters: the Frozen Fjord! Beat River+2 and finish the Home Waters (all gear, all 5 Big Ones), then tap Map and sail there. It has its own fish, gear, reef and fish book, and its diner sells the Titanium Hoard and the Legendary Trove.',
     '🧊 In the Fjord, dash into blocks of ice to free the fish inside, break into air pockets to breathe, and watch out for icicles. The deepest part is only for divers with a narwhal.',
