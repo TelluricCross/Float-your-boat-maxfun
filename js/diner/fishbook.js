@@ -31,6 +31,7 @@ export const FISH = {
 };
 // The Big Ones: one asleep at every depth, back again the day after you catch it. hp: dashes it takes. hurt: air it costs you
 // pay, pearls: for the first catch (after that a smaller pay and no pearls). big.js has the fights
+// (other waters have theirs in areas.js)
 export const BIGS = [
   { id: 'bertha', n: 'Big Bertha', z: 0, x: 23, y: 14, r: 1.9, hp: 3, hurt: 3, pay: 250, pearls: 10, kg: 180, c: '#ff9a3a', tip: 'She breathes in! Swim away from her mouth.', say: 'Swallowed three anchors and a piano. Still peckish.' },
   { id: 'stabs', n: 'Sir Stabs-a-Lot', z: 1, x: 9, y: 32, r: 2, hp: 3, hurt: 4, pay: 900, pearls: 20, kg: 420, c: '#7aa0f0', tip: 'He charges! Get out of the way and he sticks in the rock.', say: 'Challenged a lighthouse to a duel. Is waiting for its answer.' },

@@ -256,6 +256,9 @@ export const MORE_ACHIEVEMENTS = {
   stars10:   { title: 'Gold Standard', desc: 'Earn a gold star for 10 kinds of fish in the Deep Sea Diner.', reward: 'a sticker, also gold', gold: 5000, stat: 'goldStars', need: 10 },
   reef10:    { title: 'Reef Keeper', desc: 'Grow all 10 corals of your reef in the Deep Sea Diner.', reward: 'a very small rake', gold: 5000, stat: 'reefFull', need: 10 },
   deep110:   { title: 'Under Pressure', desc: 'Go down to 110 m in the Deep Sea Diner.', reward: 'a submarine-shaped teapot', gold: 2500, stat: 'dinerDeep', need: 110 },
+  fjord1:    { title: 'Cold Feet', desc: 'Sail to the Frozen Fjord in the Deep Sea Diner.', reward: 'one sock, slightly frozen', gold: 300, stat: 'fjordSeen', need: 1 },
+  fjordbigs: { title: 'Ice to Beat You', desc: 'Land all 5 Big Ones of the Frozen Fjord.', reward: 'an apology from Sergeant Seal', gold: 8000, stat: 'fjordBigs', need: 5 },
+  fjordbook: { title: 'Frozen Assets', desc: 'Find all 20 pages of the Frozen Fjord\'s fish book.', reward: 'a book you have to thaw first', gold: 8000, stat: 'fjordPages', need: 20 },
   // ⚗️ block synthesizing
   synth1:    { title: 'Mad Scientist', desc: 'Synthesize your first block.', reward: 'a lab coat (slightly singed)', gold: 100, stat: 'synths', need: 1 },
   synth25:   { title: 'Mixologist', desc: 'Synthesize 25 blocks.', reward: 'a bubbling flask that never empties', gold: 600, stat: 'synths', need: 25 },

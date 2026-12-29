@@ -13,7 +13,14 @@ export const CORALS = {
   lamp: { n: 'Lantern Coral', art: 'shroom', c: '#58b8ff', z: 3, h: 18, pay: 30, eats: 'cact' },
   crystal: { n: 'Crystal Coral', art: 'crystal', c: '#ff5ab0', z: 3, h: 24, pay: 34, eats: 'eel' },
   night: { n: 'Midnight Coral', art: 'crystal', c: '#7a6aff', z: 4, h: 24, pay: 50, eats: 'blob' },
+  // the Frozen Fjord's
+  frost: { n: 'Frost Coral', art: 'branch', c: '#a8e4ff', z: 0, h: 4, pay: 5, eats: 'mitt', area: 'fjord' },
+  mint: { n: 'Peppermint Coral', art: 'tube', c: '#ff8aa0', z: 1, h: 8, pay: 12, eats: 'cocoa', area: 'fjord' },
+  lace: { n: 'Lace Coral', art: 'fan', c: '#ffffff', z: 2, h: 12, pay: 30, eats: 'scarf', area: 'fjord' },
+  aurora: { n: 'Aurora Coral', art: 'shroom', c: '#6affc8', z: 3, h: 18, pay: 65, eats: 'cube', area: 'fjord' },
+  icicle: { n: 'Icicle Coral', art: 'crystal', c: '#9ad8ff', z: 4, h: 24, pay: 120, eats: 'flake', area: 'fjord' },
 };
+export const coralsOf = area => Object.keys(CORALS).filter(k => (CORALS[k].area || 'home') === area);
 export const SPOTS = 10, OPEN = 3, SPOT_COST = [500, 1500, 4000, 9000, 18000, 30000, 45000], FEED = 3, FEEDS = 2, SAVES_UP = 8; // SAVES_UP: hours of pay it holds
 export const spotAt = i => { const k = i % 5, y = 10.35 + [0, .25, .05, .3, .1][k]; return i < 5 ? { x: 1.7 + k * 1.4, y } : { x: 32 - 1.7 - k * 1.4, y }; };
 const last = (c, now) => Math.min(now, fullAt(c)); // (a clock set back never grows anything)
@@ -23,8 +30,8 @@ export const saved = (c, now = Date.now()) => (isFull(c, now) ? Math.floor(Math.
 // how much more often a rare fish of depth z turns up: two full corals of that depth count
 export const lure = (spots, z, now = Date.now()) => Math.min(2, spots.filter(c => c && CORALS[c.k].z === z && isFull(c, now)).length) * .12;
 // what's read back from a save, checked
-export function cleanReef(s) {
-  const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), int = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo), q = { open: OPEN, spots: Array(SPOTS).fill(null), bag: {}, piece: null, day: '' }; if (!plain(s)) return q;
-  q.open = int(s.open, OPEN, SPOTS); if (Array.isArray(s.spots)) q.spots = q.spots.map((_, i) => { const c = s.spots[i]; return i < q.open && plain(c) && has(CORALS, c.k) ? { k: c.k, at: int(c.at, 0, Date.now()), fed: int(c.fed, 0, FEEDS), got: int(c.got, 0, Date.now()) } : null; });
-  if (plain(s.bag)) for (const k in CORALS) if (has(s.bag, k)) q.bag[k] = int(s.bag[k], 0, 99); if (plain(s.piece) && has(CORALS, s.piece.k) && Number.isFinite(s.piece.x) && Number.isFinite(s.piece.y)) q.piece = { k: s.piece.k, x: Math.max(1, Math.min(31, s.piece.x)), y: Math.max(3, Math.min(118, s.piece.y)) }; if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s.day)) q.day = s.day; return q;
+export function cleanReef(s, area = 'home') {
+  const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), int = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo), mine = coralsOf(area), q = { open: OPEN, spots: Array(SPOTS).fill(null), bag: {}, piece: null, day: '' }; if (!plain(s)) return q;
+  q.open = int(s.open, OPEN, SPOTS); if (Array.isArray(s.spots)) q.spots = q.spots.map((_, i) => { const c = s.spots[i]; return i < q.open && plain(c) && mine.includes(c.k) ? { k: c.k, at: int(c.at, 0, Date.now()), fed: int(c.fed, 0, FEEDS), got: int(c.got, 0, Date.now()) } : null; });
+  if (plain(s.bag)) for (const k of mine) if (has(s.bag, k)) q.bag[k] = int(s.bag[k], 0, 99); if (plain(s.piece) && mine.includes(s.piece.k) && Number.isFinite(s.piece.x) && Number.isFinite(s.piece.y)) q.piece = { k: s.piece.k, x: Math.max(1, Math.min(31, s.piece.x)), y: Math.max(3, Math.min(118, s.piece.y)) }; if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s.day)) q.day = s.day; return q;
 }

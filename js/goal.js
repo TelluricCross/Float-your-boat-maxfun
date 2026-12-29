@@ -10,7 +10,7 @@ import { showScreen } from './ui/shell.js';
 export function nextGoal() {
   const s = nextStep(), m = (have, need) => ({ have: Math.min(have, need), need });
   if (s) { if (stepReady(s)) return { icon: s.icon, text: `Sail once more to open <b>${s.name}</b>`, have: 0, need: 1, go: 'launch' }; const left = s.runs - sailed(); return { icon: s.icon, text: `Beat stage ${s.stages} to open <b>${s.name}</b>`, sub: `or sail ${left} more run${left === 1 ? '' : 's'}`, ...m(save.best, SLOTS[s.stages].start), unit: 'm', go: 'launch' }; }
-  const p = PACKS.find(q => !q.plus && !packOpen(q)); if (p) return { icon: '📦', text: `Reach stage ${p.stage + 1} to unlock the <b>${p.name}</b>`, ...m(save.best, packUnlockAt(p)), unit: 'm', go: 'launch' };
+  const p = PACKS.find(q => !q.plus && !packOpen(q)); if (p) return { icon: '📦', text: `Reach stage ${p.stage + 1} to unlock the <b>${p.name}</b>${p.stage === 4 ? ' and the <b>Frozen Fjord</b>' : ''}`, ...m(save.best, packUnlockAt(p)), unit: 'm', go: 'launch' };
   if (!save.treasures) return { icon: '💰', text: 'Reach the <b>treasure</b> at the end of stage 10', ...m(save.best, NORMAL_GOAL), unit: 'm', go: 'launch' };
   const b = BOAT_TIERS[(save.boatTier || 0) + 1]; if (b && meta.plus >= (b.plus || 0)) return save.coins >= b.cost ? { icon: '🚢', text: `You can afford a <b>bigger boat</b>: ${b.max} blocks!`, have: 1, need: 1, go: 'shop' } : { icon: '🚢', text: `Save up for a <b>bigger boat</b> (${b.max} blocks)`, ...m(save.coins, b.cost), unit: 'gold', go: 'shop' };
   const sl = SLOT_PRICES[slots() - 1]; if (sl) return { icon: '💥', text: save.coins >= sl ? `You can afford <b>active slot ${slots() + 1}</b>!` : `Save up for <b>active slot ${slots() + 1}</b>`, ...m(save.coins, sl), unit: 'gold', go: 'shop' };
