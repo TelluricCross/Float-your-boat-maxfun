@@ -6,7 +6,7 @@ export const PATCH_NOTES = [
     '📖 New fish book with 30 pages. 17 new fish to find, some rare, and one that only lives in each background you can buy. Earn up to three stars for every fish.',
     '🚢 The Abyss: a new depth from 86 to 120 m. Buy a submarine to get there.',
     '🪸 Grow a coral reef! Find a loose piece each day, plant it at 10 m, and it grows while you\'re away. Full grown coral pays Sand Dollars and brings in rare fish.',
-    '📦 Block packs in the diner now cost pearls only.',
+    '📦 Block packs in the diner now cost pearls and a few fish off your ice.',
     '⚡ Smoother celebration and recap at the end of a run.',
   ] },
   { v: '12.4', date: 'Dec 28, 2026', notes: [
