@@ -5,13 +5,15 @@ import { drawBlock } from '../art.js';
 import { save } from '../save.js';
 export { T };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
-let R = null, cv = null, comp = null, bloom = null, grade = null, env = {}, low = 0, slow = 0;
+let R = null, cv = null, comp = null, bloom = null, grade = null, env = {}, low = 0, slow = 0, lost = 0, seen = '';
+export const broken = () => !!lost;
+export const picture = () => cv; // (photos copy it right after it's drawn)
 export const info = () => R?.info.render, reset = () => R?.info.reset();
 export const quality = () => (low ? 0 : 1);
 
 /* ---------- the picture ---------- */
 function setup(under) {
-  cv = document.createElement('canvas'); cv.className = 'gl'; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none'; under.before(cv); under.style.background = 'none';
+  cv = document.createElement('canvas'); cv.className = 'gl'; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none'; cv.addEventListener('webglcontextlost', () => { lost = 1; });
   R = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false }); R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.info.autoReset = false;
 }
 const GRADE = { uniforms: { tDiffuse: { value: null }, k: { value: 1 }, hurt: { value: 0 }, t: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -21,13 +23,13 @@ const GRADE = { uniforms: { tDiffuse: { value: null }, k: { value: 1 }, hurt: { 
   c=aces(c*k);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.14);c=mix(c*vec3(.95,1.,1.07),c*vec3(1.05,1.,.95),smoothstep(.15,.75,l));c*=1.-r*.85;c=mix(c,vec3(.9,.08,.04),hurt*smoothstep(.08,.5,r)*.75);
   c=pow(c,vec3(1./2.2));c+=(fract(sin(dot(v*987.+t,vec2(12.98,78.23)))*43758.5)-.5)*.012;gl_FragColor=vec4(c,1.);}` };
 export const post = () => grade?.uniforms;
-function size() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, low ? 1 : save.saver ? 1 : 1.6); R.setPixelRatio(d); R.setSize(w, h, false); comp?.setPixelRatio(d); comp?.setSize(w, h); if (stage) { stage.cam.aspect = w / h; stage.cam.updateProjectionMatrix(); } }
+function size() { const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight; seen = w + 'x' + h; const d = Math.min(devicePixelRatio || 1, low ? 1 : save.saver ? 1 : 1.6); R.setPixelRatio(d); R.setSize(w, h, false); comp?.setPixelRatio(d); comp?.setSize(w, h); if (stage) { stage.cam.aspect = w / h; stage.cam.updateProjectionMatrix(); } }
 let stage = null; // { scene, cam }
 export function open(under, scene, cam) {
-  if (!R) setup(under); stage = { scene, cam }; const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: low ? 0 : 4 }); comp?.dispose(); comp = new T.EffectComposer(R, rt); comp.addPass(new T.RenderPass(scene, cam)); bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .5, .55, .92); comp.addPass(bloom); grade = new T.ShaderPass(GRADE); comp.addPass(grade); cv.style.display = 'block'; size(); addEventListener('resize', size);
+  shut(); if (!R) setup(under); under.before(cv); if (under.id !== 'gc') under.style.background = 'none'; stage = { scene, cam }; const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: low ? 0 : 4 }); comp?.dispose(); comp = new T.EffectComposer(R, rt); comp.addPass(new T.RenderPass(scene, cam)); bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .5, .55, .92); comp.addPass(bloom); grade = new T.ShaderPass(GRADE); comp.addPass(grade); cv.style.display = 'block'; size(); addEventListener('resize', size);
 }
 export function shut() { if (!stage) return; removeEventListener('resize', size); cv.style.display = 'none'; const S = stage; stage = null; S.scene.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite) { if (!o.userData.keep) o.geometry?.dispose?.(); } }); }
-let lt = 0; export function draw(t) { if (!stage) return; const n = performance.now(), d = n - lt; lt = n; if (d < 200) { slow = clamp(slow + (d > 27 ? 1 : -.4), 0, 200); if (slow > 70 && !low) { low = 1; size(); } } grade.uniforms.t.value = t % 10; R.info.reset(); comp.render(); }
+let lt = 0; export function draw(t) { if (!stage || lost) return; if (seen !== cv.clientWidth + 'x' + cv.clientHeight) size(); const n = performance.now(), d = n - lt; lt = n; if (d < 200) { slow = clamp(slow + (d > 27 ? 1 : -.4), 0, 200); if (slow > 70 && !low) { low = 1; size(); } } grade.uniforms.t.value = t % 10; R.info.reset(); comp.render(); }
 
 /* ---------- loading ---------- */
 const mem = {}, once = (k, f) => (mem[k] ||= f().catch(e => { delete mem[k]; throw e; })), URL0 = new URL('../../art3d/', import.meta.url).href;
@@ -48,7 +50,7 @@ export const puff = () => (mem.puff ||= canvasTex(128, 128, c => { for (let i = 
 export function sun(scene, { x = -9, y = 16, z = 10, col = '#ffe2b8', k = 3.4, box = [-13, 13, 14, -46], res = 2048 } = {}) { const l = new T.DirectionalLight(col, k); l.position.set(x, y, z); l.castShadow = true; const c = l.shadow.camera; c.left = box[0]; c.right = box[1]; c.top = 26; c.bottom = -30; c.near = 1; c.far = 80; l.shadow.mapSize.set(low ? 1024 : res, low ? 1024 : res); l.shadow.bias = -.0006; l.shadow.normalBias = .04; l.shadow.radius = 3; l.target.position.set(0, 0, -12); scene.add(l, l.target); return l; }
 
 /* ---------- water ---------- */
-const NOISE = 'float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.28+vn(p*4.3+7.)*.14+vn(p*8.7)*.08;}';
+export const NOISE = 'float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.28+vn(p*4.3+7.)*.14+vn(p*8.7)*.08;}';
 export function water({ w = 30, l = 170, z0 = 20, deep = '#04343c', shallow = '#1f9a94', half = 8, tex } = {}) {
   const g = new T.PlaneGeometry(w, l, 60, 200); g.rotateX(-Math.PI / 2); g.translate(0, 0, z0 - l / 2); const U = { uT: { value: 0 }, uF: { value: 0 }, uDeep: { value: new T.Color(deep) }, uSh: { value: new T.Color(shallow) }, uHalf: { value: half }, uB: { value: new T.Vector3(0, 0, 2) }, uBw: { value: new T.Vector2(1.6, 2.4) }, uW: { value: -999 } };
   const m = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .08, metalness: 0, envMapIntensity: 1.15 }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U);

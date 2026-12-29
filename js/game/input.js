@@ -10,20 +10,26 @@ const KEYS = {
 };
 const LABELS = { left: '◀ Left', right: 'Right ▶', up: '▲ Up', down: '▼ Down', action: 'Action' };
 
-let active = false;
+let active = false, side = false; // side: the 3D stage is seen from behind the boat, so the stick lies on its side (left = up the picture, right = down)
+export function sideStick(on) {
+  if (side === on) return; side = on; input.up = input.down = false;
+  const el = document.querySelector('#pad .stick'); if (el) dressStick(el);
+}
+function dressStick(el) { el.classList.toggle('side', side); el.setAttribute('aria-label', side ? 'Steering stick: slide left or right' : 'Steering stick: slide up or down'); el.querySelector('.ar.up').textContent = side ? '\u25C0' : '\u25B2'; el.querySelector('.ar.dn').textContent = side ? '\u25B6' : '\u25BC'; el.querySelector('.knob').style.transform = 'translate(-50%, -50%)'; }
 export function setControlsActive(on) {
   active = on;
   for (const k in input) input[k] = false;
 }
 
+const turn = k => (side && k === 'left' ? 'up' : side && k === 'right' ? 'down' : k);
 export function initInput(onEscape) {
   addEventListener('keydown', e => {
     if (!active) return;
-    const k = KEYS[e.code];
+    const k = turn(KEYS[e.code]);
     if (k) { input[k] = true; e.preventDefault(); }
     if (e.code === 'Escape') onEscape();
   });
-  addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) input[k] = false; });
+  addEventListener('keyup', e => { const k = turn(KEYS[e.code]); if (k) input[k] = false; });
 }
 
 // Builds touch controls for the controls this boat uses. Up/down steering is a thumb stick:
@@ -51,10 +57,11 @@ export function showTouchControls(needed) {
 function initStick(el) {
   const knob = el.querySelector('.knob');
   let id = null;
-  const set = clientY => {
-    const r = el.getBoundingClientRect(), half = r.height / 2;
-    const d = Math.max(-1, Math.min(1, (clientY - (r.top + half)) / (half - 20))); // -1 top .. 1 bottom
-    knob.style.transform = `translate(-50%, calc(-50% + ${d * (half - 30)}px))`;
+  dressStick(el);
+  const set = p => { // p: the finger
+    const r = el.getBoundingClientRect(), half = (side ? r.width : r.height) / 2, at = side ? p.clientX - (r.left + half) : p.clientY - (r.top + half);
+    const d = Math.max(-1, Math.min(1, at / (half - 20))), move = d * (half - 30); // -1 top (or left) .. 1 bottom (or right)
+    knob.style.transform = side ? `translate(calc(-50% + ${move}px), -50%)` : `translate(-50%, calc(-50% + ${move}px))`;
     const dead = 0.18;
     input.up = d < -dead; input.down = d > dead;
     el.classList.toggle('up', input.up); el.classList.toggle('dn', input.down);
@@ -66,13 +73,13 @@ function initStick(el) {
   el.addEventListener('pointerdown', e => {
     e.preventDefault(); id = e.pointerId;
     try { el.setPointerCapture(id); } catch (_) {}
-    el.classList.add('held'); set(e.clientY);
+    el.classList.add('held'); set(e);
   });
-  el.addEventListener('pointermove', e => { if (e.pointerId === id) { e.preventDefault(); set(e.clientY); } });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) { e.preventDefault(); set(e); } });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, e => { if (e.pointerId === id) release(); }));
   // older phones without pointer events
-  el.addEventListener('touchstart', e => { e.preventDefault(); if (id === null) { el.classList.add('held'); set(e.touches[0].clientY); } }, { passive: false });
-  el.addEventListener('touchmove', e => { e.preventDefault(); if (id === null) set(e.touches[0].clientY); }, { passive: false });
+  el.addEventListener('touchstart', e => { e.preventDefault(); if (id === null) { el.classList.add('held'); set(e.touches[0]); } }, { passive: false });
+  el.addEventListener('touchmove', e => { e.preventDefault(); if (id === null) set(e.touches[0]); }, { passive: false });
   el.addEventListener('touchend', e => { e.preventDefault(); if (id === null && !e.touches.length) release(); }, { passive: false });
   el.addEventListener('contextmenu', e => e.preventDefault());
 }

@@ -319,6 +319,9 @@ body.playing .resetbox{display:none}
 .stick.up .knob,.stick.dn .knob{background:rgba(255,200,61,.75);border-color:#ffd65a}
 .stick.up .ar.up,.stick.dn .ar.dn{color:#ffd65a}
 @media (max-height:560px){.stick{height:170px;width:80px}.stick .knob{width:52px;height:52px}}
+/* the 3D stage: the stick lies on its side */
+.stick.side{width:184px;height:78px}.stick.side .ar{top:50%;transform:translateY(-50%)}.stick.side .ar.up{left:12px;top:50%}.stick.side .ar.dn{left:auto;right:12px;bottom:auto}
+body.run3 #gc{position:relative}
 
 /* end-of-run snapshots (3.0) */
 .snaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:4px 0 10px}

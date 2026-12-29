@@ -10,6 +10,7 @@ const ROCK_AT = 1150, CLEAR = 1900; // px from the start: the practice rock, and
 const touch = matchMedia('(pointer: coarse)').matches;
 let next = false, C = null, el = null, sayT = 0;
 export const coachNext = () => { next = true; }; // the next run is the tutorial's
+export const coachOn = () => !!C;
 export const coachHolds = () => !!C?.hold;       // the river stands still (waiting for the first touch of the stick)
 
 function bubble(html, at = '') {

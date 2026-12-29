@@ -12,6 +12,7 @@ import { drawMega, drawSpikedBanks, drawGround } from './mega-hazards.js';
 import { funDrawUnder, funDrawOver, funHud, funPaint } from './maxfun.js';
 import { POWER } from '../power.js';
 import { plate } from '../ui/plate.js';
+import { draw3, place3, in3, picture3 } from './run3d.js';
 import { drawWater, waterNewRun } from './water.js';
 import { wakeLines } from './wake.js';
 import { mobLayer, mobLight } from './mobshade.js';
@@ -67,7 +68,15 @@ let lastRun = null, live = false; // live: really playing (see watchSpeed in wat
 let canvas, g;
 
 // Where a world point is on screen, as fractions of the game picture (0..1)
-export const screenFrac = (x, y) => ({ x: (x - view.x) * Z / W, y: (y - view.y) * Z / H });
+export const screenFrac = (x, y) => (lastRun && in3(lastRun) && lastRun.three.st === 'on' ? place3(x, y, 0.6) : { x: (x - view.x) * Z / W, y: (y - view.y) * Z / H });
+// 🧊 stage 1 in 3D: the picture is on its own canvas behind this one, which keeps the words and the score panels
+function flatOver3(run, dpr, m) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(dpr, 0, 0, dpr, 0, 0); resetLines(); g.globalAlpha = 1;
+  if (run.three.st === 'load') { g.fillStyle = '#0b2238'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.fillStyle = '#ffe27a'; g.font = '44px "Lilita One", sans-serif'; g.fillText('River Run', W / 2, H / 2 - 8); g.fillStyle = '#cfe6f4'; g.font = '800 18px Nunito, sans-serif'; g.fillText('Casting off' + '.'.repeat(1 + Math.floor(performance.now() / 350) % 3), W / 2, H / 2 + 30); g.textAlign = 'left'; return; }
+  if (run.cleanShot) { g.drawImage(picture3(), 0, 0, W, H); photoLabel(run); return; }
+  for (const f of run.fx) if (f.k === 'txt') { const p = place3(f.x, f.y, 1.6); if (!p.on) continue; g.globalAlpha = Math.min(1, f.life * 2); g.font = '26px "Lilita One", sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,31,46,.85)'; g.strokeText(f.text, p.x * W, p.y * H); g.fillStyle = '#ffe27a'; g.fillText(f.text, p.x * W, p.y * H); g.globalAlpha = 1; }
+  g.textAlign = 'left'; g.lineJoin = 'miter'; hud(run, m); g.save(); g.translate(SAFE.l, 0); funHud(g, run, W - SAFE.l - SAFE.r, H); g.restore();
+}
 
 export function resetView(run) {
   fitView();
@@ -98,6 +107,7 @@ export function render(run, dt) {
     view.x += (tx - view.x) * Math.min(1, dt * 3); view.y += (ty - view.y) * Math.min(1, dt * 3);
   }
   const m = (view.x + VW / 2) / PX;
+  if (draw3(run, dt)) { lastRun = run; waterNewRun(); flatOver3(run, dpr, m); return; }
   const sh = run.shake > 0 ? rand(-4, 4) : 0;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = color(m, 'land'); g.fillRect(0, 0, W, H);
@@ -225,6 +235,7 @@ export function render(run, dt) {
   if (run.cleanShot) { photoLabel(run); return; } // 📷 a photo from the pause menu: just the stage name and distance
   hud(run, m);
   g.save(); g.translate(SAFE.l, 0); funHud(g, run, W - SAFE.l - SAFE.r, H); g.restore();
+  if (run.fade3 > 0) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = `rgba(0,0,0,${Math.min(1, run.fade3 * 1.8)})`; g.fillRect(0, 0, W, H); run.fade3 -= dt; } // (coming out of the 3D stage)
 }
 function photoLabel(run) {
   const st = course()[stageIndex(run.dist)], name = THEMES[st.theme]?.name || st.name || '';

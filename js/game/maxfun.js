@@ -565,7 +565,7 @@ export function funSaveGhost(run, dist, design) {
   try { localStorage.setItem(F.daily ? GHOST_DAILY : GHOST_KEY, JSON.stringify({ dist, day: today(), path: F.rec, design })); } catch (e) { return false; }
   return true;
 }
-function ghostAt(run) {
+export function ghostAt(run) {
   const G = run.fun.ghost;
   if (!G) return null;
   const f = run.t / (G.step || GHOST_STEP), i = Math.floor(f), n = G.path.length / 3;

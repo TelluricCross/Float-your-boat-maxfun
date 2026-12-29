@@ -16,6 +16,8 @@ import { initShop, renderShop } from './screens/shop.js';
 import { renderParts } from './screens/parts.js';
 import { renderAchievements } from './screens/achievements.js';
 import { startRun, quitRun, halt, savedRun, resumeRun, leaveRun, clearRunSave } from './game/engine.js';
+import { in3, photo3, load3 } from './game/run3d.js';
+setTimeout(load3, 4000); // 🧊 fetch the 3D stage's pictures quietly while you're at the dock, so a run starts without a wait
 import { initInput } from './game/input.js';
 import { $ } from './util.js';
 import { dockLine, setNarratorVisible } from './game/narrator.js';
@@ -150,7 +152,7 @@ $('kSnap').onclick = async e => {
   if (snapping) return; snapping = true;
   const f = $('snapflash'); f.hidden = false; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); setTimeout(() => { f.hidden = true; }, 450);
   const btn = $('kSnap');
-  try { await takeSnapshot($('gc'), runInfo()); btn.textContent = '✓'; btn.classList.add('snapok'); } // (no toast: it would show up in the next photo)
+  try { const r = runState(); await takeSnapshot(r && in3(r) && r.three.st === 'on' ? photo3(r, $('gc')) : $('gc'), runInfo()); btn.textContent = '✓'; btn.classList.add('snapok'); } // (no toast: it would show up in the next photo)
   catch { btn.textContent = '✕'; }
   setTimeout(() => { btn.innerHTML = '&#128247;'; btn.classList.remove('snapok'); snapping = false; }, 700);
 };

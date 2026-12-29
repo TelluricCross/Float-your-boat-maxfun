@@ -42,7 +42,8 @@ import { buildCourse } from '../config.js';
 import { hideFrozen, showFrozen } from './pet-powers.js';
 import { voyage, REGION, regionCount } from '../regions.js';
 import { eventCourse, eventNow } from '../events.js';
-import { coachStart, coachFrame, coachStop, coachHolds } from './coach.js';
+import { coachStart, coachFrame, coachStop, coachHolds, coachOn } from './coach.js';
+import { start3, hold3, in3, ahead3, picture3 } from './run3d.js'; // 🧊 stage 1 in 3D
 
 const BLOCK_R = S * 0.52; // collision radius of one block
 let run = null, last = 0;
@@ -109,6 +110,7 @@ export function startRun(opts = {}) {
   showScreen('play');
   resetView(run);
   coachStart(run); // 🎓 (only the tutorial's run)
+  start3(run, coachOn());
   startNarrator(boat);
   setMusicStyle(course()[0].theme);
   last = performance.now();
@@ -173,6 +175,7 @@ export function resumeRun(d, endNow = false) {
   resetView(run);
   startNarrator(boat);
   setMusicStyle(course()[si].theme);
+  start3(run);
   last = performance.now();
   requestAnimationFrame(loop);
   if (endNow) quitRun();
@@ -208,6 +211,7 @@ function loop(now) {
   if (now - last < 1000 / fps - 2) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  if (hold3(run)) { render(run, 0); requestAnimationFrame(loop); return; } // 🧊 the 3D stage is still loading
   if (!halt.rotate && !halt.user) coachFrame(run, dt);
   if (run.paused || halt.rotate || halt.user || coachHolds()) { render(run, 0); requestAnimationFrame(loop); return; } // the upgrade / dock screen is up, the phone is upright, or the player paused
   run.acc += dt * calm; const began = performance.now();
@@ -364,7 +368,7 @@ function noteHit(block, dmg) {
 }
 let snapCanvas = null;
 function grab(wx, wy) { // a zoomed-in picture (half the view) centred on the world point wx, wy
-  const src = document.getElementById('gc');
+  const src = in3(run) ? picture3() : document.getElementById('gc');
   if (!src) return null;
   snapCanvas = snapCanvas || document.createElement('canvas');
   snapCanvas.width = 480; snapCanvas.height = 270;
@@ -991,7 +995,7 @@ function frame(dt) {
     toast("Ship's wheel destroyed! No more steering.");
   }
   if (!run.over) pickUpCoins();
-  updateWorld(w, boat.x - 900, boat.x + WORLD.W / (WORLD.ZOOM * (run.fish ? FISHRUN.zoom : 1)) + 500);
+  updateWorld(w, boat.x - 900, boat.x + WORLD.W / (WORLD.ZOOM * (run.fish ? FISHRUN.zoom : 1)) + 500 + ahead3(run));
   if (run.over) return;
 
   run.dist = Math.max(run.dist, (boat.x - WORLD.START_X) / WORLD.PX);
