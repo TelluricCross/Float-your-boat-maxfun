@@ -1,7 +1,7 @@
 // The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
 // The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
 import { MAPS } from '../game/maps3d.js';
-import { TEST } from '../diner.js';
+import { load3 } from '../game/run3d.js';
 import { savedRun, resumeRun, clearRunSave } from '../game/engine.js';
 import { bagHTML, wireBag, bagLine } from '../ui/bag.js';
 import { CONSUMABLES, CONS_BY_ID, ownedCons, selected as selectedCons, toggleSel, MAX_PER_RUN } from '../consumables.js';
@@ -10,7 +10,7 @@ import { THEMES, PARTS, CORE, buildCourse } from '../config.js';
 import { $, fmt } from '../util.js';
 import { save, maxBlocks } from '../save.js';
 import { attached } from '../boat.js';
-import { meta, saveMeta, refreshQuests, questDef, questReward, QUEST_BONUS, QUEST_N, STREAK_GOLD, dailyThemes, dailyBest, PLUS_MAX, plusMods,
+import { meta, saveMeta, refreshQuests, questDef, questGoal, questReward, QUEST_BONUS, QUEST_N, STREAK_GOLD, dailyThemes, dailyBest, PLUS_MAX, plusMods,
   COSMETICS, GOLD_AT, buyCos, equipCos, CREATURES, BOSSES, bookCount, WHEEL, WHEEL_BOSS_MAX, spinWheel, spinsLeftToday } from '../meta.js';
 import { updateTopBar, openModal, closeModal, showScreen, currentScreen } from '../ui/shell.js';
 import { wireTiles, playBig } from '../ui/cospreview.js';
@@ -39,10 +39,10 @@ export function renderFun() {
   // quests
   const Q = meta.quests;
   const quests = `<div class="fcard quests"><h2>&#128220; Daily quests</h2>
-    ${Q.list.map(q => { const def = questDef(q.id), f = Math.min(1, q.prog / q.need);
+    ${Q.list.map(q => { const def = questDef(q.id), goal = questGoal(q), f = Math.min(1, q.prog / goal);
       return `<div class="quest${q.done ? ' done' : ''}"><div class="qt"><b>${def.text(q.need)}</b><span>${q.done ? '&#10003; Done' : price(questReward(q))}</span></div>
-        <div class="qbar"><i style="width:${f * 100}%"></i></div><small>${fmt(Math.min(q.prog, q.need))} / ${fmt(q.need)}</small></div>`; }).join('')}
-    <p class="qbonus${Q.bonus ? ' done' : ''}">${Q.bonus ? `&#10003; All ${QUEST_N} done! Bonus collected.` : `Finish all ${QUEST_N} for a <b>${fmt(QUEST_BONUS)} gold</b> bonus.`} New quests every day.</p></div>`;
+        <div class="qbar"><i style="width:${f * 100}%"></i></div><small>${fmt(Math.min(q.prog, goal))} / ${fmt(goal)}</small></div>`; }).join('')}
+    <p class="qbonus${Q.bonus ? ' done' : ''}">${Q.bonus ? `&#10003; All ${QUEST_N} done! Bonus collected.` : `Finish all ${QUEST_N} for a <b>${fmt(QUEST_BONUS)} gold</b> bonus.`} New quests every day, and they grow as you get farther.</p></div>`;
   // 🎡 reward wheel
   const wheel = `<div class="fcard wheelc"><h2>&#127905; Reward Wheel</h2>
     <p class="small">Earn spins on the <b>Daily River</b>: reach the end for 1 spin, and beat its bosses for 1 more each (up to ${WHEEL_BOSS_MAX} a day). Rare <b>glowing</b> cosmetics can only be won here.</p>
@@ -165,8 +165,8 @@ export function renderLaunch() {
   const moreBox = rest.length ? `<div class="fcard morec"><button class="tb morebtn" id="moreBtn" aria-expanded="${more}">⛵ More ways to sail <b>${rest.length}</b><span>${more ? '▴' : '▾'}</span></button>
     ${more ? `<div class="ways">${rest.map(k => `<button class="tb way${way === k ? ' on' : ''}" data-way="${k}"><i>${WAYS[k][1]}</i><span><b>${WAYS[k][2]}</b><small>${WAYS[k][3]}</small></span></button>`).join('')}</div>` : ''}</div>` : '';
   const tagged = special ? WAYS[special][4].replace('<div class="fcard ', '<div class="fcard special ') : '';
-  // 🧊 the 3D run has its own tab here
-  if (TEST) { const wins = save.stats.town || 0, tabs = `<div class="dtab" role="tablist"><button data-dim="3" class="${dim === '3' ? 'on' : ''}">🧊 3D run</button><button data-dim="2" class="${dim === '2' ? 'on' : ''}">⛵ Rivers</button></div>`, wire = () => { for (const b of $('launchbox').querySelectorAll('[data-dim]')) b.onclick = () => { dim = b.dataset.dim; renderLaunch(); }; }; if (dim === '3') {
+  // 🧊 the 3D run has its own tab here, once you've sailed your first river
+  const d3 = !!save.stats.runs; if (d3) { load3(); const wins = save.stats.town || 0, tabs = `<div class="dtab" role="tablist"><button data-dim="3" class="${dim === '3' ? 'on' : ''}">🧊 3D run</button><button data-dim="2" class="${dim === '2' ? 'on' : ''}">⛵ Rivers</button></div>`, wire = () => { for (const b of $('launchbox').querySelectorAll('[data-dim]')) b.onclick = () => { dim = b.dataset.dim; renderLaunch(); }; }; if (dim === '3') {
     $('launchbox').innerHTML = `${tabs}<div class="fgrid">${sv ? resume : ''}<div class="d3card"><div class="pic" role="img" aria-label="Your ship in Pirate Cove"></div><div class="in"><h2>Bring them home</h2>${meta.plus ? chip : ''}
       <p>A great flood washed your town down the river. Every run sails through 10 of the ${MAPS.length} maps in 3D, with bosses in stages 5 and 10. Find your neighbors and bring them home.</p>
       <button class="big" id="play3">Set sail in 3D</button>${bagLine()}<div class="msg" id="msg3"></div>
@@ -175,7 +175,7 @@ export function renderLaunch() {
     $('maps3').onclick = () => { openModal(`<h2>🗺️ 3D maps</h2><p class="small">Tap a map to start a 3D run there.</p><div class="mapl3">${[...MAPS].sort((p, q) => THEMES[p].name.localeCompare(THEMES[q].name)).map(k => `<button data-m3="${k}" style="--a:${THEMES[k].land};--b:${THEMES[k].water}">${THEMES[k].name}</button>`).join('')}</div><button data-close id="m3x">Close</button>`); $('m3x').onclick = closeModal; document.querySelector('.mapl3').onclick = e => { const b = e.target.closest('[data-m3]'); if (!b) return; closeModal(); if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: b.dataset.m3 }); }; };
     $('play3').onclick = () => { if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: true }); };
     if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; } return; } setTimeout(wire); }
-  $('launchbox').innerHTML = `${TEST ? `<div class="dtab"><button data-dim="3">🧊 3D run</button><button data-dim="2" class="on">⛵ Rivers</button></div>` : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
+  $('launchbox').innerHTML = `${d3 ? `<div class="dtab"><button data-dim="3">🧊 3D run</button><button data-dim="2" class="on">⛵ Rivers</button></div>` : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
   if ($('moreBtn')) $('moreBtn').onclick = () => { more = !more; way = ''; renderLaunch(); if (more) document.querySelector('.morec')?.scrollIntoView({ block: 'nearest' }); };
   for (const b of $('launchbox').querySelectorAll('[data-way]')) b.onclick = () => { way = way === b.dataset.way ? '' : b.dataset.way; renderLaunch(); document.querySelector(way ? '.onew' : '.morec')?.scrollIntoView({ block: 'nearest' }); };
   const go = (id, f) => { if ($(id)) $(id).onclick = f; }; // (only the cards that are showing)

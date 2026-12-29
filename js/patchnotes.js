@@ -1,6 +1,13 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '13.0', date: 'Dec 29, 2026', notes: [
+    '🧊 Sail in 3D! The Launch tab has a new 3D run. You steer from behind your boat, through 10 stages picked from 110 maps.',
+    '⛵ Your boat is a real ship in 3D: a bow, sails, railings and lanterns that fit whatever you built. Lose the blocks under a mast and it topples into the water.',
+    '🏠 Bring them home: a great flood washed your town down the river. Find a neighbor in every stage and sail back to the harbor. The town grows each time you make it.',
+    '👑 Meet the Dread Flagship and the Kraken Queen in 3D, along with dragons, sharks, ninjas, pandas, UFOs and more.',
+    '🗺️ Want a certain place? Tap All maps in the 3D run to choose where to start.',
+  ] },
   { v: '12.6', date: 'Dec 28, 2026', notes: [
     '👻 New waters: the Ghost Ship Graveyard! Beat River+4 and finish the Frozen Fjord, then tap Map and sail there. It has 15 new fish, its own gear, reef and fish book, and its diner sells the Phantom Vault.',
     '🏮 Bring a light! Ghost fish only show up in your lantern\'s glow, and it burns down as you dive. Touch a green skull lamp to fill it up again.',

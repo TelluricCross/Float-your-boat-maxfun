@@ -10,7 +10,6 @@ const ROCK_AT = 1150, CLEAR = 1900; // px from the start: the practice rock, and
 const touch = matchMedia('(pointer: coarse)').matches;
 let next = false, C = null, el = null, sayT = 0;
 export const coachNext = () => { next = true; }; // the next run is the tutorial's
-export const coachOn = () => !!C;
 export const coachHolds = () => !!C?.hold;       // the river stands still (waiting for the first touch of the stick)
 
 function bubble(html, at = '') {
@@ -28,7 +27,7 @@ export function coachStart(run) {
   w.rocks.push({ x, y, R, pts: Array.from({ length: 9 }, () => 0.85 + Math.random() * 0.25), hp: 166, max: 166, style: 'river', hue: 1 });
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) w.coins.push({ x: x - 60 + i * 40, y: y + s * 165, v: 1, spin: i, sure: true });
   C = { step: 'steer', hold: true, t: 0, x, from: run.picked };
-  bubble(touch ? '<b>Steer with this stick</b>Put your thumb on it and slide up or down.' : '<b>Steer with ↑ and ↓</b>(or W and S). Try it now.', touch ? 'stickside' : '');
+  bubble(touch ? `<b>Steer with this stick</b>Put your thumb on it and slide ${run.opts?.three ? 'left or right' : 'up or down'}.` : run.opts?.three ? '<b>Steer with ← and →</b>(or A and D). Try it now.' : '<b>Steer with ↑ and ↓</b>(or W and S). Try it now.', touch ? 'stickside' : '');
 }
 // every frame, even while the river stands still
 export function coachFrame(run, dt) {

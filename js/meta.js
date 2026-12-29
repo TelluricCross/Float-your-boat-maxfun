@@ -1,5 +1,5 @@
 // Max Fun: the things outside a run that keep you coming back.
-//   daily quests (5 a day, same for everyone on that day), the login streak, the Daily River (a set course per day),
+//   daily quests (5 a day, the same 5 for everyone on that day, sized to how far you get), the login streak, the Daily River (a set course per day),
 //   River+ difficulty levels, cosmetics (wake trails, flags, paint), the collection book and saved boat blueprints.
 // Kept in its own save slot (KEY) next to the main save, and checked field by field when it loads.
 import { wheelCons } from './consumables.js';
@@ -62,7 +62,7 @@ function load() {
   if (plain(s.quests)) {
     meta.quests.day = day(s.quests.day); meta.quests.bonus = s.quests.bonus === true;
     if (Array.isArray(s.quests.list)) meta.quests.list = s.quests.list.slice(0, QUEST_N).filter(q => plain(q) && word(q.id) && QUESTS.some(Q => Q.id === q.id))
-      .map(q => ({ id: q.id, need: int(q.need, 1, 1e7, 1), prog: num(q.prog, 0, 1e9), done: q.done === true }));
+      .map(q => ({ id: q.id, t: int(q.t, -1, 2, -1), need: int(q.need, 1, 1e7, 1), prog: num(q.prog, 0, 1e9), done: q.done === true })); // (t -1: from before the quests were sized, see refreshQuests)
   }
   if (plain(s.daily)) { meta.daily.day = day(s.daily.day); meta.daily.best = num(s.daily.best, 0, 1e6); meta.daily.runs = int(s.daily.runs, 0, 1e5); }
   if (plain(s.cos)) {
@@ -143,28 +143,39 @@ export function checkStreak() {
 /* ---------- daily quests ---------- */
 // key = the event that counts (see questEvent); best = the best single value counts instead of the total
 // Only things every run gives you, whatever rivers come up: nothing that needs ships, bosses or a certain block.
+// needs: one line for each questLevel, each with an easy, a medium and a hard number. best quests must fit in one run.
+// times: how many runs have to reach the number (the others count up to it).
 export const QUESTS = [
-  { id: 'coins',   text: n => `Pick up ${n} coins`, needs: [150, 300, 500], key: 'coins' },
-  { id: 'smash',   text: n => `Smash ${n} things in your way`, needs: [20, 40, 70], key: 'smash' },
-  { id: 'stages',  text: n => `Clear ${n} stages`, needs: [3, 6, 10], key: 'stages' },
-  { id: 'dist',    text: n => `Reach ${n.toLocaleString()} m in one run`, needs: [3000, 6000, 10000], key: 'dist', best: true },
-  { id: 'sail',    text: n => `Sail ${n.toLocaleString()} m in total`, needs: [8000, 15000, 25000], key: 'dist' },
-  { id: 'combo2',  text: n => `Get a combo of ${n}`, needs: [10, 20, 30], key: 'combo', best: true },
-  { id: 'perks',   text: n => `Pick ${n} upgrades`, needs: [3, 6, 9], key: 'perks' },
-  { id: 'runs',    text: n => `Finish ${n} runs`, needs: [2, 3, 4], key: 'runs' },
+  { id: 'coins',   text: n => `Pick up ${n.toLocaleString()} coins`, key: 'coins', needs: [[40, 60, 80], [500, 750, 1000], [1500, 2200, 3000], [3500, 5000, 6500]] },
+  { id: 'smash',   text: n => `Smash ${n} things in your way`, key: 'smash', needs: [[10, 15, 20], [30, 45, 60], [100, 150, 200], [220, 310, 400]] },
+  { id: 'stages',  text: n => `Clear ${n} stage${n === 1 ? '' : 's'}`, key: 'stages', needs: [[1, 1, 2], [4, 6, 8], [8, 11, 14], [10, 14, 18]] },
+  { id: 'dist',    text: n => `Reach ${n.toLocaleString()} m in one run`, key: 'dist', best: true, needs: [[2500, 3500, 4500], [12000, 16000, 20000], [22000, 27000, 32000], [35000, 39000, 42800]] },
+  { id: 'sail',    text: n => `Sail ${n.toLocaleString()} m in total`, key: 'dist', needs: [[4000, 6000, 8000], [18000, 26000, 34000], [35000, 48000, 60000], [50000, 65000, 80000]] },
+  { id: 'combo2',  text: n => `Get a combo of ${n}`, key: 'combo', best: true, needs: [[10, 15, 20], [40, 60, 80], [120, 180, 240], [200, 275, 350]] },
+  { id: 'perks',   text: n => `Pick ${n} upgrade${n === 1 ? '' : 's'}`, key: 'perks', needs: [[1, 1, 2], [4, 6, 8], [8, 11, 14], [10, 14, 18]] },
+  { id: 'runs',    text: n => `Reach ${n.toLocaleString()} m in 2 different runs`, key: 'dist', times: 2, needs: [[1500, 2000, 2500], [8000, 10000, 13000], [15000, 19000, 24000], [25000, 30000, 35000]] },
 ];
+// How big today's numbers are: 0 = still in the first stages, 1 = partway down the river, 2 = close to the treasure, 3 = beaten River+1
+export const questLevel = () => (meta.plus >= 2 ? 3 : save.treasures || save.best >= 35000 ? 2 : save.best >= 10000 ? 1 : 0);
 export const QUEST_N = 5;                     // how many a day
 export const QUEST_GOLD = [300, 500, 800];    // by how hard the quest is (its place in needs)
 export const QUEST_BONUS = 10000;             // for finishing them all
 export const questDef = id => QUESTS.find(q => q.id === id);
-export function questReward(q) { const d = questDef(q.id); return QUEST_GOLD[Math.max(0, d.needs.indexOf(q.need))] || QUEST_GOLD[0]; }
+export const questGoal = q => questDef(q.id).times || q.need; // what the progress bar fills up to
+export const questReward = q => QUEST_GOLD[q.t] || QUEST_GOLD[0];
 
 export function refreshQuests() {
-  const t = today();
-  if (meta.quests.day === t && meta.quests.list.length === QUEST_N) return;
-  const rng = seeded('quests ' + t), pool = [...QUESTS];
+  const t = today(), Q = meta.quests, same = Q.day === t && Q.list.length === QUEST_N;
+  if (same && Q.list.every(q => q.t >= 0)) return;
+  const rng = seeded('quests ' + t), pool = [...QUESTS], L = questLevel();
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  meta.quests = { day: t, bonus: false, list: pool.slice(0, QUEST_N).map(q => ({ id: q.id, need: q.needs[Math.floor(rng() * q.needs.length)], prog: 0, done: false })) };
+  const list = pool.slice(0, QUEST_N).map(q => { const k = Math.floor(rng() * 3); return { id: q.id, t: k, need: q.needs[L][k], prog: 0, done: false }; });
+  // the day this update arrives: finished quests stay finished, the others keep their progress toward the new number
+  if (same) for (const q of list) {
+    const old = Q.list.find(o => o.id === q.id); if (!old) continue;
+    if (old.done) { q.done = true; q.need = old.need; q.prog = questGoal(q); } else if (!questDef(q.id).times) q.prog = Math.min(old.prog, q.need - 1);
+  }
+  meta.quests = { day: t, bonus: same && Q.bonus, list };
   saveMeta();
 }
 
@@ -177,9 +188,9 @@ export function questEvent(key, n = 1) {
   let changed = false, won = false;
   for (const q of meta.quests.list) {
     const d = questDef(q.id);
-    if (q.done || d.key !== key || (d.best && n <= q.prog)) continue;
-    q.prog = d.best ? n : q.prog + n; changed = true;
-    if (q.prog >= q.need) {
+    if (q.done || d.key !== key || (d.best && n <= q.prog) || (d.times && n < q.need)) continue;
+    q.prog = d.best ? n : q.prog + (d.times ? 1 : n); changed = true;
+    if (q.prog >= questGoal(q)) {
       q.done = won = true; const gold = questReward(q); save.coins += gold;
       notice(`Quest done: ${d.text(q.need)}! +${gold.toLocaleString()} gold`);
     }

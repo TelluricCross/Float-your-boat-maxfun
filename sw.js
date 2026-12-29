@@ -1,6 +1,6 @@
 // Service worker: stores the game on the phone so it opens instantly and plays offline.
 // Bump VERSION whenever you change any game file, so phones fetch the new version.
-const VERSION = 'float-your-boat-max-fun-12.6'; // '-rN' = a hidden update (same version shown, phones still fetch it)
+const VERSION = 'float-your-boat-max-fun-13.0'; // '-rN' = a hidden update (same version shown, phones still fetch it)
 const FILES = [
   './',
   'css/styles.css',
@@ -112,6 +112,16 @@ const FILES = [
   'js/util.js',
   'js/world/river.js',
   'js/world/spawner.js',
+  // the 3D run
+  'js/vendor/three.js', 'js/game/actors3d.js', 'js/game/foes3d.js', 'js/game/gl3d.js', 'js/game/harbor3d.js', 'js/game/kit3d.js', 'js/game/maps3d.js', 'js/game/props3d.js', 'js/game/river3d.js', 'js/game/run3d.js', 'js/game/ship3d.js', 'js/game/worlds-auto.js', 'js/game/worlds3d.js',
+  'art3d/CREDITS.txt', 'art3d/banner_patternA_red.glb', 'art3d/banner_patternB_yellow.glb', 'art3d/barrel.glb', 'art3d/captain.glb', 'art3d/captain.webp', 'art3d/cover.webp', 'art3d/dungeon.webp',
+  'art3d/h_bone_A.glb', 'art3d/h_crypt.glb', 'art3d/h_fence.glb', 'art3d/h_fence_broken.glb', 'art3d/h_grave_A.glb', 'art3d/h_grave_B.glb', 'art3d/h_gravemarker_A.glb', 'art3d/h_gravestone.glb',
+  'art3d/h_post_lantern.glb', 'art3d/h_post_skull.glb', 'art3d/h_pumpkin_orange_jackolantern.glb', 'art3d/h_pumpkin_yellow_jackolantern.glb', 'art3d/h_ribcage.glb', 'art3d/h_skull.glb', 'art3d/h_tree_dead_large.glb', 'art3d/h_tree_dead_medium.glb',
+  'art3d/halloween.webp', 'art3d/k_boat-small.glb', 'art3d/k_cake-birthday.glb', 'art3d/k_candy-bar.glb', 'art3d/k_cannon.glb', 'art3d/k_chest.glb', 'art3d/k_cookie-chocolate.glb', 'art3d/k_cupcake.glb',
+  'art3d/k_donut-chocolate.glb', 'art3d/k_donut-sprinkles.glb', 'art3d/k_ginger-bread.glb', 'art3d/k_ice-cream.glb', 'art3d/k_lollypop.glb', 'art3d/k_popsicle.glb', 'art3d/k_ship-dark.glb', 'art3d/k_ship-wreck.glb',
+  'art3d/k_tower.glb', 'art3d/k_whipped-cream.glb', 'art3d/knight.glb', 'art3d/knight.webp', 'art3d/mage.glb', 'art3d/mage.webp', 'art3d/metal_n.webp', 'art3d/palm-detailed-long.glb',
+  'art3d/palm-detailed-short.glb', 'art3d/rock.webp', 'art3d/rock_n.webp', 'art3d/rogue.glb', 'art3d/rogue.webp', 'art3d/skeleton.glb', 'art3d/skeleton.webp', 'art3d/sunset.exr',
+  'art3d/torch_lit.glb', 'art3d/viking.glb', 'art3d/wood.webp',
   'manifest.webmanifest',
 ];
 

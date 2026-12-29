@@ -42,7 +42,7 @@ import { buildCourse } from '../config.js';
 import { hideFrozen, showFrozen } from './pet-powers.js';
 import { voyage, REGION, regionCount } from '../regions.js';
 import { eventCourse, eventNow } from '../events.js';
-import { coachStart, coachFrame, coachStop, coachHolds, coachOn } from './coach.js';
+import { coachStart, coachFrame, coachStop, coachHolds } from './coach.js';
 import { start3, hold3, in3, ahead3, picture3, home3, say3, FOUND } from './run3d.js'; // 🧊 the 3D run
 import { course3 } from './maps3d.js';
 
@@ -149,7 +149,7 @@ export function saveRunState() {
     localStorage.setItem(RUN_KEY, JSON.stringify(data));
   } catch {}
 }
-export function savedRun() { try { const d = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); return d && d.v === 1 && d.boat?.blocks?.length ? d : null; } catch { return null; } }
+export function savedRun() { try { const d = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); if (d?.boat?.blocks) d.boat.blocks = d.boat.blocks.filter(b => PARTS[b.t]); return d && d.v === 1 && d.boat?.blocks?.length ? d : null; } catch { return null; } }
 export function clearRunSave() { try { localStorage.removeItem(RUN_KEY); } catch {} }
 // pick a saved run back up (endNow: end it straight away, paying out for how far it got)
 export function resumeRun(d, endNow = false) {

@@ -16,8 +16,7 @@ import { initShop, renderShop } from './screens/shop.js';
 import { renderParts } from './screens/parts.js';
 import { renderAchievements } from './screens/achievements.js';
 import { startRun, quitRun, halt, savedRun, resumeRun, leaveRun, clearRunSave } from './game/engine.js';
-import { in3, photo3, load3 } from './game/run3d.js';
-setTimeout(load3, 4000); // 🧊 fetch the 3D stage's pictures quietly while you're at the dock, so a run starts without a wait
+import { in3, photo3 } from './game/run3d.js';
 import { initInput } from './game/input.js';
 import { $ } from './util.js';
 import { dockLine, setNarratorVisible } from './game/narrator.js';

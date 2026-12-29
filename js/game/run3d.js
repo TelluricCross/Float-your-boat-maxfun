@@ -1,6 +1,5 @@
 // 🧊 The switch for the 3D run: ten stages out of all the 3D maps (maps3d.js), drawn by river3d.js. The rules of the run don't change at all.
 // Each world loads while you sail the one before it, and worlds change inside the dark tunnels. If a phone can't do 3D, or a world won't load, the run is drawn flat.
-import { TEST } from '../diner.js';
 import { course } from '../world/river.js';
 import { sideStick } from './input.js';
 
@@ -9,9 +8,9 @@ const WAIT = 40000; // ms to wait for a world before sailing on without it
 export const BOSS3 = { 4: 'flagship', 9: 'kraken' };
 export const FOUND = ['Rosa the baker', 'Old Finn the fisherman', 'Pip and Poppy the twins', 'Greta the blacksmith', 'Doc Willow', 'Bjorn the boatbuilder', 'Sparks the clockmaker', 'Miss Opal the teacher', 'Nova the stargazer', 'Mayor Barnaby'];
 let V = null, H = null, loading = null, dead = false;
-export function load3() { if (!TEST || dead) return null; return (loading ||= Promise.all([import('./river3d.js'), import('./harbor3d.js')]).then(async ([m, h]) => { await m.load(document.getElementById('gc')); V = m; H = h; }).catch(e => { console.warn('3D river:', e); dead = true; })); }
+export function load3() { if (dead) return null; return (loading ||= Promise.all([import('./river3d.js'), import('./harbor3d.js')]).then(async ([m, h]) => { await m.load(document.getElementById('gc')); V = m; H = h; }).catch(e => { console.warn('3D river:', e); dead = true; })); }
 export function start3(run) {
-  off(); run.three = null; if (!TEST || dead || !run.opts?.three) return;
+  off(); run.three = null; if (dead || !run.opts?.three) return;
   run.three = { st: 'load', t: performance.now(), si: -1 }; load3();
 }
 // is the run waiting for a world?

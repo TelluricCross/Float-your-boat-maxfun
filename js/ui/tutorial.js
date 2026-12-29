@@ -228,6 +228,7 @@ function topic(name) {
   if (name === 'diner') { stop(); return dinerHelp(); } // (it has its own How it works card: diner/game.js HOW)
   if (currentScreen() !== name) showScreen(name);
   const f = fresh(name), rest = pages(name).filter(s => !s.news && !f.includes(s));
+  if (name === 'launch') document.querySelector('[data-dim="2"]:not(.on)')?.click(); // (the tour is about the rivers)
   const here = s => name !== 'launch' || !s.target || document.querySelector(s.target); // Launch shows only what's open so far
   setTimeout(() => begin([...f, ...rest].filter(here), 'tab:' + name), 200);
 }
