@@ -1,12 +1,11 @@
-// 🧊 The switch for the 3D run: ten stages in ten 3D worlds, drawn by river3d.js. The rules of the run don't change at all.
+// 🧊 The switch for the 3D run: ten stages out of all the 3D maps (maps3d.js), drawn by river3d.js. The rules of the run don't change at all.
 // Each world loads while you sail the one before it, and worlds change inside the dark tunnels. If a phone can't do 3D, or a world won't load, the run is drawn flat.
 import { TEST } from '../diner.js';
 import { course } from '../world/river.js';
 import { sideStick } from './input.js';
 
 const WAIT = 40000; // ms to wait for a world before sailing on without it
-// the 3D run's stages, and who you find in each one
-export const COURSE3 = ['river', 'pirate', 'candy', 'dragon', 'haunted', 'viking', 'neon', 'cave', 'space', 'kraken'];
+// the bosses, and who you find in each stage
 export const BOSS3 = { 4: 'flagship', 9: 'kraken' };
 export const FOUND = ['Rosa the baker', 'Old Finn the fisherman', 'Pip and Poppy the twins', 'Greta the blacksmith', 'Doc Willow', 'Bjorn the boatbuilder', 'Sparks the clockmaker', 'Miss Opal the teacher', 'Nova the stargazer', 'Mayor Barnaby'];
 let V = null, H = null, loading = null, dead = false;

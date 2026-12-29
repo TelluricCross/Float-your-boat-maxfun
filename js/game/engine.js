@@ -43,7 +43,8 @@ import { hideFrozen, showFrozen } from './pet-powers.js';
 import { voyage, REGION, regionCount } from '../regions.js';
 import { eventCourse, eventNow } from '../events.js';
 import { coachStart, coachFrame, coachStop, coachHolds, coachOn } from './coach.js';
-import { start3, hold3, in3, ahead3, picture3, home3, say3, COURSE3, FOUND } from './run3d.js'; // 🧊 the 3D run
+import { start3, hold3, in3, ahead3, picture3, home3, say3, FOUND } from './run3d.js'; // 🧊 the 3D run
+import { course3 } from './maps3d.js';
 
 const BLOCK_R = S * 0.52; // collision radius of one block
 let run = null, last = 0;
@@ -61,7 +62,7 @@ export function startRun(opts = {}) {
   const set = opts.build ? new Set([{ ...BUILD.core }]) : attached(save.design); // Build-as-You-Go: just the ship core
   if (!set.size) return false;
   const mods = plusMods(opts.fishing ? 0 : meta.plusSel); // (the Fishing River is always at Normal: its pay is fish)
-  let C = opts.three ? buildCourse(COURSE3) : opts.region ? voyage(opts.region, 10 + mods.L) : opts.fishing ? buildCourse(fishThemes()) : opts.endless ? pickEndlessCourse() : opts.daily ? buildCourse(dailyThemes()) : pickCourse(opts.build ? {} : stageLuckOf(save.design), mods.L); // River+N: N extra stages (not the Daily River: it's the same 10 for everyone)
+  let C = opts.three ? buildCourse(course3(opts.three)) : opts.region ? voyage(opts.region, 10 + mods.L) : opts.fishing ? buildCourse(fishThemes()) : opts.endless ? pickEndlessCourse() : opts.daily ? buildCourse(dailyThemes()) : pickCourse(opts.build ? {} : stageLuckOf(save.design), mods.L); // River+N: N extra stages (not the Daily River: it's the same 10 for everyone)
   const cons = takeForRun(opts); // 🎒 the consumables picked on the Launch tab that work in this mode (used up now)
   if (cons.map && !opts.three && !C.some(st => THEMES[st.theme]?.treasure)) { // 🗺️ Treasure Map: one ordinary stage becomes a treasure stage
     const CS = courseSlots(mods.L), ok = C.map((st, i) => i).filter(i => i > 0 && !CS.hard.includes(i) && !CS.boss.includes(i) && !THEMES[C[i].theme]?.procedural);

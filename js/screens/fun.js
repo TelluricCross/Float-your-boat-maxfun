@@ -1,6 +1,6 @@
 // The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
 // The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
-import { COURSE3, BOSS3 } from '../game/run3d.js';
+import { MAPS } from '../game/maps3d.js';
 import { TEST } from '../diner.js';
 import { savedRun, resumeRun, clearRunSave } from '../game/engine.js';
 import { bagHTML, wireBag, bagLine } from '../ui/bag.js';
@@ -168,10 +168,11 @@ export function renderLaunch() {
   // 🧊 the 3D run has its own tab here
   if (TEST) { const wins = save.stats.town || 0, tabs = `<div class="dtab" role="tablist"><button data-dim="3" class="${dim === '3' ? 'on' : ''}">🧊 3D run</button><button data-dim="2" class="${dim === '2' ? 'on' : ''}">⛵ Rivers</button></div>`, wire = () => { for (const b of $('launchbox').querySelectorAll('[data-dim]')) b.onclick = () => { dim = b.dataset.dim; renderLaunch(); }; }; if (dim === '3') {
     $('launchbox').innerHTML = `${tabs}<div class="fgrid">${sv ? resume : ''}<div class="d3card"><div class="pic" role="img" aria-label="Your ship in Pirate Cove"></div><div class="in"><h2>Bring them home</h2>${meta.plus ? chip : ''}
-      <p>A great flood washed your town down the river. Sail through 10 worlds in 3D, find your neighbors and bring them home.</p>
+      <p>A great flood washed your town down the river. Every run sails through 10 of the ${MAPS.length} maps in 3D, with bosses in stages 5 and 10. Find your neighbors and bring them home.</p>
       <button class="big" id="play3">Set sail in 3D</button>${bagLine()}<div class="msg" id="msg3"></div>
-      <div class="wl">${COURSE3.map((k, i) => `<span class="${BOSS3[i] ? 'bs' : ''}">${i + 1}. ${THEMES[k].name}${BOSS3[i] ? ' 👑' : ''}</span>`).join('')}</div>
+      <button class="tb maps3" id="maps3">🗺️ All ${MAPS.length} maps</button>
       <p class="town">🏠 Your town: ${wins ? `${wins} homecoming${wins === 1 ? '' : 's'}. Every one makes it grow.` : 'just an empty shore. Finish a 3D run to build the first house.'}</p></div></div></div>`; wire(); wireBag($('launchbox'), renderLaunch);
+    $('maps3').onclick = () => { openModal(`<h2>🗺️ 3D maps</h2><p class="small">Tap a map to start a 3D run there.</p><div class="mapl3">${[...MAPS].sort((p, q) => THEMES[p].name.localeCompare(THEMES[q].name)).map(k => `<button data-m3="${k}" style="--a:${THEMES[k].land};--b:${THEMES[k].water}">${THEMES[k].name}</button>`).join('')}</div><button data-close id="m3x">Close</button>`); $('m3x').onclick = closeModal; document.querySelector('.mapl3').onclick = e => { const b = e.target.closest('[data-m3]'); if (!b) return; closeModal(); if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: b.dataset.m3 }); }; };
     $('play3').onclick = () => { if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: true }); };
     if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; } return; } setTimeout(wire); }
   $('launchbox').innerHTML = `${TEST ? `<div class="dtab"><button data-dim="3">🧊 3D run</button><button data-dim="2" class="on">⛵ Rivers</button></div>` : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
