@@ -1,5 +1,6 @@
 // The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
 // The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
+import { COURSE3, BOSS3 } from '../game/run3d.js';
 import { TEST } from '../diner.js';
 import { savedRun, resumeRun, clearRunSave } from '../game/engine.js';
 import { bagHTML, wireBag, bagLine } from '../ui/bag.js';
@@ -93,6 +94,7 @@ export const boatOk = () => { const set = attached(save.design); return save.des
 export const FIX = () => 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).';
 // The page shows the River, today's special, and everything else under one button. Which special: by the day of the week.
 const SPECIAL = ['event', 'event', 'daily', 'map', 'daily', 'build', 'endless']; // Sunday to Saturday
+let dim = '3'; // the Launch tab's two halves: '3' the 3D run, '2' every other river
 let more = false, way = ''; // more: the list is open; way: the one picked from it
 export function renderLaunch() {
   if (rival && rivalDay !== new Date().toDateString()) rival = null; // (yesterday's river is gone)
@@ -163,7 +165,16 @@ export function renderLaunch() {
   const moreBox = rest.length ? `<div class="fcard morec"><button class="tb morebtn" id="moreBtn" aria-expanded="${more}">⛵ More ways to sail <b>${rest.length}</b><span>${more ? '▴' : '▾'}</span></button>
     ${more ? `<div class="ways">${rest.map(k => `<button class="tb way${way === k ? ' on' : ''}" data-way="${k}"><i>${WAYS[k][1]}</i><span><b>${WAYS[k][2]}</b><small>${WAYS[k][3]}</small></span></button>`).join('')}</div>` : ''}</div>` : '';
   const tagged = special ? WAYS[special][4].replace('<div class="fcard ', '<div class="fcard special ') : '';
-  $('launchbox').innerHTML = `${TEST ? '<button class="minibtn" id="miniBtn"><b>🎪 Mini Game Run</b><span>53 mini games. Fit the Hole! is now in 3D</span></button>' : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
+  // 🧊 the 3D run has its own tab here
+  if (TEST) { const wins = save.stats.town || 0, tabs = `<div class="dtab" role="tablist"><button data-dim="3" class="${dim === '3' ? 'on' : ''}">🧊 3D run</button><button data-dim="2" class="${dim === '2' ? 'on' : ''}">⛵ Rivers</button></div>`, wire = () => { for (const b of $('launchbox').querySelectorAll('[data-dim]')) b.onclick = () => { dim = b.dataset.dim; renderLaunch(); }; }; if (dim === '3') {
+    $('launchbox').innerHTML = `${tabs}<div class="fgrid">${sv ? resume : ''}<div class="d3card"><div class="pic" role="img" aria-label="Your ship in Pirate Cove"></div><div class="in"><h2>Bring them home</h2>${meta.plus ? chip : ''}
+      <p>A great flood washed your town down the river. Sail through 10 worlds in 3D, find your neighbors and bring them home.</p>
+      <button class="big" id="play3">Set sail in 3D</button>${bagLine()}<div class="msg" id="msg3"></div>
+      <div class="wl">${COURSE3.map((k, i) => `<span class="${BOSS3[i] ? 'bs' : ''}">${i + 1}. ${THEMES[k].name}${BOSS3[i] ? ' 👑' : ''}</span>`).join('')}</div>
+      <p class="town">🏠 Your town: ${wins ? `${wins} homecoming${wins === 1 ? '' : 's'}. Every one makes it grow.` : 'just an empty shore. Finish a 3D run to build the first house.'}</p></div></div></div>`; wire(); wireBag($('launchbox'), renderLaunch);
+    $('play3').onclick = () => { if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: true }); };
+    if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; } return; } setTimeout(wire); }
+  $('launchbox').innerHTML = `${TEST ? `<div class="dtab"><button data-dim="3">🧊 3D run</button><button data-dim="2" class="on">⛵ Rivers</button></div>` : ''}${TEST ? '<button class="minibtn" id="miniBtn"><b>🎪 Mini Game Run</b><span>53 mini games. Fit the Hole! is now in 3D</span></button>' : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
   if ($('moreBtn')) $('moreBtn').onclick = () => { more = !more; way = ''; renderLaunch(); if (more) document.querySelector('.morec')?.scrollIntoView({ block: 'nearest' }); };
   for (const b of $('launchbox').querySelectorAll('[data-way]')) b.onclick = () => { way = way === b.dataset.way ? '' : b.dataset.way; renderLaunch(); document.querySelector(way ? '.onew' : '.morec')?.scrollIntoView({ block: 'nearest' }); };
   const go = (id, f) => { if ($(id)) $(id).onclick = f; }; // (only the cards that are showing)

@@ -1,6 +1,8 @@
-3D art used in the mini games. All of it is CC0 (free to use, also commercially, no credit needed). Thank you to the makers!
-captain, torch_lit, banner_*: KayKit character and dungeon packs by Kay Lousberg, https://kaylousberg.com
-palm-*: Kenney, https://kenney.nl
+3D art used in the 3D run and the mini games. All of it is CC0 (free to use, also commercially, no credit needed). Thank you to the makers!
+captain, viking, rogue, mage, knight, skeleton, torch_lit, barrel, banner_*, h_*: KayKit character, skeleton, dungeon and Halloween packs by Kay Lousberg, https://kaylousberg.com
+palm-*, k_*: Kenney pirate and food kits, https://kenney.nl
 rock, metal_n: ambientCG, https://ambientcg.com
 sunset.exr: sky lighting from Poly Haven through @pmndrs/assets
 js/vendor/three.js: three.js, MIT license, https://threejs.org
+Everything else (the ships, the dragon, the Kraken Queen, the Gingerbread Crew, the harbor town, cliffs, planets and city) is made in code for this game.
+cover: a picture of the game itself

@@ -8,7 +8,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math
 let R = null, cv = null, comp = null, bloom = null, grade = null, env = {}, low = 0, slow = 0, lost = 0, seen = '';
 export const broken = () => !!lost;
 export const picture = () => cv; // (photos copy it right after it's drawn)
-export const info = () => R?.info.render, reset = () => R?.info.reset();
+export const info = () => R?.info.render, memory = () => R?.info.memory, reset = () => R?.info.reset();
 export const quality = () => (low ? 0 : 1);
 
 /* ---------- the picture ---------- */
@@ -22,18 +22,18 @@ const GRADE = { uniforms: { tDiffuse: { value: null }, k: { value: 1 }, hurt: { 
   void main(){vec2 d=v-.5;float r=dot(d,d);vec3 c=texture2D(tDiffuse,v).rgb;c.r=mix(c.r,texture2D(tDiffuse,v+d*r*.004).r,.8);c.b=mix(c.b,texture2D(tDiffuse,v-d*r*.004).b,.8);
   c=aces(c*k);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.14);c=mix(c*vec3(.95,1.,1.07),c*vec3(1.05,1.,.95),smoothstep(.15,.75,l));c*=1.-r*.85;c=mix(c,vec3(.9,.08,.04),hurt*smoothstep(.08,.5,r)*.75);
   c=pow(c,vec3(1./2.2));c+=(fract(sin(dot(v*987.+t,vec2(12.98,78.23)))*43758.5)-.5)*.012;gl_FragColor=vec4(c,1.);}` };
-export const post = () => grade?.uniforms;
+export const post = () => grade?.uniforms, bloomTo = (k = .5, from = .92) => { if (bloom) { bloom.strength = k; bloom.threshold = from; } };
 function size() { const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight; seen = w + 'x' + h; const d = Math.min(devicePixelRatio || 1, low ? 1 : save.saver ? 1 : 1.6); R.setPixelRatio(d); R.setSize(w, h, false); comp?.setPixelRatio(d); comp?.setSize(w, h); if (stage) { stage.cam.aspect = w / h; stage.cam.updateProjectionMatrix(); } }
 let stage = null; // { scene, cam }
 export function open(under, scene, cam) {
-  shut(); if (!R) setup(under); under.before(cv); if (under.id !== 'gc') under.style.background = 'none'; stage = { scene, cam }; const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: low ? 0 : 4 }); comp?.dispose(); comp = new T.EffectComposer(R, rt); comp.addPass(new T.RenderPass(scene, cam)); bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .5, .55, .92); comp.addPass(bloom); grade = new T.ShaderPass(GRADE); comp.addPass(grade); cv.style.display = 'block'; size(); addEventListener('resize', size);
+  shut(); if (!R) setup(under); under.before(cv); if (under.id !== 'gc') under.style.background = 'none'; stage = { scene, cam }; const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: low ? 0 : 4 }); comp?.dispose(); bloom?.dispose?.(); grade?.dispose?.(); comp = new T.EffectComposer(R, rt); comp.addPass(new T.RenderPass(scene, cam)); bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .5, .55, .92); comp.addPass(bloom); grade = new T.ShaderPass(GRADE); comp.addPass(grade); cv.style.display = 'block'; size(); addEventListener('resize', size);
 }
-export function shut() { if (!stage) return; removeEventListener('resize', size); cv.style.display = 'none'; const S = stage; stage = null; S.scene.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite) { if (!o.userData.keep) o.geometry?.dispose?.(); } }); }
+export function shut() { if (!stage) return; removeEventListener('resize', size); cv.style.display = 'none'; const S = stage; stage = null; S.scene.traverse(o => { if (o.isLight) o.dispose?.(); if (o.isSkinnedMesh) o.skeleton?.dispose?.(); if (o.isInstancedMesh) o.dispose(); if (o.isMesh || o.isPoints || o.isSprite) { if (!o.userData.keep) o.geometry?.dispose?.(); } }); }
 let lt = 0; export function draw(t) { if (!stage || lost) return; if (seen !== cv.clientWidth + 'x' + cv.clientHeight) size(); const n = performance.now(), d = n - lt; lt = n; if (d < 200) { slow = clamp(slow + (d > 27 ? 1 : -.4), 0, 200); if (slow > 70 && !low) { low = 1; size(); } } grade.uniforms.t.value = t % 10; R.info.reset(); comp.render(); }
 
 /* ---------- loading ---------- */
 const mem = {}, once = (k, f) => (mem[k] ||= f().catch(e => { delete mem[k]; throw e; })), URL0 = new URL('../../art3d/', import.meta.url).href;
-const ATLAS = { captain: 'captain', torch_lit: 'dungeon', banner_patternA_red: 'dungeon', banner_patternB_yellow: 'dungeon', barrel: 'dungeon', viking: 'captain', skeleton: 'skeleton' }; // models whose colors come from a picture
+const ATLAS = { captain: 'captain', torch_lit: 'dungeon', banner_patternA_red: 'dungeon', banner_patternB_yellow: 'dungeon', barrel: 'dungeon', viking: 'captain', skeleton: 'skeleton', rogue: 'rogue', mage: 'mage', knight: 'knight' }; // models whose colors come from a picture
 export const texture = (n, { color, rep = 1, flip = true } = {}) => once('t' + n + rep, async () => { const x = await new T.TextureLoader().loadAsync(URL0 + n + '.webp'); x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(rep, rep); x.flipY = flip; x.colorSpace = color ? T.SRGBColorSpace : T.NoColorSpace; x.anisotropy = 4; return x; });
 export const model = n => once('m' + n, async () => { const [g, at] = await Promise.all([new T.GLTFLoader().loadAsync(URL0 + n + '.glb'), (ATLAS[n] || n.startsWith('h_')) && texture(ATLAS[n] || 'halloween', { color: 1, flip: false })]); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.keep = 1; if (o.material) { o.material.envMapIntensity = .8; if (at) { o.material.map = at; o.material.needsUpdate = true; } } } }); return g; });
 export const sky = (under, n) => once('e' + n, async () => { if (!R) setup(under); const x = await new T.EXRLoader().loadAsync(URL0 + n + '.exr'); x.mapping = T.EquirectangularReflectionMapping; const p = new T.PMREMGenerator(R), e = p.fromEquirectangular(x).texture; p.dispose(); return (env[n] = { env: e, raw: x }); });
