@@ -1,4 +1,5 @@
 // 📜 The mini games: the 53 picked out of the first 200 (those are all in git under the tag mini-all-200). One line each: [kind, name, what to do, river, art style, options for the kind (kit-a, -b and -c say what they do)]
+import { fit3 } from './g3-fit.js';
 import * as A from './kit-a.js';
 import * as B from './kit-b.js';
 import * as C from './kit-c.js';
@@ -11,7 +12,7 @@ const L = [
   // sailing, with one thing changed
   ['run', 'Inside the Whale', 'Squeeze through its belly', 'candy', 'thermal', { cave: 150, v: 330, nobank: 1 }],
   // fit the hole
-  ['fit', 'Fit the Hole!', 'Be in the hole when the wall lands', 'river', '', {}],
+  ['fit', 'Fit the Hole!', 'Steer into the hole. Flick up to jump, down to duck', 'river', '', {}],
   // trivia
   ['quiz', 'Animal Quiz', 'Only the right answer is a real exit', 'jungle', '', { topic: 'animals' }],
   ['quiz', 'Under the Sea Quiz', 'Only the right answer is a real exit', 'river', 'stained', { topic: 'ocean' }],
@@ -80,8 +81,9 @@ const L = [
   ['eat', 'Planet Eater', 'Still hungry', 'space', '', { ladder: ['🪨', '🌑', '🌕', '🌍', '🪐', '☀️'] }],
 ];
 // the remade ones, with their own art and rules
-const PRO = { 'fit-fitthehole': fitPro, 'run-insidethewhale': whalePro, 'boxing-boatboxing': boxPro, 'horror-theclownbarge': clownPro };
-export const GAMES = L.map(([kind, name, how, world, style, o], i) => ({ ...KIND[kind], ...o, id: kind + '-' + name.toLowerCase().replace(/[^a-z0-9]+/g, ''), n: undefined, ...(o.n !== undefined && { n: o.n }), no: i + 1, kind, name, how, world, style, genre: GENRE[kind] })).map(g => (PRO[g.id] ? { ...g, ...PRO[g.id], pro: 1 } : g));
+const FLAT = { 'fit-fitthehole': fitPro }; // for phones that can't do 3D
+const PRO = { 'fit-fitthehole': fit3, 'run-insidethewhale': whalePro, 'boxing-boatboxing': boxPro, 'horror-theclownbarge': clownPro };
+export const GAMES = L.map(([kind, name, how, world, style, o], i) => ({ ...KIND[kind], ...o, id: kind + '-' + name.toLowerCase().replace(/[^a-z0-9]+/g, ''), n: undefined, ...(o.n !== undefined && { n: o.n }), no: i + 1, kind, name, how, world, style, genre: GENRE[kind] })).map(g => (PRO[g.id] ? { ...g, ...PRO[g.id], pro: 1, ...(FLAT[g.id] && { flat: { ...g, how: 'Be in the hole when the wall lands', ...FLAT[g.id], pro: 1 } }) } : g));
 export const bad = () => GAMES.filter(g => !g.make || !WORLDS[g.world] || (g.style && !STYLES[g.style])).map(g => [g.name, g.kind, g.world, g.style]);
 // a run: different kinds of game, different rivers, new ones first
 export function aRun(n = 8, played = {}) { const pool = [...GAMES].sort(() => Math.random() - .5).sort((a, b) => (played[a.id] || 0) - (played[b.id] || 0)), out = [], K = new Set(), W = {}; for (const pass of [0, 1]) for (const g of pool) { if (out.length >= n) break; if (K.has(g.kind) || (!pass && (W[g.world] || 0) >= 2) || (!pass && out.filter(q => q.genre === g.genre).length >= 2)) continue; K.add(g.kind); W[g.world] = (W[g.world] || 0) + 1; out.push(g); } return out.sort(() => Math.random() - .5); }
