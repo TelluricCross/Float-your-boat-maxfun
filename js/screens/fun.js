@@ -174,7 +174,7 @@ export function renderLaunch() {
       <p class="town">🏠 Your town: ${wins ? `${wins} homecoming${wins === 1 ? '' : 's'}. Every one makes it grow.` : 'just an empty shore. Finish a 3D run to build the first house.'}</p></div></div></div>`; wire(); wireBag($('launchbox'), renderLaunch);
     $('play3').onclick = () => { if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: true }); };
     if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; } return; } setTimeout(wire); }
-  $('launchbox').innerHTML = `${TEST ? `<div class="dtab"><button data-dim="3">🧊 3D run</button><button data-dim="2" class="on">⛵ Rivers</button></div>` : ''}${TEST ? '<button class="minibtn" id="miniBtn"><b>🎪 Mini Game Run</b><span>53 mini games. Fit the Hole! is now in 3D</span></button>' : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
+  $('launchbox').innerHTML = `${TEST ? `<div class="dtab"><button data-dim="3">🧊 3D run</button><button data-dim="2" class="on">⛵ Rivers</button></div>` : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
   if ($('moreBtn')) $('moreBtn').onclick = () => { more = !more; way = ''; renderLaunch(); if (more) document.querySelector('.morec')?.scrollIntoView({ block: 'nearest' }); };
   for (const b of $('launchbox').querySelectorAll('[data-way]')) b.onclick = () => { way = way === b.dataset.way ? '' : b.dataset.way; renderLaunch(); document.querySelector(way ? '.onew' : '.morec')?.scrollIntoView({ block: 'nearest' }); };
   const go = (id, f) => { if ($(id)) $(id).onclick = f; }; // (only the cards that are showing)
@@ -318,4 +318,3 @@ export function showStreak(r) {
   updateTopBar();
 }
 
-if (typeof document !== 'undefined') document.addEventListener('click', async e => { if (!e.target.closest?.('#miniBtn')) return; (await import('../mini/menu.js')).openMini(); }); // 🎪 (test copy)

@@ -1,6 +1,6 @@
 // ⛵ Turns any block boat into a ship. The parts are placed from the boat's own shape: a pointed bow, a stern with lit windows, rails round
 // the outside, and masts and sails (more on bigger boats). Each part stands on certain blocks: lose those and it breaks off.
-import { T, canvasTex } from '../mini/gl.js';
+import { T, canvasTex } from './gl3d.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), std = o => new T.MeshStandardMaterial(o);
 export const V = (x, y, z) => new T.Vector3(x, y, z);
 const kits = {};

@@ -1,5 +1,5 @@
 // 🏠 The end of the 3D run: your ship sails home to the harbor town. The town grows every time you come home (TOWN below).
-import { T, canvasTex, dome, open, shut, draw, water, bumps, softDot, puff, bits, model, broken, post, quality } from '../mini/gl.js';
+import { T, canvasTex, dome, open, shut, draw, water, bumps, softDot, puff, bits, model, broken, post, quality } from './gl3d.js';
 import { kit, rod, box, tube, ball, pennants, lantern, sail, V } from './ship3d.js';
 import { harborHull } from './river3d.js';
 import { sfx } from '../audio/sound.js';

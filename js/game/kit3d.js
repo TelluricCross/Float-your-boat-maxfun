@@ -1,5 +1,5 @@
-// 🧊 The shared 3D art kit: stone, gold, plants, pillars, the captain. Used by Fit the Hole! and the river.
-import { T, texture, model, sky } from './gl.js';
+// 🧊 The shared 3D art kit: stone, gold, plants, pillars, the captain. Used by every 3D world.
+import { T, texture, model, sky } from './gl3d.js';
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 let A = null;
 export const noise1 = (x, p) => { let v = 0; for (const [k, a, o] of [[2, .5, 1.3], [5, .26, 4.1], [11, .14, .7], [23, .07, 2.2]]) v += Math.sin((x / p) * TAU * k + o) * a; return v; };

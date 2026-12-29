@@ -1,7 +1,7 @@
 // 🧊 The river in 3D. The run itself (steering, currents, rocks, damage, coins) is the same as always: this file only draws it,
 // from behind the boat, one world at a time (worlds3d.js). Worlds change inside the dark tunnels between stages. 24 river pixels = 1 unit here. Across the river is x, up is y, and downstream is -z.
-import { T, copy, canvasTex, softDot, puff, dome, envFrom, bloomTo, bits, rubble, blockMat, bumps, texture, NOISE, open, shut, draw, picture as glPicture, broken, post, quality } from '../mini/gl.js';
-import { loadKit, stoneBox } from '../mini/kit3.js';
+import { T, copy, canvasTex, softDot, puff, dome, envFrom, bloomTo, bits, rubble, blockMat, bumps, texture, NOISE, open, shut, draw, picture as glPicture, broken, post, quality } from './gl3d.js';
+import { loadKit, stoneBox } from './kit3d.js';
 import { WORLDS, wob, isReady, prepare } from './worlds3d.js';
 import { plan, rig, kit as shipKit, loneMast, bake, barrel } from './ship3d.js';
 import { Foes } from './foes3d.js';

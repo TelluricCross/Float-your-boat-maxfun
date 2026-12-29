@@ -1,5 +1,5 @@
-// 🧊 Real 3D for the mini games: light from a photographed sky, shadows, water that reflects, stone from photographs, your own boat in blocks, flying rubble.
-// A 3D game has `three: { load(), build(G), frame(G, dt) }`. Its picture is drawn on a canvas under the flat one, which keeps the words, the thumb stick and the stars.
+// 🧊 Real 3D: light from a photographed sky, shadows, water that reflects, stone from photographs, blocks, flying rubble. Used by the 3D run (run3d.js).
+// Its picture is drawn on a canvas under the flat one, which keeps the words, the score panels and the thumb stick.
 import * as T from '../vendor/three.js';
 import { drawBlock } from '../art.js';
 import { save } from '../save.js';

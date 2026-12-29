@@ -1,6 +1,6 @@
 // 🧊 The 3D worlds: what each stage's sky, light, water, cliffs, plants and buildings look like. river3d.js builds a river out of one of these.
-import { T, model, texture, canvasTex, bumps } from '../mini/gl.js';
-import { stoneBox, stand } from '../mini/kit3.js';
+import { T, model, texture, canvasTex, bumps } from './gl3d.js';
+import { stoneBox, stand } from './kit3d.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 export const wob = (u, k = 1) => Math.sin(u * .061 * k + 1.3) * .5 + Math.sin(u * .153 * k + 4.1) * .27 + Math.sin(u * .337 * k + .7) * .15 + Math.sin(u * .73 * k + 2.2) * .08;

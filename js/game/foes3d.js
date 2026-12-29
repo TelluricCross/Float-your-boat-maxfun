@@ -1,6 +1,6 @@
 // 🧊 Everything on the river that isn't friendly, in 3D: ships and their crews, the dragon, the Gingerbread Crew, lasers, planets, black holes,
 // whirlpools, lava and goo, things that get thrown, and the two bosses. The rules live in the usual files: this one only draws them.
-import { T, canvasTex, model } from '../mini/gl.js';
+import { T, canvasTex, model } from './gl3d.js';
 import { kit as shipKit, rod, box, ball, tube, V, bake, barrel } from './ship3d.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], std = o => new T.MeshStandardMaterial(o);
 const M4 = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), E = new T.Euler(), COL = new T.Color(), UP = new T.Vector3(0, 1, 0), DIR = new T.Vector3();
