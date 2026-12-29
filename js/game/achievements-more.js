@@ -259,6 +259,9 @@ export const MORE_ACHIEVEMENTS = {
   fjord1:    { title: 'Cold Feet', desc: 'Sail to the Frozen Fjord in the Deep Sea Diner.', reward: 'one sock, slightly frozen', gold: 300, stat: 'fjordSeen', need: 1 },
   fjordbigs: { title: 'Ice to Beat You', desc: 'Land all 5 Big Ones of the Frozen Fjord.', reward: 'an apology from Sergeant Seal', gold: 8000, stat: 'fjordBigs', need: 5 },
   fjordbook: { title: 'Frozen Assets', desc: 'Find all 20 pages of the Frozen Fjord\'s fish book.', reward: 'a book you have to thaw first', gold: 8000, stat: 'fjordPages', need: 20 },
+  ghost1:    { title: 'Not Afraid', desc: 'Sail to the Ghost Ship Graveyard in the Deep Sea Diner.', reward: 'a night light', gold: 500, stat: 'ghostSeen', need: 1 },
+  ghostbigs: { title: 'Dead Reckoning', desc: 'Land all 5 Big Ones of the Ghost Ship Graveyard.', reward: 'a haunted trophy (it moves at night)', gold: 15000, stat: 'ghostBigs', need: 5 },
+  ghostbook: { title: 'Ghost Writer', desc: 'Find all 20 pages of the Graveyard\'s fish book.', reward: 'a pen nobody is holding', gold: 15000, stat: 'ghostPages', need: 20 },
   // ⚗️ block synthesizing
   synth1:    { title: 'Mad Scientist', desc: 'Synthesize your first block.', reward: 'a lab coat (slightly singed)', gold: 100, stat: 'synths', need: 1 },
   synth25:   { title: 'Mixologist', desc: 'Synthesize 25 blocks.', reward: 'a bubbling flask that never empties', gold: 600, stat: 'synths', need: 25 },

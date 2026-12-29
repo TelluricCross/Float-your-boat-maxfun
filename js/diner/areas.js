@@ -31,7 +31,7 @@ const home = {
 
 // ❄️ ice to break (ice.js), and a diner with a small stomach: `eats` fish a day at the full price
 const fjord = {
-  n: 'Frozen Fjord', about: 'Break the ice. Find what sleeps in it.', plus: 3, after: 'home', crates: [3, 4], special: 'mitt', sea: 'fjord', parka: true, ice: true, eats: 120, narwhal: true,
+  n: 'Frozen Fjord', about: 'Break the ice. Find what sleeps in it.', plus: 3, after: 'home', crates: [3, 4], special: 'mitt', sea: 'fjord', wear: 'parka', ice: true, eats: 120, ride: 'narwhal',
   zones: DEEP(['Under the Ice', 'The Blue', 'The Long Night', 'The Old Ice', 'The Frozen Deep']),
   chests: ['Snowy Chest', 'Sled Chest', 'Viking Chest', 'Glacier Chest', 'Frozen Chest'],
   packFish: { 3: { mitt: 6, snowm: 5 }, 4: { cocoa: 6, skate: 5 } }, legend: { shiny: 1, yeti: 4, cube: 5 },
@@ -77,10 +77,58 @@ const fjord = {
   }),
 };
 
-export const AREAS = { home, fjord };
+// 👻 a lantern that burns down, ghosts that only show in its light, and locked cabins (lantern.js). The last water, and the longest
+const ghost = {
+  n: 'Ghost Ship Graveyard', about: 'Bring a light. They are shy.', plus: 5, after: 'fjord', crates: [5], price: { 5: 500 }, special: 'polly', sea: 'ghost', wear: 'coat', lantern: true, eats: 120, ride: 'whale',
+  zones: DEEP(['The Moonlit Wrecks', 'The Fog Bank', "Dead Man's Drop", "The Crew's Quarters", 'The Last Port']),
+  chests: ['Cabin Chest', 'Smuggler Chest', 'Cursed Chest', "Captain's Chest", "Admiral's Chest"],
+  packFish: { 5: { canno: 8, barr: 6, polly: 8 } }, legend: { shiny: 1, pegl: 4, barr: 6 },
+  say: { suit: 'coat', gate: 'Too spooky down there for this coat!', sub: 'Only the dead know the way down.', subSign: 'Skeleton whale', suitSign: 'Braver coat', open: 'The Last Port is open. Moby Bones waits at the bottom of the Crew\'s Quarters.', ride: 'Rattle on!' },
+  fish: {
+    boo: { n: 'Boo Bass', pay: 16, z: 0, top: 4, low: 16, r: .5, c: '#e8fff8', many: 12, ghost: true, kg: .1, say: 'Practices in the mirror. Cannot see itself. Keeps trying.' },
+    polly: { n: 'Parrot Fish', pay: 12, z: 0, top: 5, low: 17, r: .5, c: '#f0584a', many: 13, as: 'zip', kg: .8, say: 'Repeats everything you say, but wetter.' },
+    bottl: { n: 'Bottlenose', pay: 180, z: 0, top: 6, low: 16, r: .58, c: '#7ae0b0', rare: 1, kg: 1.2, say: 'The message says "Please stop reading my fish."' },
+    patch: { n: 'Eyepatch Perch', pay: 34, z: 1, top: 20, low: 36, r: .54, c: '#88a8d8', many: 12, kg: 1.9, say: 'Nothing wrong with the eye. It is a fashion choice.' },
+    canno: { n: 'Cannon Cod', pay: 42, z: 1, top: 21, low: 36, r: .54, c: '#6a7488', many: 9, as: 'king', kg: 22, say: 'Do not shake. Do not even laugh near it.' },
+    trunk: { n: 'Treasure Trout', pay: 480, z: 1, top: 22, low: 36, r: .64, c: '#ffd23f', rare: 1, kg: 14, say: 'Rich. Bites anyone who mentions it.' },
+    flound: { n: 'Phantom Flounder', pay: 110, z: 2, top: 40, low: 57, r: .62, c: '#a8ffd8', many: 10, ghost: true, as: 'ray', kg: .1, say: 'Rattles its chains politely, between nine and five.' },
+    barr: { n: 'Barrel Fish', pay: 90, z: 2, top: 41, low: 57, r: .58, c: '#c8844a', many: 10, as: 'blob', kg: 9, say: 'Full of pickles. Please do not ask how.' },
+    dutch: { n: 'Tiny Dutchman', pay: 1200, z: 2, top: 42, low: 56, r: .72, c: '#8affd0', rare: 1, glow: '#8affd0', kg: 40, say: 'Doomed to sail forever. Gets very seasick.' },
+    pegl: { n: 'Peg Leg Pike', pay: 230, z: 3, top: 62, low: 83, r: .66, c: '#a8bc72', many: 9, as: 'zip', kg: 6, say: 'Nobody has asked why a fish had a leg to lose.' },
+    wail: { n: 'Wailing Eel', pay: 290, z: 3, top: 63, low: 82, r: .6, c: '#cfe4ff', many: 9, ghost: true, as: 'eel', kg: .1, say: 'It is not sad. It is just really into opera.' },
+    coin: { n: 'Cursed Coin Fish', pay: 3200, z: 3, top: 64, low: 82, r: .66, c: '#ffc82a', rare: 1, glow: '#ffd84a', kg: 3, say: 'Heads you win. Tails it follows you home.' },
+    skull: { n: 'Skull Snapper', pay: 560, z: 4, top: 89, low: 115, r: .64, c: '#efe8cc', many: 8, as: 'king', glow: '#7affb0', kg: 4, say: 'Lost weight. Lost all of it, actually.' },
+    soul: { n: 'Lantern Soul', pay: 680, z: 4, top: 90, low: 116, r: .62, c: '#7ae8ff', many: 8, ghost: true, as: 'blob', kg: .1, say: 'Has been looking for the light switch since 1702.' },
+    davy: { n: 'Davy Koi', pay: 8000, z: 4, top: 95, low: 116, r: .76, c: '#6affc0', rare: 1, glow: '#6affc0', kg: 66, say: 'Keeps his heart in a chest, and the chest in a pond.' },
+  },
+  bigs: [
+    { id: 'roger', trick: 'cannon', n: 'Polly Roger', z: 0, x: 22, y: 13.5, r: 1.7, hp: 3, hurt: 4, pay: 600, pearls: 20, kg: 90, c: '#efe8cc', tip: 'Cannonballs! They bounce off the rock, so watch your back.', say: 'Wants a cracker. Has wanted one for three hundred years.' },
+    { id: 'nobody', trick: 'vanish', n: 'Captain Nobody', z: 1, x: 9, y: 30, r: 1.8, hp: 3, hurt: 5, pay: 2200, pearls: 40, kg: 1, c: '#3a4e8a', tip: 'He vanishes, then lunges from right beside you. Swim out of the way!', say: 'Nobody steered this ship. Nobody is to blame. Ask him.' },
+    { id: 'exwife', trick: 'grab', n: "The Kraken's Ex-Wife", z: 2, x: 23, y: 50, r: 1.9, hp: 4, hurt: 4, pay: 7500, pearls: 60, kg: 2400, c: '#e07ab0', tip: 'Her arms come from the sides! Get off the yellow lines.', say: 'Got the house, the boats, and all eight of the good chairs.' },
+    { id: 'bosun', trick: 'anchor', n: 'Bosun Bones', z: 3, x: 10, y: 75, r: 1.9, hp: 4, hurt: 6, pay: 20000, pearls: 80, kg: 310, c: '#efe8cc', tip: 'Keep away from the swinging anchor, or dash through it!', say: 'Still scrubs the deck every morning. There is no deck.' },
+    { id: 'admiral', trick: 'admiral', n: 'The Drowned Admiral', z: 4, x: 21, y: 107, r: 2.4, hp: 4, hurt: 7, pay: 60000, pearls: 120, kg: 310000, c: '#5ab8a4', tip: 'He vanishes, lunges, and fires a broadside when he misses!', say: 'Went down with his ship. Liked it so much he became one.' },
+  ],
+  pages: 20, prizes: [[7, 15], [14, 40], [20, 120]],
+  gear: lines({
+    suit: { n: 'Spooky Coat', cost: [2500, 18000, 80000], does: ['Brave enough for The Fog Bank, 18 to 38 m', "Brave enough for Dead Man's Drop, 38 to 60 m. Has a headlamp", "Brave enough for The Crew's Quarters, 60 to 86 m"], full: 'Now THEY are scared of YOU' },
+    sub: { n: 'Moby Bones', cost: [200000, 440000, 700000], does: ['Carries you to The Last Port, 86 to 120 m. His eyes light the way', 'You need half as much air on his back', 'He helps you catch fish from further away'], full: 'All of him loves you. What is left of him', needs: 'Buy the best Spooky Coat first' },
+    lamp: { n: 'Lantern', cost: [400, 6000, 40000, 180000], v: [[26, 4.4], [34, 5], [44, 5.8], [58, 6.6], [80, 7.6]], does: v => `Burns for ${v[0]} seconds, and shines further`, full: 'Brighter than most ghosts' },
+    air: { n: 'Barrel of Air', cost: [150, 2200, 15000, 85000], v: [22, 30, 40, 53, 70], does: v => `${v} seconds of air`, full: 'The biggest barrel on the ship' },
+    rope: { n: 'Rigging', cost: [120, 1800, 13000, 75000], v: [4, 6, 8, 10, 13], does: v => `Holds ${v} fish`, full: 'Holds 13 fish' },
+    fins: { n: 'Pirate Boots', cost: [400, 7500, 60000], v: [5.6, 6.5, 7.5, 8.6], does: ['Swim faster', 'Swim even faster', 'Swim like you owe someone money'], full: 'Full of water. Somehow faster' },
+    wire: { n: 'Cursed String', cost: [1200, 15000, 110000], v: [0, 1, 2, 4], does: ['First bite each dive breaks a tooth instead', 'Stops 2 bites each dive', 'Stops 4 bites each dive'], full: 'Stops 4 bites each dive' },
+  }),
+  diner: lines({
+    stove: { n: 'Cauldron', cost: [700, 9000, 50000, 200000], v: [1, 1.2, 1.4, 1.6, 1.8], does: v => `All fish sell for ${pct(v)}% more`, full: 'Fish sell for 80% more' },
+    table: { n: 'More Moorings', cost: [500, 15000], v: [3, 4, 5], does: v => `Room for ${v} orders at once`, full: 'Every rope is taken' },
+    sign: { n: 'Haunted Sign', cost: [1600, 21000, 150000], v: [2, 2.5, 3, 3.5], does: v => `Today's special pays ${v} times as much`, full: 'It switches itself on' },
+  }),
+};
+
+export const AREAS = { home, fjord, ghost };
 // on the map, but not built yet
-export const SOON = [{ n: 'Ghost Ship Graveyard', plus: 5, after: 'fjord' }];
+export const SOON = [];
 // how much of a water is done: every level of its gear and diner, and each Big One landed once. s: what the save has for it
 export const progress = (a, s) => { const L = { ...a.gear, ...a.diner }, got = Object.keys(L).reduce((n, k) => n + Math.min(L[k].cost.length, s?.gear?.[k] || 0), 0); return { gear: got, all: Object.values(L).reduce((n, q) => n + q.cost.length, 0), bigs: a.bigs.filter(b => s?.bigs?.[b.id]?.n > 0).length }; };
 export const finished = (a, s) => { const p = progress(a, s); return p.gear >= p.all && p.bigs >= a.bigs.length; };
-export const EVERY = { ...home.fish, ...fjord.fish }; // every fish there is, for drawing them anywhere
+export const EVERY = { ...home.fish, ...fjord.fish, ...ghost.fish }; // every fish there is, for drawing them anywhere

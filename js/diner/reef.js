@@ -18,6 +18,12 @@ export const CORALS = {
   mint: { n: 'Peppermint Coral', art: 'tube', c: '#ff8aa0', z: 1, h: 8, pay: 12, eats: 'cocoa', area: 'fjord' },
   lace: { n: 'Lace Coral', art: 'fan', c: '#ffffff', z: 2, h: 12, pay: 30, eats: 'scarf', area: 'fjord' },
   aurora: { n: 'Aurora Coral', art: 'shroom', c: '#6affc8', z: 3, h: 18, pay: 65, eats: 'cube', area: 'fjord' },
+  // the Ghost Ship Graveyard's
+  tomb: { n: 'Tombstone Coral', art: 'brain', c: '#a8b0b8', z: 0, h: 4, pay: 8, eats: 'polly', area: 'ghost' },
+  finger: { n: 'Dead Man\'s Fingers', art: 'tube', c: '#b8d890', z: 1, h: 8, pay: 20, eats: 'patch', area: 'ghost' },
+  veil: { n: 'Ghost Veil Coral', art: 'fan', c: '#c8ffe4', z: 2, h: 12, pay: 50, eats: 'barr', area: 'ghost' },
+  wisp: { n: 'Will-o\'-Wisp Coral', art: 'shroom', c: '#7affb0', z: 3, h: 18, pay: 110, eats: 'pegl', area: 'ghost' },
+  soulc: { n: 'Soul Crystal', art: 'crystal', c: '#b08aff', z: 4, h: 24, pay: 200, eats: 'skull', area: 'ghost' },
   icicle: { n: 'Icicle Coral', art: 'crystal', c: '#9ad8ff', z: 4, h: 24, pay: 120, eats: 'flake', area: 'fjord' },
 };
 export const coralsOf = area => Object.keys(CORALS).filter(k => (CORALS[k].area || 'home') === area);
