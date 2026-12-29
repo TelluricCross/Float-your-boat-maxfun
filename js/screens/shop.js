@@ -4,7 +4,7 @@ import { CONSUMABLES, ownedCons, buyLeft, buyCons, MAX_PER_RUN, MAX_OWNED, selec
 import { bagHTML } from '../ui/bag.js';
 import { SPECIAL_PLUS, PACKS, PARTS, ORDER, SPECIAL_SHOP, ACTIVE_SHOP, SLOT_PRICES, BOAT_TIERS, BLOCK_SHOP, packUnlockAt, packCount, SHINY_CHANCE } from '../config.js';
 import { $, fmt } from '../util.js';
-import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen, plusUnlocked } from '../save.js';
+import { save, persist, addParts, owned, slots, boatTier, upgradeBoat, rollPack, packOpen, packHow, plusUnlocked } from '../save.js';
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
 import { updateTopBar, openModal, closeModal } from '../ui/shell.js';
 import { paintIcons } from '../art.js';
@@ -16,7 +16,6 @@ const ACTIVE_LIST = Object.keys(ACTIVE_SHOP);
 const price = c => `<span class="coin"></span>${fmt(c)}`;
 
 export function renderShop() {
-  const stageOf = p => `stage ${p.stage + 1} (${fmt(packUnlockAt(p))} m)`;
   const packs = PACKS.map((p, i) => {
     const open = packOpen(p), list = Object.entries(p.weights), total = list.reduce((a, [, w]) => a + w, 0);
     const icons = list.map(([t, w]) => `<span class="pk-odds"><canvas class="ico" data-t="${t}" title="${PARTS[t].name}"></canvas><i>${Math.max(1, Math.round(w / total * 100))}%</i>${owned(t) ? '' : '<em>NEW</em>'}</span>`).join('');
@@ -27,7 +26,7 @@ export function renderShop() {
       <div class="contents">${p.legendary ? '<span class="qm rare" title="One guaranteed active block (or a coin magnet)">★</span>' : ''}${Object.entries(p.ultra || {}).map(([t, c]) => `<span class="pk-odds ultra"><canvas class="ico" data-t="${t}" title="${PARTS[t].name} (ultra rare)"></canvas><i>${Math.round(c * 100)}%</i>${owned(t) ? '' : '<em>NEW</em>'}</span>`).join('')}${icons}</div>
       ${open
         ? `<button class="buy" data-i="${i}" ${save.coins < p.cost ? 'disabled' : ''}>${price(p.cost)}</button>`
-        : `<button class="buy" disabled>${p.plus && save.best >= packUnlockAt(p) ? `Unlock River+${p.plus}` : `Reach ${stageOf(p)}`}</button>`}
+        : `<button class="buy" disabled>${packHow(p)}${p.plus ? '' : ` (${fmt(packUnlockAt(p))} m)`}</button>`}
     </div>`;
   }).join('');
 

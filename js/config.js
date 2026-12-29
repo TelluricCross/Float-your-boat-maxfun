@@ -371,14 +371,15 @@ export const PACK_COUNT = { // how many blocks a pack drops, and how likely each
   normal:  [[5, 0.5], [6, 0.35], [7, 0.15]],                                   // every other pack: 5 to 7
 };
 export const packCount = p => (p.stage === 0 ? PACK_COUNT.starter : PACK_COUNT.normal);
+// stage: opens when you first reach it on the River. plus: opens when you beat the River+ before it instead (plus 3: win River+2)
 export const PACKS = [
   { name: 'Driftwood Crate', stage: 0, cost: 300,   cls: 'b0', weights: { wood: 50, iron: 30, bumper: 20 } },
-  { name: 'Iron Chest',      stage: 2, cost: 1500,  cls: 'b1', weights: { hardwood: 24, steel: 24, keel: 13, spike: 13, iron: 9, bumper: 9 } },
-  { name: 'Tungsten Vault',  stage: 4, cost: 4000,  cls: 'h3', weights: { tungsten: 24, steel: 20, ward: 18, hardwood: 10, spike: 9, keel: 7 } },
-  { name: 'Titanium Hoard',  stage: 6, cost: 9000,  cls: 'b4', weights: { ironwood: 32, titanium: 32, tungsten: 14, ward: 14, magnet: 4, cannon: 2, booster: 2 } },
-  { name: 'Legendary Trove', stage: 9, cost: 25000, cls: 'b5', legendary: true, weights: { titanium: 40, ironwood: 40, ward: 20 } },
-  // the top tier (needs River+3 unlocked: `plus`): `ultra` = ultra-rare blocks and the chance (per pack) that one of them replaces a block
-  { name: 'Phantom Vault',   stage: 9, plus: 3, cost: 75000, cls: 'b6', ultra: { horn: 0.05 }, weights: { alien: 18, yggdrasil: 18, firebumper: 16, ward2: 14, chill: 11, regen: 8, treasure: 8, revive: 7 } },
+  { name: 'Iron Chest',      stage: 4, cost: 1500,  cls: 'b1', weights: { hardwood: 24, steel: 24, keel: 13, spike: 13, iron: 9, bumper: 9 } },
+  { name: 'Tungsten Vault',  stage: 7, cost: 4000,  cls: 'h3', weights: { tungsten: 24, steel: 20, ward: 18, hardwood: 10, spike: 9, keel: 7 } },
+  { name: 'Titanium Hoard',  stage: 9, plus: 3, cost: 9000,  cls: 'b4', weights: { ironwood: 32, titanium: 32, tungsten: 14, ward: 14, magnet: 4, cannon: 2, booster: 2 } },
+  { name: 'Legendary Trove', stage: 9, plus: 3, cost: 25000, cls: 'b5', legendary: true, weights: { titanium: 40, ironwood: 40, ward: 20 } },
+  // the top tier: `ultra` = ultra-rare blocks and the chance (per pack) that one of them replaces a block
+  { name: 'Phantom Vault',   stage: 9, plus: 5, cost: 75000, cls: 'b6', ultra: { horn: 0.05 }, weights: { alien: 18, yggdrasil: 18, firebumper: 16, ward2: 14, chill: 11, regen: 8, treasure: 8, revive: 7 } },
 ];
 export const LEGENDARY = ['cannon', 'booster', 'bubble', 'spring', 'repair', 'lumber', 'magnet']; // (Phantom Vault blocks, like the Ghost Horn and Revive block, never come from here)
 export const packUnlockAt = p => SLOTS[p.stage].start; // metres
@@ -402,7 +403,7 @@ export const ACTIVES = {
   lumber:  { cd: 10, n: 20, speed: 820, spread: 0.5, fly: 0.85 },
 };
 
-export const STARTER = { slow: true, coins: 0, best: 0, treasures: 0, seen: { river: true }, beaten: {}, stats: {}, slots: 1, inv: { wood: 20, helm: 5 } }; // new games start with the one ship's wheel you'll ever need (already on the starter boat: see starterDesign in save.js)
+export const STARTER = { slow: true, coins: 0, best: 0, treasures: 0, seen: { river: true }, hadPacks: [], beaten: {}, stats: {}, slots: 1, inv: { wood: 20, helm: 5 } }; // new games start with the one ship's wheel you'll ever need (already on the starter boat: see starterDesign in save.js)
 
 export const WORLD = {
   W: 960, H: 540,   // view size in world pixels

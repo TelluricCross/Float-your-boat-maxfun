@@ -46,6 +46,7 @@ function sanitize(s) {
     musicOff: bool(s.musicOff), sfxOff: bool(s.sfxOff), narratorOff: bool(s.narratorOff), saver: bool(s.saver), flagOff: bool(s.flagOff), bgScene: word(s.bgScene) ? s.bgScene : 'river', captionSpeed: int(s.captionSpeed, 8, 40, 20),
     gotHelm: true, slow: bool(s.slow), opened: int(s.opened, 0, 9, 0), imported: bool(s.imported), boatTier: int(s.boatTier, 0, BOAT_TIERS.length - 1, 0), inv: {}, design: [], achievements: [], achievedAt: {}, stats: {}, lineBags: {},
   };
+  if (Array.isArray(s.hadPacks)) out.hadPacks = [...new Set(s.hadPacks.filter(i => Number.isInteger(i) && i > 0 && i < PACKS.length))]; // packs opened under the old rules
   out.bestEndless = num(s.bestEndless, 0, 1e7); // furthest on the Endless River
   out.bestBuild = num(s.bestBuild, 0, 1e6); // furthest in Build-as-You-Go
   out.bestPlus = {}; if (s.bestPlus && typeof s.bestPlus === 'object') for (let L = 1; L <= 20; L++) if (s.bestPlus[L]) out.bestPlus[L] = num(s.bestPlus[L], 0, 1e6); // furthest on each River+ level
@@ -80,7 +81,7 @@ try {
   let s = sanitize(readJSON(KEY));
   if (!s) { const m = sanitize(readJSON(MAIN_KEY)); if (m) { s = m; s.imported = true; } }
   if (s && s.inv) {
-    Object.assign(save, s);
+    Object.assign(save, s); if (!s.hadPacks) delete save.hadPacks; // (meta.js fills it in: it knows your River+ level)
     // You only ever need one ship's wheel. Older saves get one if they had none; extra wheels become stone blocks.
     ensureWheels();
     save.stats = save.stats || {};
@@ -142,7 +143,11 @@ export const unlockText = t => { if (SPECIAL_SHOP[t]) return `Buy it in the Shop
 let plusLevel = () => 0;
 export const setPlusLevel = f => { plusLevel = f; };
 export const plusUnlocked = () => plusLevel();
-export const packOpen = p => save.best >= packUnlockAt(p) && (!p.plus || plusLevel() >= p.plus);
+// packs open by stage, or by beating a River+. hadPacks: the ones a game had open before 12.6 moved them (by number); those stay open
+export const packOpen = p => (p.plus ? plusLevel() >= p.plus : save.best >= packUnlockAt(p)) || !!save.hadPacks?.includes(PACKS.indexOf(p));
+export const packHow = p => (p.plus ? `Beat River+${p.plus - 1}` : `Reach stage ${p.stage + 1}`); // what to do to open it
+const OLD_PACKS = [[0], [7600], [16400], [25200], [38400], [38400, 3]]; // [metres, River+ level] before 12.6
+export function keepPacks() { if (Array.isArray(save.hadPacks)) return; save.hadPacks = OLD_PACKS.map(([m, l = 0], i) => (save.best >= m && plusLevel() >= l ? i : -1)).filter(i => i > 0); persist(); }
 // Open a pack: 5 to 10 blocks (Driftwood Crate) or 5 to 7 (other packs), by the pack's weights. A Legendary Trove's first block is always legendary.
 export function rollPack(p) {
   const counts = packCount(p);

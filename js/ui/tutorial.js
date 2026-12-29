@@ -66,7 +66,7 @@ const TOURS = {
     { target: '.fishpet', title: '🐠 Fishing buddy', text: 'Fish pets only join the Fishing River, and make rarer fish a little more common. They come out of prize boxes in the 🤿 Deep Sea Diner.' },
   ],
   shop: [
-    { target: '.blockpack', title: 'Block packs', text: 'Packs are the <b>only</b> way to get new blocks. Better packs open as you reach further stages; the <b>Phantom Vault</b> needs River+3 and holds the rarest blocks. Every block has a small chance to come out ✨ shiny.' },
+    { target: '.blockpack', title: 'Block packs', text: 'Packs are the <b>only</b> way to get new blocks. Better packs open as you get further down the River, and the best three by beating <b>River+</b>. Every block has a small chance to come out ✨ shiny.' },
     { id: 'shop-cons', added: '7.1', target: '#consHead', title: '🎒 Consumables', text: 'One-run boosts: an <b>Auto Clicker</b> that fires your active blocks for you, <b>Auto Pilot</b>, <b>Hull Polish</b> (25% less damage), <b>Ram Grease</b>, an <b>Extra Crew</b> cannon, a <b>Life Ring</b>, a <b>Pit Stop</b> repair, and a <b>Treasure Map</b>. Each has a daily limit. The <b>💰 Lucky Doubloon</b> (double coins) only comes from the Reward Wheel.' },
     { target: '.petboxcard', title: 'Mystery Pet Box', text: 'A random pet that swims ahead, bonks obstacles and has its own trick. Never the same one twice.' },
     { target: '.pack.slot', title: 'Upgrades', text: '<b>Active slots</b> let you use more kinds of active block at once. A <b>bigger boat</b> raises your block limit (needs River+1, then River+2).' },

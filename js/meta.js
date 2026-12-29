@@ -4,7 +4,7 @@
 // Kept in its own save slot (KEY) next to the main save, and checked field by field when it loads.
 import { wheelCons } from './consumables.js';
 import { FISH_RIVER } from './off.js';
-import { save, persist, addParts, owned, rollPack, packOpen, setPlusLevel } from './save.js';
+import { save, persist, addParts, owned, rollPack, packOpen, setPlusLevel, keepPacks } from './save.js';
 import { PARTS, THEMES, ACTIVE_SHOP, PACKS, RANDOM_THEMES, TREASURE_THEMES } from './config.js';
 import { PETS, PET_BY_ID, PET_BOX, rollPet } from './game/pets.js';
 import { levelOf } from './game/pet-powers.js';
@@ -221,7 +221,7 @@ export function dailyDone(dist) {
 // Win the river to unlock River+1, win River+1 to unlock River+2, and so on. Each level: more and nastier hazards,
 // harder hits, and bigger rewards. Stars count your wins at each level.
 export const PLUS_MAX = 5;
-setPlusLevel(() => meta.plus || 0); // e.g. the Phantom Vault needs River+3
+setPlusLevel(() => meta.plus || 0); // (the best packs open with River+ levels)
 export function plusMods(L = meta.plusSel) {
   return { L, haz: 1 + 0.2 * L, dmg: 1 + 0.15 * L, gold: 1 + 0.25 * L, finish: 1 + 0.5 * L, mobs: L };
 }
@@ -436,4 +436,5 @@ load();
 for (const k of Object.keys(BOSSES)) if (meta.book.bosses[k] && COSMETICS.trophy['t_' + k] && !meta.cos.owned.includes('t_' + k)) meta.cos.owned.push('t_' + k); // (bosses beaten before there were trophies count too)
 // players who already reached the treasure (here or in 3.0) start with River+1 open
 if ((save.treasures || 0) > 0 && meta.plus < 1) { meta.plus = 1; saveMeta(); }
+keepPacks(); // (needs the River+ level read above)
 refreshQuests();

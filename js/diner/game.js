@@ -6,13 +6,13 @@ import { Art } from './art.js';
 import { VIEW } from './view.js';
 import { Boat } from './boat.js';
 import { KINDS } from './looks.js';
-import { AREAS, SOON, EVERY } from './areas.js';
+import { AREAS, SOON, EVERY, progress, finished } from './areas.js';
 import { STARS, STAR_PEARLS, TIERS, RANK_PAY, RANK_PEARLS, starNeeds, WHOPPER } from './fishbook.js';
 import { CORALS, coralsOf, SPOTS, SPOT_COST, FEED, FEEDS, spotAt, fullAt, grown, isFull, saved, lure as lureOf, cleanReef } from './reef.js';
 import { makeBig } from './big.js';
 import { makeIce } from './ice.js';
 import { KEY, TEST } from '../diner.js';
-import { save as MF, persist, addParts, rollPack, packOpen } from '../save.js';
+import { save as MF, persist, addParts, rollPack, packOpen, packHow, plusUnlocked } from '../save.js';
 import { PACKS, PARTS, packCount } from '../config.js';
 import { meta, saveMeta, COSMETICS } from '../meta.js';
 import { bumpStat, peakStat, takeEarned } from '../game/narrator.js';
@@ -74,7 +74,7 @@ function openBox(id, free) {
 }
 // 📦 a pack costs pearls and fish off the ice. Each water's diner sells its own (areas.js crates, packFish)
 const hasFish = need => Object.entries(need).every(([k, n]) => (save.hold[k] || 0) >= n), sold = i => AR.crates.includes(i), canPack = i => sold(i) && packOpen(SHELF[i]) && save.pearls >= packPearls(SHELF[i]) && hasFish(AR.packFish[i]);
-const packPearls = p => Math.ceil(p.cost / PEARL_GOLD), SHELF = PACKS.filter(p => !p.plus); // (they open by how far you've sailed, as in the Shop)
+const packPearls = p => Math.ceil(p.cost / PEARL_GOLD), SHELF = PACKS.filter(p => !p.ultra); // (they open as in the Shop)
 // what every area keeps for itself. The rest of the save goes with you: pearls, looks, orders filled, and the wait for the next order
 const AREA_FIELDS = ['money', 'gear', 'hold', 'orders', 'chest', 'special', 'count', 'met', 'best', 'stars', 'bigs', 'book', 'reef', 'top', 'ate'];
 const freshArea = id => ({ money: 0, gear: Object.fromEntries(Object.keys({ ...AREAS[id].gear, ...AREAS[id].diner }).map(k => [k, 0])), hold: {}, orders: [], chest: null, special: AREAS[id].special, count: 0, met: {}, best: {}, stars: {}, bigs: {}, book: 0, reef: cleanReef(), top: 0, ate: { day: '', n: 0 } });
@@ -334,7 +334,7 @@ function openPack(p) { const got = rollPack(p); for (const t in got) addParts(t,
 function packs(L) {
   const note = document.createElement('div'); note.className = 'rank'; note.innerHTML = `<span><b>Packs cost pearls and fish.</b> Orders pay pearls, and the fish come off your ice.</span>`; L.append(note);
   if (TEST) { const b = document.createElement('button'); b.className = 'skip'; b.textContent = 'Test: fill the ice'; b.onclick = () => { for (const k in FISH) save.hold[k] = ICE; save.hold.shiny = 5; store(); list(); }; note.append(b); }
-  SHELF.map((p, i) => [p, i]).sort((a, b) => sold(b[1]) - sold(a[1])).forEach(([p, i]) => { const where = Object.values(AREAS).find(a => a.crates.includes(i)); if (!sold(i)) { const e = document.createElement('div'); e.className = 'item pk shut'; e.innerHTML = `<i class="box ${p.cls}"></i><div><h3>${p.name}</h3><p>Sold in the ${where.n}</p></div><button class="go">Map</button>`; e.querySelector('.go').onclick = () => { closeShop(); map(); }; L.append(e); return; } const open = packOpen(p), c = packPearls(p), N = packCount(p), a = N[0][0], b = N.at(-1)[0], all = Object.values(p.weights).reduce((a, b) => a + b, 0), e = document.createElement('div'); e.className = 'item pk' + (open ? '' : ' shut'); e.innerHTML = `<i class="box ${p.cls}"></i><div><h3>${p.name}</h3><p>${open ? `${a} to ${b} blocks${p.legendary ? ', one always active' : ''}` : `Reach stage ${p.stage + 1} on the River to open`}</p><div class="odds"></div></div><div class="two"><button class="buy" ${canPack(i) ? '' : 'disabled'}>${PEARL}${c}</button></div>`;
+  SHELF.map((p, i) => [p, i]).sort((a, b) => sold(b[1]) - sold(a[1])).forEach(([p, i]) => { const where = Object.values(AREAS).find(a => a.crates.includes(i)); if (!sold(i)) { const e = document.createElement('div'); e.className = 'item pk shut'; e.innerHTML = `<i class="box ${p.cls}"></i><div><h3>${p.name}</h3><p>Sold in the ${where.n}</p></div><button class="go">Map</button>`; e.querySelector('.go').onclick = () => { closeShop(); map(); }; L.append(e); return; } const open = packOpen(p), c = packPearls(p), N = packCount(p), a = N[0][0], b = N.at(-1)[0], all = Object.values(p.weights).reduce((a, b) => a + b, 0), e = document.createElement('div'); e.className = 'item pk' + (open ? '' : ' shut'); e.innerHTML = `<i class="box ${p.cls}"></i><div><h3>${p.name}</h3><p>${open ? `${a} to ${b} blocks${p.legendary ? ', one always active' : ''}` : `${packHow(p)} on the River to open`}</p><div class="odds"></div></div><div class="two"><button class="buy" ${canPack(i) ? '' : 'disabled'}>${PEARL}${c}</button></div>`;
     for (const [t, w] of Object.entries(p.weights)) { const q = document.createElement('span'); q.title = Boat.name(t); q.append(blockPic(t)); q.append(Math.max(1, Math.round(w / all * 100)) + '%'); e.querySelector('.odds').append(q); } if (open) { const f = document.createElement('div'); f.className = 'needs'; for (const [k, n] of Object.entries(AR.packFish[i])) { const a = Math.min(n, save.hold[k] || 0), q = document.createElement('span'); q.className = a >= n ? 'ok' : ''; q.append(fishPic(k)); q.append(`${a}/${n}`); q.title = FISH[k].n; f.append(q); } e.children[1].append(f); } e.querySelector('.buy').onclick = () => { if (!canPack(i)) return; for (const [k, n] of Object.entries(AR.packFish[i])) save.hold[k] -= n; save.pearls -= c; store(); openPack(p); }; L.append(e); });
 }
 // pictures of the boxes and what comes out of them
@@ -374,12 +374,13 @@ let before = null; function help(i = 0) {
 function closeHelp() { mode = before; $('card').hidden = true; if (mode === 'menu') title(); buttons(); }
 $('how').onclick = () => help(); $('sail').onclick = () => { wake(); map(); };
 /* ---------- the map: sail to other waters ---------- */
-const isOpen = id => packOpen(SHELF[AREAS[id].pack]) || been(id), been = id => save.area === id || has(save.away, id), opensAt = i => `Opens at River stage ${SHELF[i].stage + 1}, with the ${SHELF[i].name}`;
+const been = id => save.area === id || has(save.away, id), saveOf = id => (save.area === id ? save : save.away[id]), beat = a => plusUnlocked() >= (a.plus || 0), prior = a => !a.after || finished(AREAS[a.after], saveOf(a.after)), isOpen = id => been(id) || (beat(AREAS[id]) && prior(AREAS[id]));
+const todoFor = a => { const b = AREAS[a.after], p = progress(b, saveOf(a.after)), row = (ok, t) => `<span class="${ok ? 'ok' : ''}">${ok ? '&#10003;' : '&#9675;'} ${t}</span>`; return row(beat(a), `Beat River+${a.plus - 1}`) + row(prior(a), `Finish the ${b.n}${prior(a) ? '' : `<br>Gear ${p.gear}/${p.all}, Big Ones ${p.bigs}/${b.bigs.length}`}`); };
 function map() { // opens at the surface only, so nothing on your string gets lost
   if (mode !== 'play' || !me?.up) return; mode = 'map'; stick = null; buttons(); card('<h2>Where to?</h2><div class="areas"></div>', 'map'); const G = root.querySelector('.areas');
   const tile = (pic, n, p, btn, ok, f, cls = '') => { const e = document.createElement('div'); e.className = 'lk ' + cls; e.append(pic); e.insertAdjacentHTML('beforeend', `<h3>${n}</h3><p>${p}</p>${btn ? `<button class="wear" ${ok ? '' : 'disabled'}>${btn}</button>` : ''}`); if (f) e.querySelector('button').onclick = f; G.append(e); };
-  for (const id in AREAS) { const a = AREAS[id], here = id === save.area, ok = isOpen(id) || TEST; tile(Art.seaPic(a.sea || (id === 'home' ? save.on.sea : '')), a.n, isOpen(id) ? (been(id) ? a.about : `New! ${a.about}`) : opensAt(a.pack), here ? 'You are here' : isOpen(id) ? 'Sail' : TEST ? 'Test: sail' : 'Locked', !here && ok, () => { if (!here && ok) sail(id); }, here ? 'on' : isOpen(id) ? 'gem' : 'no'); }
-  for (const a of SOON) { const c = document.createElement('canvas'); c.width = 300; c.height = 190; const q = c.getContext('2d'); q.fillStyle = '#5a7c90'; q.fillRect(0, 0, 300, 190); q.fillStyle = '#ffffff66'; q.font = '110px "Lilita One", sans-serif'; q.textAlign = 'center'; q.fillText('?', 150, 134); tile(c, a.n, `${opensAt(a.pack)}. Still being built!`, '', false, null, 'no'); }
+  for (const id in AREAS) { const a = AREAS[id], here = id === save.area, ok = isOpen(id) || TEST; tile(Art.seaPic(a.sea || (id === 'home' ? save.on.sea : '')), a.n, isOpen(id) ? (been(id) ? a.about : `New! ${a.about}`) : todoFor(a), here ? 'You are here' : isOpen(id) ? 'Sail' : TEST ? 'Test: sail' : 'Locked', !here && ok, () => { if (!here && ok) sail(id); }, here ? 'on' : isOpen(id) ? 'gem' : 'no'); }
+  for (const a of SOON) { const c = document.createElement('canvas'); c.width = 300; c.height = 190; const q = c.getContext('2d'); q.fillStyle = '#5a7c90'; q.fillRect(0, 0, 300, 190); q.fillStyle = '#ffffff66'; q.font = '110px "Lilita One", sans-serif'; q.textAlign = 'center'; q.fillText('?', 150, 134); tile(c, a.n, `${todoFor(a)}<span>Still being built!</span>`, '', false, null, 'no'); }
 }
 function closeMap() { $('card').hidden = true; mode = 'play'; buttons(); }
 // packs up what belongs to this water, and unpacks the other one's

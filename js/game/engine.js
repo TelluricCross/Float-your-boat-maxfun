@@ -5,7 +5,7 @@ import { takeForRun, CONS_BY_ID } from '../consumables.js';
 import { submitRun } from '../leaderboard.js';
 import { setGoal, NORMAL_GOAL, ENDLESS, endlessTaper, ACTIVES } from '../config.js';
 import { PARTS, PHYSICS, WORLD, GOAL, ORDER, REWARDS, HAZARDS, STAGE_REWARDS, S, CORE, BLOCK_COLORS, BLOCK_COLOR, THEMES, PACKS, packUnlockAt } from '../config.js';
-import { save, persist, addParts, unlocked, skipReward } from '../save.js';
+import { save, persist, packOpen, addParts, unlocked, skipReward } from '../save.js';
 import { attached } from '../boat.js';
 import { Vessel } from './vessel.js';
 import { STATIC } from '../physics/body.js';
@@ -1008,7 +1008,7 @@ function frame(dt) {
     funStageChange(run, si, si - 1);
   }
   for (const p of PACKS) { // reaching a pack's stage for the first time opens it in the Shop
-    const u = packUnlockAt(p);
+    const u = packUnlockAt(p); if (p.plus || packOpen(p)) continue; // (the best ones open with a River+ win: endRun says so)
     if (u > run.prevBest && run.dist >= u && !run.told[p.name]) { run.told[p.name] = 1; toast(`New block pack in the Shop: ${p.name}!`); }
   }
   if (run.dist >= GOAL && !run.won) startVictory();
@@ -1115,7 +1115,7 @@ function endRun(why, win = false) {
   const side = !!(run.opts?.region || run.opts?.event); // (a voyage or an event: its river isn't like everyone else's, so no leaderboards, ghosts or River+ stars)
   const ghostNew = run.buildMode || fishing || side ? false : funSaveGhost(run, dist, run.design); // (no ghost for Build-as-You-Go: the boat changes all run)
   const daily = F?.daily ? { better: dailyDone(dist), best: dailyBest(), spin: win && earnSpin('finish') } : null; // 🎡 a wheel spin for reaching the end (once a day)
-  const plusOpened = win && F && !side ? plusWin(mods.L) : false;
+  const hadOpen = PACKS.filter(packOpen), plusOpened = win && F && !side ? plusWin(mods.L) : false;
   if (plusOpened) peakStatX('plusLevel', meta.plus);
   const prevBest = run.buildMode ? (save.bestBuild || 0) : run.endless ? (save.bestEndless || 0) : save.best;
   save.best = Math.max(save.best, Math.min(dist, NORMAL_GOAL)); // (opens packs; the Endless River counts up to the treasure line)
@@ -1125,7 +1125,7 @@ function endRun(why, win = false) {
   // parts unlocked this run: by distance, or by reaching a stage theme for the first time
   // runs don't give blocks any more (packs are the only source); they can open new packs in the Shop
   const unlocks = [], free = [], blockMult = 1;
-  const newPacks = PACKS.filter(p => packUnlockAt(p) > prevBest && dist >= packUnlockAt(p));
+  const newPacks = PACKS.filter(p => packOpen(p) && !hadOpen.includes(p));
   save.coins += total;
   if (!run.endless && !run.buildMode && !fishing) noteIdleBest(total); // ⛵ the idle boat pays a share of your best Regular/Daily River payout
   persist(); updateTopBar();

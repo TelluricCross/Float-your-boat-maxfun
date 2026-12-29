@@ -1,6 +1,7 @@
 // 🧭 The waters you can dive in. Each has its own fish, Big Ones, gear, diner, reef and Sand Dollars, so a new one starts from
-// scratch; pearls, looks, pets and orders filled go with you (game.js AREA_FIELDS has the exact list). An area opens the moment
-// its loot tier does on the River (config.js PACKS), and its diner is where that tier is sold for pearls and fish.
+// scratch; pearls, looks, pets and orders filled go with you (game.js AREA_FIELDS has the exact list). A new one opens once you've
+// beaten its River+ level (plus: 3 means River+2 is won) and finished the water before it (after): see finished() below.
+// Its diner is where the packs in crates are sold for pearls and fish.
 // The five depths are the same size everywhere, so the cliffs, the reef and the ride down work the same in all of them.
 import { FISH, BIGS, PAGES, BOOK_PRIZES } from './fishbook.js';
 
@@ -8,10 +9,10 @@ const DEEP = n => [18, 38, 60, 86, 120].map((to, i) => ({ n: n[i], to })), pct =
 const lines = o => o; // (a gear list: n, cost[i] buys level i + 1, v: what each level is worth, does: what the next level gives)
 
 const home = {
-  n: 'Home Waters', about: 'Where it all began.', pack: 0, crates: [0, 1], fish: FISH, bigs: BIGS, pages: PAGES, prizes: BOOK_PRIZES, special: 'nib',
+  n: 'Home Waters', about: 'Where it all began.', crates: [0, 1, 2], fish: FISH, bigs: BIGS, pages: PAGES, prizes: BOOK_PRIZES, special: 'nib',
   zones: DEEP(['The Shallows', 'The Drop', 'The Dark', 'The Trench', 'The Abyss']),
   chests: ['Driftwood Chest', 'Wreck Chest', 'Deep Chest', 'Trench Chest', 'Abyss Chest'],
-  packFish: { 0: { nib: 6, puff: 3 }, 1: { zip: 6, taco: 4 } }, legend: { shiny: 1, king: 3, eel: 6 },
+  packFish: { 0: { nib: 6, puff: 3 }, 1: { zip: 6, taco: 4 }, 2: { glow: 6, tea: 4 } }, legend: { shiny: 1, king: 3, eel: 6 },
   say: { suit: 'suit', gate: 'Too deep for this suit!', sub: 'Only a submarine can go deeper.', subSign: 'Submarine', suitSign: 'New suit', open: 'The Abyss is open. Your submarine waits at the bottom of the Trench.', ride: 'All aboard!' },
   gear: lines({
     suit: { n: 'Diving Suit', cost: [120, 900, 5000], does: ['Opens The Drop, 18 to 38 m', 'Opens The Dark, 38 to 60 m. Has a headlamp', 'Opens The Trench, 60 to 86 m'], full: 'You can go anywhere' },
@@ -30,10 +31,10 @@ const home = {
 
 // ❄️ ice to break (ice.js), and a diner with a small stomach: `eats` fish a day at the full price
 const fjord = {
-  n: 'Frozen Fjord', about: 'Break the ice. Find what sleeps in it.', pack: 2, crates: [2, 3, 4], special: 'mitt', sea: 'fjord', parka: true, ice: true, eats: 120, narwhal: true,
+  n: 'Frozen Fjord', about: 'Break the ice. Find what sleeps in it.', plus: 3, after: 'home', crates: [3, 4], special: 'mitt', sea: 'fjord', parka: true, ice: true, eats: 120, narwhal: true,
   zones: DEEP(['Under the Ice', 'The Blue', 'The Long Night', 'The Old Ice', 'The Frozen Deep']),
   chests: ['Snowy Chest', 'Sled Chest', 'Viking Chest', 'Glacier Chest', 'Frozen Chest'],
-  packFish: { 2: { mitt: 6, snowm: 4 }, 3: { cocoa: 6, skate: 5 }, 4: { cand: 6, scarf: 5 } }, legend: { shiny: 1, yeti: 4, cube: 5 },
+  packFish: { 3: { mitt: 6, snowm: 5 }, 4: { cocoa: 6, skate: 5 } }, legend: { shiny: 1, yeti: 4, cube: 5 },
   say: { suit: 'parka', gate: 'Too cold down there for this parka!', sub: 'Only a narwhal knows the way down.', subSign: 'Narwhal', suitSign: 'Warmer parka', open: 'The Frozen Deep is open. Your narwhal waits at the bottom of The Old Ice.', ride: 'Giddy up!' },
   fish: {
     mitt: { n: 'Mitten Fish', pay: 10, z: 0, top: 4, low: 16, r: .5, c: '#ee4e58', many: 16, kg: .4, say: 'There were two. Nobody talks about the other one.' },
@@ -77,6 +78,9 @@ const fjord = {
 };
 
 export const AREAS = { home, fjord };
-// on the map, but not built yet. pack: the loot tier they open with
-export const SOON = [{ n: 'Sunken City', pack: 3 }, { n: 'Volcano Rift', pack: 4 }];
+// on the map, but not built yet
+export const SOON = [{ n: 'Sunken City', plus: 5, after: 'fjord' }];
+// how much of a water is done: every level of its gear and diner, and each Big One landed once. s: what the save has for it
+export const progress = (a, s) => { const L = { ...a.gear, ...a.diner }, got = Object.keys(L).reduce((n, k) => n + Math.min(L[k].cost.length, s?.gear?.[k] || 0), 0); return { gear: got, all: Object.values(L).reduce((n, q) => n + q.cost.length, 0), bigs: a.bigs.filter(b => s?.bigs?.[b.id]?.n > 0).length }; };
+export const finished = (a, s) => { const p = progress(a, s); return p.gear >= p.all && p.bigs >= a.bigs.length; };
 export const EVERY = { ...home.fish, ...fjord.fish }; // every fish there is, for drawing them anywhere

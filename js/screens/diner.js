@@ -2,8 +2,8 @@
 import { $ } from '../util.js';
 import { showScreen, groupOf, currentScreen, updateTopBar } from '../ui/shell.js';
 import { dinerNews, newWaters } from '../diner.js';
-import { packOpen } from '../save.js';
-import { PACKS } from '../config.js';
+import { plusUnlocked } from '../save.js';
+import { AREAS, finished } from '../diner/areas.js';
 
 let game = null, home = 'build', loading = false, learn = false;
 export const dinerGame = () => game; // (for tests)
@@ -13,7 +13,7 @@ export async function renderDiner() {
   if (game && currentScreen() === 'diner') { game.open(); if (learn) game.help(); } learn = false;
 }
 export function dinerHelp() { learn = true; showScreen('diner'); } // from ❓ Help: opens on its How it works card
-export function fishDot() { const d = $('fishDot'); if (d) d.hidden = !(dinerNews() || newWaters(packOpen(PACKS[2]))); }
+export function fishDot() { const d = $('fishDot'); if (d) d.hidden = !(dinerNews() || newWaters(AREAS, finished, plusUnlocked())); }
 export function initDiner() {
   addEventListener('screenshow', e => {
     if (e.detail !== 'diner' && document.body.classList.contains('dineropen')) { document.body.classList.remove('dineropen'); game?.close(); updateTopBar(); }
