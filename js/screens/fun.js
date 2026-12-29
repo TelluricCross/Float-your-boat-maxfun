@@ -1,5 +1,6 @@
 // The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
 // The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
+import { TEST } from '../diner.js';
 import { savedRun, resumeRun, clearRunSave } from '../game/engine.js';
 import { bagHTML, wireBag, bagLine } from '../ui/bag.js';
 import { CONSUMABLES, CONS_BY_ID, ownedCons, selected as selectedCons, toggleSel, MAX_PER_RUN } from '../consumables.js';
@@ -162,7 +163,7 @@ export function renderLaunch() {
   const moreBox = rest.length ? `<div class="fcard morec"><button class="tb morebtn" id="moreBtn" aria-expanded="${more}">⛵ More ways to sail <b>${rest.length}</b><span>${more ? '▴' : '▾'}</span></button>
     ${more ? `<div class="ways">${rest.map(k => `<button class="tb way${way === k ? ' on' : ''}" data-way="${k}"><i>${WAYS[k][1]}</i><span><b>${WAYS[k][2]}</b><small>${WAYS[k][3]}</small></span></button>`).join('')}</div>` : ''}</div>` : '';
   const tagged = special ? WAYS[special][4].replace('<div class="fcard ', '<div class="fcard special ') : '';
-  $('launchbox').innerHTML = `<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
+  $('launchbox').innerHTML = `${TEST ? '<button class="minibtn" id="miniBtn"><b>🎪 Mini Game Run</b><span>200 mini games. Test copy only</span></button>' : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
   if ($('moreBtn')) $('moreBtn').onclick = () => { more = !more; way = ''; renderLaunch(); if (more) document.querySelector('.morec')?.scrollIntoView({ block: 'nearest' }); };
   for (const b of $('launchbox').querySelectorAll('[data-way]')) b.onclick = () => { way = way === b.dataset.way ? '' : b.dataset.way; renderLaunch(); document.querySelector(way ? '.onew' : '.morec')?.scrollIntoView({ block: 'nearest' }); };
   const go = (id, f) => { if ($(id)) $(id).onclick = f; }; // (only the cards that are showing)
@@ -305,3 +306,5 @@ export function showStreak(r) {
   $('mOk').onclick = closeModal;
   updateTopBar();
 }
+
+if (typeof document !== 'undefined') document.addEventListener('click', async e => { if (!e.target.closest?.('#miniBtn')) return; (await import('../mini/menu.js')).openMini(); }); // 🎪 (test copy)
