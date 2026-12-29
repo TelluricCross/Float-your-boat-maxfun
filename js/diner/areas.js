@@ -79,7 +79,7 @@ const fjord = {
 
 export const AREAS = { home, fjord };
 // on the map, but not built yet
-export const SOON = [{ n: 'Sunken City', plus: 5, after: 'fjord' }];
+export const SOON = [{ n: 'Ghost Ship Graveyard', plus: 5, after: 'fjord' }];
 // how much of a water is done: every level of its gear and diner, and each Big One landed once. s: what the save has for it
 export const progress = (a, s) => { const L = { ...a.gear, ...a.diner }, got = Object.keys(L).reduce((n, k) => n + Math.min(L[k].cost.length, s?.gear?.[k] || 0), 0); return { gear: got, all: Object.values(L).reduce((n, q) => n + q.cost.length, 0), bigs: a.bigs.filter(b => s?.bigs?.[b.id]?.n > 0).length }; };
 export const finished = (a, s) => { const p = progress(a, s); return p.gear >= p.all && p.bigs >= a.bigs.length; };

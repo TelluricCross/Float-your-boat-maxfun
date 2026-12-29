@@ -2,6 +2,8 @@
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
   { v: '12.5', date: 'Dec 28, 2026', notes: [
+    '❄️ New waters: the Frozen Fjord! Beat River+2 and finish the Home Waters (all gear, all 5 Big Ones), then tap Map and sail there. It has its own fish, gear, reef and fish book, and its diner sells the Titanium Hoard and the Legendary Trove.',
+    '🧊 In the Fjord, dash into blocks of ice to free the fish inside, break into air pockets to breathe, and watch out for icicles. The deepest part is only for divers with a narwhal.',
     '🐋 The Big Ones! A giant fish sleeps at every depth. Dash into it to wake it, dodge its trick, and tow it home. It hangs on the diner\'s wall, and comes back tougher, from Bronze to Diamond.',
     '📖 New fish book with 30 pages. 17 new fish to find, some rare, and one that only lives in each background you can buy. Earn up to three stars for every fish.',
     '🚢 The Abyss: a new depth from 86 to 120 m. Buy a submarine to get there.',

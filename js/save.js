@@ -143,10 +143,10 @@ export const unlockText = t => { if (SPECIAL_SHOP[t]) return `Buy it in the Shop
 let plusLevel = () => 0;
 export const setPlusLevel = f => { plusLevel = f; };
 export const plusUnlocked = () => plusLevel();
-// packs open by stage, or by beating a River+. hadPacks: the ones a game had open before 12.6 moved them (by number); those stay open
+// packs open by stage, or by beating a River+. hadPacks: the ones a game had open before 12.5 moved them (by number); those stay open
 export const packOpen = p => (p.plus ? plusLevel() >= p.plus : save.best >= packUnlockAt(p)) || !!save.hadPacks?.includes(PACKS.indexOf(p));
 export const packHow = p => (p.plus ? `Beat River+${p.plus - 1}` : `Reach stage ${p.stage + 1}`); // what to do to open it
-const OLD_PACKS = [[0], [7600], [16400], [25200], [38400], [38400, 3]]; // [metres, River+ level] before 12.6
+const OLD_PACKS = [[0], [7600], [16400], [25200], [38400], [38400, 3]]; // [metres, River+ level] before 12.5
 export function keepPacks() { if (Array.isArray(save.hadPacks)) return; save.hadPacks = OLD_PACKS.map(([m, l = 0], i) => (save.best >= m && plusLevel() >= l ? i : -1)).filter(i => i > 0); persist(); }
 // Open a pack: 5 to 10 blocks (Driftwood Crate) or 5 to 7 (other packs), by the pack's weights. A Legendary Trove's first block is always legendary.
 export function rollPack(p) {
