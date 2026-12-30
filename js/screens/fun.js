@@ -96,6 +96,20 @@ export const FIX = () => 'Fix your boat in Build first (it needs a ship core and
 const SPECIAL = ['event', 'event', 'daily', 'map', 'daily', 'build', 'endless']; // Sunday to Saturday
 let dim = '3'; // the Launch tab's two halves: '3' the 3D run, '2' every other river
 let more = false, way = ''; // more: the list is open; way: the one picked from it
+// 🗺️ every 3D map: tap one to start there. You can search, or look at one kind
+const KIND3 = { all: ['All', () => true], boss: ['👑 Bosses', t => t.boss], hard: ['💀 Hard', t => t.hard], rich: ['💰 Treasure', t => t.treasure], calm: ['🌴 Chill', t => t.chill && !t.treasure] };
+let kind3 = 'all';
+function mapList() {
+  openModal(`<h2>🗺️ 3D maps</h2><div class="mapf">${Object.entries(KIND3).map(([k, [n]]) => `<button data-k3="${k}">${n}</button>`).join('')}<input id="mapq" type="search" placeholder="Search maps" aria-label="Search maps" autocomplete="off"></div><p class="small" id="mapn"></p><div class="mapl3"></div><button data-close id="m3x">Close</button>`);
+  const q = $('mapq'), box = document.querySelector('.mapl3'), sorted = [...MAPS].sort((a, b) => THEMES[a].name.localeCompare(THEMES[b].name)), fill = () => {
+    const w = q.value.trim().toLowerCase(), L = sorted.filter(k => KIND3[kind3][1](THEMES[k]) && THEMES[k].name.toLowerCase().includes(w));
+    for (const b of document.querySelectorAll('[data-k3]')) b.classList.toggle('on', b.dataset.k3 === kind3);
+    $('mapn').textContent = L.length ? `${L.length} map${L.length === 1 ? '' : 's'}. Tap one to start a 3D run there.` : 'No maps match. Try another word.';
+    box.innerHTML = L.map(k => `<button data-m3="${k}" style="--a:${THEMES[k].land};--b:${THEMES[k].water}">${THEMES[k].name}</button>`).join('');
+  };
+  q.oninput = fill; for (const b of document.querySelectorAll('[data-k3]')) b.onclick = () => { kind3 = b.dataset.k3; fill(); }; fill();
+  $('m3x').onclick = closeModal; box.onclick = e => { const b = e.target.closest('[data-m3]'); if (!b) return; closeModal(); if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: b.dataset.m3 }); };
+}
 export function renderLaunch() {
   if (rival && rivalDay !== new Date().toDateString()) rival = null; // (yesterday's river is gone)
   const L = meta.plusSel, lvName = L ? 'River+' + L : 'Normal', m = plusMods(L);
@@ -172,7 +186,7 @@ export function renderLaunch() {
       <button class="big" id="play3">Set sail in 3D</button>${bagLine()}<div class="msg" id="msg3"></div>
       <button class="tb maps3" id="maps3">🗺️ All ${MAPS.length} maps</button>
       <p class="town">🏠 Your town: ${wins ? `${wins} homecoming${wins === 1 ? '' : 's'}. Every one makes it grow.` : 'just an empty shore. Finish a 3D run to build the first house.'}</p></div></div></div>`; wire(); wireBag($('launchbox'), renderLaunch);
-    $('maps3').onclick = () => { openModal(`<h2>🗺️ 3D maps</h2><p class="small">Tap a map to start a 3D run there.</p><div class="mapl3">${[...MAPS].sort((p, q) => THEMES[p].name.localeCompare(THEMES[q].name)).map(k => `<button data-m3="${k}" style="--a:${THEMES[k].land};--b:${THEMES[k].water}">${THEMES[k].name}</button>`).join('')}</div><button data-close id="m3x">Close</button>`); $('m3x').onclick = closeModal; document.querySelector('.mapl3').onclick = e => { const b = e.target.closest('[data-m3]'); if (!b) return; closeModal(); if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: b.dataset.m3 }); }; };
+    $('maps3').onclick = mapList;
     $('play3').onclick = () => { if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: true }); };
     if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; } return; } setTimeout(wire); }
   $('launchbox').innerHTML = `${d3 ? `<div class="dtab"><button data-dim="3">🧊 3D run</button><button data-dim="2" class="on">⛵ Rivers</button></div>` : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
