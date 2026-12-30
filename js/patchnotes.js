@@ -1,6 +1,14 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '15.0', date: 'Dec 30, 2026', notes: [
+    '🐠 Your own aquarium in the Deep Sea Diner! When you bring up a rare fish, choose: sell it, or keep it. Decorate the tank, feed your fish, and visitors leave Sand Dollars while you\'re away. Tap Aquarium at the surface.',
+    '🏁 Fish races: race a fish from your tank 3 times a day. Level it up, train its speed, dash and grip, and win 6 cups with hats and trophies.',
+    '🌟 Legendary and mythic fish now live in every water. When one shows up you\'ll hear how deep to look, but be quick, it won\'t wait forever!',
+    '🌋 New waters: the Volcano Vents! Beat River+6 and finish the Ghost Ship Graveyard to sail there. You heat up as you dive, so cool off in cold springs, ride the hot bubbles, and grab embers in a lava rush.',
+    '🐢 19 new fish and five new Big Ones in the volcano, from Driftwood Tom to Old Mount Grumble, and Blaze the sea horse to ride.',
+    '🏆 10 new achievements.',
+  ] },
   { v: '14.0', date: 'Dec 29, 2026', notes: [
     '🧊 Every river is in 3D now! The main river, Daily River, weekly event, World map and Endless River all put you behind the wheel of a real ship.',
     '🧱 Build-as-You-Go in 3D: start as a captain on a lone core, sail into the glowing blocks, and watch a ship grow around you.',
