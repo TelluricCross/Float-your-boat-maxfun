@@ -1,8 +1,9 @@
 // 🐠 The aquarium and the fish races: what there is and what it's worth. tank.js runs them, tankart.js paints them.
 // Only rare, legendary and mythic fish can move in. The tank, its fish and the races are the same in every water.
 export const RARITY = ['', 'Rare', 'Legendary', 'Mythic'], RAR_C = ['', '#2a8fd8', '#e08a10', '#b03ae0'];
-// how many fish fit, and what the next size costs in Sand Dollars. Decorations: DECO_ROOM of the size you have
-export const SIZES = [3, 4, 5, 6, 8, 10, 12], SIZE_COST = [900, 5000, 24000, 80000, 220000, 500000], SIZE_NAME = ['Fish Bowl', 'Small Tank', 'Tank', 'Big Tank', 'Huge Tank', 'Sea Hall', 'Ocean Palace'], decoRoom = size => 3 + size;
+// spots for fish: FREE to begin with, and each one after that costs pearls, up to ROOM. A bigger tank has space for more
+// decorations (decoRoom) and SIZE_HEARTS more hearts. SIZE_COST: the next size, in Sand Dollars
+export const FREE = 3, SPOT_PEARLS = [20, 40, 75, 125, 200, 300, 450], ROOM = FREE + SPOT_PEARLS.length, SIZE_HEARTS = 3, SIZE_COST = [900, 5000, 24000, 80000, 220000, 500000], SIZE_NAME = ['Fish Bowl', 'Small Tank', 'Tank', 'Big Tank', 'Huge Tank', 'Sea Hall', 'Ocean Palace'], decoRoom = size => 3 + size;
 // hearts: what visitors come for. A fish gets more of them as it grows; two of the same kind count half
 export const heartsOf = (q, lv) => [0, 3, 9, 22][q.rare] + q.z + Math.floor(lv / 2), SAVES_UP = 8, MAXLV = 20;
 export const DECOR = {
@@ -27,18 +28,18 @@ export const NAMES = ['Gary', 'Mabel', 'Sir Swims', 'Pickles', 'Bubbles', 'Turbo
 export const TALK = ['Ooooh!', 'It looked at me!', 'Is that one real?', 'My grandma had a fish like that.', 'Do they bite?', 'I want one!', 'So shiny!', 'It is winking at you, Harold.', 'Best day ever.', 'Can we feed them?', 'That one looks like my boss.', 'I could stand here all day.', 'Where is the gift shop?', 'Shh, that one is sleeping.', 'He waved! With his face!', 'I named that one Linda.'];
 
 const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v), int = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo), isDay = v => /^\d{4}-\d{1,2}-\d{1,2}$/.test(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-export const freshTank = () => ({ size: 0, fish: [], own: ['lagoon'], put: [], back: 'lagoon', at: 0, n: 0, wish: { day: '', k: '', got: 0 }, gift: 0, race: { day: '', n: 0, league: 0, pts: 0, wins: 0, runs: 0, cups: 0, pick: 0 } });
+export const freshTank = () => ({ size: 0, room: FREE, fish: [], own: ['lagoon'], put: [], back: 'lagoon', at: 0, n: 0, wish: { day: '', k: '', got: 0 }, gift: 0, race: { day: '', n: 0, league: 0, pts: 0, wins: 0, runs: 0, cups: 0, pick: 0 } });
 // what's read back from a save, checked. F: every fish there is
 export function cleanTank(s, F) {
-  const q = freshTank(); if (!plain(s)) return q; q.size = int(s.size, 0, SIZES.length - 1); q.n = int(s.n, 0, 1e6); q.at = int(s.at, 0, 1e14); q.gift = int(s.gift, 0, 1);
+  const q = freshTank(); if (!plain(s)) return q; q.size = int(s.size, 0, SIZE_COST.length); q.room = Number.isFinite(s.room) ? int(s.room, FREE, ROOM) : Math.min(ROOM, [3, 4, 5, 6, 8, 10, 12][q.size]); /* (in 15.0 a bigger tank brought the spots) */ q.n = int(s.n, 0, 1e6); q.at = int(s.at, 0, 1e14); q.gift = int(s.gift, 0, 1);
   if (Array.isArray(s.own)) q.own = [...new Set(['lagoon', ...s.own.filter(i => typeof i === 'string' && (has(DECOR, i) || has(BACKS, i)))])]; if (has(BACKS, s.back) && q.own.includes(s.back)) q.back = s.back;
   if (Array.isArray(s.put)) q.put = s.put.filter(p => plain(p) && has(DECOR, p.id) && q.own.includes(p.id)).slice(0, decoRoom(q.size)).map(p => ({ id: p.id, x: Number.isFinite(p.x) ? Math.max(0, Math.min(1, p.x)) : .5 }));
-  if (Array.isArray(s.fish)) q.fish = s.fish.filter(f => plain(f) && has(F, f.k) && F[f.k].rare).slice(0, SIZES[q.size]).map(f => { const lv = int(f.lv, 1, MAXLV), o = { id: int(f.id, 1, 1e6), k: f.k, nm: int(f.nm, 0, NAMES.length - 1), kg: int(f.kg, 1, 1e7), lv, xp: int(f.xp, 0, 999), sp: 0, da: 0, gr: 0, hat: has(HATS, f.hat) ? f.hat : '', fed: isDay(f.fed) ? f.fed : '', treat: isDay(f.treat) ? f.treat : '', wins: int(f.wins, 0, 1e6), shiny: f.shiny ? 1 : 0 }; let left = lv - 1; for (const k in SKILLS) { o[k] = int(f[k], 0, Math.min(SKILL_MAX, left)); left -= o[k]; } return o; });
+  if (Array.isArray(s.fish)) q.fish = s.fish.filter(f => plain(f) && has(F, f.k) && F[f.k].rare).slice(0, 12).map(f => { const lv = int(f.lv, 1, MAXLV), o = { id: int(f.id, 1, 1e6), k: f.k, nm: int(f.nm, 0, NAMES.length - 1), kg: int(f.kg, 1, 1e7), lv, xp: int(f.xp, 0, 999), sp: 0, da: 0, gr: 0, hat: has(HATS, f.hat) ? f.hat : '', fed: isDay(f.fed) ? f.fed : '', treat: isDay(f.treat) ? f.treat : '', wins: int(f.wins, 0, 1e6), shiny: f.shiny ? 1 : 0 }; let left = lv - 1; for (const k in SKILLS) { o[k] = int(f[k], 0, Math.min(SKILL_MAX, left)); left -= o[k]; } return o; });
   if (plain(s.wish)) q.wish = { day: isDay(s.wish.day) ? s.wish.day : '', k: has(F, s.wish.k) ? s.wish.k : '', got: int(s.wish.got, 0, 1) };
   if (plain(s.race)) { const r = s.race; q.race = { day: isDay(r.day) ? r.day : '', n: int(r.n, 0, 9), league: int(r.league, 0, LEAGUES.length - 1), pts: int(r.pts, 0, 9999), wins: int(r.wins, 0, 1e6), runs: int(r.runs, 0, 1e6), cups: int(r.cups, 0, LEAGUES.length), pick: int(r.pick, 0, 1e6) }; }
   return q;
 }
 // the tank's sums. s: save.tank, F: every fish
-export const hearts = (s, F) => { const seen = {}; let n = BACKS[s.back].h; for (const f of [...s.fish].sort((a, b) => b.lv - a.lv)) { const h = heartsOf(F[f.k], f.lv); n += seen[f.k] ? Math.ceil(h / 2) : h; seen[f.k] = 1; } for (const p of s.put) n += DECOR[p.id].h; return n; };
+export const hearts = (s, F) => { const seen = {}; let n = BACKS[s.back].h + s.size * SIZE_HEARTS; for (const f of [...s.fish].sort((a, b) => b.lv - a.lv)) { const h = heartsOf(F[f.k], f.lv); n += seen[f.k] ? Math.ceil(h / 2) : h; seen[f.k] = 1; } for (const p of s.put) n += DECOR[p.id].h; return n; };
 export const perHour = (s, F, pay) => (s.fish.length ? Math.max(1, Math.round((hearts(s, F) + 10) * .05 * pay)) : 0);
 export const waiting = (s, F, pay, now = Date.now()) => (s.fish.length && s.at ? Math.floor(Math.max(0, Math.min(SAVES_UP, (now - s.at) / 3600e3)) * perHour(s, F, pay)) : 0);
