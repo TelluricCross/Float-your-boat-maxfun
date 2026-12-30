@@ -1,9 +1,10 @@
-// 🌟 The legendary and mythic fish: three legendary ones and a mythic one for each water (volcano.js has its own four).
+// 🌟 The legendary and mythic fish: three legendary ones and a mythic one for each water, and one more at home (volcano.js has its own four).
 // What they pay and how often they come is in here too (LEGENDS, spread into fishbook.js and areas.js). rare: 2 legendary, 3 mythic
 // H: paint tools (art.js), K: tailOf and flap (creatures.js)
 export const LEGENDS = {
   home: {
     loin: { n: 'Sir Loin of Reef', pay: 260, z: 0, top: 6, low: 16, r: .74, c: '#f4efe6', rare: 2, kg: 38, say: 'Knighted by accident. Has a bell so you can hear him being brave.' },
+    gnome: { n: 'Gnomefish', pay: 720, z: 1, top: 21, low: 36, r: .8, c: '#e0382e', rare: 2, glow: '#ffd86a', kg: 12, slip: '"Blub! I am a fish."', say: 'A completely normal fish. Please do not ask about the boots.' },
     bass: { n: 'The Bass Drop', pay: 1700, z: 2, top: 42, low: 57, r: .8, c: '#8a4af0', rare: 2, glow: '#ff5ae0', kg: 55, say: 'You feel him before you see him. Mostly in the knees.' },
     excal: { n: 'Excalibass', pay: 9500, z: 4, top: 92, low: 116, r: .9, c: '#9ad0ff', rare: 2, glow: '#ffe27a', kg: 120, say: 'Whoever pulls this fish from the sea becomes king. Of the boat.' },
     tide: { n: 'Mother Tide', pay: 16000, z: 3, top: 64, low: 82, r: 1.05, c: '#8af0ff', rare: 3, glow: '#8af0ff', kg: 900, say: 'When she turns over in her sleep, the beach moves.' },
@@ -36,6 +37,25 @@ export function makeLegends(H, K) {
         path(g, grad(g, -.8, .2, '#f0f4fa', '#9aa8bc'), 'M.16 -.72C.4 -.92 .86 -.76 1 -.42L.86 -.3C.7 -.46 .4 -.5 .2 -.4Z'); line(g, '#ffd23f', .06, 'M.2 -.42C.42 -.52 .72 -.46 .88 -.3'); path(g, '#c8323a', 'M.34 -.8C.16 -1.24 -.2 -1.2 -.44 -1.02C-.3 -.94 -.34 -.84 -.2 -.78C-.1 -.72 .1 -.74 .34 -.8Z');
         blob(g, '#f4a8a0', 1.02, .14, .24, .19); blob(g, '#9a4a48', .98, .1, .04, .055); blob(g, '#9a4a48', 1.12, .1, .035, .05); line(g, '#a8783a', .1, 'M.28 .72Q.42 .4 .36 .1'); path(g, '#ffc82a', 'M.2 .66C.2 .5 .44 .5 .46 .66L.52 .84L.14 .84Z'); blob(g, '#a86c0c', .33, .86, .06); }, {}, g => { eye(g, .62, -.1, .17); line(g, '#4a3428', .06, 'M.44 -.34L.78 -.28'); });
       g.save(); g.rotate(sin(t * 3) * .03); stamp(g, b); g.restore(); flap(g, '#e8d4bc', -.14, .2, t, 1.1); dust(g, t, ['#ffe27a', '#ffffff']);
+    },
+    // a completely normal fish
+    gnome(g, q, r, t) {
+      const px = r * 1.45, k = sin(t * 7), s = sin(t * 3.4), b2 = sin(t * 2.6); glow(g, 0, 0, 2.1, '#ffe08a', .4);
+      const boot = bake('gno-b', [-.75, -.32, .2, .34], px, g => { line(g, '#3a5a8a', .26, 'M.1 0L-.24 0'); path(g, grad(g, -.24, .24, '#8a5230', '#4a2a16'), 'M-.18 -.19L-.5 -.17C-.64 -.16 -.7 -.02 -.64 .24L-.44 .28C-.4 .18 -.32 .17 -.18 .17Z'); line(g, '#c89a5a', .07, 'M-.18 -.2L-.18 .18'); });
+      for (const [y, w] of [[-.06, k], [.2, -k]]) { g.save(); g.translate(-.62, y); g.rotate(w * .34); stamp(g, boot); g.restore(); }
+      g.save(); g.translate(-.78, .02); g.rotate(s * .14); line(g, '#e8dcc0', .03, `M.1 0Q-.4 ${.12 + k * .05} -.78 0`); g.translate(-.76, 0); g.rotate(k * .3); stamp(g, bake('gno-t', [-.75, -.5, .15, .5], px, g => { path(g, '#ff9a3a', 'M.06 0L-.2 -.16L-.62 -.44L-.5 0L-.62 .44L-.2 .16Z'); for (const y of [-.2, 0, .2]) line(g, '#c8641a', .035, `M-.12 ${y * .3}L-.5 ${y}`); g.fillStyle = '#fff6d8'; g.save(); g.rotate(.5); g.fillRect(-.14, -.05, .24, .1); g.restore(); })); g.restore();
+      const arm = (y, a, back) => { g.save(); g.translate(.02, y); g.rotate(a); g.globalAlpha *= 1; stamp(g, bake('gno-a' + (back ? 1 : 0), [-.2, -.2, .82, .24], px, g => { line(g, back ? '#2a4a7a' : '#3f6fb0', .25, 'M0 0L.42 .02'); blob(g, '#ffffff', .5, .02, .1, .13); blob(g, '#ffd0a4', .64, .02, .13, .12); })); g.restore(); };
+      arm(.02, -.7 + s * .9, true);
+      stamp(g, bake('gnome', [-.95, -1.5, 1.2, .8], px, g => {
+        path(g, '#ff9a3a', 'M-.5 -.3L-.34 -.86L-.06 -.62L.02 -.9L.14 -.34Z'); for (const [a, b] of [['-.36 -.4', '-.3 -.76'], ['-.14 -.4', '-.06 -.6']]) line(g, '#c8641a', .035, `M${a}L${b}`);
+        path(g, grad(g, -.45, .5, '#5a8ad0', '#3f6fb0', '#2a4a7a'), 'M-.74 -.1C-.6 -.4 -.1 -.5 .3 -.36C.46 -.2 .46 .3 .28 .42C-.1 .54 -.6 .44 -.74 .2Z'); path(g, '#4a2a16', 'M-.42 -.4L-.24 -.43L-.24 .47L-.42 .45Z'); g.strokeStyle = '#ffd23f'; g.lineWidth = .05; g.strokeRect(-.42, -.02, .18, .16);
+        g.fillStyle = '#fff6d8'; for (const [x, y, a] of [[-.42, -.36, .4], [.06, -.4, -.4]]) { g.save(); g.translate(x, y); g.rotate(a); g.fillRect(-.13, -.055, .26, .11); g.restore(); }
+        blob(g, grad(g, -.4, .3, '#ffdcb4', '#f0b48a'), .54, -.06, .36, .34); blob(g, '#f0b48a', .3, .02, .1, .12);
+        path(g, grad(g, -1.4, -.2, '#ff5a4a', '#e0382e', '#a81f1c'), 'M.2 -.2C.16 -.6 .22 -1 -.02 -1.4C.42 -1.3 .86 -.8 .9 -.28C.66 -.4 .42 -.36 .2 -.2Z'); path(g, 'rgba(120,10,14,.45)', 'M.24 -.74C.36 -.7 .48 -.72 .56 -.8L.6 -.72C.5 -.62 .36 -.6 .24 -.64Z'); path(g, '#fff4e0', 'M.12 -.16C.36 -.42 .7 -.48 .98 -.28L.94 -.14C.7 -.3 .4 -.24 .2 -.04Z');
+      }, {}, g => { eye(g, .7, -.08, .1); path(g, '#ffffff', 'M.56 -.2Q.7 -.3 .84 -.2L.82 -.15Q.7 -.22 .58 -.15Z'); blob(g, 'rgba(255,90,90,.4)', .5, .08, .09, .06); }));
+      g.save(); g.translate(.62, .1); g.rotate(b2 * .09); stamp(g, bake('gno-c', [-1.05, -.3, .5, .85], px, g => { for (const [d, c] of [['M-.3 -.16C-.5 .1 -.76 .16 -.98 .34C-.8 .38 -.68 .36 -.58 .34C-.66 .48 -.74 .54 -.8 .64C-.6 .64 -.46 .56 -.36 .48C-.38 .62 -.42 .7 -.46 .78C-.2 .74 -.02 .6 .1 .46C.12 .54 .12 .6 .1 .68C.3 .54 .4 .24 .36 -.1Z', '#dfe6ee'], ['M-.24 -.14C-.36 .08 -.56 .16 -.76 .28C-.6 .3 -.5 .28 -.42 .24C-.46 .36 -.52 .44 -.58 .5C-.38 .48 -.24 .38 -.16 .3C-.18 .42 -.2 .5 -.26 .6C-.04 .52 .1 .38 .16 .26C.18 .34 .18 .4 .18 .46C.32 .3 .34 .1 .32 -.08Z', '#ffffff']]) path(g, c, d); for (const d of ['M-.1 0Q-.24 .16 -.42 .22', 'M.04 .04Q-.04 .22 -.18 .36', 'M.18 .04Q.16 .2 .06 .34']) line(g, '#c4ceda', .03, d); path(g, '#ffffff', 'M-.2 -.04C-.14 -.2 .1 -.18 .2 -.08C.28 -.18 .4 -.14 .42 -.06C.36 .06 .26 .04 .2 0C.1 .08 -.1 .1 -.2 -.04Z'); }, { shade: .12 })); g.restore();
+      blob(g, '#ff9a80', .9, .03, .13, .12); blob(g, 'rgba(255,255,255,.6)', .87, -.01, .04, .03); arm(.12, .5 - s * .95, false);
+      for (let i = 0; i < 3; i++) { const u = (t * .6 + i / 3) % 1; g.strokeStyle = `rgba(255,255,255,${.8 * (1 - u)})`; g.lineWidth = .03; g.beginPath(); g.arc(1.02 + u * .2, -.1 - u * .9, .05 + u * .06, 0, TAU); g.stroke(); } dust(g, t, ['#ffe27a', '#ffffff'], 6, 2);
     },
     bass(g, q, r, t) {
       const px = r * 1.4, hue = ['#ff5ae0', '#5ae8ff', '#ffe84a', '#7aff8a'], beat = Math.max(0, sin(t * 7)) ** 3, B = 'M-1.05 .02C-.8 -.62 0 -.88 .6 -.62C1 -.42 1.2 -.1 1.18 .06C1.1 .5 .6 .78 0 .76C-.56 .74 -.94 .46 -1.05 .02Z'; glow(g, 0, 0, 2.4 + beat * .5, hue[Math.floor(t * 1.8) % 4], .5); for (let i = 1; i < 4; i++) { const u = (t * .9 + i / 3) % 1; g.strokeStyle = hue[i]; g.globalAlpha *= 1; g.lineWidth = .06 * (1 - u); g.beginPath(); g.ellipse(0, 0, 1.1 + u * 1.1, .85 + u * .85, 0, 0, TAU); g.stroke(); }
