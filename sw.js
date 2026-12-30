@@ -1,6 +1,6 @@
 // Service worker: stores the game on the phone so it opens instantly and plays offline.
 // Bump VERSION whenever you change any game file, so phones fetch the new version.
-const VERSION = 'float-your-boat-max-fun-14.0-r2'; // '-rN' = a hidden update (same version shown, phones still fetch it)
+const VERSION = 'float-your-boat-max-fun-14.0-r3'; // '-rN' = a hidden update (same version shown, phones still fetch it)
 const FILES = [
   './',
   'css/styles.css',
@@ -114,6 +114,7 @@ const FILES = [
   'js/world/river.js',
   'js/world/spawner.js',
   // the 3D run
+  'js/mini/g-box.js', 'js/mini/g-clown.js', 'js/mini/g-fit.js', 'js/mini/g-maze.js', 'js/mini/g-pin.js', 'js/mini/g-pond.js', 'js/mini/g-run.js', 'js/mini/list.js', 'js/mini/menu.js', 'js/mini/quiz.js', 'js/mini/set.js', 'js/mini/stage.js',
   'js/vendor/three.js', 'js/game/actors3d.js', 'js/game/foes3d.js', 'js/game/gl3d.js', 'js/game/harbor3d.js', 'js/game/kit3d.js', 'js/game/maps3d.js', 'js/game/props3d.js', 'js/game/river3d.js', 'js/game/run3d.js', 'js/game/ship3d.js', 'js/game/tricks3d.js', 'js/game/works3d.js', 'js/game/cast3d.js', 'js/game/bosses3d.js', 'js/game/worlds-auto.js', 'js/game/worlds3d.js',
   'art3d/CREDITS.txt', 'art3d/banner_patternA_red.glb', 'art3d/banner_patternB_yellow.glb', 'art3d/barrel.glb', 'art3d/captain.glb', 'art3d/captain.webp', 'art3d/cover.webp', 'art3d/dungeon.webp',
   'art3d/h_bone_A.glb', 'art3d/h_crypt.glb', 'art3d/h_fence.glb', 'art3d/h_fence_broken.glb', 'art3d/h_grave_A.glb', 'art3d/h_grave_B.glb', 'art3d/h_gravemarker_A.glb', 'art3d/h_gravestone.glb',

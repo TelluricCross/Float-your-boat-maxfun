@@ -10,7 +10,7 @@ const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 99991; return h; };
 
 /* ---------- light and air ---------- */
-const SKY = {
+export const SKY = {
   day: { sky: { top: '#2b76c8', mid: '#8cc8ea', low: '#efe8cc', sun: [-.42, .3, -1] }, env: .5, hemi: ['#cfe6ff', '#8a7a5a', .55], sun: ['#fff0d4', 3], fog: '#a9cbd4', far: [90, 210], expo: .95, air: { c: '#fff6cc', rate: 10, s: [.06, .13], vy: [-.1, .3], add: 1 }, birds: '#ffffff' },
   warm: { sky: { top: '#3a86c4', mid: '#e8c894', low: '#ffd696', sun: [.4, .26, -1], sunCol: '#ffcf80' }, env: .46, hemi: ['#ffe8c8', '#a8643a', .55], sun: ['#ffe4b8', 3.1], fog: '#dcb284', far: [85, 205], expo: .95, air: { c: '#f0d8a8', rate: 18, s: [.06, .14], vy: [-.1, .2], add: 0 }, birds: '#5a4030' },
   ice: { sky: { top: '#2f6cae', mid: '#a4cfe8', low: '#f4dcd4', sun: [-.6, .2, -1], sunCol: '#ffd9a8' }, env: .5, hemi: ['#d8ecff', '#8a98a8', .55], sun: ['#ffe8d0', 2.7], fog: '#9dbccf', far: [80, 196], expo: .92, air: { c: '#ffffff', rate: 80, s: [.07, .17], vy: [-3.4, -1.6], add: 0, wide: 1 }, birds: '#ffffff' },
