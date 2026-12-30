@@ -1,6 +1,10 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '15.1', date: 'Dec 30, 2026', notes: [
+    '💰 Sell fish from your aquarium: tap a fish, then tap Sell. The more levels it has grown, the more it\'s worth.',
+    '🐠 Tank full? Sell one of your fish to make room for a new catch.',
+  ] },
   { v: '15.0', date: 'Dec 30, 2026', notes: [
     '🐠 Your own aquarium in the Deep Sea Diner! When you bring up a rare fish, choose: sell it, or keep it. Decorate the tank, feed your fish, and visitors leave Sand Dollars while you\'re away. Tap Aquarium at the surface.',
     '🏁 Fish races: race a fish from your tank 3 times a day. Level it up, train its speed, dash and grip, and win 6 cups with hats and trophies.',
