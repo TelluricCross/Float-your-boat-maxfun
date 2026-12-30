@@ -183,7 +183,7 @@ shadequarter|The Shade Quarter|haunted building #8a6aff|ink|vil2:shade light3:ow
 sweettooth|Sweet Tooth Straits|candy gingerhouse #ffb8d8|candy|vil2:sweet foreman1 sticky.02 rocks.05|She is lovely until you say you have already eaten.
 villainmall|Evil Mall Food Court|villain neonsign #ff3df0|neon|vil3:bullion fence3:laser rocks.05|Even villains need lunch. Even lunch needs a victim.
 # ---- under the water ----
-sharkweek|Shark Week|reef ribs #5ab8ff|tropic|mosa.012:shark rocks.06|It is always shark week here. They do not get the other weeks.
+sharkweek|Shark Bite Bay|reef ribs #5ab8ff|tropic|mosa.012:shark rocks.06|The sharks in this bay have one hobby. Today it is you.
 crocpool|Crocodile Rock Pool|jungle mangrove #7a9a3a|swamp|mosa.012:croc rocks.07|Those are not logs. I will let you work out the rest.
 leviathan|Leviathan's Larder|prehistoric ribs #5ad8a8|ink|mosa.012 dark rocks.06|Something large keeps its snacks here. Hello, snack.
 swampthing|Something in the Swamp|sewer mangrove #8aff8a|graves|mosa.008:croc gel2 dark rocks.05|It bubbled. Then it stopped bubbling. That is worse.
