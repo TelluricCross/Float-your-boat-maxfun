@@ -29,7 +29,6 @@ import { startPet, updatePet, drawPetInRun, drawPet, PET_BY_ID } from './pets.js
 import { shareGhost, beatRival } from '../rivals.js';
 import { paintBlockOn } from './render.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-import { BOSS3 } from './run3d.js';
 import { startBoss, updateBoss, drawBossUnder, drawBossBar, bossTargets, shootBoss, bossEscape, BOSS_KINDS } from './bosses.js';
 
 /* ---------- upgrades ---------- */
@@ -88,7 +87,7 @@ const FIRST_CHILL = 'gnomecyber'; // (the first Chill Ahead a player ever picks 
 const isBossStage = (run, i) => (run.fun?.event === 'bosses' && RUSH.includes(i)) || (run.endless ? (i + 1) % 5 === 0 : (i === 4 || i === 9 || i === 14));
 function chillNextOk(run) {
   const C = course(), n = (run.fun.curSi ?? -1) + 1, nx = C[n];
-  if (!nx || n >= C.length - 1 || run.fun.daily || run.fish || run.opts?.three || isBossStage(run, n)) return false;
+  if (!nx || n >= C.length - 1 || run.fun.daily || run.fish || isBossStage(run, n)) return false;
   const th = THEMES[nx.theme] || {};
   return !th.chill && !th.treasure && !th.procedural && (chillPool(run).length > 0 || !meta.chillAhead); // (the first one ever is always Thanks Beta Testers!)
 }
@@ -433,7 +432,7 @@ export function funStageChange(run, si, prevSi) {
   if (THEMES[th]?.procedural) F.hardFlash = { title: 'CRAZY STAGE!', name: 'Anything can happen', sub: '', fireworks: true };
   if (isBossStage(run, si) && !THEMES[th]?.treasure) { // (stage 15 only exists on River+5) // bosses: stages 5 and 10 (and every 5th on the Endless River)
     const kinds = Object.keys(BOSS_KINDS).filter(k => k !== F.lastBoss);
-    F.lastBoss = (run.opts?.three && !THEMES[th]?.boss && BOSS3[si]) || THEMES[th]?.boss || REGION[F.region]?.boss || kinds[Math.floor(Math.random() * kinds.length)]; // (a boss lair always has its own)
+    F.lastBoss = THEMES[th]?.boss || REGION[F.region]?.boss || kinds[Math.floor(Math.random() * kinds.length)]; // (a boss lair always has its own)
     F.bossAt = { t: run.t + 3, si, kind: F.lastBoss };
   }
   if (si === 5 && run.cons?.pit && !F.pitDone) { F.pitDone = true; document.querySelector('#buffs .buff[data-c="pit"]')?.classList.add('used'); for (const b of run.boat.blocks) { b.hp = b.max; b.dormant = false; } api.toast('🔧 PIT STOP! Every block fully repaired.'); } // (Pit Stop consumable)
@@ -466,7 +465,6 @@ export function funFrame(run, dt) {
   if (!F) return;
   const live = !run.over && boat.blocks.length;
   // boss arrival and the fight
-  if (run.opts?.three && !F.lair0) { F.lair0 = 1; const k = THEMES[course()[0].theme]?.boss; if (k && run.t < 2) F.bossAt = { t: run.t + 4, si: 0, kind: F.lastBoss = k }; } // (a lair picked as the first map)
   if (F.bossAt && run.t >= F.bossAt.t && live && !run.won) {
     startBoss(run, F.bossAt.si, F.bossAt.kind, F.mods.L); F.bossAt = null;
     hooks.flash('BOSS FIGHT!', BOSS_KINDS[run.boss.kind].name, 'Destroy its minions!', run.opts?.three ? 'half' : undefined); // (small in 3D, so you can see the boss)

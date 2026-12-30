@@ -1,6 +1,5 @@
 // The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
 // The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
-import { MAPS } from '../game/maps3d.js';
 import { load3 } from '../game/run3d.js';
 import { savedRun, resumeRun, clearRunSave } from '../game/engine.js';
 import { bagHTML, wireBag, bagLine } from '../ui/bag.js';
@@ -94,22 +93,7 @@ export const boatOk = () => { const set = attached(save.design); return save.des
 export const FIX = () => 'Fix your boat in Build first (it needs a ship core and no more than ' + maxBlocks() + ' blocks).';
 // The page shows the River, today's special, and everything else under one button. Which special: by the day of the week.
 const SPECIAL = ['event', 'event', 'daily', 'map', 'daily', 'build', 'endless']; // Sunday to Saturday
-let dim = '3'; // the Launch tab's two halves: '3' the 3D run, '2' every other river
 let more = false, way = ''; // more: the list is open; way: the one picked from it
-// 🗺️ every 3D map: tap one to start there. You can search, or look at one kind
-const KIND3 = { all: ['All', () => true], boss: ['👑 Bosses', t => t.boss], hard: ['💀 Hard', t => t.hard], rich: ['💰 Treasure', t => t.treasure], calm: ['🌴 Chill', t => t.chill && !t.treasure] };
-let kind3 = 'all';
-function mapList() {
-  openModal(`<h2>🗺️ 3D maps</h2><div class="mapf">${Object.entries(KIND3).map(([k, [n]]) => `<button data-k3="${k}">${n}</button>`).join('')}<input id="mapq" type="search" placeholder="Search maps" aria-label="Search maps" autocomplete="off"></div><p class="small" id="mapn"></p><div class="mapl3"></div><button data-close id="m3x">Close</button>`);
-  const q = $('mapq'), box = document.querySelector('.mapl3'), sorted = [...MAPS].sort((a, b) => THEMES[a].name.localeCompare(THEMES[b].name)), fill = () => {
-    const w = q.value.trim().toLowerCase(), L = sorted.filter(k => KIND3[kind3][1](THEMES[k]) && THEMES[k].name.toLowerCase().includes(w));
-    for (const b of document.querySelectorAll('[data-k3]')) b.classList.toggle('on', b.dataset.k3 === kind3);
-    $('mapn').textContent = L.length ? `${L.length} map${L.length === 1 ? '' : 's'}. Tap one to start a 3D run there.` : 'No maps match. Try another word.';
-    box.innerHTML = L.map(k => `<button data-m3="${k}" style="--a:${THEMES[k].land};--b:${THEMES[k].water}">${THEMES[k].name}</button>`).join('');
-  };
-  q.oninput = fill; for (const b of document.querySelectorAll('[data-k3]')) b.onclick = () => { kind3 = b.dataset.k3; fill(); }; fill();
-  $('m3x').onclick = closeModal; box.onclick = e => { const b = e.target.closest('[data-m3]'); if (!b) return; closeModal(); if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: b.dataset.m3 }); };
-}
 export function renderLaunch() {
   if (rival && rivalDay !== new Date().toDateString()) rival = null; // (yesterday's river is gone)
   const L = meta.plusSel, lvName = L ? 'River+' + L : 'Normal', m = plusMods(L);
@@ -123,11 +107,11 @@ export function renderLaunch() {
   const diff = !meta.plus ? '' : `<div class="plus diffc"><h3>&#9881; Difficulty <small>(for every river)</small></h3>
     <div class="plvs">${lv}</div>
     <p class="lvinfo">${L ? `<b>${lvName}</b>: ${10 + L} stages &middot; +${Math.round((m.haz - 1) * 100)}% hazards &middot; hits +${Math.round((m.dmg - 1) * 100)}% &middot; coins picked up +${Math.round((m.gold - 1) * 100)}%` : '<b>Normal</b>: the river as usual (10 stages)'}</p></div>`;
-  // the regular river
-  const river = bag => `<div class="fcard riverl"><h2>&#9973; River</h2>${meta.plus ? chip : ''}
-    <p class="info">${10 + L} stages to the treasure, with bosses along the way.${meta.plus ? '' : ' Win it to unlock harder rivers.'}</p>
-    <button class="big" id="playRiver">Sail the river</button>${diff}${bag}
-    <div class="msg" id="plusMsg"></div></div>`;
+  // the regular river, and the town it brings home
+  const wins = save.stats.town || 0, river = bag => `<div class="d3card riverl"><div class="pic" role="img" aria-label="Your ship in Pirate Cove"></div><div class="in"><h2>Bring them home</h2>${meta.plus ? chip : ''}
+    <p>A great flood washed your town down the river. Sail ${10 + L} stages, beat the bosses, and bring your neighbors home.${meta.plus ? '' : ' Make it all the way to unlock harder rivers.'}</p>
+    <button class="big" id="playRiver">Sail the river</button><div class="msg" id="plusMsg"></div></div><div class="in wide">${diff}${bag}
+    <p class="town">🏠 Your town: ${wins ? `${wins} homecoming${wins === 1 ? '' : 's'}. Every one makes it grow.` : 'just an empty shore. Finish a run to build the first house.'}</p></div></div>`;
   // daily river
   const C = buildCourse(dailyThemes());
   const daily = `<div class="fcard dailyr"><h2>&#127754; Daily River</h2>${chip}
@@ -179,17 +163,8 @@ export function renderLaunch() {
   const moreBox = rest.length ? `<div class="fcard morec"><button class="tb morebtn" id="moreBtn" aria-expanded="${more}">⛵ More ways to sail <b>${rest.length}</b><span>${more ? '▴' : '▾'}</span></button>
     ${more ? `<div class="ways">${rest.map(k => `<button class="tb way${way === k ? ' on' : ''}" data-way="${k}"><i>${WAYS[k][1]}</i><span><b>${WAYS[k][2]}</b><small>${WAYS[k][3]}</small></span></button>`).join('')}</div>` : ''}</div>` : '';
   const tagged = special ? WAYS[special][4].replace('<div class="fcard ', '<div class="fcard special ') : '';
-  // 🧊 the 3D run has its own tab here, once you've sailed your first river
-  const d3 = !!save.stats.runs; if (d3) { load3(); const wins = save.stats.town || 0, tabs = `<div class="dtab" role="tablist"><button data-dim="3" class="${dim === '3' ? 'on' : ''}">🧊 3D run</button><button data-dim="2" class="${dim === '2' ? 'on' : ''}">⛵ Rivers</button></div>`, wire = () => { for (const b of $('launchbox').querySelectorAll('[data-dim]')) b.onclick = () => { dim = b.dataset.dim; renderLaunch(); }; }; if (dim === '3') {
-    $('launchbox').innerHTML = `${tabs}<div class="fgrid">${sv ? resume : ''}<div class="d3card"><div class="pic" role="img" aria-label="Your ship in Pirate Cove"></div><div class="in"><h2>Bring them home</h2>${meta.plus ? chip : ''}
-      <p>A great flood washed your town down the river. Every run sails through 10 of the ${MAPS.length} maps in 3D, with bosses in stages 5 and 10. Find your neighbors and bring them home.</p>
-      <button class="big" id="play3">Set sail in 3D</button>${bagLine()}<div class="msg" id="msg3"></div>
-      <button class="tb maps3" id="maps3">🗺️ All ${MAPS.length} maps</button>
-      <p class="town">🏠 Your town: ${wins ? `${wins} homecoming${wins === 1 ? '' : 's'}. Every one makes it grow.` : 'just an empty shore. Finish a 3D run to build the first house.'}</p></div></div></div>`; wire(); wireBag($('launchbox'), renderLaunch);
-    $('maps3').onclick = mapList;
-    $('play3').onclick = () => { if (!boatOk()) { $('msg3').textContent = FIX(); return; } launch({ three: true }); };
-    if (sv) { $('resumeRun').onclick = () => { if (!resumeRun(savedRun())) { clearRunSave(); renderLaunch(); } }; $('endSaved').onclick = () => { if (!resumeRun(savedRun(), true)) { clearRunSave(); renderLaunch(); } }; } return; } setTimeout(wire); }
-  $('launchbox').innerHTML = `${d3 ? `<div class="dtab"><button data-dim="3">🧊 3D run</button><button data-dim="2" class="on">⛵ Rivers</button></div>` : ''}<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
+  load3(); // (get the 3D river ready while you look around)
+  $('launchbox').innerHTML = `<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
   if ($('moreBtn')) $('moreBtn').onclick = () => { more = !more; way = ''; renderLaunch(); if (more) document.querySelector('.morec')?.scrollIntoView({ block: 'nearest' }); };
   for (const b of $('launchbox').querySelectorAll('[data-way]')) b.onclick = () => { way = way === b.dataset.way ? '' : b.dataset.way; renderLaunch(); document.querySelector(way ? '.onew' : '.morec')?.scrollIntoView({ block: 'nearest' }); };
   const go = (id, f) => { if ($(id)) $(id).onclick = f; }; // (only the cards that are showing)

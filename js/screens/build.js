@@ -189,7 +189,7 @@ function renderStats() {
     ${['chill', 'treasure'].map(k => { const n = list.filter(b => PARTS[b.t]?.stageLuck === k).length, L = STAGE_LUCK[k], pct = Math.round(Math.min(L.max, n * L.per) * 100);
       return `<div class="row luck${n ? '' : ' none'}" title="Chance per random stage (not hard, boss or Crazy stages). ${n} ${PARTS[k].name.toLowerCase()}${n === 1 ? '' : 's'} on board, max ${Math.round(L.max * 100)}%"><span>${k === 'chill' ? '🌴 Chill stages' : '💰 Treasure stages'}</span><b>+${pct}%</b></div>`; }).join('')}
     ${petCard()}
-    <div class="course locked"><span>Stage 1 is River Run. Stages 2&ndash;10 are random every run (10 stages to the treasure).</span></div>
+    <div class="course locked"><span>Stage 1 is River Run. Stages 2&ndash;10 are random every run (10 stages to bring your neighbors home).</span></div>
     <button class="big" id="launch" ${cls === 'bad' ? 'disabled' : ''}>Launch!</button>`;
   $('launch').onclick = $('tGo').onclick = () => onLaunch();
   $('tGo').disabled = cls === 'bad';

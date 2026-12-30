@@ -40,7 +40,7 @@ const TOURS = {
     { target: '[data-sndpanel]', title: '🎮 Stick on the left or right?', text: 'Pick the side for the steering stick. (You can change it later in ⚙ Settings, which also has the patch notes.)', html: STEER_HTML },
   ],
   launch: [
-    { target: '.riverl', title: '⛵ River', text: '10 stages to the treasure. Stages 4 and 7 are <b>HARD</b>, and stages 5 and 10 have a <b>boss</b>. Tap <b>Sail the river</b> to launch.' },
+    { target: '.riverl', title: '⛵ The river', text: 'Sail 10 stages to bring your neighbors home. Stages 4 and 7 are <b>HARD</b>, and stages 5 and 10 have a <b>boss</b>. Tap <b>Sail the river</b> to launch.' },
     { target: '.diffc', title: '⚙ Difficulty', text: 'Win the river to unlock <b>River+</b>: more stages and tougher hazards, but more gold from coins. Tap a level to choose it. It counts for every river.' },
     { target: '.consl', title: '🎒 Bring consumables', text: 'Pick up to <b>3 one-run boosts</b> before you sail. Buy them in the 🛒 Shop.' },
     { id: 'launch-more104', added: '10.4', target: '.special', title: '⭐ Today\'s special', text: 'One other way to sail, a different one each day.' },

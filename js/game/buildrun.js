@@ -126,7 +126,7 @@ export function buildStep(run, dt, api) {
   // the core move waits for the end of the stage (the tunnel into the next one)
   if (run.stage !== B.stage) { B.stage = run.stage; if (B.recentre) { B.recentre = false; recentreCore(run, api); } }
   // keep blocks floating in ahead of you
-  while (B.nextX < boat.x + BUILD.ahead) {
+  while (B.nextX < boat.x + (run.three ? 4600 : BUILD.ahead)) { // (you can see further in 3D)
     const x = B.nextX, si = stageIndex((x - WORLD.START_X) / WORLD.PX);
     const hw = halfWidth(x) * 0.75;
     B.flot.push({ x, y: centerY(x) + (Math.random() * 2 - 1) * hw, t: pickBlock(si), a: Math.random() * 6, bob: Math.random() * 6 });

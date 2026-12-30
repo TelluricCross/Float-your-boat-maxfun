@@ -1,12 +1,11 @@
-// 🧊 The switch for the 3D run: ten stages out of all the 3D maps (maps3d.js), drawn by river3d.js. The rules of the run don't change at all.
+// 🧊 The switch for 3D: every river is drawn by river3d.js (its worlds: maps3d.js). The rules of the run don't change at all.
 // Each world loads while you sail the one before it, and worlds change inside the dark tunnels. If a phone can't do 3D, or a world won't load, the run is drawn flat.
 import { course } from '../world/river.js';
 import { sideStick } from './input.js';
 
 const WAIT = 40000; // ms to wait for a world before sailing on without it
-// the bosses, and who you find in each stage
-export const BOSS3 = { 4: 'flagship', 9: 'kraken' };
-export const FOUND = ['Rosa the baker', 'Old Finn the fisherman', 'Pip and Poppy the twins', 'Greta the blacksmith', 'Doc Willow', 'Bjorn the boatbuilder', 'Sparks the clockmaker', 'Miss Opal the teacher', 'Nova the stargazer', 'Mayor Barnaby'];
+// who you find in each stage (River+ has up to 15)
+export const FOUND = ['Rosa the baker', 'Old Finn the fisherman', 'Pip and Poppy the twins', 'Greta the blacksmith', 'Doc Willow', 'Bjorn the boatbuilder', 'Sparks the clockmaker', 'Miss Opal the teacher', 'Nova the stargazer', 'Mayor Barnaby', 'Hazel the beekeeper', 'Professor Quill', 'Tilly the lighthouse keeper', 'Grandpa Moss', 'Juno the pilot'];
 let V = null, H = null, loading = null, dead = false;
 export function load3() { if (dead) return null; return (loading ||= Promise.all([import('./river3d.js'), import('./harbor3d.js')]).then(async ([m, h]) => { await m.load(document.getElementById('gc')); V = m; H = h; }).catch(e => { console.warn('3D river:', e); dead = true; })); }
 export function start3(run) {
@@ -32,7 +31,8 @@ export function draw3(run, dt) {
   if (S.st === 'home') { if (H.gone()) { run.three = null; off(); return false; } H.frame(dt); return true; }
   if (V.gone()) { run.three = null; run.snapView = true; off(); return false; }
   if (V.done(run)) { S.st = 'load'; S.t = performance.now(); if (!hold3(run) && !run.three) return false; if (S.st !== 'on') return true; } // into the next world
-  V.frame(run, dt); if (S.st === 'on' && (S.n = (S.n || 0) + 1) % 120 === 60) { V.fetch3(S.si + 1); if (S.si > 7) H.people(); }
+  try { V.frame(run, dt); S.bad = 0; } catch (e) { if (!S.bad) console.warn('3D river:', e); if ((S.bad = (S.bad || 0) + 1) > 90) { run.three = null; run.snapView = true; off(); return false; } } // (one bad frame never stops the run; if it keeps happening, the river is drawn flat)
+  if (S.st === 'on' && (S.n = (S.n || 0) + 1) % 120 === 60) { V.fetch3(S.si + 1); if (S.si > 7) H.people(); }
   return true;
 }
 // 🏠 the end: your ship comes home to the harbor town. wins: how many times it has come home, this one included

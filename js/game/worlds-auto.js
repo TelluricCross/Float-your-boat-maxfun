@@ -89,4 +89,4 @@ export function autoWorld(id) {
   return W;
 }
 // (the Crazy Stage is different every time, so its old world is thrown away)
-export const worldOf = id => { if (id === 'procedural' && WORLDS[id] && !WORLDS[id].k && WORLDS[id].roll !== THEMES[id].parts) delete WORLDS[id]; return (WORLDS[id] ||= THEMES[id] ? autoWorld(id) : null); };
+export const worldOf = id => { if (THEMES[id]?.procedural && WORLDS[id] && !WORLDS[id].k && WORLDS[id].roll !== THEMES[id].parts) delete WORLDS[id]; return (WORLDS[id] ||= THEMES[id] ? autoWorld(id) : null); };

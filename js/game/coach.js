@@ -45,4 +45,4 @@ export function coachStop() { if (C) done(); hide(); } // the run ended, or was 
 
 // the first upgrade pick: no countdown, and a word about what it is
 export const firstPick = () => { const s = seen(); return !s.has('intro50') && !s.has('pick103'); };
-export function pickedFirst() { markSeen(['pick103']); coachSay('<b>That\'s all you need to know!</b>Reach the treasure at the end of stage 10. For everything else, tap ❓ Help back at the dock.', 6.5); }
+export function pickedFirst() { markSeen(['pick103']); coachSay('<b>That\'s all you need to know!</b>Get to the end of stage 10 and bring everyone home. For everything else, tap ❓ Help back at the dock.', 6.5); }

@@ -44,7 +44,6 @@ import { voyage, REGION, regionCount } from '../regions.js';
 import { eventCourse, eventNow } from '../events.js';
 import { coachStart, coachFrame, coachStop, coachHolds } from './coach.js';
 import { start3, hold3, in3, ahead3, picture3, home3, say3, FOUND } from './run3d.js'; // 🧊 the 3D run
-import { course3 } from './maps3d.js';
 
 const BLOCK_R = S * 0.52; // collision radius of one block
 let run = null, last = 0;
@@ -56,22 +55,24 @@ const HAZARD_KEYS = ['rocks', 'floaters', 'dragons', 'mosasaurs', 'catapults', '
   'ghosts', 'toys', 'sticky', 'choc', 'lava', 'cute', 'planets', 'holes', 'strikes'];
 const BASE_MOBS = WORLD.MOBS_PER_STAGE;
 const TESTERS = new Set(['cyb3rgnome']); // leaderboard names, in lower case
+// the story: a run with an end brings your neighbors home (the Endless River and Build-as-You-Go go on until you sink)
+const tale = run => !!run.opts?.three && !run.endless;
 export function startRun(opts = {}) {
   if (opts instanceof Event) opts = {};
   halt.user = false;
   const set = opts.build ? new Set([{ ...BUILD.core }]) : attached(save.design); // Build-as-You-Go: just the ship core
   if (!set.size) return false;
   const mods = plusMods(opts.fishing ? 0 : meta.plusSel); // (the Fishing River is always at Normal: its pay is fish)
-  let C = opts.three ? buildCourse(course3(opts.three)) : opts.region ? voyage(opts.region, 10 + mods.L) : opts.fishing ? buildCourse(fishThemes()) : opts.endless ? pickEndlessCourse() : opts.daily ? buildCourse(dailyThemes()) : pickCourse(opts.build ? {} : stageLuckOf(save.design), mods.L); // River+N: N extra stages (not the Daily River: it's the same 10 for everyone)
+  let C = opts.testThemes ? buildCourse(opts.testThemes) : opts.region ? voyage(opts.region, 10 + mods.L) : opts.fishing ? buildCourse(fishThemes()) : opts.endless ? pickEndlessCourse() : opts.daily ? buildCourse(dailyThemes()) : pickCourse(opts.build ? {} : stageLuckOf(save.design), mods.L); // River+N: N extra stages (not the Daily River: it's the same 10 for everyone)
   const cons = takeForRun(opts); // 🎒 the consumables picked on the Launch tab that work in this mode (used up now)
-  if (cons.map && !opts.three && !C.some(st => THEMES[st.theme]?.treasure)) { // 🗺️ Treasure Map: one ordinary stage becomes a treasure stage
+  if (cons.map && !C.some(st => THEMES[st.theme]?.treasure)) { // 🗺️ Treasure Map: one ordinary stage becomes a treasure stage
     const CS = courseSlots(mods.L), ok = C.map((st, i) => i).filter(i => i > 0 && !CS.hard.includes(i) && !CS.boss.includes(i) && !THEMES[C[i].theme]?.procedural);
     const tre = Object.keys(THEMES).filter(k => THEMES[k].treasure && !THEMES[k].fishing);
     if (ok.length && tre.length) { const th = C.map(st => st.theme); th[ok[Math.floor(Math.random() * ok.length)]] = tre[Math.floor(Math.random() * tre.length)]; C = buildCourse(th, mods.L > 0); }
   }
   // A beta tester's treat: their next run always has Thanks Beta Testers! as stage 2, until they've sailed into it once
   // (not on the Daily River, where everyone gets the same course, or the Fishing River)
-  if (!opts.fishing && !opts.daily && !opts.region && !opts.three && !opts.testThemes && !meta.testerTreat && TESTERS.has(lbName().trim().toLowerCase())) {
+  if (!opts.fishing && !opts.daily && !opts.region && !opts.testThemes && !meta.testerTreat && TESTERS.has(lbName().trim().toLowerCase())) {
     const th = C.map(st => st.theme), at = THEMES[th[1]]?.treasure ? 2 : 1, old = th.indexOf('gnomecyber'); if (old > 0) th[old] = th[at]; th[at] = 'gnomecyber'; C = buildCourse(th, mods.L > 0 && !opts.endless);
   }
   if (opts.event) C = eventCourse(C, opts.event); // 📅 the weekly event's twist
@@ -91,7 +92,7 @@ export function startRun(opts = {}) {
     noWheel: !opts.build && !cons.autopilot && !boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive), // no-steering bonus, decided at launch (Auto Steer counts as steering)
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
-    buildMode: !!opts.build, opts: { endless: !!opts.endless, daily: !!opts.daily, build: !!opts.build, fishing: !!opts.fishing, region: opts.region || '', event: opts.event || '', three: !!opts.three },
+    buildMode: !!opts.build, opts: { endless: !!opts.endless, daily: !!opts.daily, build: !!opts.build, fishing: !!opts.fishing, region: opts.region || '', event: opts.event || '', three: !opts.fishing }, // (three: drawn in 3D. Only the shelved Fishing River is flat)
   };
   if (opts.build) buildStart(run);
   if (opts.fishing) fishStart(run); // 🎣 the Fishing River
@@ -104,7 +105,7 @@ export function startRun(opts = {}) {
   if (Object.keys(run.cons).length) toast('🎒 Boosts this run: ' + Object.keys(run.cons).map(id => CONS_BY_ID[id].icon + ' ' + CONS_BY_ID[id].name).join(', '));
   showBuffs();
   toast(`Stage 1: ${course()[0].name}`);
-  toast(opts.three ? 'Find your neighbors. Bring them home!' : `Next up: ${course().length - 1} random stages`);
+  toast(tale(run) ? 'Find your neighbors. Bring them home!' : opts.build ? 'Touch the floating blocks to build your boat!' : 'How far can you get?');
   showTouchControls(opts.build ? ['up', 'down'] : inputsNeeded(boat.blocks, PARTS)); // (Build-as-You-Go: you can always steer)
   initActives(run);
   setControlsActive(true);
@@ -144,7 +145,7 @@ export function saveRunState() {
       boss: run.boss && !run.boss.dead ? { si: run.boss.si, kind: run.boss.kind, hp: run.boss.hp } : null,
       petId: run.pet?.def?.id || '', mobsIn: run.world.mobsIn,
       info: { stage: course()[stageIndex(run.dist)]?.name || '', si: stageIndex(run.dist), dist: Math.round(run.dist), gold: run.picked || 0, fishN: run.fish?.n || 0,
-        mode: run.opts?.three ? '3D run' : run.opts?.fishing ? 'Fishing River' : run.opts?.build ? 'Build-as-You-Go' : run.opts?.endless ? 'Endless River' : run.opts?.daily ? 'Daily River' : run.opts?.region ? REGION[run.opts.region].name : run.opts?.event ? 'Weekly event' : 'River' },
+        mode: run.opts?.fishing ? 'Fishing River' : run.opts?.build ? 'Build-as-You-Go' : run.opts?.endless ? 'Endless River' : run.opts?.daily ? 'Daily River' : run.opts?.region ? REGION[run.opts.region].name : run.opts?.event ? 'Weekly event' : 'River' },
     };
     localStorage.setItem(RUN_KEY, JSON.stringify(data));
   } catch {}
@@ -162,6 +163,7 @@ export function resumeRun(d, endNow = false) {
   boat.x = d.boat.x; boat.y = d.boat.y; boat.a = d.boat.a || 0; boat.vx = 60;
   run = { ...d.extra, cons: d.cons || {}, boat, world: createWorld(), acc: 0, toasts: [], fx: [], pieces: [], streaks: [], over: false, unlockedAtStart: new Set(d.unlockedAtStart || []) };
   run.world.nextX = boat.x + 420; run.world.mobsIn = d.mobsIn || {};
+  run.opts = { ...run.opts, three: !d.fish }; // (a run saved before every river was 3D)
   if (d.build) run.build = d.build;
   if (d.fish) run.fish = d.fish;
   funResume(run, d.fun, d.petId, api, { flash: (a, b, c, size) => bigFlash(a, b, c, size === 'half' ? 'half' : false), refreshActives: () => initActives(run), damageRock: (r, n) => damageRock(r, n) });
@@ -196,7 +198,7 @@ addEventListener('pagehide', () => saveRunState());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveRunState(); });
 export const runActive = () => !!run && !run.over && !run.won && !run.paused; // a run is going and can be paused
 export function runToast(text) { if (run) toast(text); }
-export function quitRun() { if (run && !run.over) { if (run.won) endRun(run.opts?.three ? 'You brought your neighbors home!' : 'You reached the treasure!', true); else endRun('You ended the run.'); } }
+export function quitRun() { if (run && !run.over) { if (run.won) endRun(tale(run) ? 'You brought your neighbors home!' : 'You reached the treasure!', true); else endRun('You ended the run.'); } }
 
 // how many map-upgrade blocks (Chill, Treasure) the boat carries
 const stageLuckOf = design => { const n = {}; for (const b of design) { const k = PARTS[b.t]?.stageLuck; if (k) n[k] = (n[k] || 0) + 1; } return n; };
@@ -1003,7 +1005,7 @@ function frame(dt) {
   const si = stageIndex(run.dist), C = course();
   if (si > run.stage) {
     const prev = C[run.stage].theme;
-    toast(run.opts?.three ? `🏠 You found ${FOUND[run.stage]}!` : `${C[run.stage].name} cleared!`); narrate('cleared'); firstBeat(prev); run.stage = si;
+    toast(tale(run) && FOUND[run.stage] ? `🏠 You found ${FOUND[run.stage]}!` : `${C[run.stage].name} cleared!`); narrate('cleared'); firstBeat(prev); run.stage = si;
     if (run.endless) { run.pickedAt[si] = run.picked; run.bossGoldAt[si] = run.fun?.bossGold || 0; } // for the Endless River gold taper toast(`Stage ${si + 1}: ${C[si].name}`);
     const th = C[si].theme, first = !save.seen[th];
     if (first) { save.seen[th] = true; run.newThemes.push(th); persist(); }
@@ -1018,7 +1020,7 @@ function frame(dt) {
   }
   if (run.dist >= GOAL && !run.won) startVictory();
   if (run.won) { // victory lap: the boat sails on for WIN_LAP seconds while the celebration plays, then the run ends
-    if (run.t - run.wonAt >= (run.three?.st === 'home' ? 14 : WIN_LAP)) endRun(run.opts?.three ? 'You brought your neighbors home!' : 'You reached the treasure!', true);
+    if (run.t - run.wonAt >= (run.three?.st === 'home' ? 14 : WIN_LAP)) endRun(tale(run) ? 'You brought your neighbors home!' : 'You reached the treasure!', true);
     return;
   }
   if (run.dist > run.progX + 3) { run.progX = run.dist; run.progT = run.t; }
@@ -1067,7 +1069,7 @@ function startVictory() {
   firstBeat(course()[course().length - 1].theme);
   run.won = true; run.wonAt = run.t; run.party = [];
   run.dist = GOAL;
-  if (run.opts?.three) { bumpStat('town'); home3(run, save.stats.town); bigFlash('HOME AT LAST!', `${FOUND.length} neighbors came back with you. In town: ${say3(save.stats.town).got}`, '+' + fmt(REWARDS.finish) + ' GOLD', 'home'); } else bigFlash('WINNER!', `You conquered all ${course().length} stages`, run.fish ? `🎣 ${run.fish.n} fish caught` : '+' + fmt(REWARDS.finish) + ' GOLD', true);
+  if (tale(run)) { bumpStat('town'); home3(run, save.stats.town); bigFlash('HOME AT LAST!', `${Math.min(FOUND.length, course().length)} neighbors came back with you. In town: ${say3(save.stats.town).got}`, '+' + fmt(REWARDS.finish) + ' GOLD', 'home'); } else bigFlash('WINNER!', `You conquered all ${course().length} stages`, run.fish ? `🎣 ${run.fish.n} fish caught` : '+' + fmt(REWARDS.finish) + ' GOLD', true);
   setControlsActive(false); hideActives(); hideBuffs();
   for (let i = 0; i < 4; i++) setTimeout(() => { if (run && run.won) sfx.achievement(); }, 1200 + i * 2000);
 }
@@ -1117,7 +1119,7 @@ function endRun(why, win = false) {
   // River+ and Treasure Nose boost only the coins you picked up (they add together); the finish, treasure and boss bonuses are flat
   const pickedBoost = (mods.gold - 1) + (fe.lootMul - 1), boosted = Math.round(run.picked * (1 + pickedBoost));
   const total = boosted + wheelBonus + treasure + finish + fe.gold;
-  const side = !!(run.opts?.region || run.opts?.event || run.opts?.three); // (a voyage or an event: its river isn't like everyone else's, so no leaderboards, ghosts or River+ stars)
+  const side = !!(run.opts?.region || run.opts?.event); // (a voyage or an event: its river isn't like everyone else's, so no leaderboards, ghosts or River+ stars)
   const ghostNew = run.buildMode || fishing || side ? false : funSaveGhost(run, dist, run.design); // (no ghost for Build-as-You-Go: the boat changes all run)
   const daily = F?.daily ? { better: dailyDone(dist), best: dailyBest(), spin: win && earnSpin('finish') } : null; // 🎡 a wheel spin for reaching the end (once a day)
   const hadOpen = PACKS.filter(packOpen), plusOpened = win && F && !side ? plusWin(mods.L) : false;
@@ -1141,9 +1143,9 @@ function endRun(why, win = false) {
   const line = (a, b) => `<div class="line"><span>${a}</span><b${String(b).replace(/&\w+;/g, '-').length <= 24 ? ' class="s"' : ''}>${b}</b></div>`; // (s: a short amount, always kept on one line)
   setTimeout(() => {
     stopNarrator();
-    openModal(`<h2>${win ? run.opts?.three ? '🏠 Home at last!' : 'Treasure found!' : run.endless ? `Endless River: stage ${si + 1}` : 'Run over'}</h2><p class="why">${why}</p>
+    openModal(`<h2>${win ? tale(run) ? '🏠 Home at last!' : 'Treasure found!' : run.endless ? `Endless River: stage ${si + 1}` : 'Run over'}</h2><p class="why">${why}</p>
       ${run.newThemes.length ? `<div class="hardopen"><b>New stage${run.newThemes.length > 1 ? 's' : ''} found:</b> ${run.newThemes.map(t => THEMES[t].name).join(', ')}. The System AI has added ${run.newThemes.length > 1 ? 'them' : 'it'} to its list of ways to sink you.</div>` : ''}
-      <div class="sys"><b>System AI:</b> ${win && run.opts?.three ? 'You brought every one of them home. I\'m genuinely surprised. I had money on the rocks.' : wrap.line}</div>
+      <div class="sys"><b>System AI:</b> ${win && tale(run) ? 'You brought every one of them home. I\'m genuinely surprised. I had money on the rocks.' : wrap.line}</div>
       ${wrap.earned.length ? `<div class="achl">${wrap.earned.map(a => `<div><b>Achievement: ${a.title}</b> <span>${a.desc} +${a.gold || 0} gold</span></div>`).join('')}</div>` : ''}
       ${snapsHtml()}
       ${line('Distance', fmt(dist) + ' m' + (dist > prevBest ? ' (new best!)' : ''))}
@@ -1152,7 +1154,7 @@ function endRun(why, win = false) {
       ${taperCut > 0 ? line('Endless River: gold past stage 10 pays less (70% / 50% / 35%)', '&minus;' + fmt(taperCut) + ' (already taken off)') : ''}
       ${run.treasureGold ? line('Treasure stage', '+' + fmt(run.treasureGold) + ' gold') : ''}
       ${wheelBonus ? line('No-steering bonus (+' + Math.round(REWARDS.noWheelCoins * 100) + '%)', '+' + fmt(wheelBonus)) : ''}
-      ${treasure ? line(run.opts?.three ? (firstTreasure ? 'A thank-you from the town (first time!)' : 'A thank-you from the town') : firstTreasure ? 'Treasure (first time!)' : 'Treasure', '+' + fmt(treasure)) : ''}
+      ${treasure ? line(tale(run) ? (firstTreasure ? 'A thank-you from the town (first time!)' : 'A thank-you from the town') : firstTreasure ? 'Treasure (first time!)' : 'Treasure', '+' + fmt(treasure)) : ''}
       ${finish ? line(`Finished all ${course().length} stages`, '+' + fmt(finish)) : ''}
       ${fishing ? '' : fe.lines.map(([a, b]) => line(a, b)).join('')}
       ${pickedBoost > 0 ? line([mods.L ? 'River+' + mods.L : '', fe.lootMul > 1 ? 'Treasure Nose' : ''].filter(Boolean).join(' + ') + ' (+' + Math.round(pickedBoost * 100) + '% on coins picked up)', '+' + fmt(boosted - run.picked)) : ''}
