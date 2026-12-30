@@ -1,6 +1,5 @@
 // The Daily tab (was Max Fun): login streak, daily quests, the Reward Wheel, cosmetics and the collection book.
 // The Launch tab: every way to set sail (the river at Normal or River+1-5, the Daily River, the Endless River, Build-as-You-Go).
-import { TEST } from '../diner.js';
 import { load3 } from '../game/run3d.js';
 import { savedRun, resumeRun, clearRunSave } from '../game/engine.js';
 import { bagHTML, wireBag, bagLine } from '../ui/bag.js';
@@ -165,7 +164,7 @@ export function renderLaunch() {
     ${more ? `<div class="ways">${rest.map(k => `<button class="tb way${way === k ? ' on' : ''}" data-way="${k}"><i>${WAYS[k][1]}</i><span><b>${WAYS[k][2]}</b><small>${WAYS[k][3]}</small></span></button>`).join('')}</div>` : ''}</div>` : '';
   const tagged = special ? WAYS[special][4].replace('<div class="fcard ', '<div class="fcard special ') : '';
   load3(); // (get the 3D river ready while you look around)
-  $('launchbox').innerHTML = `<div class="fgrid">${resume}${river(consc)}${tagged}</div>${TEST ? '<button class="minibtn" id="miniBtn"><i>🎪</i><span><b>Mini Games</b>24 quick games in 3D, with your own boat</span></button>' : ''}${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
+  $('launchbox').innerHTML = `<div class="fgrid">${resume}${river(consc)}${tagged}</div>${moreBox}${more && way ? `<div class="fgrid onew">${WAYS[way][4]}</div>` : ''}`;
   if ($('moreBtn')) $('moreBtn').onclick = () => { more = !more; way = ''; renderLaunch(); if (more) document.querySelector('.morec')?.scrollIntoView({ block: 'nearest' }); };
   for (const b of $('launchbox').querySelectorAll('[data-way]')) b.onclick = () => { way = way === b.dataset.way ? '' : b.dataset.way; renderLaunch(); document.querySelector(way ? '.onew' : '.morec')?.scrollIntoView({ block: 'nearest' }); };
   const go = (id, f) => { if ($(id)) $(id).onclick = f; }; // (only the cards that are showing)
@@ -308,4 +307,4 @@ export function showStreak(r) {
   $('mOk').onclick = closeModal;
   updateTopBar();
 }
-if (typeof document !== 'undefined') document.addEventListener('click', async e => { if (e.target.closest?.('#miniBtn')) (await import('../mini/menu.js')).openMini(); }); // 🎪 (test copy)
+
