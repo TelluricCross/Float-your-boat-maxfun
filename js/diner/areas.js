@@ -79,7 +79,7 @@ const fjord = {
   }),
 };
 
-// 👻 a lantern that burns down, ghosts that only show in its light, and locked cabins (lantern.js). The last water, and the longest
+// 👻 a lantern that burns down, ghosts that only show in its light, and locked cabins (lantern.js)
 const ghost = {
   n: 'Ghost Ship Graveyard', about: 'Bring a light. They are shy.', plus: 5, after: 'fjord', crates: [5], price: { 5: 500 }, special: 'polly', sea: 'ghost', wear: 'coat', lantern: true, eats: 120, ride: 'whale',
   zones: DEEP(['The Moonlit Wrecks', 'The Fog Bank', "Dead Man's Drop", "The Crew's Quarters", 'The Last Port']),
@@ -128,10 +128,62 @@ const ghost = {
   }),
 };
 
-export const AREAS = { home, fjord, ghost };
+// 🌋 a sea that cooks you: heat that builds up, cold springs, hot bubbles to ride and lava rushes (heat.js). Longer still
+const volcano = {
+  n: 'Volcano Vents', about: 'You heat up down there. Bring snacks.', plus: 7, after: 'ghost', crates: [5], price: { 5: 500 }, special: 'nacho', sea: 'volcano', wear: 'lava', hot: true, eats: 120, ride: 'blaze',
+  zones: DEEP(['The Hot Tub', 'Steamy Slope', 'Pepper Reef', 'The Forge', 'Heart of the Volcano']),
+  chests: ['Toasted Chest', 'Smoking Chest', 'Pepper Chest', "Blacksmith's Chest", 'Obsidian Chest'],
+  packFish: { 5: { popc: 10, grill: 8, pepp: 6 } }, legend: { shiny: 1, kett: 4, embr: 6 },
+  say: { suit: 'suit', gate: 'Way too hot down there for this suit!', sub: 'Your fins would melt down there.', subSign: 'Sea horse', suitSign: 'Fireproof suit', open: 'The Heart of the Volcano is open. Blaze waits at the bottom of the Forge.', ride: 'Giddy up!' },
+  fish: {
+    nacho: { n: 'Nacho Average Fish', pay: 42, z: 0, top: 4, low: 16, r: .5, c: '#ffc04a', many: 12, as: 'zip', kg: .7, say: 'Best served in groups. Gets jealous of dip.' },
+    popc: { n: 'Popcorn Shrimp', pay: 32, z: 0, top: 5, low: 17, r: .48, c: '#fff2c8', many: 14, kg: .2, say: 'Pops when startled. Sits in the back at the movies.' },
+    mstick: { n: 'Matchstick Eel', pay: 480, z: 0, top: 6, low: 16, r: .58, c: '#ff6a5a', rare: 1, glow: '#ffa03a', kg: 1.1, say: 'Works once. Has been saving it for a special day.' },
+    grill: { n: 'Grilled Grouper', pay: 92, z: 1, top: 20, low: 36, r: .56, c: '#e8a05a', many: 12, kg: 5, say: 'Already cooked. Fine about it. Prefers lemon.' },
+    smack: { n: "S'mackerel", pay: 110, z: 1, top: 21, low: 36, r: .52, c: '#fff6ea', many: 10, as: 'gold', kg: 1, say: 'Lost without two crackers and some chocolate.' },
+    salmo: { n: 'Salmonder', pay: 1250, z: 1, top: 22, low: 36, r: .64, c: '#ff7a3a', rare: 1, glow: '#ff9a4a', kg: 12, say: 'Swims up the lava every year to visit its mother.' },
+    lavaj: { n: 'Lava Lamp Jelly', pay: 240, z: 2, top: 40, low: 57, r: .58, c: '#ff6a5a', many: 11, as: 'blob', glow: '#ff9a5a', kg: .8, say: 'Went out of style in 1974. Came back twice.' },
+    pepp: { n: 'Hot Pepper Puffer', pay: 290, z: 2, top: 41, low: 57, r: .58, c: '#ff5a3a', many: 9, as: 'king', kg: 2, say: 'Do not touch your eyes after meeting this one.' },
+    dragf: { n: 'Dragon Fruit Fish', pay: 3100, z: 2, top: 42, low: 56, r: .7, c: '#ff5ab0', rare: 1, glow: '#ff8ad0', kg: 4, say: 'Half dragon, half fruit. The fruit half does the talking.' },
+    kett: { n: 'Kettle of Fish', pay: 600, z: 3, top: 62, low: 83, r: .62, c: '#ffb87a', many: 9, as: 'tea', kg: 7, say: 'A fine one. Or a different one. Hard to say.' },
+    embr: { n: 'Ember Ray', pay: 750, z: 3, top: 63, low: 82, r: .64, c: '#ff9a3a', many: 9, as: 'ray', glow: '#ff8a3a', kg: 15, say: 'Do not use as a blanket. We have all tried it.' },
+    smith: { n: 'Blacksmith Hammerhead', pay: 8300, z: 3, top: 64, low: 82, r: .8, c: '#98a2b4', rare: 1, kg: 480, say: 'Makes horseshoes. Nobody down here has asked for one.' },
+    coal: { n: 'Coal-acanth', pay: 1450, z: 4, top: 89, low: 115, r: .68, c: '#ff8a3a', many: 8, as: 'king', glow: '#ff7a2a', kg: 90, say: 'Four hundred million years old. Still on the naughty list.' },
+    geode: { n: 'Geode Fish', pay: 1760, z: 4, top: 90, low: 116, r: .62, c: '#d88aff', many: 8, glow: '#c87aff', kg: 33, say: 'Rough on the outside. Cries at weddings.' },
+    meteo: { n: 'Meteor Minnow', pay: 20500, z: 4, top: 95, low: 116, r: .76, c: '#ffb04a', rare: 1, glow: '#ffa03a', kg: 700, say: 'Fell from space sixty million years ago. Says sorry a lot.' },
+    salsa: { n: 'Salsa Dancer', pay: 2100, z: 0, top: 6, low: 16, r: .78, c: '#ff5a4a', rare: 2, glow: '#ff8a6a', kg: 9, say: 'Medium spicy. Steps on your fins, but beautifully.' },
+    phoen: { n: 'Phoenix Perch', pay: 17000, z: 2, top: 42, low: 57, r: .92, c: '#ff8a2a', rare: 2, glow: '#ffb03a', kg: 24, say: 'Has died nine times. Keeps the receipts.' },
+    obsid: { n: 'The Obsidian Knight', pay: 98000, z: 4, top: 92, low: 116, r: .95, c: '#8a6ac8', rare: 2, glow: '#b88aff', kg: 660, say: 'Guards the volcano. The volcano has never thanked him.' },
+    sunfi: { n: 'The Sunfish', pay: 170000, z: 3, top: 64, low: 82, r: 1.05, c: '#ffd23a', rare: 3, glow: '#ffe06a', kg: 9900, say: 'The real one. The one in the sky is a copy.' },
+  },
+  bigs: [
+    { id: 'tiki', trick: 'geyser', n: 'Driftwood Tom', z: 0, x: 11, y: 13.5, r: 1.8, hp: 3, hurt: 4, pay: 1600, pearls: 25, kg: 340, c: '#d8904e', tip: 'Geysers from below! Get off the yellow lines.', say: 'Will be your host this evening, whether you like it or not.' },
+    { id: 'salam', trick: 'fire', n: 'Salamandy', z: 1, x: 22, y: 30, r: 1.8, hp: 3, hurt: 5, pay: 5700, pearls: 45, kg: 280, c: '#ff8a3a', tip: 'Her fireballs follow you! Lead them away, or dash through them.', say: 'Came in like a fireball. Stayed for the snacks.' },
+    { id: 'baron', trick: 'boil', n: 'Baron von Boil', z: 2, x: 10, y: 51, r: 1.9, hp: 4, hurt: 5, pay: 19500, pearls: 70, kg: 2100, c: '#d8743a', tip: 'Steam bombs! Get out of the circles before they pop.', say: 'Under a lot of pressure at work.' },
+    { id: 'magma', trick: 'lava', n: 'Madame Magma', z: 3, x: 22, y: 75, r: 1.9, hp: 4, hurt: 6, pay: 52000, pearls: 95, kg: 900, c: '#ff6a2a', tip: 'Two lava beams! Swim along between them, or dash through.', say: 'Hits a note so high that mountains open.' },
+    { id: 'krak', trick: 'krak', n: 'Old Mount Grumble', z: 4, x: 12, y: 106, r: 2.5, hp: 4, hurt: 6, pay: 156000, pearls: 150, kg: 2000000, c: '#8a6a64', tip: 'He charges, and it rains lava! Keep moving.', say: 'People built a village on him once. He did not like to mention it.' },
+  ],
+  pages: 24, prizes: [[7, 20], [14, 50], [20, 150], [24, 200]],
+  gear: lines({
+    suit: { n: 'Fireproof Suit', cost: [9000, 68000, 310000], does: ['Cool enough for Steamy Slope, 18 to 38 m', 'Cool enough for Pepper Reef, 38 to 60 m. Has a headlamp', 'Cool enough for The Forge, 60 to 86 m'], full: 'You could nap in a toaster' },
+    sub: { n: 'Blaze', cost: [780000, 1700000, 2700000], does: ['Carries you to the Heart of the Volcano, 86 to 120 m. You never get hot on his back', 'You need half as much air on his back', 'He helps you catch fish from further away'], full: 'Best horse in the sea', needs: 'Buy the best Fireproof Suit first' },
+    cool: { n: 'Ice Vest', cost: [1500, 23000, 155000, 700000], v: [24, 31, 41, 55, 76], does: v => `It takes ${v} seconds to overheat`, full: 'Cooler than you have ever been' },
+    air: { n: 'Thermos Tank', cost: [560, 8300, 58000, 330000], v: [22, 30, 40, 53, 70], does: v => `${v} seconds of air`, full: 'Keeps air cold for twelve hours' },
+    rope: { n: 'Kebab Skewer', cost: [450, 6900, 50000, 290000], v: [4, 6, 8, 10, 13], does: v => `Holds ${v} fish`, full: 'Holds 13 fish' },
+    fins: { n: 'Hot Sauce Fins', cost: [1500, 29000, 230000], v: [5.6, 6.5, 7.5, 8.6], does: ['Swim faster', 'Swim even faster', 'Swim like your feet are on fire'], full: 'Your feet are on fire' },
+    wire: { n: 'Forged String', cost: [4600, 58000, 430000], v: [0, 1, 2, 4], does: ['First bite each dive breaks a tooth instead', 'Stops 2 bites each dive', 'Stops 4 bites each dive'], full: 'Stops 4 bites each dive' },
+  }),
+  diner: lines({
+    stove: { n: 'Lava Grill', cost: [2700, 35000, 195000, 780000], v: [1, 1.2, 1.4, 1.6, 1.8], does: v => `All fish sell for ${pct(v)}% more`, full: 'Fish sell for 80% more' },
+    table: { n: 'More Moorings', cost: [1900, 58000], v: [3, 4, 5], does: v => `Room for ${v} orders at once`, full: 'Every rope is taken' },
+    sign: { n: 'Flaming Sign', cost: [6000, 82000, 580000], v: [2, 2.5, 3, 3.5], does: v => `Today's special pays ${v} times as much`, full: 'The fire department has questions' },
+  }),
+};
+
+export const AREAS = { home, fjord, ghost, volcano };
 // on the map, but not built yet
 export const SOON = [];
 // how much of a water is done: every level of its gear and diner, and each Big One landed once. s: what the save has for it
 export const progress = (a, s) => { const L = { ...a.gear, ...a.diner }, got = Object.keys(L).reduce((n, k) => n + Math.min(L[k].cost.length, s?.gear?.[k] || 0), 0); return { gear: got, all: Object.values(L).reduce((n, q) => n + q.cost.length, 0), bigs: a.bigs.filter(b => s?.bigs?.[b.id]?.n > 0).length }; };
 export const finished = (a, s) => { const p = progress(a, s); return p.gear >= p.all && p.bigs >= a.bigs.length; };
-export const EVERY = { ...home.fish, ...fjord.fish, ...ghost.fish }; // every fish there is, for drawing them anywhere
+export const EVERY = { ...home.fish, ...fjord.fish, ...ghost.fish, ...volcano.fish }; // every fish there is, for drawing them anywhere

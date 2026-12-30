@@ -24,6 +24,12 @@ export const CORALS = {
   veil: { n: 'Ghost Veil Coral', art: 'fan', c: '#c8ffe4', z: 2, h: 12, pay: 50, eats: 'barr', area: 'ghost' },
   wisp: { n: 'Will-o\'-Wisp Coral', art: 'shroom', c: '#7affb0', z: 3, h: 18, pay: 110, eats: 'pegl', area: 'ghost' },
   soulc: { n: 'Soul Crystal', art: 'crystal', c: '#b08aff', z: 4, h: 24, pay: 200, eats: 'skull', area: 'ghost' },
+  // the Volcano Vents'
+  chili: { n: 'Chili Coral', art: 'branch', c: '#ff5a3a', z: 0, h: 4, pay: 18, eats: 'nacho', area: 'volcano' },
+  match: { n: 'Match Coral', art: 'tube', c: '#ffb03a', z: 1, h: 8, pay: 45, eats: 'grill', area: 'volcano' },
+  flamec: { n: 'Flame Fan', art: 'fan', c: '#ff8ac0', z: 2, h: 12, pay: 115, eats: 'pepp', area: 'volcano' },
+  toad: { n: 'Hot Tub Toadstool', art: 'shroom', c: '#ffd23a', z: 3, h: 18, pay: 250, eats: 'kett', area: 'volcano' },
+  fireop: { n: 'Fire Opal Coral', art: 'crystal', c: '#ff7a2a', z: 4, h: 24, pay: 460, eats: 'coal', area: 'volcano' },
   icicle: { n: 'Icicle Coral', art: 'crystal', c: '#9ad8ff', z: 4, h: 24, pay: 120, eats: 'flake', area: 'fjord' },
 };
 export const coralsOf = area => Object.keys(CORALS).filter(k => (CORALS[k].area || 'home') === area);
