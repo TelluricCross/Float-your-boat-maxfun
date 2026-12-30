@@ -1,7 +1,8 @@
 // 📖 Every fish in the Deep Sea Diner, and the Big Ones: what they are, where they live and what the book says about them.
 // The drawings are in art.js (the first 8 fish) and creatures.js (everything since).
 // z: the depth it lives at (game.js ZONES). top, low: metres. r: size. many: how many swim around. kg: a usual weight
-// rare: only one, and only now and then. sea: only there with that background on (looks.js SEAS). Neither is ever asked for in an order
+// rare: only one, and only now and then (1 rare, 2 legendary, 3 mythic: legends.js). sea: only there with that background on (looks.js SEAS). Neither is ever asked for in an order
+import { LEGENDS } from './legends.js';
 export const FISH = {
   nib: { n: 'Nibbler', pay: 4, z: 0, top: 4, low: 16, r: .42, c: '#ffd23f', c2: '#f08a24', many: 18, kg: .4, say: 'Eats anything. Including the menu.' },
   puff: { n: 'Puffer', pay: 7, z: 0, top: 9, low: 17, r: .5, c: '#ff8f4a', c2: '#fff0d0', many: 8, kg: .9, say: 'Full of hot air. And spikes.' },
@@ -27,6 +28,7 @@ export const FISH = {
   moon: { n: 'Moonfish', pay: 130, z: 1, top: 20, low: 35, r: .62, c: '#fff0b0', sea: 'moon', many: 2, kg: 14, say: 'Only comes out at night. Here it is always night.' },
   peng: { n: 'Penguin Fish', pay: 160, z: 1, top: 20, low: 35, r: .56, c: '#2a3450', sea: 'ice', many: 2, kg: 5, say: 'Dressed for dinner. Did not expect to BE dinner.' },
   magma: { n: 'Magma Molly', pay: 320, z: 2, top: 41, low: 57, r: .6, c: '#ff6a2a', sea: 'lava', many: 2, kg: 9, say: 'Arrives pre-cooked.' },
+  ...LEGENDS.home,
   pixel: { n: 'Pixel Piranha', pay: 420, z: 2, top: 41, low: 57, r: .56, c: '#3affe8', sea: 'neon', many: 2, kg: .8, say: 'Runs at 8 bits. Bites at 16.' },
 };
 // The Big Ones: one asleep at every depth, back again the day after you catch it. hp: dashes it takes. hurt: air it costs you
@@ -40,8 +42,8 @@ export const BIGS = [
   { id: 'old', n: 'Old Midnight', z: 4, x: 21, y: 110, r: 2.6, hp: 4, hurt: 9, pay: 16000, pearls: 75, kg: 4200, c: '#8a9aff', tip: 'Three charges in the dark. Watch his eyes!', say: 'Older than the sea. Remembers when it was all fields down here.' },
 ];
 // ⭐ stars: how many to catch for each (rare and background fish need fewer), and how heavy the one for the third star must be
-export const STARS = ['Bronze', 'Silver', 'Gold'], STAR_PEARLS = [1, 3, 6], WHOPPER = 1.8, starNeeds = f => (f.rare ? [2, 6, 15] : f.sea ? [3, 12, 40] : [10, 50, 150]);
+export const STARS = ['Bronze', 'Silver', 'Gold'], STAR_PEARLS = [1, 3, 6], WHOPPER = 1.8, starNeeds = f => (f.rare > 2 ? [1, 2, 4] : f.rare > 1 ? [1, 3, 6] : f.rare ? [2, 6, 15] : f.sea ? [3, 12, 40] : [10, 50, 150]);
 // 🏆 the Big Ones come back tougher, five times. What each catch pays, next to the first one
 export const TIERS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'], RANK_PAY = [1, 1.2, 1.4, 1.7, 2.2], RANK_PEARLS = [1, .2, .3, .4, .8];
 export const PAGES = Object.keys(FISH).length + BIGS.length; // pages in the book
-export const BOOK_PRIZES = [[10, 10], [20, 25], [PAGES, 75]]; // [pages found, pearls]
+export const BOOK_PRIZES = [[10, 10], [20, 25], [30, 75], [PAGES, 100]]; // [pages found, pearls]
