@@ -1,6 +1,15 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '14.0', date: 'Dec 29, 2026', notes: [
+    '🧊 Every river is in 3D now! The main river, Daily River, weekly event, World map and Endless River all put you behind the wheel of a real ship.',
+    '🧱 Build-as-You-Go in 3D: start as a captain on a lone core, sail into the glowing blocks, and watch a ship grow around you.',
+    '🗺️ More than 660 stages to discover in 3D: busy city streets, castles, reefs, toy rooms, outer space and plenty of stranger places.',
+    '👑 All 12 bosses are here in 3D, from the Pumpkin King to the Silk Queen. Any of them could be waiting in stages 5 and 10.',
+    '🦹 Look out for supervillains with something to say, closing gates, laser fences, giant robots, and portals that throw you further down the river.',
+    '🏠 Every river with an ending now brings your neighbors home, and the harbor town grows each time.',
+    '✨ Simpler Launch tab: one river card, with everything else under More ways to sail.',
+  ] },
   { v: '13.1', date: 'Dec 29, 2026', notes: [
     '📱 Playing on an iPhone? Settings has a new Install on iPhone button with the steps to put the game on your Home Screen, full screen and offline, and to bring your progress along.',
     '🔧 Fixed: the full screen tip on iPhones pointed to a Safari button that has moved.',
