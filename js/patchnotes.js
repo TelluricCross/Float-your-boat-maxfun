@@ -1,6 +1,10 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '15.3', date: 'Dec 30, 2026', notes: [
+    '🌟 A new legendary fish in the Home Waters of the Deep Sea Diner. It is definitely a fish.',
+    '🔧 Fixed: the text in the fish book no longer gets cut off on small phones.',
+  ] },
   { v: '15.2', date: 'Dec 30, 2026', notes: [
     '🐠 More room in your aquarium: buy new fish spots with pearls, up to 10. Bigger tanks now bring room for decorations and more hearts.',
     '✋ Selling a fish to make room for a new catch asks you first.',

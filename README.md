@@ -388,3 +388,4 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 15.0, the fourth water: `volcano` in areas.js. js/diner/heat.js has its heat meter, cold springs, hot bubbles and lava rushes (embers share `save.cab`), js/diner/volcano.js its paintings, big.js five more tricks (geyser, fire, boil, lava, krak).
 - 15.1: fish in the aquarium can be sold (tank.js `sellFish`; game.js `worth` has the price, 5% more a level).
 - 15.2: spots for fish cost pearls (tankbook.js `SPOT_PEARLS`, `save.tank.room`); a bigger tank brings decorations and hearts.
+- 15.3: a fourth legendary fish at home (`gnome` in legends.js). After a while without a touch (game.js `quiet`) it takes a break: legends.js `reading`, tank.js `BORED`. Do not tell the players.
