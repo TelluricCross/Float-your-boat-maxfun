@@ -1,6 +1,10 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '13.1', date: 'Dec 29, 2026', notes: [
+    '📱 Playing on an iPhone? Settings has a new Install on iPhone button with the steps to put the game on your Home Screen, full screen and offline, and to bring your progress along.',
+    '🔧 Fixed: the full screen tip on iPhones pointed to a Safari button that has moved.',
+  ] },
   { v: '13.0', date: 'Dec 29, 2026', notes: [
     '🧊 Sail in 3D! The Launch tab has a new 3D run. You steer from behind your boat, through 10 stages picked from 110 maps.',
     '⛵ Your boat is a real ship in 3D: a bow, sails, railings and lanterns that fit whatever you built. Lose the blocks under a mast and it topples into the water.',

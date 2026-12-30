@@ -8,6 +8,7 @@ import { renderDiner, initDiner } from './screens/diner.js';
 import { renderSynth, initSynth } from './screens/synth.js';
 import { showPatchNotes } from './patchnotes.js';
 import { showBackup } from './ui/backup.js';
+import { showInstall, isIOS, installed } from './ui/install.js';
 import { applyHudLayout } from './ui/hudlayout.js';
 applyHudLayout('a'); // 🧭 the run screen keeps its right side clear (8.2)
 import { initShell, registerScreen, showScreen, openModal, closeModal, currentScreen, updateTopBar, showTabs } from './ui/shell.js';
@@ -60,6 +61,8 @@ $('photosBtn').onclick = () => { $('sndpanel').hidden = true; showScreen('photos
 $('nameAgain').onclick = () => { $('sndpanel').hidden = true; showScreen('ranks'); setTimeout(() => document.getElementById('lbRename')?.click(), 50); };
 $('tutAgain').onclick = () => { $('sndpanel').hidden = true; startTutorial(); };
 $('patchBtn').onclick = () => { $('sndpanel').hidden = true; showPatchNotes(); };
+$('installBtn').hidden = isIOS && installed; // (already running from the Home Screen icon)
+$('installBtn').onclick = () => { $('sndpanel').hidden = true; showInstall(); };
 $('backupBtn').onclick = () => { $('sndpanel').hidden = true; showBackup(); };
 const newbie = isNewPlayer(); // a brand-new player goes straight into the tutorial; the daily reward and the name question wait until they're back from their first run
 if (!newbie && isOpen('log')) askName(); // no leaderboard name yet: ask for one (new games: once the Captain's Log opens)
@@ -82,15 +85,15 @@ function goFull() {
 function leaveFull() { /* (fullscreen now stays on in the menus too) */ }
 // iPhone: Safari can't go fullscreen (Apple only allows it for videos), so show how to add the game to the Home Screen,
 // which opens it fullscreen with no browser bars. Shown in iPhone Safari until the player taps "Got it".
-const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const canFull = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen); // iPads can, iPhones can't
 document.addEventListener('gesturestart', e => e.preventDefault()); // no pinch zoom on iPhone (it ignores user-scalable)
 if (isIOS && !standalone && !canFull) {
   let seen = false; try { seen = localStorage.getItem('fyb-max-fun-iostip-v1') === '1'; } catch {}
   if (!seen) setTimeout(() => {
     const tip = document.createElement('div'); tip.className = 'iostip';
-    tip.innerHTML = '<span>📱 <b>Full screen on iPhone:</b> tap the Share button <b>⬆</b> in Safari, then <b>Add to Home Screen</b>. Open the game from its new icon.</span><button>Got it</button>';
-    tip.querySelector('button').onclick = () => { try { localStorage.setItem('fyb-max-fun-iostip-v1', '1'); } catch {} tip.remove(); };
+    tip.innerHTML = '<span>📱 <b>Want it full screen?</b> Install the game on your Home Screen. It\'s in Settings any time.</span><button data-how>Show me how</button><button data-ok>Got it</button>';
+    const done = () => { try { localStorage.setItem('fyb-max-fun-iostip-v1', '1'); } catch {} tip.remove(); };
+    tip.querySelector('[data-ok]').onclick = done; tip.querySelector('[data-how]').onclick = showInstall;
     document.body.appendChild(tip);
   }, 1500);
 }
