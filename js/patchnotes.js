@@ -1,6 +1,10 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '15.2', date: 'Dec 30, 2026', notes: [
+    '🐠 More room in your aquarium: buy new fish spots with pearls, up to 10. Bigger tanks now bring room for decorations and more hearts.',
+    '✋ Selling a fish to make room for a new catch asks you first.',
+  ] },
   { v: '15.1', date: 'Dec 30, 2026', notes: [
     '💰 Sell fish from your aquarium: tap a fish, then tap Sell. The more levels it has grown, the more it\'s worth.',
     '🐠 Tank full? Sell one of your fish to make room for a new catch.',
