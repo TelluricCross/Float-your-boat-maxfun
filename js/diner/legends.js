@@ -29,6 +29,19 @@ export function makeLegends(H, K) {
   // a long ribbon that waves behind: from (x, y), n joints of length l, width w thinning out
   const ribbon = (g, cs, x, y, n, l, w, t, amp, ph = 0, droop = 0) => { const at = i => [x - i * l, y + sin(t * 3 - i * .55 + ph) * amp * (i / n) + droop * (i / n) ** 1.5]; cs.forEach(([c, k, o = 0]) => { const up = [], dn = []; for (let i = 0; i <= n; i++) { const [a, b] = at(i), q = w * k * (1 - (i / n) ** 1.6) * (.7 + .3 * sin(i * 1.1 + ph)); up.push(`${a} ${b - q + o}`); dn.unshift(`${a} ${b + q + o}`); } path(g, c, `M${up.join('L')}L${dn.join('L')}Z`); }); };
   const gem = (g, c, x, y, r) => { path(g, '#7a4a0c', `M${x} ${y - r * 1.35}L${x + r * 1.15} ${y}L${x} ${y + r * 1.35}L${x - r * 1.15} ${y}Z`); path(g, c, `M${x} ${y - r}L${x + r * .85} ${y}L${x} ${y + r}L${x - r * .85} ${y}Z`); path(g, 'rgba(255,255,255,.7)', `M${x} ${y - r}L${x - r * .85} ${y}L${x - r * .1} ${y - r * .1}Z`); };
+  // what a completely normal fish does when nobody is looking
+  function reading(g, px, t, k) {
+    const cover = () => stamp(g, bake('gno-k', [-.72, -.42, .72, .42], px, g => { path(g, '#fffaf0', 'M0 -.27Q-.3 -.4 -.6 -.32L-.6 .24Q-.3 .16 0 .28Q.3 .16 .6 .24L.6 -.32Q.3 -.4 0 -.27Z'); path(g, grad(g, -.3, .36, '#3a9a5a', '#1f6a3c'), 'M0 -.22Q-.32 -.34 -.66 -.26L-.66 .32Q-.32 .24 0 .36Q.32 .24 .66 .32L.66 -.26Q.32 -.34 0 -.22Z'); line(g, '#14502c', .06, 'M0 -.2L0 .34'); g.fillStyle = '#ffe9a0'; g.textAlign = 'center'; for (const [s, y, z] of [['HOW TO', -.09, .15], ['BE A', .05, .13], ['FISH', .21, .18]]) { g.font = `${z}px "Lilita One", sans-serif`; g.fillText(s, .33, y); } path(g, '#ffe9a0', 'M-.18 0C-.26 -.12 -.42 -.12 -.48 -.02L-.58 -.1L-.56 .1L-.48 .04C-.42 .14 -.26 .12 -.18 0Z'); blob(g, '#1f6a3c', -.26, -.02, .02); }, { shade: .15 }));
+    if (k > 1) return cover(); const look = sin(t * 1.5) * .045, nod = sin(t * .8) * .02, turn = (t * .22) % 1; glow(g, 0, -.2, 1.9, '#ffe08a', .35);
+    line(g, '#e8dcc0', .03, 'M-.4 .6Q-.8 .86 -1.06 .7'); g.save(); g.translate(-1.02, .68); g.rotate(-.12); stamp(g, bake('gno-t', [-.75, -.5, .15, .5], px, g => { path(g, '#ff9a3a', 'M.06 0L-.2 -.16L-.62 -.44L-.5 0L-.62 .44L-.2 .16Z'); for (const y of [-.2, 0, .2]) line(g, '#c8641a', .035, `M-.12 ${y * .3}L-.5 ${y}`); g.fillStyle = '#fff6d8'; g.save(); g.rotate(.5); g.fillRect(-.14, -.05, .24, .1); g.restore(); }), 0, 0, 1, .7); g.restore();
+    stamp(g, bake('gno-s', [-.85, -.2, .85, 1], px, g => { path(g, '#ff9a3a', 'M-.44 .1L-.8 -.12L-.66 .16L-.78 .4L-.42 .36Z'); path(g, grad(g, -.1, .9, '#5a8ad0', '#3f6fb0', '#2a4a7a'), 'M-.4 -.1C-.6 .2 -.66 .6 -.5 .84L.5 .84C.66 .6 .6 .2 .4 -.1Z'); for (const e of [-1, 1]) { path(g, grad(g, .4, .95, '#8a5230', '#4a2a16'), `M${e * .16} .62C${e * .2} .42 ${e * .66} .42 ${e * .72} .66C${e * .74} .9 ${e * .24} .94 ${e * .16} .62Z`); blob(g, '#c89a5a', e * .45, .7, .16, .11); } }));
+    g.save(); g.translate(0, nod); stamp(g, bake('gno-h', [-.85, -1.75, .7, .6], px, g => {
+      for (const e of [-1, 1]) blob(g, '#f0b48a', e * .42, -.42, .1, .12); blob(g, grad(g, -.8, -.1, '#ffdcb4', '#f0b48a'), 0, -.44, .42, .38); path(g, '#dfe6ee', 'M-.46 -.36C-.6 0 -.44 .3 -.3 .5L-.2 .36L0 .58L.2 .36L.3 .5C.44 .3 .6 0 .46 -.36C.3 -.2 -.3 -.2 -.46 -.36Z'); path(g, '#ffffff', 'M-.42 -.34C-.5 0 -.36 .22 -.26 .38L-.16 .26L0 .46L.16 .26L.26 .38C.36 .22 .5 0 .42 -.34C.26 -.2 -.26 -.2 -.42 -.34Z');
+      path(g, grad(g, -1.6, -.6, '#ff5a4a', '#e0382e', '#a81f1c'), 'M-.48 -.66C-.4 -1.1 -.36 -1.4 -.62 -1.66C-.1 -1.6 .36 -1.2 .48 -.66Q0 -.86 -.48 -.66Z'); path(g, '#fff4e0', 'M-.54 -.62Q0 -.9 .54 -.62L.52 -.48Q0 -.74 -.52 -.48Z');
+    }, {}, g => { for (const e of [-1, 1]) { blob(g, '#fff', e * .17, -.46, .14); g.strokeStyle = '#c8901c'; g.lineWidth = .045; g.beginPath(); g.arc(e * .17, -.46, .15, 0, TAU); g.stroke(); } line(g, '#c8901c', .04, 'M-.03 -.48L.03 -.48'); }));
+    for (const e of [-1, 1]) blob(g, '#14202c', e * .17 + look, -.42, .06, .065); blob(g, '#ff9a80', 0, -.3, .12, .11); blob(g, 'rgba(255,255,255,.6)', -.03, -.34, .035, .03); g.restore();
+    g.save(); g.translate(0, .22 + (1 - k) * .5 + nod); g.scale(.4 + k * .6, .4 + k * .6); cover(); if (turn < .2) { const u = turn / .2, x = cos(u * Math.PI) * .56, h = sin(u * Math.PI) * .3; path(g, '#fffdf6', `M0 -.24Q${x * .5} ${-.4 - h} ${x} ${-.3 - h * .8}L${x} ${-.2 - h * .5}Q${x * .5} ${-.26 - h * .5} 0 -.18Z`); } for (const e of [-1, 1]) { blob(g, '#ffd0a4', e * .66, .06, .12, .13); for (let i = 0; i < 3; i++) blob(g, '#f0b48a', e * .59, -.02 + i * .07, .05, .035); } g.restore();
+  }
   const F = {
     loin(g, q, r, t) {
       const px = r * 1.4, B = 'M-1 .04C-.8 -.6 0 -.84 .56 -.6C.98 -.42 1.16 -.1 1.14 .1C1.08 .52 .6 .76 0 .76C-.56 .74 -.9 .46 -1 .04Z'; glow(g, 0, 0, 2.1, '#fff0b0', .35); tailOf(g, 'loi-t', px, -.86, '#fff4e4', '#caa88a', t, 6, 1.05); line(g, '#6a4a34', .07, `M-1.3 0Q-1.6 ${sin(t * 5) * .2} -1.75 ${-.2 + sin(t * 5) * .25}`); blob(g, '#3a2a22', -1.8, -.24 + sin(t * 5) * .25, .13, .1);
@@ -38,8 +51,9 @@ export function makeLegends(H, K) {
         blob(g, '#f4a8a0', 1.02, .14, .24, .19); blob(g, '#9a4a48', .98, .1, .04, .055); blob(g, '#9a4a48', 1.12, .1, .035, .05); line(g, '#a8783a', .1, 'M.28 .72Q.42 .4 .36 .1'); path(g, '#ffc82a', 'M.2 .66C.2 .5 .44 .5 .46 .66L.52 .84L.14 .84Z'); blob(g, '#a86c0c', .33, .86, .06); }, {}, g => { eye(g, .62, -.1, .17); line(g, '#4a3428', .06, 'M.44 -.34L.78 -.28'); });
       g.save(); g.rotate(sin(t * 3) * .03); stamp(g, b); g.restore(); flap(g, '#e8d4bc', -.14, .2, t, 1.1); dust(g, t, ['#ffe27a', '#ffffff']);
     },
-    // a completely normal fish
-    gnome(g, q, r, t) {
+    // a completely normal fish. book: over 0, he's sitting down with one (2: just the book)
+    gnome(g, q, r, t, book = 0) {
+      if (book) return reading(g, r * 1.45, t, book);
       const px = r * 1.45, k = sin(t * 7), s = sin(t * 3.4), b2 = sin(t * 2.6); glow(g, 0, 0, 2.1, '#ffe08a', .4);
       const boot = bake('gno-b', [-.75, -.32, .2, .34], px, g => { line(g, '#3a5a8a', .26, 'M.1 0L-.24 0'); path(g, grad(g, -.24, .24, '#8a5230', '#4a2a16'), 'M-.18 -.19L-.5 -.17C-.64 -.16 -.7 -.02 -.64 .24L-.44 .28C-.4 .18 -.32 .17 -.18 .17Z'); line(g, '#c89a5a', .07, 'M-.18 -.2L-.18 .18'); });
       for (const [y, w] of [[-.06, k], [.2, -k]]) { g.save(); g.translate(-.62, y); g.rotate(w * .34); stamp(g, boot); g.restore(); }
