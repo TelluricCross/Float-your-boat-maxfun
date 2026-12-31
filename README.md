@@ -403,3 +403,4 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 15.8: the 3D aquarium's shapes are closed all the way round (tank3d.js `solid`: only thick where the paint never has a hole), so fish aren't see-through while they turn.
 - 15.7: the aquarium in 3D (js/diner/tank3d.js), turned on with the 3D view button. It puffs every fish and decoration painting up into a shape, so new fish work in it by themselves. Drag to look around; decorations can also be moved forward and back (`z` in the save).
 - 15.9: the Volcano Vents open with 100,000 m in one Build-as-You-Go run (`build` in areas.js, `save.bestBuild`) instead of River+6, which doesn't exist.
+- 16.0: two more aquariums (TANKS in tankbook.js), 50 themes (themes.js, themeart.js, tankgrow.js), fish shows (shows.js), eggs and babies (babies.js), and the daily player count (js/visits.js; needs the `visits` rule from firestore-rules.txt).

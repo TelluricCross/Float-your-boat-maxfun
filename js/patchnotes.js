@@ -1,6 +1,13 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '16.0', date: 'Dec 31, 2026', notes: [
+    '🐠 Two more aquariums: the Pirate Cove and the Moon Pool. Buy them with pearls, then tap 1, 2 or 3 or swipe to switch. Each has its own fish, decorations and nest.',
+    '🖼️ 50 aquarium themes under Decorate. Tap a picture to try one on before you buy. They change the 3D aquarium too.',
+    '🎭 Fish shows: put the right fish together and they perform. There are 33 to find.',
+    '🥚 Two fish of level 3 or higher can lay an egg. It hatches the next day into a baby that looks like both.',
+    '🔒 The game now counts how many people play each day. No names, nothing about you. See the privacy page.',
+  ] },
   { v: '15.9', date: 'Dec 31, 2026', notes: [
     '🔧 Fixed: the Volcano Vents asked for River+6, which doesn\'t exist. Now sail 100,000 m in one Build-as-You-Go run and finish the Ghost Ship Graveyard to open them. Your best run so far counts.',
   ] },
