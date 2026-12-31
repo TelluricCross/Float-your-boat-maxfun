@@ -393,4 +393,6 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 15.5: rare, legendary and mythic fish have one price (game.js `worth`), on the way up and in the aquarium, and don't use up the customers' appetite.
 - 15.6: what the aquarium's visitors leave stays in the jar (`save.tank.jar`, tankbook.js `inJar`) until Collect is tapped, or until you sail to other waters, which collects it (tank.js `empty`). Call `settle()` before anything that changes the tank and `mark()` after.
 - Next version: searchlight beams run from the lamp to their circle on the water (they pointed away from it). works3d.js.
-- On the shelf, not in the game: js/diner/shelf/ has 100 finished legendary and mythic fish, 25 for each water (../kit.js: the painting helpers; shelf.js: `makeShelf`, `unshelve` and how to take one down). Nothing loads the folder and sw.js does not list it. Ask before adding any.
+- Next version: 100 more legendary and mythic fish (js/diner/legendary/: one file for each water has names, depths and paint; index.js gives areas.js the list). New ones come up more often than ones you've caught. The fish book has two more prizes for each water.
+- Next version: the 2D River is back as its own button on the Launch page (`startRun({ flat: true })`), drawn by render.js like on phones without 3D.
+- On the shelf, not in the game: js/diner/shelf/ has 50 more finished legendary and mythic fish, in the same form as js/diner/legendary/. Nothing loads the folder and sw.js does not list it. Ask before adding any.

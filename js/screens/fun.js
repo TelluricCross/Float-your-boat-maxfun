@@ -110,7 +110,7 @@ export function renderLaunch() {
   // the regular river, and the town it brings home
   const wins = save.stats.town || 0, river = bag => `<div class="d3card riverl"><div class="pic" role="img" aria-label="Your ship in Pirate Cove"></div><div class="in"><h2>Bring them home</h2>${meta.plus ? chip : ''}
     <p>A great flood washed your town down the river. Sail ${10 + L} stages, beat the bosses, and bring your neighbors home.${meta.plus ? '' : ' Make it all the way to unlock harder rivers.'}</p>
-    <button class="big" id="playRiver">Sail the river</button><div class="msg" id="plusMsg"></div></div><div class="in wide">${diff}${bag}
+    <button class="big" id="playRiver">Sail the river</button><button class="tb flat2" id="playFlat">🎨 <span><b>Sail the 2D river</b><small>The hand-drawn maps, seen from above</small></span></button><div class="msg" id="plusMsg"></div></div><div class="in wide">${diff}${bag}
     <p class="town">🏠 Your town: ${wins ? `${wins} homecoming${wins === 1 ? '' : 's'}. Every one makes it grow.` : 'just an empty shore. Finish a run to build the first house.'}</p></div></div>`;
   // daily river
   const C = buildCourse(dailyThemes());
@@ -172,6 +172,7 @@ export function renderLaunch() {
   wireBag($('launchbox'), renderLaunch);
   go('goFishTab', () => showScreen('fishing'));
   go('playRiver', () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({}); });
+  go('playFlat', () => { if (!boatOk()) { $('plusMsg').textContent = FIX(); return; } launch({ flat: true }); });
   go('goMap', () => showScreen('map'));
   go('playEvent', () => { if (!boatOk()) { $('eventMsg').textContent = FIX(); return; } launch({ event: E.id }); });
   go('playDaily', () => { if (!boatOk()) { $('dailyMsg').textContent = FIX(); return; } launch({ daily: true, rival }); });

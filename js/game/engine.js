@@ -91,7 +91,7 @@ export function startRun(opts = {}) {
     noWheel: !opts.build && !cons.autopilot && !boat.blocks.some(b => b.t === 'helm' || PARTS[b.t]?.autodrive), // no-steering bonus, decided at launch (Auto Steer counts as steering)
     hadWheel: boat.blocks.some(b => b.t === 'helm'),
     design: save.design.filter(b => set.has(b)).map(b => ({ c: b.c, r: b.r, t: b.t })),
-    buildMode: !!opts.build, opts: { endless: !!opts.endless, daily: !!opts.daily, build: !!opts.build, fishing: !!opts.fishing, region: opts.region || '', event: opts.event || '', three: !opts.fishing }, // (three: drawn in 3D. Only the shelved Fishing River is flat)
+    buildMode: !!opts.build, opts: { endless: !!opts.endless, daily: !!opts.daily, build: !!opts.build, fishing: !!opts.fishing, region: opts.region || '', event: opts.event || '', flat: !!opts.flat, three: !opts.fishing && !opts.flat }, // (three: drawn in 3D. flat: the 2D River, picked on the Launch page. The shelved Fishing River is flat too)
   };
   if (opts.build) buildStart(run);
   if (opts.fishing) fishStart(run); // 🎣 the Fishing River
@@ -162,7 +162,7 @@ export function resumeRun(d, endNow = false) {
   boat.x = d.boat.x; boat.y = d.boat.y; boat.a = d.boat.a || 0; boat.vx = 60;
   run = { ...d.extra, cons: d.cons || {}, boat, world: createWorld(), acc: 0, toasts: [], fx: [], pieces: [], streaks: [], over: false, unlockedAtStart: new Set(d.unlockedAtStart || []) };
   run.world.nextX = boat.x + 420; run.world.mobsIn = d.mobsIn || {};
-  run.opts = { ...run.opts, three: !d.fish }; // (a run saved before every river was 3D)
+  run.opts = { ...run.opts, three: !d.fish && !run.opts?.flat }; // (a run saved before every river was 3D)
   if (d.build) run.build = d.build;
   if (d.fish) run.fish = d.fish;
   funResume(run, d.fun, d.petId, api, { flash: (a, b, c, size) => bigFlash(a, b, c, size === 'half' ? 'half' : false), refreshActives: () => initActives(run), damageRock: (r, n) => damageRock(r, n) });
