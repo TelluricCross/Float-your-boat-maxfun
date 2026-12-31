@@ -15,7 +15,8 @@ export const DECOR = {
   ufo: { n: 'Crashed UFO', cost: 240000, h: 10, w: 1.6 }, palace: { n: 'Crystal Palace', cost: 420000, h: 12, w: 1.8 },
   cup0: { n: 'Puddle Cup', win: 0, h: 3, w: .8 }, cup1: { n: 'Harbor Cup', win: 1, h: 4, w: .8 }, cup2: { n: 'Reef Cup', win: 2, h: 5, w: .8 }, cup3: { n: 'Deep Cup', win: 3, h: 6, w: .8 }, cup4: { n: 'Ocean Cup', win: 4, h: 8, w: .8 }, cup5: { n: 'Legend Cup', win: 5, h: 12, w: .9 },
 };
-export const BACKS = { lagoon: { n: 'Blue Lagoon', cost: 0, h: 0 }, sunset: { n: 'Sunset', cost: 1200, h: 2 }, kelp: { n: 'Kelp Forest', cost: 6000, h: 3 }, candy: { n: 'Candy Land', cost: 18000, h: 4 }, city: { n: 'Sunken City', cost: 50000, h: 5 }, night: { n: 'Starry Night', cost: 120000, h: 7 }, cove: { n: 'Pirate Cove', tank: 1, h: 4 }, moon: { n: 'Moon Base', tank: 2, h: 6 } };
+import { THEMES } from './themes.js';
+export const BACKS = { lagoon: { n: 'Blue Lagoon', cost: 0, h: 0 }, sunset: { n: 'Sunset', cost: 1200, h: 2 }, kelp: { n: 'Kelp Forest', cost: 6000, h: 3 }, candy: { n: 'Candy Land', cost: 18000, h: 4 }, city: { n: 'Sunken City', cost: 50000, h: 5 }, night: { n: 'Starry Night', cost: 120000, h: 7 }, cove: { n: 'Pirate Cove', tank: 1, h: 4 }, moon: { n: 'Moon Base', tank: 2, h: 6 }, ...THEMES };
 /* ---------- racing ---------- */
 // need: points to win the cup (3 for a win, 2 for second, 1 for third). power: how good the others are
 export const LEAGUES = [{ n: 'Puddle League', need: 9, power: 0 }, { n: 'Harbor League', need: 14, power: 3 }, { n: 'Reef League', need: 18, power: 6 }, { n: 'Deep League', need: 24, power: 9 }, { n: 'Ocean League', need: 30, power: 12.5 }, { n: 'Legend League', need: 40, power: 16 }];
