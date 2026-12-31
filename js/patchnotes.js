@@ -1,6 +1,11 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '15.4', date: 'Dec 30, 2026', notes: [
+    '🌟 New looks for 12 legendary and mythic fish! Go see the Phoenix Perch, the Ice Dragonet, and Mother Tide, who sleeps with a whole beach on her back.',
+    '🐠 Every bigger tank now holds one more fish, up to 16 in all. Already have bigger tanks? Your new spots are waiting.',
+    '🫧 Aquarium full? You can buy a bigger tank or a new spot right when you catch a fish.',
+  ] },
   { v: '15.3', date: 'Dec 30, 2026', notes: [
     '🌟 A new legendary fish in the Home Waters of the Deep Sea Diner. It is definitely a fish.',
     '🔧 Fixed: the text in the fish book no longer gets cut off on small phones.',
