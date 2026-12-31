@@ -1,6 +1,10 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '16.1', date: 'Dec 31, 2026', notes: [
+    '🏁 6 fish races a day! Each fish can swim in up to 3 of them, so bring a friend.',
+    '🔧 Fixed: swiping between aquariums now works when your finger starts on a fish.',
+  ] },
   { v: '16.0', date: 'Dec 31, 2026', notes: [
     '🐠 Two more aquariums: the Pirate Cove and the Moon Pool. Buy them with pearls, then tap 1, 2 or 3 or swipe to switch. Each has its own fish, decorations and nest.',
     '🖼️ 50 aquarium themes under Decorate. Tap a picture to try one on before you buy. They change the 3D aquarium too.',
