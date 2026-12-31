@@ -1,6 +1,11 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '15.6', date: 'Dec 30, 2026', notes: [
+    '🔧 Fixed: the Sand Dollars from your aquarium\'s visitors now stay put until you tap Collect. Sailing to other waters collects them for you.',
+    '🔧 Fixed: a visitor\'s wish no longer stays on the screen after you get your pearls.',
+    '📱 Long messages at the surface fit on small phones.',
+  ] },
   { v: '15.5', date: 'Dec 30, 2026', notes: [
     '💰 Rare, legendary and mythic fish now sell for the same price at the surface as in your aquarium, even when your customers are full.',
   ] },
