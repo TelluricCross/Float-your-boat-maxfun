@@ -395,4 +395,5 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - Next version: searchlight beams run from the lamp to their circle on the water (they pointed away from it). works3d.js.
 - Next version: 100 more legendary and mythic fish (js/diner/legendary/: one file for each water has names, depths and paint; index.js gives areas.js the list). New ones come up more often than ones you've caught. The fish book has two more prizes for each water.
 - Next version: the 2D River is back as its own button on the Launch page (`startRun({ flat: true })`), drawn by render.js like on phones without 3D.
+- Next version: the aquarium in 3D (js/diner/tank3d.js), turned on with the 3D view button. It puffs every fish and decoration painting up into a shape, so new fish work in it by themselves. Drag to look around; decorations can also be moved forward and back (`z` in the save).
 - On the shelf, not in the game: js/diner/shelf/ has 50 more finished legendary and mythic fish, in the same form as js/diner/legendary/. Nothing loads the folder and sw.js does not list it. Ask before adding any.

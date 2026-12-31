@@ -1,6 +1,8 @@
 // 🖌️ A short hand for painting legendary and mythic fish: legendshapes.js in the game, and shelf/ outside it. Also the kinds of tails
 // All of it paints on `g`, in units of the fish: 1 is its size, facing right
 // TAILS: the outline (from the body at 0.2 to the tips at -1) and its rays. No two fish that swim together should have the same one
+// on: no halo, no sparkles, no loose bubbles. The 3D aquarium makes real ones around the fish
+export const PLAIN = { on: false };
 export const TAILS = {
   plain: ['M.2 0C-.15 -.15 -.45 -.7 -.9 -.76C-.74 -.4 -.66 -.15 -.58 0C-.66 .2 -.78 .5 -.88 .76C-.4 .68 -.15 .2 .2 0Z', [[-.74, -.56], [-.6, -.26], [-.6, .28], [-.72, .56]]],
   moon: ['M.2 0C-.1 -.06 -.24 -.24 -.52 -.94C-.62 -.5 -.54 -.2 -.44 0C-.54 .2 -.62 .5 -.52 .94C-.24 .24 -.1 .06 .2 0Z', [[-.46, -.6], [-.46, .6]]],
@@ -41,7 +43,7 @@ export function makeKit(H, K, L) {
   // name, water depth 0 to 4, rarity 2 legendary or 3 mythic, what the book says, colour, and how it's painted: back (moves), body (once), face (once, no shading), front (moves)
   function def(id, n, z, rare, say, c, o) {
     const w = S.water; S.FISH[id] = { n, z, rare, say, c, water: w, glow: o.glow, r: o.r, kg: o.kg, as: o.as };
-    S.F[id] = (c2, q, r, t) => { const was = [S.t, S.P, S.id]; S.t = t; S.P = r * 1.4; S.id = 'sh-' + id; use(c2, () => { glow(g, 0, 0, rare > 2 ? 2.8 : 2.2, o.glow || c, rare > 2 ? .55 : .42); o.back?.(t); if (o.body) stamp(g, bake(S.id, o.box || [-1.2, -1.2, 1.3, 1.1], S.P, k => use(k, o.body), o.fin || {}, k => use(k, o.face))); o.front?.(t); if (o.dust !== 0) dust(g, t, o.dust || ['#ffe27a', '#ffffff'], rare > 2 ? 14 : 6, rare > 2 ? 2.4 : 1.95); }); [S.t, S.P, S.id] = was; };
+    S.F[id] = (c2, q, r, t) => { const was = [S.t, S.P, S.id]; S.t = t; S.P = r * 1.4; S.id = 'sh-' + id; use(c2, () => { glow(g, 0, 0, rare > 2 ? 2.8 : 2.2, o.glow || c, rare > 2 ? .55 : .42); o.back?.(t); if (o.body) stamp(g, bake(S.id, o.box || [-1.2, -1.2, 1.3, 1.1], S.P, k => use(k, o.body), o.fin || {}, k => use(k, o.face))); o.front?.(t); if (o.dust !== 0 && !PLAIN.on) dust(g, t, o.dust || ['#ffe27a', '#ffffff'], rare > 2 ? 14 : 6, rare > 2 ? 2.4 : 1.95); }); [S.t, S.P, S.id] = was; };
   }
   const WHITE = { blot: .12, grain: .45, shade: .3 }; // for pale fish: less grime
   return { S, WHITE, def, use, p, l, b, G, clip, rep, E, at, R, O, T, fade, smile, brow, blush, star, flame, steam, BODY, FAT, SHAPE, tube, body, tail, fin, still, sin, cos, hash, TAU, scales: (c, x0, x1, y0, y1, s) => scales(g, c, x0, x1, y0, y1, s), ribbon: (...a) => ribbon(g, ...a), glow: (x, y, r, c, a) => glow(g, x, y, r, c, a) };

@@ -1,6 +1,7 @@
 // 🌟 The legendary and mythic fish: three legendary ones and a mythic one for each water, and one more at home (volcano.js has its own four).
 // What they pay and how often they come is in here too (LEGENDS, spread into fishbook.js and areas.js). rare: 2 legendary, 3 mythic
 // H: paint tools (art.js), K: tailOf and flap (creatures.js)
+import { PLAIN } from './kit.js';
 export const LEGENDS = {
   home: {
     loin: { n: 'Sir Loin of Reef', pay: 260, z: 0, top: 6, low: 16, r: .74, c: '#f4efe6', rare: 2, kg: 38, say: 'Knighted by accident. Has a bell so you can hear him being brave.' },
@@ -25,7 +26,7 @@ export const LEGENDS = {
 export function makeLegends(H, K) {
   const { bake, stamp, path, line, blob, grad, clipTo, eye, scales, rays, glow, hash } = H, { tailOf, flap } = K, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
   // little lights that drift off them, so you can tell from far away that this is no ordinary fish
-  const dust = (g, t, cs, n = 7, r = 1.7) => { for (let i = 0; i < n; i++) { const u = (t * (.16 + hash(i) * .12) + hash(i + 7)) % 1, a = hash(i + 3) * TAU, q = r * (.55 + u * .6), s = sin(u * Math.PI) * (.05 + hash(i + 9) * .05); const x = cos(a) * q - u * .7, y = sin(a) * q * .75 - u * .25; path(g, cs[i % cs.length], `M${x} ${y - s * 2.2}L${x + s * .6} ${y - s * .6}L${x + s * 2.2} ${y}L${x + s * .6} ${y + s * .6}L${x} ${y + s * 2.2}L${x - s * .6} ${y + s * .6}L${x - s * 2.2} ${y}L${x - s * .6} ${y - s * .6}Z`); } };
+  const dust = (g, t, cs, n = 7, r = 1.7) => { if (PLAIN.on) return; for (let i = 0; i < n; i++) { const u = (t * (.16 + hash(i) * .12) + hash(i + 7)) % 1, a = hash(i + 3) * TAU, q = r * (.55 + u * .6), s = sin(u * Math.PI) * (.05 + hash(i + 9) * .05); const x = cos(a) * q - u * .7, y = sin(a) * q * .75 - u * .25; path(g, cs[i % cs.length], `M${x} ${y - s * 2.2}L${x + s * .6} ${y - s * .6}L${x + s * 2.2} ${y}L${x + s * .6} ${y + s * .6}L${x} ${y + s * 2.2}L${x - s * .6} ${y + s * .6}L${x - s * 2.2} ${y}L${x - s * .6} ${y - s * .6}Z`); } };
   // a long ribbon that waves behind: from (x, y), n joints of length l, width w thinning out
   const ribbon = (g, cs, x, y, n, l, w, t, amp, ph = 0, droop = 0) => { const at = i => [x - i * l, y + sin(t * 3 - i * .55 + ph) * amp * (i / n) + droop * (i / n) ** 1.5]; cs.forEach(([c, k, o = 0]) => { const up = [], dn = []; for (let i = 0; i <= n; i++) { const [a, b] = at(i), q = w * k * (1 - (i / n) ** 1.6) * (.7 + .3 * sin(i * 1.1 + ph)); up.push(`${a} ${b - q + o}`); dn.unshift(`${a} ${b + q + o}`); } path(g, c, `M${up.join('L')}L${dn.join('L')}Z`); }); };
   const gem = (g, c, x, y, r) => { path(g, '#7a4a0c', `M${x} ${y - r * 1.35}L${x + r * 1.15} ${y}L${x} ${y + r * 1.35}L${x - r * 1.15} ${y}Z`); path(g, c, `M${x} ${y - r}L${x + r * .85} ${y}L${x} ${y + r}L${x - r * .85} ${y}Z`); path(g, 'rgba(255,255,255,.7)', `M${x} ${y - r}L${x - r * .85} ${y}L${x - r * .1} ${y - r * .1}Z`); };
