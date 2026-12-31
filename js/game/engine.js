@@ -30,7 +30,7 @@ import { advancedSteer } from './autosteer.js';
 import { noteBest as noteIdleBest } from '../idle.js';
 import { BOSS, startBoss } from './bosses.js';
 import { trickLook, rockYAt } from './tricks.js';
-import { lbName } from '../leaderboard.js';
+import { isTester } from '../leaderboard.js';
 import { input, setControlsActive, showTouchControls } from './input.js';
 import { render, resetView, screenFrac } from './render.js';
 import { showScreen, openModal, closeModal, updateTopBar } from '../ui/shell.js';
@@ -54,7 +54,6 @@ export const halt = { rotate: false, user: false }; // user: the player paused t
 const HAZARD_KEYS = ['rocks', 'floaters', 'dragons', 'mosasaurs', 'catapults', 'throwers', 'elves', 'laserCats', 'pirates', 'vikings', 'battleships',
   'ghosts', 'toys', 'sticky', 'choc', 'lava', 'cute', 'planets', 'holes', 'strikes'];
 const BASE_MOBS = WORLD.MOBS_PER_STAGE;
-const TESTERS = new Set(['cyb3rgnome']); // leaderboard names, in lower case
 // the story: a run with an end brings your neighbors home (the Endless River and Build-as-You-Go go on until you sink)
 const tale = run => !!run.opts?.three && !run.endless;
 export function startRun(opts = {}) {
@@ -72,7 +71,7 @@ export function startRun(opts = {}) {
   }
   // A beta tester's treat: their next run always has Thanks Beta Testers! as stage 2, until they've sailed into it once
   // (not on the Daily River, where everyone gets the same course, or the Fishing River)
-  if (!opts.fishing && !opts.daily && !opts.region && !opts.testThemes && !meta.testerTreat && TESTERS.has(lbName().trim().toLowerCase())) {
+  if (!opts.fishing && !opts.daily && !opts.region && !opts.testThemes && !meta.testerTreat && isTester()) {
     const th = C.map(st => st.theme), at = THEMES[th[1]]?.treasure ? 2 : 1, old = th.indexOf('gnomecyber'); if (old > 0) th[old] = th[at]; th[at] = 'gnomecyber'; C = buildCourse(th, mods.L > 0 && !opts.endless);
   }
   if (opts.event) C = eventCourse(C, opts.event); // 📅 the weekly event's twist

@@ -16,6 +16,9 @@ const KEY = 'fyb-max-fun-online-v1';
 const st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })(); // { name, uid, idToken, refresh, exp, pending: [] }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 export const lbName = () => st.name || '';
+// beta testers, by a hash of their name (engine.js, diner/game.js)
+const TESTERS = new Set([4008112338]);
+export const isTester = () => { let h = 5381; for (const c of lbName().trim().toLowerCase()) h = (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0; return TESTERS.has(h); };
 export const lbUid = () => st.uid || '';
 export const lbStatus = () => ({ waiting: (st.pending || []).length, error: st.lastError || '' });
 export function setLbName(n) { const c = cleanName(n); if (nameProblem(c)) return st.name || ''; st.name = c; keep(); flushPending(); return st.name; }

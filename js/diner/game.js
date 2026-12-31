@@ -16,6 +16,7 @@ import { makeHeat, EMBERS } from './heat.js';
 import { makeTank } from './tank.js';
 import { freshTank, cleanTank, RARITY, NAMES } from './tankbook.js';
 import { KEY, TEST } from '../diner.js';
+import { isTester } from '../leaderboard.js';
 import { save as MF, persist, addParts, rollPack, packOpen, packHow, plusUnlocked } from '../save.js';
 import { PACKS, PARTS, packCount } from '../config.js';
 import { meta, saveMeta, COSMETICS } from '../meta.js';
@@ -118,7 +119,7 @@ function rarely() { let came = ''; for (const k in FISH) if (FISH[k].rare === 1 
 // one, so nobody waits forever. Only one is down there at a time, and it waits for STAYS dives. It slips off the line the first time or two
 const LUCK = [[.005, .0008], [.0005, .00003]]; let postponed = false;
 const inviteGuest = k => addFish(k, { shiny: false, guest: true, lives: FISH[k].rare, safe: 0 }), slipBack = f => { if (FISH[f.k].rare > 1 && save.guest) inviteGuest(f.k); };
-function visit(force = 0) { const L = r => Object.keys(FISH).filter(k => FISH[k].rare === r && FISH[k].z <= reach()); if (save.guest && !force) return ''; for (const r of force ? [force] : [3, 2]) { const l = L(r), i = r - 2; if (!l.length) continue; if (!force) { save.luck[i]++; if (Math.random() >= LUCK[i][0] + LUCK[i][1] * save.luck[i]) continue; } save.luck[i] = 0; fish = fish.filter(f => !f.guest); const k = pick(l); save.guest = { k, n: STAYS }; inviteGuest(k); return k; } return ''; }
+function visit(force = 0) { const L = r => Object.keys(FISH).filter(k => FISH[k].rare === r && FISH[k].z <= reach()); if (save.guest && !force) return ''; if (!force && save.area === 'home' && !save.seen.firstguest && FISH.gnome.z <= reach() && isTester()) { save.seen.firstguest = 1; save.luck[0] = 0; save.guest = { k: 'gnome', n: STAYS }; inviteGuest('gnome'); return 'gnome'; } for (const r of force ? [force] : [3, 2]) { const l = L(r), i = r - 2; if (!l.length) continue; if (!force) { save.luck[i]++; if (Math.random() >= LUCK[i][0] + LUCK[i][1] * save.luck[i]) continue; } save.luck[i] = 0; fish = fish.filter(f => !f.guest); const k = pick(l); save.guest = { k, n: STAYS }; inviteGuest(k); return k; } return ''; }
 // a loose piece of coral, one a day, stuck to the cliff somewhere you can dive to. Mostly from the deepest water you can reach
 function loose() { const R = save.reef; if (R.piece || R.day === day().day) return; const z = Math.max(0, reach() - Math.floor(Math.random() ** 2 * 3)), L = coralsOf(save.area).filter(k => CORALS[k].z === z && (k !== 'crystal' || Math.random() < .5)); if (!L.length) return; const a = z ? ZONES[z - 1].to + 2 : 5, b = ZONES[z].to - 3; R.day = day().day; R.piece = { k: pick(L), x: Math.random() < .5 ? 1.5 : WIDE - 1.5, y: rnd(a, b) }; }
 // a chest waits near the bottom of the deepest water you can reach
