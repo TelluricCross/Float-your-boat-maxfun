@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '15.9', date: 'Dec 31, 2026', notes: [
+    '🔧 Fixed: the Volcano Vents asked for River+6, which doesn\'t exist. Now sail 100,000 m in one Build-as-You-Go run and finish the Ghost Ship Graveyard to open them. Your best run so far counts.',
+  ] },
   { v: '15.8', date: 'Dec 31, 2026', notes: [
     '🔧 Fixed: fish in the 3D aquarium are no longer see-through when they turn around.',
     '📱 The 3D aquarium opens more smoothly.',

@@ -6,7 +6,7 @@ import { Art } from './art.js';
 import { VIEW } from './view.js';
 import { Boat } from './boat.js';
 import { KINDS } from './looks.js';
-import { AREAS, SOON, EVERY, progress, finished } from './areas.js';
+import { AREAS, SOON, EVERY, progress, finished, beaten } from './areas.js';
 import { STARS, STAR_PEARLS, TIERS, RANK_PAY, RANK_PEARLS, starNeeds, WHOPPER } from './fishbook.js';
 import { CORALS, coralsOf, SPOTS, SPOT_COST, FEED, FEEDS, spotAt, fullAt, grown, isFull, saved, lure as lureOf, cleanReef } from './reef.js';
 import { makeBig } from './big.js';
@@ -421,8 +421,8 @@ let before = null; function help(i = 0) {
 function closeHelp() { mode = before; $('card').hidden = true; if (mode === 'menu') title(); buttons(); }
 $('how').onclick = () => help(); $('sail').onclick = () => { wake(); map(); };
 /* ---------- the map: sail to other waters ---------- */
-const been = id => save.area === id || has(save.away, id), saveOf = id => (save.area === id ? save : save.away[id]), beat = a => plusUnlocked() >= (a.plus || 0), prior = a => !a.after || finished(AREAS[a.after], saveOf(a.after)), isOpen = id => been(id) || (beat(AREAS[id]) && prior(AREAS[id]));
-const todoFor = a => { const b = AREAS[a.after], p = progress(b, saveOf(a.after)), row = (ok, t) => `<span class="${ok ? 'ok' : ''}">${ok ? '&#10003;' : '&#9675;'} ${t}</span>`; return row(beat(a), `Beat River+${a.plus - 1}`) + row(prior(a), `Finish the ${b.n}${prior(a) ? '' : `<br>Gear ${p.gear}/${p.all}, Big Ones ${p.bigs}/${b.bigs.length}`}`); };
+const been = id => save.area === id || has(save.away, id), saveOf = id => (save.area === id ? save : save.away[id]), beat = a => beaten(a, plusUnlocked(), MF.bestBuild || 0), prior = a => !a.after || finished(AREAS[a.after], saveOf(a.after)), isOpen = id => been(id) || (beat(AREAS[id]) && prior(AREAS[id]));
+const todoFor = a => { const b = AREAS[a.after], p = progress(b, saveOf(a.after)), row = (ok, t) => `<span class="${ok ? 'ok' : ''}">${ok ? '&#10003;' : '&#9675;'} ${t}</span>`; return row(beat(a), a.build ? `Sail ${a.build.toLocaleString('en-US')} m in Build-as-You-Go${beat(a) ? '' : `<br>Your best: ${Math.floor(MF.bestBuild || 0).toLocaleString('en-US')} m`}` : `Beat River+${a.plus - 1}`) + row(prior(a), `Finish the ${b.n}${prior(a) ? '' : `<br>Gear ${p.gear}/${p.all}, Big Ones ${p.bigs}/${b.bigs.length}`}`); };
 function map() { // opens at the surface only, so nothing on your string gets lost
   if (mode !== 'play' || !me?.up) return; mode = 'map'; stick = null; buttons(); card('<h2>Where to?</h2><div class="areas"></div>', 'map'); const G = root.querySelector('.areas');
   const tile = (pic, n, p, btn, ok, f, cls = '') => { const e = document.createElement('div'); e.className = 'lk ' + cls; e.append(pic); e.insertAdjacentHTML('beforeend', `<h3>${n}</h3><p>${p}</p>${btn ? `<button class="wear" ${ok ? '' : 'disabled'}>${btn}</button>` : ''}`); if (f) e.querySelector('button').onclick = f; G.append(e); };

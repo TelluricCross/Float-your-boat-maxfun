@@ -1,6 +1,7 @@
 // 🧭 The waters you can dive in. Each has its own fish, Big Ones, gear, diner, reef and Sand Dollars, so a new one starts from
 // scratch; pearls, looks, pets and orders filled go with you (game.js AREA_FIELDS has the exact list). A new one opens once you've
-// beaten its River+ level (plus: 3 means River+2 is won) and finished the water before it (after): see finished() below.
+// beaten its River+ level (plus: 3 means River+2 is won. River+ stops at 5, so 5 is the most this can ask for) or sailed that many
+// metres in one Build-as-You-Go run (build), and finished the water before it (after): see beaten() and finished() below.
 // Its diner is where the packs in crates are sold for pearls and fish.
 // The five depths are the same size everywhere, so the cliffs, the reef and the ride down work the same in all of them.
 import { FISH, BIGS, PAGES, BOOK_PRIZES } from './fishbook.js';
@@ -131,7 +132,7 @@ const ghost = {
 
 // 🌋 a sea that cooks you: heat that builds up, cold springs, hot bubbles to ride and lava rushes (heat.js). Longer still
 const volcano = {
-  n: 'Volcano Vents', about: 'You heat up down there. Bring snacks.', plus: 7, after: 'ghost', crates: [5], price: { 5: 500 }, special: 'nacho', sea: 'volcano', wear: 'lava', hot: true, eats: 120, ride: 'blaze',
+  n: 'Volcano Vents', about: 'You heat up down there. Bring snacks.', build: 100000, after: 'ghost', crates: [5], price: { 5: 500 }, special: 'nacho', sea: 'volcano', wear: 'lava', hot: true, eats: 120, ride: 'blaze',
   zones: DEEP(['The Hot Tub', 'Steamy Slope', 'Pepper Reef', 'The Forge', 'Heart of the Volcano']),
   chests: ['Toasted Chest', 'Smoking Chest', 'Pepper Chest', "Blacksmith's Chest", 'Obsidian Chest'],
   packFish: { 5: { popc: 10, grill: 8, pepp: 6 } }, legend: { shiny: 1, kett: 4, embr: 6 },
@@ -187,5 +188,7 @@ export const AREAS = { home, fjord, ghost, volcano };
 export const SOON = [];
 // how much of a water is done: every level of its gear and diner, and each Big One landed once. s: what the save has for it
 export const progress = (a, s) => { const L = { ...a.gear, ...a.diner }, got = Object.keys(L).reduce((n, k) => n + Math.min(L[k].cost.length, s?.gear?.[k] || 0), 0); return { gear: got, all: Object.values(L).reduce((n, q) => n + q.cost.length, 0), bigs: a.bigs.filter(b => s?.bigs?.[b.id]?.n > 0).length }; };
+// the sailing half of opening a water. plus: River+ level unlocked, build: best Build-as-You-Go distance
+export const beaten = (a, plus, build) => plus >= (a.plus || 0) && build >= (a.build || 0);
 export const finished = (a, s) => { const p = progress(a, s); return p.gear >= p.all && p.bigs >= a.bigs.length; };
 export const EVERY = { ...home.fish, ...fjord.fish, ...ghost.fish, ...volcano.fish }; // every fish there is, for drawing them anywhere
