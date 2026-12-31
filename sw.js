@@ -1,6 +1,6 @@
 // Service worker: stores the game on the phone so it opens instantly and plays offline.
 // Bump VERSION whenever you change any game file, so phones fetch the new version.
-const VERSION = 'float-your-boat-max-fun-15.9-r2'; // '-rN' = a hidden update (same version shown, phones still fetch it)
+const VERSION = 'float-your-boat-max-fun-15.9-r3'; // '-rN' = a hidden update (same version shown, phones still fetch it)
 const FILES = [
   './',
   'css/styles.css',
@@ -40,7 +40,7 @@ const FILES = [
   'js/screens/pets.js', 'js/screens/map.js', 'js/regions.js', 'js/events.js', 'js/rivals.js',
   'js/screens/photos.js',
   'js/screens/ranks.js',
-  'js/diner.js', 'js/off.js', 'js/screens/diner.js', 'js/diner/game.js', 'js/diner/art.js', 'js/diner/boat.js', 'js/diner/looks.js', 'js/diner/fishbook.js', 'js/diner/creatures.js', 'js/diner/big.js', 'js/diner/areas.js', 'js/diner/ice.js', 'js/diner/fjord.js', 'js/diner/ghost.js', 'js/diner/lantern.js', 'js/diner/legends.js', 'js/diner/legendshapes.js', 'js/diner/kit.js', 'js/diner/legendary/index.js', 'js/diner/legendary/home.js', 'js/diner/legendary/fjord.js', 'js/diner/legendary/ghost.js', 'js/diner/legendary/volcano.js', 'js/diner/legendary/home2.js', 'js/diner/legendary/fjord2.js', 'js/diner/legendary/ghost2.js', 'js/diner/legendary/volcano2.js', 'js/diner/tank.js', 'js/diner/tank3d.js', 'js/diner/tankart.js', 'js/diner/tankbook.js', 'js/diner/volcano.js', 'js/diner/heat.js', 'js/diner/reef.js', 'js/diner/view.js', 'js/ui/idlebar.js', 'js/unlocks.js', 'js/goal.js', 'js/autobuild.js', 'js/dock.js', 'js/ui/tutorial.js', 'js/ui/seen.js', 'js/game/coach.js',
+  'js/diner.js', 'js/off.js', 'js/screens/diner.js', 'js/diner/game.js', 'js/diner/art.js', 'js/diner/boat.js', 'js/diner/looks.js', 'js/diner/fishbook.js', 'js/diner/creatures.js', 'js/diner/big.js', 'js/diner/areas.js', 'js/diner/ice.js', 'js/diner/fjord.js', 'js/diner/ghost.js', 'js/diner/lantern.js', 'js/diner/legends.js', 'js/diner/legendshapes.js', 'js/diner/kit.js', 'js/diner/legendary/index.js', 'js/diner/legendary/home.js', 'js/diner/legendary/fjord.js', 'js/diner/legendary/ghost.js', 'js/diner/legendary/volcano.js', 'js/diner/legendary/home2.js', 'js/diner/legendary/fjord2.js', 'js/diner/legendary/ghost2.js', 'js/diner/legendary/volcano2.js', 'js/diner/tank.js', 'js/diner/tank3d.js', 'js/diner/shows.js', 'js/diner/babies.js', 'js/diner/tankart.js', 'js/diner/tankbook.js', 'js/diner/volcano.js', 'js/diner/heat.js', 'js/diner/reef.js', 'js/diner/view.js', 'js/ui/idlebar.js', 'js/unlocks.js', 'js/goal.js', 'js/autobuild.js', 'js/dock.js', 'js/ui/tutorial.js', 'js/ui/seen.js', 'js/game/coach.js',
   'js/ui/hudlayout.js',
   'js/fishing.js',
   'js/leaderboard.js',

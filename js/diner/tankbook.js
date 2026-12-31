@@ -1,11 +1,13 @@
 // 🐠 The aquarium and the fish races: what there is and what it's worth. tank.js runs them, tankart.js paints them.
 // Only rare, legendary and mythic fish can move in. The tank, its fish and the races are the same in every water.
+import { babyName } from './babies.js';
+import { SHOWS } from './shows.js';
 export const RARITY = ['', 'Rare', 'Legendary', 'Mythic'], RAR_C = ['', '#2a8fd8', '#e08a10', '#b03ae0'];
 // spots for fish: FREE to begin with, and each one after that costs pearls, up to ROOM. Every bigger tank brings one more
 // spot (spotsOf), space for more decorations (decoRoom) and SIZE_HEARTS more hearts. SIZE_COST: the next size, in Sand Dollars
 export const FREE = 3, SPOT_PEARLS = [20, 40, 75, 125, 200, 300, 450], ROOM = FREE + SPOT_PEARLS.length, SIZE_HEARTS = 3, SIZE_COST = [900, 5000, 24000, 80000, 220000, 500000], SIZE_NAME = ['Fish Bowl', 'Small Tank', 'Tank', 'Big Tank', 'Huge Tank', 'Sea Hall', 'Ocean Palace'], decoRoom = size => 3 + size, spotsOf = s => s.room + s.size, MOST = ROOM + SIZE_COST.length;
 // hearts: what visitors come for. A fish gets more of them as it grows; two of the same kind count half
-export const heartsOf = (q, lv) => [0, 3, 9, 22][q.rare] + q.z + Math.floor(lv / 2), SAVES_UP = 8, MAXLV = 20;
+export const heartsOf = (q, lv) => Math.round(([0, 3, 9, 22][q.rare] + q.z) * (q.baby ? .6 : 1)) + Math.floor(lv / 2), SAVES_UP = 8, MAXLV = 20;
 export const DECOR = {
   arch: { n: 'Rock Arch', cost: 300, h: 2, w: 1.5 }, chest: { n: 'Bubbling Chest', cost: 800, h: 2, w: 1 }, helm: { n: 'Old Diving Helmet', cost: 1500, h: 3, w: 1 }, wheel: { n: "Ship's Wheel", cost: 2500, h: 3, w: 1.1 },
   castle: { n: 'Sandcastle', cost: 4500, h: 4, w: 1.5 }, clam: { n: 'Pearl Clam', cost: 8000, h: 4, w: 1.2 }, sign: { n: 'Neon Sign', cost: 13000, h: 5, w: 1.3 }, mini: { n: 'Tiny Diner', cost: 22000, h: 6, w: 1.5 },
@@ -28,20 +30,28 @@ export const NAMES = ['Gary', 'Mabel', 'Sir Swims', 'Pickles', 'Bubbles', 'Turbo
 export const GNOME = ['That fish has boots.', 'Totally normal fish, Harold.', 'It winked at me. Twice.', 'Do fish have beards now?', 'Is that a zipper?', 'Why does it have a price tag?', 'Shh. It knows we know.'], GNOME_READS = ['Is that fish reading?', 'It just turned the page.', 'Nobody move.', 'What page is he on?', 'Did he just hang up his fish?']; // said about one certain fish
 export const TALK = ['Ooooh!', 'It looked at me!', 'Is that one real?', 'My grandma had a fish like that.', 'Do they bite?', 'I want one!', 'So shiny!', 'It is winking at you, Harold.', 'Best day ever.', 'Can we feed them?', 'That one looks like my boss.', 'I could stand here all day.', 'Where is the gift shop?', 'Shh, that one is sleeping.', 'He waved! With his face!', 'I named that one Linda.'];
 
+// a fish in the tank, as a kind of fish: EVERY[f.k], or for a baby (f.tail, see babies.js) something made of both its parents
+const made = new Map(); export function kindOf(f, F) {
+  if (!f.tail || !F[f.tail]) return F[f.k]; const id = f.k + '+' + f.tail; let q = made.get(id); if (!q) { const a = F[f.k], b = F[f.tail]; q = { ...a, n: babyName(f.k, f.tail, F), say: `Half ${a.n.replace(/^(The|A) /, '')}, half ${b.n.replace(/^(The|A) /, '')}.`, rare: Math.min(a.rare, b.rare), z: Math.min(a.z, b.z), pay: Math.max(1, Math.round(Math.min(a.pay, b.pay) * .2)), glow: b.glow || a.glow, baby: true }; made.set(id, q); } return q;
+}
+export const EGG_LV = 5; // how grown up both parents have to be
+export const GROWN = 4, SHELL = 3; // a baby is as big as anybody at level GROWN, and keeps its eggshell on until SHELL
+
 const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v), int = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo), isDay = v => /^\d{4}-\d{1,2}-\d{1,2}$/.test(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-export const freshTank = () => ({ size: 0, room: FREE, fish: [], own: ['lagoon'], put: [], back: 'lagoon', at: 0, jar: 0, full: 0, n: 0, wish: { day: '', k: '', got: 0 }, gift: 0, race: { day: '', n: 0, league: 0, pts: 0, wins: 0, runs: 0, cups: 0, pick: 0 } });
+export const freshTank = () => ({ size: 0, room: FREE, fish: [], own: ['lagoon'], put: [], back: 'lagoon', at: 0, jar: 0, full: 0, n: 0, wish: { day: '', k: '', got: 0 }, gift: 0, egg: null, hatched: 0, shows: [], race: { day: '', n: 0, league: 0, pts: 0, wins: 0, runs: 0, cups: 0, pick: 0 } });
 // what's read back from a save, checked. F: every fish there is
 export function cleanTank(s, F) {
   const q = freshTank(); if (!plain(s)) return q; q.size = int(s.size, 0, SIZE_COST.length); q.room = Number.isFinite(s.room) ? int(s.room, FREE, ROOM) : Math.min(ROOM, [3, 4, 5, 6, 8, 10, 12][q.size]); /* (in 15.0 a bigger tank brought the spots) */ q.n = int(s.n, 0, 1e6); q.at = int(s.at, 0, 1e14); q.jar = Number.isFinite(s.jar) ? Math.max(0, Math.min(1e12, s.jar)) : 0; q.full = int(s.full, 0, 1e14); q.gift = int(s.gift, 0, 1);
   if (Array.isArray(s.own)) q.own = [...new Set(['lagoon', ...s.own.filter(i => typeof i === 'string' && (has(DECOR, i) || has(BACKS, i)))])]; if (has(BACKS, s.back) && q.own.includes(s.back)) q.back = s.back;
   if (Array.isArray(s.put)) q.put = s.put.filter(p => plain(p) && has(DECOR, p.id) && q.own.includes(p.id)).slice(0, decoRoom(q.size)).map(p => ({ id: p.id, x: Number.isFinite(p.x) ? Math.max(0, Math.min(1, p.x)) : .5, ...(Number.isFinite(p.z) ? { z: Math.max(-5, Math.min(2.4, p.z)) } : {}) })); q.d3 = int(s.d3, 0, 1);
-  if (Array.isArray(s.fish)) q.fish = s.fish.filter(f => plain(f) && has(F, f.k) && F[f.k].rare).slice(0, MOST).map(f => { const lv = int(f.lv, 1, MAXLV), o = { id: int(f.id, 1, 1e6), k: f.k, nm: int(f.nm, 0, NAMES.length - 1), kg: int(f.kg, 1, 1e7), lv, xp: int(f.xp, 0, 999), sp: 0, da: 0, gr: 0, hat: has(HATS, f.hat) ? f.hat : '', fed: isDay(f.fed) ? f.fed : '', treat: isDay(f.treat) ? f.treat : '', wins: int(f.wins, 0, 1e6), shiny: f.shiny ? 1 : 0 }; let left = lv - 1; for (const k in SKILLS) { o[k] = int(f[k], 0, Math.min(SKILL_MAX, left)); left -= o[k]; } return o; });
+  if (Array.isArray(s.fish)) q.fish = s.fish.filter(f => plain(f) && has(F, f.k) && F[f.k].rare).slice(0, MOST).map(f => { const lv = int(f.lv, 1, MAXLV), o = { id: int(f.id, 1, 1e6), k: f.k, nm: int(f.nm, 0, NAMES.length - 1), kg: int(f.kg, 1, 1e7), lv, xp: int(f.xp, 0, 999), sp: 0, da: 0, gr: 0, hat: has(HATS, f.hat) ? f.hat : '', fed: isDay(f.fed) ? f.fed : '', treat: isDay(f.treat) ? f.treat : '', wins: int(f.wins, 0, 1e6), shiny: f.shiny ? 1 : 0 }; if (has(F, f.tail) && F[f.tail].rare) o.tail = f.tail; let left = lv - 1; for (const k in SKILLS) { o[k] = int(f[k], 0, Math.min(SKILL_MAX, left)); left -= o[k]; } return o; });
+  if (plain(s.egg) && [s.egg.k, s.egg.tail].every(k => has(F, k) && F[k].rare) && isDay(s.egg.day)) q.egg = { k: s.egg.k, tail: s.egg.tail, day: s.egg.day, kg: int(s.egg.kg, 1, 1e7), of: [0, 1].map(i => int(s.egg.of?.[i], 0, NAMES.length - 1)) }; q.hatched = int(s.hatched, 0, 1e6); if (Array.isArray(s.shows)) q.shows = [...new Set(s.shows.filter(i => SHOWS.some(d => d.id === i)))];
   if (plain(s.wish)) q.wish = { day: isDay(s.wish.day) ? s.wish.day : '', k: has(F, s.wish.k) ? s.wish.k : '', got: int(s.wish.got, 0, 1) };
   if (plain(s.race)) { const r = s.race; q.race = { day: isDay(r.day) ? r.day : '', n: int(r.n, 0, 9), league: int(r.league, 0, LEAGUES.length - 1), pts: int(r.pts, 0, 9999), wins: int(r.wins, 0, 1e6), runs: int(r.runs, 0, 1e6), cups: int(r.cups, 0, LEAGUES.length), pick: int(r.pick, 0, 1e6) }; }
   return q;
 }
 // the tank's sums. s: save.tank, F: every fish
-export const hearts = (s, F) => { const seen = {}; let n = BACKS[s.back].h + s.size * SIZE_HEARTS; for (const f of [...s.fish].sort((a, b) => b.lv - a.lv)) { const h = heartsOf(F[f.k], f.lv); n += seen[f.k] ? Math.ceil(h / 2) : h; seen[f.k] = 1; } for (const p of s.put) n += DECOR[p.id].h; return n; };
+export const hearts = (s, F) => { const seen = {}; let n = BACKS[s.back].h + s.size * SIZE_HEARTS; for (const f of [...s.fish].sort((a, b) => b.lv - a.lv)) { const h = heartsOf(kindOf(f, F), f.lv), id = f.k + (f.tail || ''); n += seen[id] ? Math.ceil(h / 2) : h; seen[id] = 1; } for (const p of s.put) n += DECOR[p.id].h; return n; };
 export const perHour = (s, F, pay) => (s.fish.length ? Math.max(1, Math.round((hearts(s, F) + 10) * .05 * pay)) : 0);
 // what visitors have left and nobody has collected yet, to the crumb: s.jar was there at s.at, and more came since. It holds
 // SAVES_UP hours of visitors, but never shrinks. waiting: the same in whole dollars

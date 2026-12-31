@@ -14,7 +14,7 @@ import { makeIce } from './ice.js';
 import { makeLantern } from './lantern.js';
 import { makeHeat, EMBERS } from './heat.js';
 import { makeTank } from './tank.js';
-import { freshTank, cleanTank, RARITY, NAMES } from './tankbook.js';
+import { freshTank, cleanTank, RARITY, NAMES, kindOf } from './tankbook.js';
 import { KEY, TEST } from '../diner.js';
 import { isTester } from '../leaderboard.js';
 import { save as MF, persist, addParts, rollPack, packOpen, packHow, plusUnlocked } from '../save.js';
@@ -180,7 +180,7 @@ function dash() { if (mode === 'tank') return tank.dash(); if (mode !== 'play' |
 /* ---------- selling: the diner eats whatever you bring ---------- */
 const JOKES = ['Mine winked at me. Five stars.', 'Is it supposed to hum?', 'I asked for soup. This is better. It has eyes.', 'My compliments to whoever wrestled this.', 'It tastes like being underwater. In a good way.', 'I found a tiny hat in mine.', 'My cousin was a fish. He was not this good.', 'Can I get a box? It is still moving.', 'I have been here for three days.', 'The fork is delicious too.'], COOK = ['Whatever you catch, I can fry it.', 'Do not ask what the special is. Ask WHO the special is.', 'I went diving once. I do not talk about the clams.', 'Fresh fish! Some of it still has opinions.', 'Buy something nice. You nearly died for it.', 'Business is good. Somebody ate a menu.'];
 // what a rare, legendary or mythic fish sells for, straight off the string or out of the aquarium: 5% more for each level it grew
-const worth = f => { const q = EVERY[f.k], stars = Math.max(save.stars[f.k] || 0, ...Object.values(save.away).map(s => s.stars[f.k] || 0)); return Math.max(1, Math.round(q.pay * (1 + stars * .05) * val('stove') * (f.shiny ? 4 : 1) * (1 + ((f.lv || 1) - 1) * .05))); };
+const worth = f => { const q = kindOf(f, EVERY), stars = Math.max(save.stars[f.k] || 0, ...Object.values(save.away).map(s => s.stars[f.k] || 0)); return Math.max(1, Math.round(q.pay * (1 + stars * .05) * val('stove') * (f.shiny ? 4 : 1) * (1 + ((f.lv || 1) - 1) * .05))); };
 const priceOf = f => Math.round(FISH[f.k].pay * (1 + (save.stars[f.k] || 0) * .05) * val('stove') * (f.k === save.special ? val('sign') : 1) * (f.shiny ? 4 : 1));
 // the cook buys everything you catch and keeps it on ice. Orders are filled from the ice, whenever you like
 let open = null; const chill = f => { save.hold[f.k] = Math.min(ICE, (save.hold[f.k] || 0) + 1); if (f.shiny) save.hold.shiny = (save.hold.shiny || 0) + 1; };
