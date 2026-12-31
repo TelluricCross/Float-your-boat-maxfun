@@ -1,6 +1,10 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '15.8', date: 'Dec 31, 2026', notes: [
+    '🔧 Fixed: fish in the 3D aquarium are no longer see-through when they turn around.',
+    '📱 The 3D aquarium opens more smoothly.',
+  ] },
   { v: '15.7', date: 'Dec 31, 2026', notes: [
     '🧊 Your aquarium in 3D! Tap 3D view in the aquarium, then drag to look around. Decorations can move forward and back too.',
     '🐟 150 new legendary and mythic fish to catch, and more prizes in the fish book.',
