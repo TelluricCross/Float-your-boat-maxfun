@@ -1,4 +1,4 @@
-// 🗄️ On the shelf for the Ghost Ship Graveyard: 10 legendary, 2 mythic
+// 🌟 Even more legendary and mythic fish of the Ghost Ship Graveyard: 10 legendary, 2 mythic
 export default function (k) {
   const { S, WHITE, def, p, l, b, G, clip, rep, E, at, R, O, T, fade, smile, brow, blush, star, flame, steam, BODY, FAT, SHAPE, tube, body, tail, fin, still, sin, cos, hash, TAU, scales, ribbon, glow } = k; S.water = 'ghost';
   const GR = ['#c8a0ff', '#8affb0', '#ffffff'];

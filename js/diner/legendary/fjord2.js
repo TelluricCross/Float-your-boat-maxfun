@@ -1,4 +1,4 @@
-// 🗄️ On the shelf for the Frozen Fjord: 10 legendary, 2 mythic
+// 🌟 Even more legendary and mythic fish of the Frozen Fjord: 10 legendary, 2 mythic
 export default function (k) {
   const { S, WHITE, def, p, l, b, G, clip, rep, E, at, R, O, T, fade, smile, brow, blush, star, flame, steam, BODY, FAT, SHAPE, tube, body, tail, fin, still, sin, cos, hash, TAU, scales, ribbon, glow } = k; S.water = 'fjord';
   const snow = (t, n = 6, w = 2.4) => rep(n, i => { const u = (t * .3 + hash(i)) % 1; fade(Math.sin(u * Math.PI), () => b('#ffffff', (hash(i + 4) - .5) * w + sin(t + i) * .1, -1.1 + u * 2.2, .035 + hash(i + 8) * .03)); });

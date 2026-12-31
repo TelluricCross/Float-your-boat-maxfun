@@ -1,6 +1,12 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '15.7', date: 'Dec 31, 2026', notes: [
+    '🧊 Your aquarium in 3D! Tap 3D view in the aquarium, then drag to look around. Decorations can move forward and back too.',
+    '🐟 150 new legendary and mythic fish to catch, and more prizes in the fish book.',
+    '🎨 The 2D river is back. Find it under Sail the river.',
+    '🔧 Fixed: searchlights now point at the water they light up.',
+  ] },
   { v: '15.6', date: 'Dec 30, 2026', notes: [
     '🔧 Fixed: the Sand Dollars from your aquarium\'s visitors now stay put until you tap Collect. Sailing to other waters collects them for you.',
     '🔧 Fixed: a visitor\'s wish no longer stays on the screen after you get your pearls.',

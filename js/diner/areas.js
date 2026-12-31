@@ -11,7 +11,7 @@ const DEEP = n => [18, 38, 60, 86, 120].map((to, i) => ({ n: n[i], to })), pct =
 const lines = o => o; // (a gear list: n, cost[i] buys level i + 1, v: what each level is worth, does: what the next level gives)
 
 const home = {
-  n: 'Home Waters', about: 'Where it all began.', crates: [0, 1, 2], fish: { ...FISH, ...MORE.home }, bigs: BIGS, pages: PAGES + 25, prizes: [...BOOK_PRIZES, [PAGES + 12, 200], [PAGES + 25, 500]], special: 'nib',
+  n: 'Home Waters', about: 'Where it all began.', crates: [0, 1, 2], fish: { ...FISH, ...MORE.home }, bigs: BIGS, pages: PAGES + 38, prizes: [...BOOK_PRIZES, [PAGES + 12, 200], [PAGES + 25, 500], [PAGES + 38, 800]], special: 'nib',
   zones: DEEP(['The Shallows', 'The Drop', 'The Dark', 'The Trench', 'The Abyss']),
   chests: ['Driftwood Chest', 'Wreck Chest', 'Deep Chest', 'Trench Chest', 'Abyss Chest'],
   packFish: { 0: { nib: 6, puff: 3 }, 1: { zip: 6, taco: 4 }, 2: { glow: 6, tea: 4 } }, legend: { shiny: 1, king: 3, eel: 6 },
@@ -63,7 +63,7 @@ const fjord = {
     { id: 'zero', trick: 'beam', n: 'Doctor Zero', z: 3, x: 22, y: 76, r: 2, hp: 4, hurt: 5, pay: 14000, pearls: 60, kg: 730, c: '#7ac8f0', tip: 'A freeze ray! Swim ahead of the beam, or dash right through it.', say: 'Has a doctorate in cold. His mother says it is not a real one.' },
     { id: 'glacier', trick: 'glacier', n: 'Grandpa Glacier', z: 4, x: 11, y: 108, r: 2.6, hp: 4, hurt: 6, pay: 40000, pearls: 90, kg: 98000, c: '#a8dcf4', tip: 'He charges, and the roof comes down with him!', say: 'Moves one inch a year. Got here just in time to meet you.' },
   ],
-  pages: 49, prizes: [[7, 10], [14, 25], [20, 75], [24, 100], [36, 250], [49, 600]],
+  pages: 61, prizes: [[7, 10], [14, 25], [20, 75], [24, 100], [36, 250], [49, 600], [61, 900]],
   gear: lines({
     suit: { n: 'Parka', cost: [900, 6000, 26000], does: ['Warm enough for The Blue, 18 to 38 m', 'Warm enough for The Long Night, 38 to 60 m. Has a headlamp', 'Warm enough for The Old Ice, 60 to 86 m'], full: 'Warmer than your bed' },
     sub: { n: 'Narwhal Friend', cost: [80000, 130000, 200000], does: ['Carries you to The Frozen Deep, 86 to 120 m. Her horn breaks any ice', 'You need half as much air on her back', 'She helps you catch fish from further away'], full: 'Best friends forever', needs: 'Buy the best Parka first' },
@@ -112,7 +112,7 @@ const ghost = {
     { id: 'bosun', trick: 'anchor', n: 'Bosun Bones', z: 3, x: 10, y: 75, r: 1.9, hp: 4, hurt: 6, pay: 20000, pearls: 80, kg: 310, c: '#efe8cc', tip: 'Keep away from the swinging anchor, or dash through it!', say: 'Still scrubs the deck every morning. There is no deck.' },
     { id: 'admiral', trick: 'admiral', n: 'The Drowned Admiral', z: 4, x: 21, y: 107, r: 2.4, hp: 4, hurt: 7, pay: 60000, pearls: 120, kg: 310000, c: '#5ab8a4', tip: 'He vanishes, lunges, and fires a broadside when he misses!', say: 'Went down with his ship. Liked it so much he became one.' },
   ],
-  pages: 49, prizes: [[7, 15], [14, 40], [20, 120], [24, 150], [36, 300], [49, 700]],
+  pages: 61, prizes: [[7, 15], [14, 40], [20, 120], [24, 150], [36, 300], [49, 700], [61, 1000]],
   gear: lines({
     suit: { n: 'Spooky Coat', cost: [2500, 18000, 80000], does: ['Brave enough for The Fog Bank, 18 to 38 m', "Brave enough for Dead Man's Drop, 38 to 60 m. Has a headlamp", "Brave enough for The Crew's Quarters, 60 to 86 m"], full: 'Now THEY are scared of YOU' },
     sub: { n: 'Moby Bones', cost: [200000, 440000, 700000], does: ['Carries you to The Last Port, 86 to 120 m. His eyes light the way', 'You need half as much air on his back', 'He helps you catch fish from further away'], full: 'All of him loves you. What is left of him', needs: 'Buy the best Spooky Coat first' },
@@ -165,7 +165,7 @@ const volcano = {
     { id: 'magma', trick: 'lava', n: 'Madame Magma', z: 3, x: 22, y: 75, r: 1.9, hp: 4, hurt: 6, pay: 52000, pearls: 95, kg: 900, c: '#ff6a2a', tip: 'Two lava beams! Swim along between them, or dash through.', say: 'Hits a note so high that mountains open.' },
     { id: 'krak', trick: 'krak', n: 'Old Mount Grumble', z: 4, x: 12, y: 106, r: 2.5, hp: 4, hurt: 6, pay: 156000, pearls: 150, kg: 2000000, c: '#8a6a64', tip: 'He charges, and it rains lava! Keep moving.', say: 'People built a village on him once. He did not like to mention it.' },
   ],
-  pages: 49, prizes: [[7, 20], [14, 50], [20, 150], [24, 200], [36, 400], [49, 900]],
+  pages: 62, prizes: [[7, 20], [14, 50], [20, 150], [24, 200], [36, 400], [49, 900], [62, 1200]],
   gear: lines({
     suit: { n: 'Fireproof Suit', cost: [9000, 68000, 310000], does: ['Cool enough for Steamy Slope, 18 to 38 m', 'Cool enough for Pepper Reef, 38 to 60 m. Has a headlamp', 'Cool enough for The Forge, 60 to 86 m'], full: 'You could nap in a toaster' },
     sub: { n: 'Blaze', cost: [780000, 1700000, 2700000], does: ['Carries you to the Heart of the Volcano, 86 to 120 m. You never get hot on his back', 'You need half as much air on his back', 'He helps you catch fish from further away'], full: 'Best horse in the sea', needs: 'Buy the best Fireproof Suit first' },

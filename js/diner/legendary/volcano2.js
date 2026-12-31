@@ -1,4 +1,4 @@
-// 🗄️ On the shelf for the Volcano Vents: 10 legendary, 3 mythic
+// 🌟 Even more legendary and mythic fish of the Volcano Vents: 10 legendary, 3 mythic
 export default function (k) {
   const { S, WHITE, def, p, l, b, G, clip, rep, E, at, R, O, T, fade, smile, brow, blush, star, flame, steam, BODY, FAT, SHAPE, tube, body, tail, fin, still, sin, cos, hash, TAU, scales, ribbon, glow } = k; S.water = 'volcano';
   const HOT = ['#ffb03a', '#ff6a3a', '#ffe27a'];
