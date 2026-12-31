@@ -1,6 +1,7 @@
 // admin.html: the game owner's moderation page. Shows your player id and lets you delete leaderboard entries
 // (rude names, impossible scores). The database rules only allow deleting for the id listed in isAdmin().
-import { lbReady, adminId, deleteEntry, topOf, lvBoard, dayBoard, weekBoard } from './leaderboard.js';
+import { lbReady, adminId, adminToken, deleteEntry, topOf, lvBoard, dayBoard, weekBoard } from './leaderboard.js';
+import { lastDays, skipping, setSkip } from './visits.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -29,3 +30,16 @@ async function load() {
   } catch (err) { $('msg').textContent = err.message; }
 }
 $('load').onclick = load;
+
+// how many people played, day by day (js/visits.js)
+async function players() {
+  $('pMsg').textContent = 'Loading…';
+  try {
+    const L = await lastDays(30, await adminToken()), sum = (n, k) => L.slice(0, n).reduce((a, d) => a + d[k], 0), top = Math.max(1, ...L.map(d => d.people)), last = L.reduce((a, d, i) => d.people ? i : a, 0);
+    $('pToday').textContent = L[0].people; $('pWeek').textContent = sum(7, 'people'); $('pNew').textContent = sum(7, 'fresh');
+    $('pMsg').textContent = sum(30, 'people') ? '' : 'Nobody counted yet. Counting starts once the new rules are published and someone opens the game.';
+    $('pDays').innerHTML = L.slice(0, Math.max(7, last + 1)).map((d, i) => { const f = Math.min(d.fresh, d.people); return `<div class="day"><span>${i ? new Date(d.day + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Today'}</span><span class="bar"><i class="f" style="width:${f / top * 100}%"></i><i style="width:${(d.people - f) / top * 100}%"></i></span><span>${d.people}${f ? ` (${f} new)` : ''}</span></div>`; }).join('');
+  } catch (err) { $('pMsg').textContent = err.message === 'rules' ? "The database said no. Either the new rules aren't published yet, or this phone's player ID (below) isn't the owner's ID in the rules." : navigator.onLine === false ? 'You are offline.' : err.message; }
+}
+$('pSkip').checked = skipping(); $('pSkip').onchange = () => { setSkip($('pSkip').checked); }; $('pLoad').onclick = players;
+if (lbReady()) players(); else $('pMsg').textContent = 'The Firebase settings are missing.';

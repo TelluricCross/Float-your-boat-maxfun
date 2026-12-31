@@ -33,6 +33,7 @@ import { renderRanks } from './screens/ranks.js';
 import { startTutorial, maybeStartTutorial, showHelp, helpDot, isNewPlayer } from './ui/tutorial.js';
 import { lbReady, lbName, setLbName, cleanName, nameProblem } from './leaderboard.js';
 import { flushPending } from './leaderboard.js';
+import { startCounting } from './visits.js';
 import { takeSnapshot } from './snapshots.js';
 import { runInfo, runActive, runState } from './game/engine.js';
 import { A } from './audio/sound.js';
@@ -65,6 +66,7 @@ $('installBtn').hidden = isIOS && installed; // (already running from the Home S
 $('installBtn').onclick = () => { $('sndpanel').hidden = true; showInstall(); };
 $('backupBtn').onclick = () => { $('sndpanel').hidden = true; showBackup(); };
 const newbie = isNewPlayer(); // a brand-new player goes straight into the tutorial; the daily reward and the name question wait until they're back from their first run
+startCounting(newbie); // one more person played today (no names: js/visits.js)
 if (!newbie && isOpen('log')) askName(); // no leaderboard name yet: ask for one (new games: once the Captain's Log opens)
 maybeStartTutorial();
 registerScreen('play', {});

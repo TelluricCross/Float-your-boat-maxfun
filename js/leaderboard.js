@@ -163,6 +163,7 @@ export async function renameEverywhere() {
 // --- for admin.html (the game owner's moderation page): your player id, and deleting an entry.
 // Deleting only works for the id listed in isAdmin() in the database rules.
 export async function adminId() { await token(); return st.uid; }
+export const adminToken = () => token();
 export async function deleteEntry(board, id) {
   const tk = await token();
   const r = await fetch(`${base()}/${board}/${encodeURIComponent(id)}?key=${FIREBASE.apiKey}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tk } });
