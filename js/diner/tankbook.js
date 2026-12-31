@@ -29,10 +29,10 @@ export const GNOME = ['That fish has boots.', 'Totally normal fish, Harold.', 'I
 export const TALK = ['Ooooh!', 'It looked at me!', 'Is that one real?', 'My grandma had a fish like that.', 'Do they bite?', 'I want one!', 'So shiny!', 'It is winking at you, Harold.', 'Best day ever.', 'Can we feed them?', 'That one looks like my boss.', 'I could stand here all day.', 'Where is the gift shop?', 'Shh, that one is sleeping.', 'He waved! With his face!', 'I named that one Linda.'];
 
 const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v), int = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo), isDay = v => /^\d{4}-\d{1,2}-\d{1,2}$/.test(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-export const freshTank = () => ({ size: 0, room: FREE, fish: [], own: ['lagoon'], put: [], back: 'lagoon', at: 0, n: 0, wish: { day: '', k: '', got: 0 }, gift: 0, race: { day: '', n: 0, league: 0, pts: 0, wins: 0, runs: 0, cups: 0, pick: 0 } });
+export const freshTank = () => ({ size: 0, room: FREE, fish: [], own: ['lagoon'], put: [], back: 'lagoon', at: 0, jar: 0, full: 0, n: 0, wish: { day: '', k: '', got: 0 }, gift: 0, race: { day: '', n: 0, league: 0, pts: 0, wins: 0, runs: 0, cups: 0, pick: 0 } });
 // what's read back from a save, checked. F: every fish there is
 export function cleanTank(s, F) {
-  const q = freshTank(); if (!plain(s)) return q; q.size = int(s.size, 0, SIZE_COST.length); q.room = Number.isFinite(s.room) ? int(s.room, FREE, ROOM) : Math.min(ROOM, [3, 4, 5, 6, 8, 10, 12][q.size]); /* (in 15.0 a bigger tank brought the spots) */ q.n = int(s.n, 0, 1e6); q.at = int(s.at, 0, 1e14); q.gift = int(s.gift, 0, 1);
+  const q = freshTank(); if (!plain(s)) return q; q.size = int(s.size, 0, SIZE_COST.length); q.room = Number.isFinite(s.room) ? int(s.room, FREE, ROOM) : Math.min(ROOM, [3, 4, 5, 6, 8, 10, 12][q.size]); /* (in 15.0 a bigger tank brought the spots) */ q.n = int(s.n, 0, 1e6); q.at = int(s.at, 0, 1e14); q.jar = Number.isFinite(s.jar) ? Math.max(0, Math.min(1e12, s.jar)) : 0; q.full = int(s.full, 0, 1e14); q.gift = int(s.gift, 0, 1);
   if (Array.isArray(s.own)) q.own = [...new Set(['lagoon', ...s.own.filter(i => typeof i === 'string' && (has(DECOR, i) || has(BACKS, i)))])]; if (has(BACKS, s.back) && q.own.includes(s.back)) q.back = s.back;
   if (Array.isArray(s.put)) q.put = s.put.filter(p => plain(p) && has(DECOR, p.id) && q.own.includes(p.id)).slice(0, decoRoom(q.size)).map(p => ({ id: p.id, x: Number.isFinite(p.x) ? Math.max(0, Math.min(1, p.x)) : .5 }));
   if (Array.isArray(s.fish)) q.fish = s.fish.filter(f => plain(f) && has(F, f.k) && F[f.k].rare).slice(0, MOST).map(f => { const lv = int(f.lv, 1, MAXLV), o = { id: int(f.id, 1, 1e6), k: f.k, nm: int(f.nm, 0, NAMES.length - 1), kg: int(f.kg, 1, 1e7), lv, xp: int(f.xp, 0, 999), sp: 0, da: 0, gr: 0, hat: has(HATS, f.hat) ? f.hat : '', fed: isDay(f.fed) ? f.fed : '', treat: isDay(f.treat) ? f.treat : '', wins: int(f.wins, 0, 1e6), shiny: f.shiny ? 1 : 0 }; let left = lv - 1; for (const k in SKILLS) { o[k] = int(f[k], 0, Math.min(SKILL_MAX, left)); left -= o[k]; } return o; });
@@ -43,4 +43,8 @@ export function cleanTank(s, F) {
 // the tank's sums. s: save.tank, F: every fish
 export const hearts = (s, F) => { const seen = {}; let n = BACKS[s.back].h + s.size * SIZE_HEARTS; for (const f of [...s.fish].sort((a, b) => b.lv - a.lv)) { const h = heartsOf(F[f.k], f.lv); n += seen[f.k] ? Math.ceil(h / 2) : h; seen[f.k] = 1; } for (const p of s.put) n += DECOR[p.id].h; return n; };
 export const perHour = (s, F, pay) => (s.fish.length ? Math.max(1, Math.round((hearts(s, F) + 10) * .05 * pay)) : 0);
-export const waiting = (s, F, pay, now = Date.now()) => (s.fish.length && s.at ? Math.floor(Math.max(0, Math.min(SAVES_UP, (now - s.at) / 3600e3)) * perHour(s, F, pay)) : 0);
+// what visitors have left and nobody has collected yet, to the crumb: s.jar was there at s.at, and more came since. It holds
+// SAVES_UP hours of visitors, but never shrinks. waiting: the same in whole dollars
+export const inJar = (s, F, pay, now = Date.now()) => { const r = perHour(s, F, pay), h = s.fish.length && s.at ? Math.max(0, (now - s.at) / 3600e3) : 0; return Math.max(s.jar, Math.min(SAVES_UP * r, s.jar + h * r)); };
+export const waiting = (s, F, pay, now) => Math.floor(inJar(s, F, pay, now) + 1e-6);
+export const fullAt = (s, F, pay, now = Date.now()) => { const r = perHour(s, F, pay); return r ? Math.round(now + Math.max(0, SAVES_UP - inJar(s, F, pay, now) / r) * 3600e3) : 0; };
