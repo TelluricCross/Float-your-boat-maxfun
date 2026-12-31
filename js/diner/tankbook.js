@@ -15,7 +15,7 @@ export const DECOR = {
   ufo: { n: 'Crashed UFO', cost: 240000, h: 10, w: 1.6 }, palace: { n: 'Crystal Palace', cost: 420000, h: 12, w: 1.8 },
   cup0: { n: 'Puddle Cup', win: 0, h: 3, w: .8 }, cup1: { n: 'Harbor Cup', win: 1, h: 4, w: .8 }, cup2: { n: 'Reef Cup', win: 2, h: 5, w: .8 }, cup3: { n: 'Deep Cup', win: 3, h: 6, w: .8 }, cup4: { n: 'Ocean Cup', win: 4, h: 8, w: .8 }, cup5: { n: 'Legend Cup', win: 5, h: 12, w: .9 },
 };
-export const BACKS = { lagoon: { n: 'Blue Lagoon', cost: 0, h: 0 }, sunset: { n: 'Sunset', cost: 1200, h: 2 }, kelp: { n: 'Kelp Forest', cost: 6000, h: 3 }, candy: { n: 'Candy Land', cost: 18000, h: 4 }, city: { n: 'Sunken City', cost: 50000, h: 5 }, night: { n: 'Starry Night', cost: 120000, h: 7 } };
+export const BACKS = { lagoon: { n: 'Blue Lagoon', cost: 0, h: 0 }, sunset: { n: 'Sunset', cost: 1200, h: 2 }, kelp: { n: 'Kelp Forest', cost: 6000, h: 3 }, candy: { n: 'Candy Land', cost: 18000, h: 4 }, city: { n: 'Sunken City', cost: 50000, h: 5 }, night: { n: 'Starry Night', cost: 120000, h: 7 }, cove: { n: 'Pirate Cove', tank: 1, h: 4 }, moon: { n: 'Moon Base', tank: 2, h: 6 } };
 /* ---------- racing ---------- */
 // need: points to win the cup (3 for a win, 2 for second, 1 for third). power: how good the others are
 export const LEAGUES = [{ n: 'Puddle League', need: 9, power: 0 }, { n: 'Harbor League', need: 14, power: 3 }, { n: 'Reef League', need: 18, power: 6 }, { n: 'Deep League', need: 24, power: 9 }, { n: 'Ocean League', need: 30, power: 12.5 }, { n: 'Legend League', need: 40, power: 16 }];
@@ -25,6 +25,10 @@ export const xpFor = lv => 8 + lv * 4; // to the next level
 export const SKILLS = { sp: ['Speed', 'Swims faster'], da: ['Dash', 'Longer dashes, and they fill up sooner'], gr: ['Grip', 'Turns quicker, and bumps hurt less'] }, SKILL_MAX = 10;
 // what a kind of fish is good at to begin with: +3
 export const TALENT = q => (q.r < .57 ? 'gr' : q.r < .72 || q.rare === 3 ? 'sp' : 'da');
+// the aquariums: you start with the first, the others cost pearls. Each has its own fish, size, spots, decorations, visitors and egg (PER),
+// and comes with a background (back). The one you're looking at is save.tank itself; the others you own wait in save.tank.more
+export const TANKS = [{ n: 'First Tank', back: 'lagoon' }, { n: 'Pirate Cove', cost: 250, back: 'cove', about: 'A second aquarium, down where a pirate ship went to sleep. X marks your fish.' }, { n: 'Moon Pool', cost: 600, back: 'moon', about: 'A second home for your fish, a very long way up. Mind the craters.' }];
+export const PER = ['size', 'room', 'fish', 'put', 'back', 'at', 'jar', 'full', 'egg'], newTank = i => ({ size: 0, room: FREE, fish: [], put: [], back: TANKS[i].back, at: 0, jar: 0, full: 0, egg: null });
 export const TRACKS = [{ id: 'kelp', n: 'Kelp Bend' }, { id: 'coral', n: 'Coral Canyon' }, { id: 'wreck', n: 'Wreck Alley' }, { id: 'ice', n: 'Ice Tunnel' }, { id: 'lava', n: 'Lava Run' }];
 export const NAMES = ['Gary', 'Mabel', 'Sir Swims', 'Pickles', 'Bubbles', 'Turbo', 'Agnes', 'Waffles', 'Captain Fin', 'Noodle', 'Biscuit', 'Doris', 'Zippy', 'Meatball', 'Princess', 'Gus', 'Olive', 'Rocket', 'Sushi', 'Tony', 'Pearl', 'Moby', 'Jellybean', 'Kevin', 'Duchess', 'Splash', 'Barnaby', 'Peaches', 'Nugget', 'Finn', 'Queenie', 'Thunder', 'Marvin', 'Coco', 'Steve', 'Lady Gills', 'Pudding', 'Dash', 'Ziggy', 'Mr. Wet', 'Tilly', 'Chomps', 'Bernard', 'Sparkle', 'Hank', 'Fishy Joe', 'Dumpling', 'Ace'];
 export const GNOME = ['That fish has boots.', 'Totally normal fish, Harold.', 'It winked at me. Twice.', 'Do fish have beards now?', 'Is that a zipper?', 'Why does it have a price tag?', 'Shh. It knows we know.'], GNOME_READS = ['Is that fish reading?', 'It just turned the page.', 'Nobody move.', 'What page is he on?', 'Did he just hang up his fish?']; // said about one certain fish
@@ -34,19 +38,22 @@ export const TALK = ['Ooooh!', 'It looked at me!', 'Is that one real?', 'My gran
 const made = new Map(); export function kindOf(f, F) {
   if (!f.tail || !F[f.tail]) return F[f.k]; const id = f.k + '+' + f.tail; let q = made.get(id); if (!q) { const a = F[f.k], b = F[f.tail]; q = { ...a, n: babyName(f.k, f.tail, F), say: `Half ${a.n.replace(/^(The|A) /, '')}, half ${b.n.replace(/^(The|A) /, '')}.`, rare: Math.min(a.rare, b.rare), z: Math.min(a.z, b.z), pay: Math.max(1, Math.round(Math.min(a.pay, b.pay) * .2)), glow: b.glow || a.glow, baby: true }; made.set(id, q); } return q;
 }
-export const EGG_LV = 5; // how grown up both parents have to be
-export const GROWN = 4, SHELL = 3; // a baby is as big as anybody at level GROWN, and keeps its eggshell on until SHELL
+export const EGG_LV = 3; // how grown up both parents have to be
+export const GROWN = 3, SHELL = 3; // a baby is as big as anybody at level GROWN, and keeps its eggshell on until SHELL
 
 const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v), int = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo), isDay = v => /^\d{4}-\d{1,2}-\d{1,2}$/.test(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-export const freshTank = () => ({ size: 0, room: FREE, fish: [], own: ['lagoon'], put: [], back: 'lagoon', at: 0, jar: 0, full: 0, n: 0, wish: { day: '', k: '', got: 0 }, gift: 0, egg: null, hatched: 0, shows: [], race: { day: '', n: 0, league: 0, pts: 0, wins: 0, runs: 0, cups: 0, pick: 0 } });
+export const freshTank = () => ({ size: 0, room: FREE, fish: [], own: ['lagoon'], put: [], back: 'lagoon', at: 0, jar: 0, full: 0, n: 0, wish: { day: '', k: '', got: 0 }, gift: 0, egg: null, hatched: 0, shows: [], cur: 0, more: {}, race: { day: '', n: 0, league: 0, pts: 0, wins: 0, runs: 0, cups: 0, pick: 0 } });
 // what's read back from a save, checked. F: every fish there is
 export function cleanTank(s, F) {
   const q = freshTank(); if (!plain(s)) return q; q.size = int(s.size, 0, SIZE_COST.length); q.room = Number.isFinite(s.room) ? int(s.room, FREE, ROOM) : Math.min(ROOM, [3, 4, 5, 6, 8, 10, 12][q.size]); /* (in 15.0 a bigger tank brought the spots) */ q.n = int(s.n, 0, 1e6); q.at = int(s.at, 0, 1e14); q.jar = Number.isFinite(s.jar) ? Math.max(0, Math.min(1e12, s.jar)) : 0; q.full = int(s.full, 0, 1e14); q.gift = int(s.gift, 0, 1);
-  if (Array.isArray(s.own)) q.own = [...new Set(['lagoon', ...s.own.filter(i => typeof i === 'string' && (has(DECOR, i) || has(BACKS, i)))])]; if (has(BACKS, s.back) && q.own.includes(s.back)) q.back = s.back;
+  if (Array.isArray(s.own)) q.own = [...new Set(['lagoon', ...s.own.filter(i => typeof i === 'string' && (has(DECOR, i) || has(BACKS, i)))])]; TANKS.forEach((t, i) => { if (i && (s.cur === i || (plain(s.more) && has(s.more, i))) && !q.own.includes(t.back)) q.own.push(t.back); }); if (has(BACKS, s.back) && q.own.includes(s.back)) q.back = s.back;
   if (Array.isArray(s.put)) q.put = s.put.filter(p => plain(p) && has(DECOR, p.id) && q.own.includes(p.id)).slice(0, decoRoom(q.size)).map(p => ({ id: p.id, x: Number.isFinite(p.x) ? Math.max(0, Math.min(1, p.x)) : .5, ...(Number.isFinite(p.z) ? { z: Math.max(-5, Math.min(2.4, p.z)) } : {}) })); q.d3 = int(s.d3, 0, 1);
   if (Array.isArray(s.fish)) q.fish = s.fish.filter(f => plain(f) && has(F, f.k) && F[f.k].rare).slice(0, MOST).map(f => { const lv = int(f.lv, 1, MAXLV), o = { id: int(f.id, 1, 1e6), k: f.k, nm: int(f.nm, 0, NAMES.length - 1), kg: int(f.kg, 1, 1e7), lv, xp: int(f.xp, 0, 999), sp: 0, da: 0, gr: 0, hat: has(HATS, f.hat) ? f.hat : '', fed: isDay(f.fed) ? f.fed : '', treat: isDay(f.treat) ? f.treat : '', wins: int(f.wins, 0, 1e6), shiny: f.shiny ? 1 : 0 }; if (has(F, f.tail) && F[f.tail].rare) o.tail = f.tail; let left = lv - 1; for (const k in SKILLS) { o[k] = int(f[k], 0, Math.min(SKILL_MAX, left)); left -= o[k]; } return o; });
   if (plain(s.egg) && [s.egg.k, s.egg.tail].every(k => has(F, k) && F[k].rare) && isDay(s.egg.day)) q.egg = { k: s.egg.k, tail: s.egg.tail, day: s.egg.day, kg: int(s.egg.kg, 1, 1e7), of: [0, 1].map(i => int(s.egg.of?.[i], 0, NAMES.length - 1)) }; q.hatched = int(s.hatched, 0, 1e6); if (Array.isArray(s.shows)) q.shows = [...new Set(s.shows.filter(i => SHOWS.some(d => d.id === i)))];
   if (plain(s.wish)) q.wish = { day: isDay(s.wish.day) ? s.wish.day : '', k: has(F, s.wish.k) ? s.wish.k : '', got: int(s.wish.got, 0, 1) };
+  // the other aquariums
+  q.cur = int(s.cur, 0, TANKS.length - 1); if (plain(s.more)) for (let i = 0; i < TANKS.length; i++) if (i !== q.cur && has(s.more, i) && plain(s.more[i])) { const m = cleanTank({ ...s.more[i], own: q.own, more: null }, F); q.more[i] = Object.fromEntries(PER.map(k => [k, m[k]])); } if (q.cur && !q.more[0]) q.more[0] = newTank(0);
+  const ids = new Set(); q.n = Math.max(q.n, 0, ...[q, ...Object.values(q.more)].flatMap(t => t.fish.map(f => f.id))); for (const t of [q, ...Object.values(q.more)]) for (const f of t.fish) { if (ids.has(f.id)) f.id = ++q.n; ids.add(f.id); }
   if (plain(s.race)) { const r = s.race; q.race = { day: isDay(r.day) ? r.day : '', n: int(r.n, 0, 9), league: int(r.league, 0, LEAGUES.length - 1), pts: int(r.pts, 0, 9999), wins: int(r.wins, 0, 1e6), runs: int(r.runs, 0, 1e6), cups: int(r.cups, 0, LEAGUES.length), pick: int(r.pick, 0, 1e6) }; }
   return q;
 }
