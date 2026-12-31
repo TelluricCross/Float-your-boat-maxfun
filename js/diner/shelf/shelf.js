@@ -1,7 +1,7 @@
 // 🗄️ The shelf: 100 finished legendary and mythic fish that are NOT in the game. No file of the game loads this folder.
 // To take some down: in creatures.js add `Object.assign(F, makeShelf(H, { tailOf, flap }, legends).F)` (that call also gives FISH, called SHELVED below), in areas.js add
 // `...unshelve(SHELVED, 'home', ['codal', ...])` to that water's `fish` (shelf.js knows depth and price), set `pages`, and add the files to sw.js
-import { makeKit } from './kit.js';
+import { makeKit } from '../kit.js';
 import home from './home.js';
 import fjord from './fjord.js';
 import ghost from './ghost.js';
