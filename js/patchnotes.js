@@ -1,6 +1,11 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '16.4', date: 'Jan 1, 2027', notes: [
+    '🐉 Cannons can hit dragons now! Hit one enough and it flies home to sulk. Ghost ships and pets can hit them too.',
+    '👻 Fixed: the Ghost Horn\'s ships are whole again in 3D, with hulls, masts, sails and a skeleton crew. Their cannonballs glow.',
+    '🥚 Some fish babies have odd habits. We don\'t know where they get it from.',
+  ] },
   { v: '16.3', date: 'Jan 1, 2027', notes: [
     '⏳ Fish eggs have a timer now: 1 hour for rare, 4 for legendary, 8 for mythic. Tap the nest to see how long is left, or hatch it right away with pearls.',
     '🥚 Each fish can lay one egg a day.',
