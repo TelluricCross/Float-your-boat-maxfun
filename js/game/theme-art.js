@@ -569,7 +569,7 @@ export function drawDragon(g, d, t) {
   if (d.state === 'wait') return;
   const ang = Math.atan2(d.vy, d.vx || 1), flap = Math.sin(d.flap), K = HAZARDS.dragon.size || 1;
   g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(d.x + 60 * K, d.y + 90 * K, 50 * K, 22 * K, ang, 0, 7); g.fill(); // shadow on the water
-  g.save(); g.translate(d.x, d.y); g.rotate(ang); g.scale(K, K);
+  g.save(); g.translate(d.x + (d.flash > 0 ? Math.sin(t * 90) * 7 : 0), d.y); g.rotate(ang); g.scale(K, K); // (shakes when it's hit)
   // wings: a bony arm, three long fingers and skin stretched between them, folding as they beat
   for (const s of [-1, 1]) {
     const f = 46 + flap * 16, tip = [[14, f * 0.62], [-4, f * 1.18], [-24, f * 1.02], [-34, f * 0.62]], P = tip.map(([x, y]) => [x, y * s]), sh = [10, s * 5], bk = [-20, s * 5];

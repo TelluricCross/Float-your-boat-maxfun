@@ -138,9 +138,9 @@ export function targets(run, api) {
   out.push(...megaTargets(w), ...zTargets(w), ...trickTargets(w));
   for (const ps of w.pirates) for (const b of ps.blocks) { const p = ps.pos(b); out.push({ x: p.x, y: p.y, r: S * 0.6, ship: ps, block: b }); }
   for (const m of w.mosasaurs) if (m.state !== 'wait' && m.state !== 'dive') out.push({ x: m.x, y: m.y, r: 22 * (HAZARDS.mosasaur.size || 1), mosa: m });
-  // (dragons fly high overhead: cannonballs pass under them)
+  for (const m of w.dragons) if (m.state === 'hunt') out.push({ x: m.x, y: m.y, r: 32 * (HAZARDS.dragon.size || 1), flyer: m, k: 'dragon' });
   for (const [k, list] of [['robot', w.robots], ['villain', w.villains], ['ufo', w.ufos], ['deer', w.reindeer], ['foreman', w.foremen]])
-    for (const m of list) if (m.state !== 'wait' && m.state !== 'leave') out.push({ x: m.x, y: m.y, r: k === 'robot' ? 104 : k === 'ufo' ? 130 : k === 'dragon' ? 45 * (HAZARDS.dragon.size || 1) : 69, flyer: m, k });
+    for (const m of list) if (m.state !== 'wait' && m.state !== 'leave') out.push({ x: m.x, y: m.y, r: k === 'robot' ? 104 : k === 'ufo' ? 130 : 69, flyer: m, k });
   for (const l of w.logs) if (!l.dead) out.push({ x: l.x, y: l.y, r: Math.max(l.rad, (l.len || 0) / 2), log: l });
   out.push(...bossTargets(run));
   for (const [k, list] of [['catapults', w.catapults], ['throwers', w.throwers], ['lasercats', w.lasercats]])
@@ -174,7 +174,8 @@ const USE = {
     for (const o of all) {
       const dx = o.x - boat.x, dy = o.y - boat.y, d = Math.hypot(dx, dy);
       if (d > C.range || d < 30 || (dx * fx + dy * fy) / d < 0.5) continue; // within about 60° of where you're heading
-      if (d < bd) { bd = d; best = o; }
+      const near = o.k === 'dragon' ? d * 0.45 : d; // (a dragon that's breathing fire at you comes first, unless a rock is really close)
+      if (near < bd) { bd = near; best = o; }
     }
     if (!best) return false; // nothing ahead: stay loaded
     for (const b of own) {
@@ -253,9 +254,10 @@ const USE = {
     const boat = run.boat, G = ACTIVES.horn;
     for (const s of run.act.allies || []) despawnAlly(run, s, api); // a fresh fleet replaces the old one
     run.act.allies = [];
+    // (in 3D the hull is plain: the ship round it gets its own bow and stern)
     const n = Math.min(GHOST.max, own.length), side = sideWithRoom(run, boat);
     for (let i = 0; i < n; i++) {
-      const ship = new Vessel(ghostLayout(GHOST.perShip).map(([c, r]) => ({ c, r, t: 'ironwood' })));
+      const ship = new Vessel((run.three ? Array.from({ length: GHOST.perShip }, (_, k) => [k % 10, Math.floor(k / 10)]) : ghostLayout(GHOST.perShip)).map(([c, r]) => ({ c, r, t: 'ironwood' })));
       ship.balls = GHOST.balls; ship.size = 1; ship.flagScale = 1.5; ship.start = ship.blocks.length;
       ship.kind = 'ghost'; ship.ally = true; ship.torn = true; ship.flag = Math.random() * 6;
       ship.life = G.time; ship.lifeMax = ship.life; ship.cd = 0.8 + i * 0.3; ship.bcd = 1.5 + i; ship.fade = 0; ship.wake = 0;
@@ -316,11 +318,11 @@ export function hitTarget(run, o, api, power, x, y) {
   else if (o.k === 'mine') { o.flyer.shot = 1; bumpStat('shotDown'); } // it goes off where it is (tricks.js)
   else if (o.flyer) {
     const m = o.flyer; m.shot = (m.shot || 0) + power; m.flash = 0.2;
-    const need = o.k === 'deer' ? 1 : o.k === 'robot' ? 6 : (m.need || 3);
+    const need = o.k === 'deer' ? 1 : o.k === 'robot' ? 6 : o.k === 'dragon' ? 4 : (m.need || 3);
     if (m.shot >= need && m.state !== 'leave' && !m.gone) {
-      if (o.k === 'deer') m.gone = true; else { m.state = 'leave'; m.beam = o.k === 'ufo' ? false : null; m.t = Math.max(m.t || 0, 999); }
+      if (o.k === 'deer') m.gone = true; else if (o.k === 'dragon') { m.state = 'leave'; m.beaten = true; m.t = HAZARDS.dragon.life; sfx.roar?.(m.x, m.y); } else { m.state = 'leave'; m.beam = o.k === 'ufo' ? false : null; m.t = Math.max(m.t || 0, 999); }
       api.burst(m.x, m.y, '#ffd65a', 18, true); api.coins(m.x, m.y, o.k === 'robot' ? 12 : 5, coinV);
-      api.toast(o.k === 'starship' ? 'Shot down!' : o.k === 'robot' ? 'Robot knocked out!' : o.k === 'deer' ? 'Sleigh down!' : o.k === 'foreman' ? 'The Foreman storms off on his break!' : 'Sent packing!');
+      api.toast(o.k === 'starship' ? 'Shot down!' : o.k === 'dragon' ? 'The dragon flies home to sulk!' : o.k === 'robot' ? 'Robot knocked out!' : o.k === 'deer' ? 'Sleigh down!' : o.k === 'foreman' ? 'The Foreman storms off on his break!' : 'Sent packing!');
       bumpStat('shotDown');
     }
   } else if (o.bank) {

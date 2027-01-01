@@ -7,6 +7,7 @@ const kits = {};
 const LOOK = { // sail: cloth and stripe, trim: rails
   player: { deck: '#e0a868', dark: '#8a5430', trim: '#b83a2c', sail: ['#fff3da', '#e2503c'], jib: ['#fff3da', '#ffe9c4'], pane: '#ff9a2a' },
   pirate: { deck: '#7a5638', dark: '#43301f', trim: '#2e2a2c', sail: ['#26242a', '#3a363e'], jib: ['#2c2a30', '#2c2a30'], pane: '#ff7a1a', skull: 1 },
+  fleet: { deck: '#c8ffec', dark: '#58c8a8', trim: '#2f9a80', sail: ['#ffffff', '#7af0c8'], jib: ['#ffffff', '#b8ffe4'], pane: '#3affc0', see: .96, glow: '#22a080', skull: 1 }, // (the Ghost Horn's own ships: bright, so you can see them on any water)
   ghost: { deck: '#7ac8b4', dark: '#3f8a7c', trim: '#2f6a64', sail: ['#b8f4e2', '#7ad0bc'], jib: ['#b8f4e2', '#9ae0cc'], pane: '#3affc0', see: .62, glow: '#1a8a72' },
   toy: { deck: '#3a9ae8', dark: '#e8403a', trim: '#ffc92a', sail: ['#ffffff', '#3ac86a'], jib: ['#ffffff', '#ffffff'], pane: '#ffb43a' }, steel: { deck: '#7a828c', dark: '#4a525c', trim: '#8a929c', sail: ['#ffffff', '#ffffff'], jib: ['#ffffff', '#ffffff'], pane: '#ffc86a' },
   viking: { deck: '#a8743e', dark: '#5a3a20', trim: '#8a2a22', sail: ['#f2e6cc', '#b0322a'], jib: ['#f2e6cc', '#f2e6cc'], pane: '#ff9a2a' },

@@ -73,7 +73,7 @@ export function pirateControl(p, boat, world) {
 export function updateDragons(run, dt) {
   const boat = run.boat, w = run.world;
   for (const d of w.dragons) {
-    d.flap += dt * 9;
+    d.flap += dt * 9; if (d.flash > 0) d.flash -= dt;
     if (d.state === 'wait') {
       if (boat.x > d.x - 1300) { d.state = 'hunt'; d.t = 0; d.cool = 1.2; d.x = boat.x + 900; d.y = boat.y + d.side * 520; }
       continue;
@@ -90,7 +90,7 @@ export function updateDragons(run, dt) {
         w.fireballs.push({ x: d.x, y: d.y, vx: ax / n * H.dragon.fireSpeed + boat.vx * 0.5, vy: ay / n * H.dragon.fireSpeed + boat.vy * 0.5, life: 3 });
       }
       if (d.t > H.dragon.life) d.state = 'leave';
-    } else {
+    } else { // off it goes: home, or limping home with its tail smoking
       d.vx = boat.vx + 500; d.vy = d.side * 400;
       if (d.t > H.dragon.life + 4) d.gone = true;
     }
