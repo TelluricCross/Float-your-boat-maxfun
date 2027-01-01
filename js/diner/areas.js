@@ -132,7 +132,7 @@ const ghost = {
 
 // 🌋 a sea that cooks you: heat that builds up, cold springs, hot bubbles to ride and lava rushes (heat.js). Longer still
 const volcano = {
-  n: 'Volcano Vents', about: 'You heat up down there. Bring snacks.', build: 100000, after: 'ghost', crates: [5], price: { 5: 500 }, special: 'nacho', sea: 'volcano', wear: 'lava', hot: true, eats: 120, ride: 'blaze',
+  n: 'Volcano Vents', about: 'You heat up down there. Bring snacks.', build: 50000, after: 'ghost', crates: [5], price: { 5: 500 }, special: 'nacho', sea: 'volcano', wear: 'lava', hot: true, eats: 120, ride: 'blaze',
   zones: DEEP(['The Hot Tub', 'Steamy Slope', 'Pepper Reef', 'The Forge', 'Heart of the Volcano']),
   chests: ['Toasted Chest', 'Smoking Chest', 'Pepper Chest', "Blacksmith's Chest", 'Obsidian Chest'],
   packFish: { 5: { popc: 10, grill: 8, pepp: 6 } }, legend: { shiny: 1, kett: 4, embr: 6 },

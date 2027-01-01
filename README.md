@@ -409,3 +409,4 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 16.3: egg timers by rarity, hatching sooner for pearls, one egg a day for each fish.
 - 16.4: some babies have odd habits (js/diner/gags.js: seven little gags, played one at a time; tap the baby to catch it out). Long baby tails fade out at the edge. River: cannons, pets and ghost ships can hit dragons (4 hits and they leave), and the Ghost Horn's fleet has whole ships in 3D again (look `fleet` in ship3d.js) with glowing shots.
 - 16.5: Build-as-You-Go boats are rearranged at the end of every stage (`tidy`, `tidyPlan` in buildrun.js) instead of only moving the core every 10 blocks. Revive fills the open spots nearest the core there.
+- Next version: the Volcano Vents open with 50,000 m in one Build-as-You-Go run.
