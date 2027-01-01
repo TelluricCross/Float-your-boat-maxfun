@@ -1,6 +1,6 @@
 // 🤿 Deep Sea Diner, the light part: what the rest of the game needs to know without loading the whole thing (js/diner/game.js).
 export const KEY = 'fyb-max-fun-diner-v1';
-export const TEST = false; // true shows buttons that skip the wait for the next order, fill the ice and hand out Sand Dollars (test copy only). Always false in a release.
+export const TEST = true; // true shows buttons that skip the wait for the next order, fill the ice and hand out Sand Dollars (test copy only). Always false in a release.
 
 const read = () => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && typeof s === 'object' ? s : null; } catch { return null; } };
 // the dot on the Fishing tab: something new to try, an order you can fill, or a new one that has rowed in
