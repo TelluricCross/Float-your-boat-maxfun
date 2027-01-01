@@ -1,6 +1,11 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '16.5', date: 'Jan 1, 2027', notes: [
+    '🔨 Build-as-You-Go: after every stage your crew puts all your blocks in their best spots. Your messy pile becomes a proper ship, with the core safe inside.',
+    '✨ Build-as-You-Go: Revive now puts lost blocks back in the open spots closest to your core.',
+    '🔧 Fixed: when a better block swapped in on a full boat, the 3D boat could still show the old one.',
+  ] },
   { v: '16.4', date: 'Jan 1, 2027', notes: [
     '🐉 Cannons can hit dragons now! Hit one enough and it flies home to sulk. Ghost ships and pets can hit them too.',
     '👻 Fixed: the Ghost Horn\'s ships are whole again in 3D, with hulls, masts, sails and a skeleton crew. Their cannonballs glow.',
