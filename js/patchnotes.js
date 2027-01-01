@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '16.6', date: 'Jan 1, 2027', notes: [
+    '🌋 The Volcano Vents now open with 50,000 m in one Build-as-You-Go run, plus a finished Ghost Ship Graveyard. Your best run so far counts.',
+  ] },
   { v: '16.5', date: 'Jan 1, 2027', notes: [
     '🔨 Build-as-You-Go: after every stage your crew puts all your blocks in their best spots. Your messy pile becomes a proper ship, with the core safe inside.',
     '✨ Build-as-You-Go: Revive now puts lost blocks back in the open spots closest to your core.',
