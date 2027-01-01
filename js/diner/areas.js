@@ -98,7 +98,7 @@ const ghost = {
     flound: { n: 'Phantom Flounder', pay: 110, z: 2, top: 40, low: 57, r: .62, c: '#a8ffd8', many: 10, ghost: true, as: 'ray', kg: .1, say: 'Rattles its chains politely, between nine and five.' },
     barr: { n: 'Barrel Fish', pay: 90, z: 2, top: 41, low: 57, r: .58, c: '#c8844a', many: 10, as: 'blob', kg: 9, say: 'Full of pickles. Please do not ask how.' },
     dutch: { n: 'Tiny Dutchman', pay: 1200, z: 2, top: 42, low: 56, r: .72, c: '#8affd0', rare: 1, glow: '#8affd0', kg: 40, say: 'Doomed to sail forever. Gets very seasick.' },
-    pegl: { n: 'Peg Leg Pike', pay: 230, z: 3, top: 62, low: 83, r: .66, c: '#a8bc72', many: 9, as: 'zip', kg: 6, say: 'Nobody has asked why a fish had a leg to lose.' },
+    pegl: { n: 'Swashbuckler Pike', pay: 230, z: 3, top: 62, low: 83, r: .66, c: '#a8bc72', many: 9, as: 'zip', kg: 6, say: 'Has a belt and a buckle. Has never had trousers.' },
     wail: { n: 'Wailing Eel', pay: 290, z: 3, top: 63, low: 82, r: .6, c: '#cfe4ff', many: 9, ghost: true, as: 'eel', kg: .1, say: 'It is not sad. It is just really into opera.' },
     coin: { n: 'Cursed Coin Fish', pay: 3200, z: 3, top: 64, low: 82, r: .66, c: '#ffc82a', rare: 1, glow: '#ffd84a', kg: 3, say: 'Heads you win. Tails it follows you home.' },
     skull: { n: 'Skull Snapper', pay: 560, z: 4, top: 89, low: 115, r: .64, c: '#efe8cc', many: 8, as: 'king', glow: '#7affb0', kg: 4, say: 'Lost weight. Lost all of it, actually.' },
@@ -140,7 +140,7 @@ const volcano = {
   fish: {
     nacho: { n: 'Nacho Average Fish', pay: 42, z: 0, top: 4, low: 16, r: .5, c: '#ffc04a', many: 12, as: 'zip', kg: .7, say: 'Best served in groups. Gets jealous of dip.' },
     popc: { n: 'Popcorn Shrimp', pay: 32, z: 0, top: 5, low: 17, r: .48, c: '#fff2c8', many: 14, kg: .2, say: 'Pops when startled. Sits in the back at the movies.' },
-    mstick: { n: 'Matchstick Eel', pay: 480, z: 0, top: 6, low: 16, r: .58, c: '#ff6a5a', rare: 1, glow: '#ffa03a', kg: 1.1, say: 'Works once. Has been saving it for a special day.' },
+    mstick: { n: 'Firecracker Eel', pay: 480, z: 0, top: 6, low: 16, r: .58, c: '#ff6a5a', rare: 1, glow: '#ffa03a', kg: 1.1, say: 'Works once. Has been saving it for a special day.' },
     grill: { n: 'Grilled Grouper', pay: 92, z: 1, top: 20, low: 36, r: .56, c: '#e8a05a', many: 12, kg: 5, say: 'Already cooked. Fine about it. Prefers lemon.' },
     smack: { n: "S'mackerel", pay: 110, z: 1, top: 21, low: 36, r: .52, c: '#fff6ea', many: 10, as: 'gold', kg: 1, say: 'Lost without two crackers and some chocolate.' },
     salmo: { n: 'Salmonder', pay: 1250, z: 1, top: 22, low: 36, r: .64, c: '#ff7a3a', rare: 1, glow: '#ff9a4a', kg: 12, say: 'Swims up the lava every year to visit its mother.' },
