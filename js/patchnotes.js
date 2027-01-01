@@ -1,6 +1,9 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '16.2', date: 'Dec 31, 2026', notes: [
+    '🎨 Four fish have a new look: the Swashbuckler Pike (was Peg Leg Pike), the Firecracker Eel (was Matchstick Eel), the Wailing Eel and S\'mackerel. Any you caught are still yours.',
+  ] },
   { v: '16.1', date: 'Dec 31, 2026', notes: [
     '🏁 6 fish races a day! Each fish can swim in up to 3 of them, so bring a friend.',
     '🔧 Fixed: swiping between aquariums now works when your finger starts on a fish.',

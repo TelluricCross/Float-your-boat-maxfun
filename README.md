@@ -405,4 +405,4 @@ the boat (`body.applyForceAt(x, y, fx, fy)` or `body.applyTorque(t)`), then list
 - 15.9: the Volcano Vents open with 100,000 m in one Build-as-You-Go run (`build` in areas.js, `save.bestBuild`) instead of River+6, which doesn't exist.
 - 16.0: two more aquariums (TANKS in tankbook.js), 50 themes (themes.js, themeart.js, tankgrow.js), fish shows (shows.js), eggs and babies (babies.js), and the daily player count (js/visits.js; needs the `visits` rule from firestore-rules.txt).
 - 16.1: 6 fish races a day (RACES_A_DAY), at most 3 for one fish (FISH_RACES; `rd` and `rn` on each fish).
-- Next version: four fish redrawn, same ids so saves keep them: `pegl` is now the Swashbuckler Pike, `mstick` the Firecracker Eel, plus the Wailing Eel and S'mackerel. Keep clear of a round head on a thin tail, and of anything hanging under a fish.
+- 16.2: four fish redrawn, same ids so saves keep them: `pegl` is now the Swashbuckler Pike, `mstick` the Firecracker Eel, plus the Wailing Eel and S'mackerel. Keep clear of a round head on a thin tail, and of anything hanging under a fish.
