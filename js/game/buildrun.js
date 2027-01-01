@@ -1,6 +1,6 @@
 // Build-as-You-Go: a run that starts with just your ship core. Loose blocks float down the river;
 // touch one and it snaps onto your boat where it touched. Common blocks float by often, rare ones seldom (see pickBlock).
-// Each time the boat reaches a multiple of 10 blocks, the core swaps into the middle of the boat at the end of that stage.
+// At the end of every stage the crew puts all the blocks in their best spots (see tidy).
 import { PARTS, S, WORLD, PACKS, SHINY, SHINY_CHANCE } from '../config.js';
 import { centerY, halfWidth, stageIndex } from '../world/river.js';
 import { boatTier } from '../save.js';
@@ -43,12 +43,11 @@ export const BUILD = {
   float: 2.5,        // floating blocks are drawn (and caught) 2.5x normal size; they snap on at normal size
   reach: S * (0.5 + 2.5 / 2) * 0.95, // how close a floating block's centre must come to one of your blocks' centres to be caught
   core: { c: 0, r: 0, t: 'core' },
-  recentreEvery: 10, // every time the boat reaches 10, 20, 30... blocks, the core moves to the middle at the end of that stage
 };
 
 
 export function buildStart(run) {
-  run.build = { flot: [], nextX: run.boat.x + 500, picked: 0, full: false, recentre: false, stage: 0 };
+  run.build = { flot: [], nextX: run.boat.x + 500, picked: 0, full: false, stage: 0 };
 }
 
 // a world point -> the build-grid cell of the boat under it
@@ -79,7 +78,6 @@ function attach(run, t, x, y, api) {
   B.picked++;
   const p = boat.pos(boat.blocks.at(-1)); api.burst(p.x, p.y, '#bfffd0', 10, true); api.ring(p.x, p.y); sfx.coin?.(p.x, p.y);
   if (PARTS[t].active) { api.refreshActives(); api.toast(`${PARTS[t].name} picked up! Its button is ready`); }
-  if (boat.blocks.length % BUILD.recentreEvery === 0) B.recentre = true; // every 10th block: the core moves to the middle at the end of this stage
   return true;
 }
 
@@ -101,30 +99,41 @@ function upgrade(run, t, at, api) {
   return true;
 }
 
-// The core swaps places with the block closest to the middle of the boat, both across and along it (the centre of
-// the boat's outline, by grid squares), so it ends up tucked inside instead of out on the edge where the boat started.
-// Ties go to the block with the most neighbours (best covered). The boat's shape doesn't change.
-function recentreCore(run, api) {
-  const boat = run.boat, core = boat.core();
-  if (!core) return;
-  const cs = boat.blocks.map(b => b.c), rs = boat.blocks.map(b => b.r);
-  const cm = (Math.min(...cs) + Math.max(...cs)) / 2, rm = (Math.min(...rs) + Math.max(...rs)) / 2;
-  const cells = new Set(boat.blocks.map(b => b.c + ',' + b.r));
-  const score = b => (b.c - cm) ** 2 + (b.r - rm) ** 2 - 0.01 * [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dc, dr]) => cells.has((b.c + dc) + ',' + (b.r + dr))).length;
-  let best = null, bd = score(core);
-  for (const b of boat.blocks) { if (b === core) continue; const d = score(b); if (d < bd - 1e-6) { bd = d; best = b; } }
-  if (!best) return; // already in the middle
-  for (const k of ['c', 'r', 'gx', 'gy', 'lx', 'ly']) [core[k], best[k]] = [best[k], core[k]];
-  boat.recalc();
-  const p = boat.pos(core); api.burst(p.x, p.y, '#ffd23a', 14, true); api.ring(p.x, p.y);
-  api.toast('🛡️ Core moved to the middle of your boat');
+// The crew tidies the boat at the end of every stage: a smooth hull, a bit longer than it is wide, the core shut in the middle,
+// the toughest blocks around the outside (the front first), spikes on the nose, keels at the back, and active, magnet and
+// Zombie blocks safe inside. "Toughest" counts the health a block has left, so battered ones get a rest further in.
+const base = t => PARTS[t].base || t;
+const tough = b => (b.dormant ? 0 : b.hp) / Math.max(0.1, PARTS[b.t].impact || 1) + (PARTS[b.t].thorns || 0);
+const inner = b => { const p = PARTS[b.t]; return b.dormant || p.active || p.regen || p.autodrive || p.autoclick || p.stageLuck || base(b.t) === 'magnet' || b.t === 'helm'; };
+export function tidyPlan(blocks) { // -> [[block, c, r]], the core at 0,0 and the nose toward +c
+  const core = blocks.find(b => b.t === 'core'), N = blocks.length, R = Math.ceil(Math.sqrt(N)) + 2, cells = []; if (!core) return [];
+  for (let c = -R; c <= R; c++) for (let r = -R; r <= R; r++) cells.push({ c, r, d: (c / 1.45) ** 2 + r * r - (c > 0 ? 0.01 : 0) + (r > 0 ? 0.001 : 0) });
+  const S0 = cells.sort((p, q) => p.d - q.d).slice(0, N), has = new Set(S0.map(q => q.c + ',' + q.r)), out = [[core, 0, 0]];
+  for (const q of S0) { q.out = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([x, y]) => !has.has((q.c + x) + ',' + (q.r + y))).length; q.near = Math.abs(q.c) + Math.abs(q.r); }
+  let free = S0.filter(q => q.near), left = blocks.filter(b => b !== core).sort((p, q) => tough(q) - tough(p));
+  const put = (list, by) => { for (const b of list) { const q = free.reduce((m, x) => (by(x) > by(m) ? x : m)); out.push([b, q.c, q.r]); free = free.filter(x => x !== q); } left = left.filter(b => !list.includes(b)); };
+  put(left.filter(b => base(b.t) === 'spike' && !inner(b)).slice(0, N >= 24 ? 3 : 1), q => q.c * 10 - Math.abs(q.r));
+  put(left.filter(b => PARTS[b.t].spinDamp && !inner(b)).slice(0, N >= 24 ? 2 : N >= 10 ? 1 : 0), q => -q.c * 10 - Math.abs(q.r));
+  put(left.filter(inner), q => -q.out * 100 - (q.near === 1 ? 10 : 0) - q.near - q.c * 0.01); // deep inside, but not right against the core if there's a choice
+  put([...left], q => (q.out ? 10 + q.out * 2 + q.c * 0.6 : q.near === 1 ? 9 : 5 - q.near * 0.1) - Math.abs(q.r) * 0.001); // (left and right get the same, so it sits level)
+  return out;
+}
+export function tidy(run, api) {
+  const boat = run.boat, B = run.build; if (boat.blocks.length < 3 || !boat.core()) return;
+  let moved = 0; const was = new Map(boat.blocks.map(b => [b, b.c + ',' + b.r])), o = boat.core(), c0 = o.c, r0 = o.r;
+  for (const [b, c, r] of tidyPlan(boat.blocks)) { b.c = c + c0; b.r = r + r0; b.gx = b.c * S + S / 2; b.gy = b.r * S + S / 2; if (was.get(b) !== b.c + ',' + b.r) { moved++; b.flash = 0.35; } }
+  if (!moved) return;
+  boat._exp = null; boat.recalc(true); B.shape = (B.shape || 0) + 1; // (true: the middle of the boat stays where it is on the river)
+  boat.a -= Math.round(boat.a / (Math.PI / 2)) * Math.PI / 2; // the new nose points down the river
+  const p = boat.pos(boat.core()); api.burst(p.x, p.y, '#ffd23a', 18, true); api.ring(p.x, p.y); sfx.repair?.(p.x, p.y);
+  api.toast('🔨 Your crew put every block in its best spot!');
 }
 
 export function buildStep(run, dt, api) {
   const B = run.build, boat = run.boat;
   if (!B || run.over || !boat.blocks.length) return;
-  // the core move waits for the end of the stage (the tunnel into the next one)
-  if (run.stage !== B.stage) { B.stage = run.stage; if (B.recentre) { B.recentre = false; recentreCore(run, api); } }
+  // the end of a stage (the tunnel into the next one): time to tidy the boat
+  if (run.stage !== B.stage) { B.stage = run.stage; tidy(run, api); }
   // keep blocks floating in ahead of you
   while (B.nextX < boat.x + (run.three ? 4600 : BUILD.ahead)) { // (you can see further in 3D)
     const x = B.nextX, si = stageIndex((x - WORLD.START_X) / WORLD.PX);

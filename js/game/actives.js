@@ -214,6 +214,8 @@ const USE = {
     const near = L => (L.c - core.c) ** 2 + (L.r - core.r) ** 2;
     const fits = L => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => taken.has((L.c + dc) + ',' + (L.r + dr)));
     let back = 0;
+    // a Build-as-You-Go boat gets rearranged between stages, so old spots mean nothing there: the toughest lost blocks go in the open spots nearest the core
+    if (run.build) { lost.sort((a, b) => PARTS[b.t].hp - PARTS[a.t].hp); const all = new Set(taken); for (const L of lost) { let best = null; for (const k of all) { const [c, r] = k.split(',').map(Number); for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = { c: c + dc, r: r + dr }; if (!all.has(q.c + ',' + q.r) && (!best || near(q) < near(best))) best = q; } } L.c = best.c; L.r = best.r; all.add(best.c + ',' + best.r); } }
     while (back < n) {
       // Build-as-You-Go boats have a block limit
       if (run.build && boat.blocks.length >= boatTier().max) break;

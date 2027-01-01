@@ -134,7 +134,7 @@ class Hull {
   constructor(paint, ghost, look) { this.look = look; this.scene = D.scene; this.g = new T.Group(); this.paint = paint; this.ghost = ghost; this.sig = ''; this.sets = []; this.scene.add(this.g); }
   // v: a boat or a drifting piece of one. h: how high it floats (jumping)
   show(v, t, h = 0, tilt = 1) {
-    let sig = ''; for (const b of v.blocks) sig += b.c + ',' + b.r + (b.dormant ? 'z' : level(b.hp / b.max)); if (sig !== this.sig) { this.sig = sig; this.build(v); }
+    let sig = ''; for (const b of v.blocks) sig += b.t + b.c + ',' + b.r + (b.dormant ? 'z' : level(b.hp / b.max)); if (sig !== this.sig) { this.sig = sig; this.build(v); }
     const x = v.y * K, z = -v.x * K, wv = this.ghost ? 0 : wave(t, x, z); this.g.position.set(x, h + (h > .05 ? 0 : wv) + .12, z); const n1 = wave(t, x + 1.5, z) - wave(t, x - 1.5, z), n2 = wave(t, x, z + 1.5) - wave(t, x, z - 1.5); E3.set(n2 * .22 * tilt, -v.a, -n1 * .22 * tilt, 'YXZ'); this.g.quaternion.setFromEuler(E3); E3.order = 'XYZ';
     if (this.look) this.fit(v, t); for (const s of this.sets) { let any = 0; s.list.forEach((b, i) => { const f = b.flash > 0 ? 1 : 0; if (f || s.was[i]) { s.I.setColorAt(i, COL.setScalar(f ? 3 : 1)); s.was[i] = f; any = 1; } }); if (any) s.I.instanceColor.needsUpdate = true; }
   }
@@ -188,7 +188,7 @@ export function build(run, si) {
 }
 // which blocks are on the outside (they stand up a little, like a rail), and how big the boat is. Build-as-You-Go does this again whenever it grows
 function rim(boat) {
-  D.rim = new WeakSet(); D.grew = boat.blocks.length; const has = new Set(boat.blocks.map(b => b.c + ',' + b.r)); for (const b of boat.blocks) if (b.t !== 'core' && (!has.has(b.c + ',' + (b.r - 1)) || !has.has(b.c + ',' + (b.r + 1)) || !has.has((b.c + 1) + ',' + b.r))) D.rim.add(b);
+  D.rim = new WeakSet(); D.grew = boat.blocks.length; D.shape = D.run.build?.shape; const has = new Set(boat.blocks.map(b => b.c + ',' + b.r)); for (const b of boat.blocks) if (b.t !== 'core' && (!has.has(b.c + ',' + (b.r - 1)) || !has.has(b.c + ',' + (b.r + 1)) || !has.has((b.c + 1) + ',' + b.r))) D.rim.add(b);
   D.rad = boat.blocks.reduce((m, b) => Math.max(m, Math.hypot(b.lx, b.ly)), 24) * K + .7;
 }
 // Build-as-You-Go: the loose blocks, bobbing in a ring of green light
@@ -224,7 +224,7 @@ export function frame(run, dt) {
   const jump = Math.abs(D.x - px) > 320; if (jump) { D.cx = X; D.cz = Z + 7; for (let i = 0; i < 40; i++) D.gl.add(X + rnd(-2.5, 2.5), rnd(.3, 4), Z + rnd(-2, 3), { vy: rnd(1, 4), vx: rnd(-3, 3), s: rnd(.5, 1.2), gr: -.6, l: rnd(.4, .9), a: .9, c: Math.random() < .5 ? '#c8a4ff' : '#8af0ff', k: 1.6 }); } // (out of a portal: the river there has to be ready)
   const here = Math.floor(D.x / CL); for (let i = here - 1; i <= here + (jump ? 3 : 5); i++) if (!D.ch.has(i) && i * CL * K <= D.endU && (i + 1) * CL * K >= D.mouth) { put(i); if (!jump) break; } for (const [i, g] of D.ch) if (i < here - 1) { D.scene.remove(g); g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.keep) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); D.ch.delete(i); }
   // the boat
-  const hop = boat.lift ? boat.lift.h * 6 : boat.hop ? Math.sin(Math.min(1, boat.hop.t / boat.hop.dur) * Math.PI) * 4 : 0; if (run.build && boat.blocks.length > D.grew) rim(boat); D.hull.g.visible = boat.blocks.length > 0; loose(run, X, Z); const now = new Map(); if (boat.blocks.length) { D.hull.show(boat, t, hop); D.hull.g.updateMatrixWorld(); for (const b of boat.blocks) now.set(b.c + ',' + b.r, b); }
+  const hop = boat.lift ? boat.lift.h * 6 : boat.hop ? Math.sin(Math.min(1, boat.hop.t / boat.hop.dur) * Math.PI) * 4 : 0; if (run.build && (boat.blocks.length > D.grew || run.build.shape !== D.shape)) rim(boat); D.hull.g.visible = boat.blocks.length > 0; loose(run, X, Z); const now = new Map(); if (boat.blocks.length) { D.hull.show(boat, t, hop); D.hull.g.updateMatrixWorld(); for (const b of boat.blocks) now.set(b.c + ',' + b.r, b); }
   for (const [k, q] of D.last) if (!now.has(k)) { const at = q.at; let drift = false; for (const pc of run.pieces) if (pc.blocks.some(b => b.c === q.c && b.r === q.r)) { drift = true; break; } if (!drift) fling(q.t, at); D.an = 'Hit_A'; D.anim = .6; } D.last = new Map(); const co = Math.cos(boat.a), si = Math.sin(boat.a); for (const [k, b] of now) D.last.set(k, { t: b.t, c: b.c, r: b.r, at: [(boat.y + b.lx * si + b.ly * co) * K, hop + .5, -(boat.x + b.lx * co - b.ly * si) * K] });
   const live = new Set(run.pieces); for (const [p, h] of D.pieces) if (!live.has(p)) { h.gone(); D.pieces.delete(p); } for (const p of run.pieces) { let h = D.pieces.get(p); if (!h) D.pieces.set(p, (h = new Hull(funPaint()))); h.show(p, t, p.fly > 0 ? Math.sin((1 - p.fly / p.flyMax) * Math.PI) * 5 : 0, 2); }
   const G = run.fun?.ghost, gp = G && ghostAt(run); if (gp && Math.abs(gp.x - boat.x) < 3000) { if (!D.ghost) D.ghost = new Hull(null, 'g'); const sh = { x: gp.x, y: gp.y, a: gp.a, blocks: G.shape.blocks.map(b => (b.max ? b : Object.assign(b, { hp: 1, max: 1 }))) }; D.ghost.g.visible = true; D.ghost.show(sh, t); } else if (D.ghost) D.ghost.g.visible = false;

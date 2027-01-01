@@ -142,7 +142,7 @@ export function renderLaunch() {
     <div class="msg" id="endlessMsg"></div></div>`;
   // Build-as-You-Go
   const buildr = `<div class="fcard buildr"><h2>&#129521; Build-as-You-Go</h2>${chip}
-    <p class="small">Start with <b>just your ship core</b>. Loose blocks float down the river: touch one and it snaps onto your boat. Better blocks float by the further you get, and it never ends: keep going until your boat sinks.</p>
+    <p class="small">Start with <b>just your ship core</b>. Loose blocks float down the river: touch one and it snaps onto your boat. After each stage your crew moves every block to its best spot. Better blocks float by the further you get, and it never ends: keep going until your boat sinks.</p>
     <p>Your best: <b>${fmt(Math.round(save.bestBuild || 0))} m</b></p>
     <button class="big" id="playBuild">Start with just a core</button>${bagLine()}</div>`;
   // the Fishing River lives in its own tab
