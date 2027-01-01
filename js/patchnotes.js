@@ -1,6 +1,10 @@
 // Patch notes: what changed in each update, newest first. Shown from Settings → 📜 Patch notes.
 // Every update: add an entry at the top (v = the number after "4." matches VERSION in sw.js).
 export const PATCH_NOTES = [
+  { v: '16.3', date: 'Jan 1, 2027', notes: [
+    '⏳ Fish eggs have a timer now: 1 hour for rare, 4 for legendary, 8 for mythic. Tap the nest to see how long is left, or hatch it right away with pearls.',
+    '🥚 Each fish can lay one egg a day.',
+  ] },
   { v: '16.2', date: 'Dec 31, 2026', notes: [
     '🎨 Four fish have a new look: the Swashbuckler Pike (was Peg Leg Pike), the Firecracker Eel (was Matchstick Eel), the Wailing Eel and S\'mackerel. Any you caught are still yours.',
   ] },
