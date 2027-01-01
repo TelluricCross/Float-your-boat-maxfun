@@ -1,5 +1,6 @@
 // 🐠 The aquarium and the fish races: what there is and what it's worth. tank.js runs them, tankart.js paints them.
 // Only rare, legendary and mythic fish can move in. The tank, its fish and the races are the same in every water.
+import { oddOne, ODD_SAY } from './gags.js';
 import { babyName } from './babies.js';
 import { SHOWS } from './shows.js';
 export const RARITY = ['', 'Rare', 'Legendary', 'Mythic'], RAR_C = ['', '#2a8fd8', '#e08a10', '#b03ae0'];
@@ -37,7 +38,7 @@ export const TALK = ['Ooooh!', 'It looked at me!', 'Is that one real?', 'My gran
 
 // a fish in the tank, as a kind of fish: EVERY[f.k], or for a baby (f.tail, see babies.js) something made of both its parents
 const made = new Map(); export function kindOf(f, F) {
-  if (!f.tail || !F[f.tail]) return F[f.k]; const id = f.k + '+' + f.tail; let q = made.get(id); if (!q) { const a = F[f.k], b = F[f.tail]; q = { ...a, n: babyName(f.k, f.tail, F), say: `Half ${a.n.replace(/^(The|A) /, '')}, half ${b.n.replace(/^(The|A) /, '')}.`, rare: Math.min(a.rare, b.rare), z: Math.min(a.z, b.z), pay: Math.max(1, Math.round(Math.min(a.pay, b.pay) * .2)), glow: b.glow || a.glow, baby: true }; made.set(id, q); } return q;
+  if (!f.tail || !F[f.tail]) return F[f.k]; const id = f.k + '+' + f.tail; let q = made.get(id); if (!q) { const a = F[f.k], b = F[f.tail]; q = { ...a, n: babyName(f.k, f.tail, F), say: `Half ${a.n.replace(/^(The|A) /, '')}, half ${b.n.replace(/^(The|A) /, '')}.${oddOne(f) ? ' ' + ODD_SAY : ''}`, rare: Math.min(a.rare, b.rare), z: Math.min(a.z, b.z), pay: Math.max(1, Math.round(Math.min(a.pay, b.pay) * .2)), glow: b.glow || a.glow, baby: true }; made.set(id, q); } return q;
 }
 export const EGG_LV = 3; // how grown up both parents have to be
 export const EGG_HOURS = [1, 1, 4, 8], EGG_RUSH = 5; // how long an egg takes, by how rare the baby is (1 rare, 2 legendary, 3 mythic), and what an hour less costs in pearls
